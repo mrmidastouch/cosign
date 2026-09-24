@@ -42,7 +42,9 @@ Browser/server Supabase client utilities and role-specific signup calls are pres
 
 The Supabase CLI is pinned in the root `package.json`; migrations live in `supabase/migrations/`. The first two migrations define private creator and brand identity, access rules, and authenticated signup entry points. A third migration removes the hosted project's default anonymous `EXECUTE` grant from both signup functions. All three are applied to the connected project; their filenames match the live migration versions.
 
-The identity tests run against an **empty, disposable** PostgreSQL database. They create a local stand-in for Supabase Auth, then test handle collisions, signup retries, audit events, and access for visitors, owners, members, revoked members, and outsiders. They do not replace a full Supabase integration test.
+A fourth migration prepares separate, typed creator and brand onboarding drafts with owner-only RLS, revision numbers, and unpublished-only writes. It is **local only** pending authorization to apply another production migration. Web and iOS draft services compile against its contract but are not exposed by the current screens.
+
+The foundation tests run against an **empty, disposable** PostgreSQL database. They create a local stand-in for Supabase Auth, then test handle collisions, signup retries, audit events, draft revision and role boundaries, and access for visitors, owners, members, revoked members, and outsiders. They do not replace a full Supabase integration test.
 
 ```sh
 npm ci

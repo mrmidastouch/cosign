@@ -1,0 +1,135 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+type CampaignType = "tiktok_shop" | "ugc" | "meta_ads";
+type CreatorScreen =
+  | "CON-ONB-001"
+  | "CON-ONB-002"
+  | "CON-ONB-003"
+  | "CON-ONB-004"
+  | "CON-ONB-005";
+type BrandScreen = "BR-ONB-001" | "BR-ONB-002" | "BR-ONB-003";
+
+export type CreatorDraftFields = {
+  current_screen: CreatorScreen;
+  avatar_path: string | null;
+  experience: string | null;
+  campaign_types: CampaignType[];
+  bio: string | null;
+  niches: string[];
+  creative_signature: string[];
+  work_example_urls: string[];
+};
+
+export type BrandDraftFields = {
+  current_screen: BrandScreen;
+  logo_path: string | null;
+  work_email: string | null;
+  website: string | null;
+  phone: string | null;
+  years_in_business: number | null;
+  industry: string | null;
+  about: string | null;
+  campaign_types: CampaignType[];
+  partnership_goal: string | null;
+};
+
+export type CreatorDraft = CreatorDraftFields & {
+  profile_id: string;
+  revision: number;
+  updated_at: string;
+};
+
+export type BrandDraft = BrandDraftFields & {
+  profile_id: string;
+  revision: number;
+  updated_at: string;
+};
+
+export class DraftConflictError extends Error {
+  constructor() {
+    super("This draft changed or is unavailable. Reload it before saving again.");
+    this.name = "DraftConflictError";
+  }
+}
+
+async function loadDraft<T>(
+  client: SupabaseClient,
+  table: "creator_onboarding_drafts" | "brand_onboarding_drafts",
+  profileId: string,
+): Promise<T | null> {
+  const { data, error } = await client
+    .from(table)
+    .select("*")
+    .eq("profile_id", profileId)
+    .maybeSingle();
+  if (error) throw error;
+  return data as T | null;
+}
+
+async function saveDraft<T>(
+  client: SupabaseClient,
+  table: "creator_onboarding_drafts" | "brand_onboarding_drafts",
+  profileId: string,
+  expectedRevision: number,
+  fields: CreatorDraftFields | BrandDraftFields,
+): Promise<T> {
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+    throw new Error("Invalid draft revision.");
+  }
+
+  if (expectedRevision === 0) {
+    const { data: auth, error: authError } = await client.auth.getUser();
+    if (authError) throw authError;
+    if (!auth.user) throw new Error("Authentication is required to save a draft.");
+    const { data, error } = await client
+      .from(table)
+      .insert({ ...fields, profile_id: profileId, owner_user_id: auth.user.id })
+      .select("*")
+      .single();
+    if (error?.code === "23505") throw new DraftConflictError();
+    if (error) throw error;
+    return data as T;
+  }
+
+  // A stale client gets zero rows instead of silently replacing a newer draft.
+  const { data, error } = await client
+    .from(table)
+    .update(fields)
+    .eq("profile_id", profileId)
+    .eq("revision", expectedRevision)
+    .select("*")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new DraftConflictError();
+  return data as T;
+}
+
+export function loadCreatorDraft(client: SupabaseClient, profileId: string) {
+  return loadDraft<CreatorDraft>(client, "creator_onboarding_drafts", profileId);
+}
+
+export function saveCreatorDraft(
+  client: SupabaseClient,
+  profileId: string,
+  expectedRevision: number,
+  fields: CreatorDraftFields,
+) {
+  return saveDraft<CreatorDraft>(
+    client, "creator_onboarding_drafts", profileId, expectedRevision, fields,
+  );
+}
+
+export function loadBrandDraft(client: SupabaseClient, profileId: string) {
+  return loadDraft<BrandDraft>(client, "brand_onboarding_drafts", profileId);
+}
+
+export function saveBrandDraft(
+  client: SupabaseClient,
+  profileId: string,
+  expectedRevision: number,
+  fields: BrandDraftFields,
+) {
+  return saveDraft<BrandDraft>(
+    client, "brand_onboarding_drafts", profileId, expectedRevision, fields,
+  );
+}

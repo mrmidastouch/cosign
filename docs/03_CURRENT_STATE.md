@@ -24,6 +24,7 @@ Foundation projects created; shared identity and signup migrations are applied t
 - The project dashboard shows email Auth enabled with confirmation required; Apple and Google are disabled. The website has Supabase browser/server client utilities and signup RPC calls, but no public signup route is exposed yet.
 - The iOS project now pins Supabase Swift 2.55.2 and compiles an identity service for the same signup RPCs. The unsigned generic iOS Simulator build succeeds; no runtime device test has been run.
 - Web and iOS have email Auth service calls that distinguish a returned session from pending confirmation. Web has a PKCE code callback route, but its email template and redirect allowlist are not configured or tested with a real confirmation email. No public screen invokes the flow.
+- A fourth migration for typed, owner-private creator and brand onboarding drafts is prepared locally and passes PostgreSQL RLS and revision tests. Web and iOS draft services compile. The migration is not applied to the connected project, so draft persistence is not live.
 - Apple signing team, production bundle identifier, provider credentials, payment processor, domain, and final legal text remain unverified or open.
 - The referenced walkthrough screenshots and complete logo pack were not present in the provided `COSIGN` documentation folder. Two separate Cosign PNGs from Downloads are used in the web foundation, but screen-level design parity cannot yet be reviewed.
 
@@ -41,7 +42,7 @@ GitHub access and Supabase database writes are connected. Do not assume other ac
 
 ## Do now
 1. Exercise real Supabase email Auth and signup RPC behavior end to end in a controlled test account.
-2. Complete the role-specific web and iOS onboarding flows on the shared backend.
+2. Apply the reviewed onboarding draft migration when authorized, then complete the role-specific web and iOS flows on the shared backend.
 3. Obtain the approved walkthrough screenshots and full logo pack before claiming any screen has visual parity.
 
 ## Do not do yet
@@ -55,6 +56,7 @@ GitHub access and Supabase database writes are connected. Do not assume other ac
 
 ## Open blockers
 - Live API/Auth behavior is not yet verified with a real account.
+- The fourth production migration requires authorization before it can be applied.
 - Approved screenshot and full logo-pack access for screen parity review.
 - Apple signing and simulator device configuration for device/runtime testing and release.
 - Payment processor selection.
