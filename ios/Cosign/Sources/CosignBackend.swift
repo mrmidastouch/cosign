@@ -15,6 +15,20 @@ private struct BeginSignupParameters: Encodable {
     let p_display_name: String
 }
 
+private struct BrandWorkspaceReference: Decodable {
+    let id: UUID
+    let profile_id: UUID
+}
+
+struct CreatorSignupIdentity {
+    let profileID: UUID
+}
+
+struct BrandSignupIdentity {
+    let workspaceID: UUID
+    let profileID: UUID
+}
+
 enum EmailSignupOutcome {
     case confirmationRequired
     case authenticated(userID: UUID)
@@ -53,20 +67,36 @@ enum EmailAuthService {
 }
 
 enum IdentityService {
-    static func beginCreatorSignup(handle: String, displayName: String) async throws -> UUID {
-        try await beginSignup(
+    static func beginCreatorSignup(
+        handle: String,
+        displayName: String
+    ) async throws -> CreatorSignupIdentity {
+        let profileID = try await beginSignup(
             "begin_creator_signup",
             handle: handle,
             displayName: displayName
         )
+        return CreatorSignupIdentity(profileID: profileID)
     }
 
-    static func beginBrandSignup(handle: String, displayName: String) async throws -> UUID {
-        try await beginSignup(
+    static func beginBrandSignup(
+        handle: String,
+        displayName: String
+    ) async throws -> BrandSignupIdentity {
+        let workspaceID = try await beginSignup(
             "begin_brand_signup",
             handle: handle,
             displayName: displayName
         )
+        // The brand RPC returns a workspace ID; drafts require its profile ID.
+        let workspace: BrandWorkspaceReference = try await CosignBackend.client
+            .from("brand_workspaces")
+            .select("id, profile_id")
+            .eq("id", value: workspaceID.uuidString)
+            .single()
+            .execute()
+            .value
+        return BrandSignupIdentity(workspaceID: workspace.id, profileID: workspace.profile_id)
     }
 
     private static func beginSignup(

@@ -54,6 +54,7 @@ do $$
 declare
   v_first uuid;
   v_retry uuid;
+  v_profile_id uuid;
 begin
   begin
     perform public.begin_brand_signup('NEW_CREATOR', 'Collision');
@@ -71,6 +72,14 @@ begin
   end if;
   if (select count(*) from public.brand_workspaces) <> 1 then
     raise exception 'brand owner cannot read its own workspace';
+  end if;
+  select profile_id into v_profile_id
+    from public.brand_workspaces where id = v_first;
+  if v_profile_id is null then
+    raise exception 'brand signup workspace has no readable profile ID';
+  end if;
+  if (select kind from public.profiles where id = v_profile_id) <> 'brand' then
+    raise exception 'brand signup workspace points to the wrong profile kind';
   end if;
   if (select role from public.brand_memberships where workspace_id = v_first) <> 'owner' then
     raise exception 'brand owner membership not created';

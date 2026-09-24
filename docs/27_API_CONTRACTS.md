@@ -27,6 +27,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Purpose:** Start brand auth/onboarding session.
 
+**Current RPC identity result:** `begin_brand_signup` returns a brand workspace UUID. Onboarding drafts use the related `brand_workspaces.profile_id`; clients must resolve that owner-readable profile UUID before loading or saving a brand draft.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.
