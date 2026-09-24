@@ -19,3 +19,7 @@ as $$
 $$;
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;
+
+-- Hosted Supabase grants function EXECUTE to anon explicitly by default.
+-- Reproduce that behavior so a PUBLIC-only revoke cannot pass these tests.
+alter default privileges in schema public grant execute on functions to anon, authenticated;

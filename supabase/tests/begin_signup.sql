@@ -1,4 +1,4 @@
--- Run after identity_foundation.sql and 20260924044000_begin_signup.sql.
+-- Run after the identity, signup, and anonymous-execute repair migrations.
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-000000000005'),
   ('00000000-0000-0000-0000-000000000006');
@@ -7,6 +7,12 @@ do $$
 begin
   if has_function_privilege('anon', 'public.begin_creator_signup(text,text)', 'execute') then
     raise exception 'anon can call creator signup';
+  end if;
+  if has_function_privilege('anon', 'public.begin_brand_signup(text,text)', 'execute') then
+    raise exception 'anon can call brand signup';
+  end if;
+  if not has_function_privilege('authenticated', 'public.begin_creator_signup(text,text)', 'execute') then
+    raise exception 'authenticated cannot call creator signup';
   end if;
   if not has_function_privilege('authenticated', 'public.begin_brand_signup(text,text)', 'execute') then
     raise exception 'authenticated cannot call brand signup';

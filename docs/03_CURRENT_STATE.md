@@ -1,7 +1,7 @@
 # CURRENT_STATE
 
 ## Phase
-Foundation projects created; shared backend is verified read-only and its first identity migrations are prepared locally.
+Foundation projects created; shared identity and signup migrations are applied to the connected Supabase project.
 
 ## Confirmed project direction
 - Native iOS app plus shared website.
@@ -12,16 +12,16 @@ Foundation projects created; shared backend is verified read-only and its first 
 - Payment processor remains open.
 - TikTok Shop API/partner access remains open.
 
-## Verified environment and repository status (2026-09-23)
+## Verified environment and repository status (2026-09-24)
 - The 38-file documentation pack is version-controlled under `docs/`.
 - GitHub authentication and read access to `https://github.com/mrmidastouch/cosign.git` are verified. The remote had no branches at the time of the foundation audit.
-- Xcode 27.0, the iOS 27 SDK, Swift 6.1, Node 24, and npm 11 are installed.
+- Xcode 27.0, the iOS 27 SDK, Node 24, and npm 11 are installed.
 - XcodeGen generates `ios/Cosign.xcodeproj` from `ios/project.yml`. The unsigned iOS app compiles for the generic iOS Simulator destination. No simulator device was installed at audit time; no runtime UI test was performed.
 - `web/` is a Next.js/TypeScript project. `npm run build` succeeds and prerenders the initial public page.
-- The project-scoped Supabase MCP connection is verified against project `hecmarjdbxnconcipnxp`. Its `public` schema and migration history were empty at inspection. OAuth currently grants `projects:read,database:read`; database writes and application keys are not configured.
-- Supabase CLI 2.117.0 is pinned in the repository. Two versioned migrations for identity/RLS and atomic creator/brand signup are prepared but not applied remotely. They pass tests in a disposable local PostgreSQL 17 database with a Supabase Auth stand-in. The real Supabase API/Auth integration remains untested.
-- The user authorized applying those two migrations and completed OAuth for the `database:write` scope. The running task's Supabase MCP transport still reports its older read-only scope; its attempted migration call failed without changing the database. A new task/tool connection must refresh before applying through MCP.
+- The project-scoped Supabase MCP connection is verified against project `hecmarjdbxnconcipnxp` with database write access. Three migrations are applied remotely: `20260924141354_identity_foundation`, `20260924141413_begin_signup`, and `20260924145802_restrict_signup_rpc`. The six new public tables have RLS enabled and were empty at verification. Anonymous users cannot execute either signup RPC; authenticated users can.
+- Supabase CLI 2.117.0 is pinned in the repository. The three migrations pass tests in a disposable local PostgreSQL 17 database with a Supabase Auth stand-in. The real Supabase API/Auth signup flow remains untested.
 - The project dashboard shows email Auth enabled with confirmation required; Apple and Google are disabled. The website has Supabase browser/server client utilities and signup RPC calls, but no public signup route is exposed yet.
+- The iOS project now pins Supabase Swift 2.55.2 and compiles an identity service for the same signup RPCs. The unsigned generic iOS Simulator build succeeds; no runtime device test has been run.
 - Apple signing team, production bundle identifier, provider credentials, payment processor, domain, and final legal text remain unverified or open.
 - The referenced walkthrough screenshots and complete logo pack were not present in the provided `COSIGN` documentation folder. Two separate Cosign PNGs from Downloads are used in the web foundation, but screen-level design parity cannot yet be reviewed.
 
@@ -32,13 +32,13 @@ Foundation projects created; shared backend is verified read-only and its first 
 ## Partial only
 - The iOS launch view is a foundation placeholder, not approved onboarding or a completed screen.
 - The website page is a foundation preview, not the full public route set or authenticated product.
-- Neither client has backend persistence, permissions, auth, or cross-device behavior.
+- Neither client has a complete sign-in or signup flow; the new backend records and permissions are not yet exercised end to end by a real account.
 
 ## Human setup status
-GitHub access is connected. Supabase OAuth now has user-authorized database write consent, but this task's existing MCP connection has not refreshed it. Do not assume other accounts, provider credentials, domains, Apple Developer enrollment, or deployment infrastructure exist until verified.
+GitHub access and Supabase database writes are connected. Do not assume other accounts, provider credentials, domains, Apple Developer enrollment, or deployment infrastructure exist until verified.
 
 ## Do now
-1. Refresh the Supabase MCP connection, apply the two user-authorized identity migrations to project `hecmarjdbxnconcipnxp`, and verify live schema/RLS/signup behavior.
+1. Exercise real Supabase email Auth and signup RPC behavior end to end in a controlled test account.
 2. Complete the role-specific web and iOS onboarding flows on the shared backend.
 3. Obtain the approved walkthrough screenshots and full logo pack before claiming any screen has visual parity.
 
@@ -52,7 +52,7 @@ GitHub access is connected. Supabase OAuth now has user-authorized database writ
 - Do not present the foundation launch views as completed product features.
 
 ## Open blockers
-- The running Supabase MCP connection still uses read-only scope despite successful write-scope OAuth; live API/Auth behavior is not yet verified.
+- Live API/Auth behavior is not yet verified with a real account.
 - Approved screenshot and full logo-pack access for screen parity review.
 - Apple signing and simulator device configuration for device/runtime testing and release.
 - Payment processor selection.

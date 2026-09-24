@@ -4,7 +4,7 @@ Native iOS app and shared website for creator and brand work. Product decisions 
 
 ## Repository status
 
-This repository is in the foundation phase. The intended Supabase project is connected for read-only inspection. The versioned identity migrations have been tested locally but have **not** been applied to that project. Production authentication, payments, and provider integrations are not live.
+This repository is in the foundation phase. Three versioned identity and signup migrations have been applied to Supabase project `hecmarjdbxnconcipnxp` and verified against its migration history. The client signup flows, payments, and provider integrations are not live.
 
 ## iOS
 
@@ -17,6 +17,8 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Cos
 ```
 
 The bundle identifier in the project is provisional. Signing and the release identifier require the Apple setup gate in the documentation.
+
+The native project pins the official Supabase Swift SDK and builds an identity service for the same signup operations as web. `CosignBackend.swift` contains only the project URL and a public publishable key; no privileged key belongs in the app. The service is not invoked by the placeholder launch view while onboarding screens remain incomplete.
 
 ## Web
 
@@ -31,11 +33,11 @@ npm run dev
 
 The current public page is a foundation preview. It does not offer signup or claim that campaigns, analytics, payments, or provider integrations are live. Authenticated routes will use the same Supabase project as iOS.
 
-Browser/server Supabase client utilities and role-specific signup calls are present in `web/src/lib/supabase/`. Set the project URL and **publishable** key using `web/.env.example`; keep actual local configuration in ignored `web/.env.local`. Never use a secret or service-role key in a browser variable. The public site intentionally does not expose signup until the remote migrations and complete onboarding flow are verified.
+Browser/server Supabase client utilities and role-specific signup calls are present in `web/src/lib/supabase/`. Set the project URL and **publishable** key using `web/.env.example`; keep actual local configuration in ignored `web/.env.local`. Never use a secret or service-role key in a browser variable. The public site intentionally does not expose signup until the complete onboarding flow is verified.
 
 ## Database
 
-The Supabase CLI is pinned in the root `package.json`; migrations live in `supabase/migrations/`. The first two migrations define private creator and brand identity, access rules, and authenticated signup entry points. Neither migration has been applied remotely.
+The Supabase CLI is pinned in the root `package.json`; migrations live in `supabase/migrations/`. The first two migrations define private creator and brand identity, access rules, and authenticated signup entry points. A third migration removes the hosted project's default anonymous `EXECUTE` grant from both signup functions. All three are applied to the connected project; their filenames match the live migration versions.
 
 The identity tests run against an **empty, disposable** PostgreSQL database. They create a local stand-in for Supabase Auth, then test handle collisions, signup retries, audit events, and access for visitors, owners, members, revoked members, and outsiders. They do not replace a full Supabase integration test.
 

@@ -8,7 +8,8 @@ cd "$repo_root"
 
 psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/tests/local_auth_stub.sql \
-  -f supabase/migrations/20260924043000_identity_foundation.sql \
+  -f supabase/migrations/20260924141354_identity_foundation.sql \
   -f supabase/tests/identity_foundation.sql \
-  -f supabase/migrations/20260924044000_begin_signup.sql \
+  -f supabase/migrations/20260924141413_begin_signup.sql \
+  -f supabase/migrations/20260924145802_restrict_signup_rpc.sql \
   -f supabase/tests/begin_signup.sql
