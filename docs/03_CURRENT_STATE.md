@@ -1,7 +1,7 @@
 # CURRENT_STATE
 
 ## Phase
-Foundation projects created; shared backend connection is the next gate.
+Foundation projects created; shared backend is verified read-only and its first identity migrations are prepared locally.
 
 ## Confirmed project direction
 - Native iOS app plus shared website.
@@ -18,7 +18,8 @@ Foundation projects created; shared backend connection is the next gate.
 - Xcode 27.0, the iOS 27 SDK, Swift 6.1, Node 24, and npm 11 are installed.
 - XcodeGen generates `ios/Cosign.xcodeproj` from `ios/project.yml`. The unsigned iOS app compiles for the generic iOS Simulator destination. No simulator device was installed at audit time; no runtime UI test was performed.
 - `web/` is a Next.js/TypeScript project. `npm run build` succeeds and prerenders the initial public page.
-- A project-scoped Supabase MCP URL is saved in Codex and read-only OAuth completed successfully through `codex mcp login`. The running Codex task has not refreshed its tool catalog, so project access has not yet been verified with a table/schema query. No application keys or live client authentication are configured.
+- The project-scoped Supabase MCP connection is verified against project `hecmarjdbxnconcipnxp`. Its `public` schema and migration history were empty at inspection. OAuth currently grants `projects:read,database:read`; database writes and application keys are not configured.
+- Supabase CLI 2.117.0 is pinned in the repository. Two versioned migrations for identity/RLS and atomic creator/brand signup are prepared but not applied remotely. They pass tests in a disposable local PostgreSQL 17 database with a Supabase Auth stand-in. The real Supabase API/Auth integration remains untested.
 - Apple signing team, production bundle identifier, provider credentials, payment processor, domain, and final legal text remain unverified or open.
 - The referenced walkthrough screenshots and complete logo pack were not present in the provided `COSIGN` documentation folder. Two separate Cosign PNGs from Downloads are used in the web foundation, but screen-level design parity cannot yet be reviewed.
 
@@ -32,13 +33,12 @@ Foundation projects created; shared backend connection is the next gate.
 - Neither client has backend persistence, permissions, auth, or cross-device behavior.
 
 ## Human setup status
-GitHub access is connected. Supabase OAuth succeeded with `projects:read,database:read`; Codex must reload to expose the newly configured MCP tools to this task. Database/function write scopes were not granted. Do not assume other accounts, provider credentials, domains, Apple Developer enrollment, or deployment infrastructure exist until verified.
+GitHub access is connected. Supabase OAuth succeeded with `projects:read,database:read`; database/function write scopes were not granted. A previous broader scope request was rejected by automatic approval review because it included persistent write access. Do not assume other accounts, provider credentials, domains, Apple Developer enrollment, or deployment infrastructure exist until verified.
 
 ## Do now
-1. Reload Codex so the running task can discover the newly configured Supabase MCP server.
-2. Verify the intended project and inspect its current schema read-only.
-3. Prepare versioned migration/RLS and auth foundations locally. Request project write access only when a concrete migration is ready for review.
-4. Obtain the approved walkthrough screenshots and full logo pack before claiming any screen has visual parity.
+1. Review and authorize applying the two prepared identity migrations to project `hecmarjdbxnconcipnxp`; grant only the database write scope needed for that operation.
+2. Apply the versioned migrations, verify live RLS and signup functions, and then connect iOS/web clients through public application configuration.
+3. Obtain the approved walkthrough screenshots and full logo pack before claiming any screen has visual parity.
 
 ## Do not do yet
 - Do not select/install a payment processor.
@@ -50,7 +50,7 @@ GitHub access is connected. Supabase OAuth succeeded with `projects:read,databas
 - Do not present the foundation launch views as completed product features.
 
 ## Open blockers
-- Supabase tool-catalog refresh and read-only project verification for canonical backend work; write access is not granted.
+- Supabase database write access for applying the prepared, locally tested migrations; live API/Auth behavior is not yet verified.
 - Approved screenshot and full logo-pack access for screen parity review.
 - Apple signing and simulator device configuration for device/runtime testing and release.
 - Payment processor selection.

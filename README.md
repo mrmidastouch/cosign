@@ -4,7 +4,7 @@ Native iOS app and shared website for creator and brand work. Product decisions 
 
 ## Repository status
 
-This repository is in the foundation phase. It has no connected Supabase project, production authentication, payments, or provider integrations. Screens and data flows must not imply those services are live.
+This repository is in the foundation phase. The intended Supabase project is connected for read-only inspection. The versioned identity migrations have been tested locally but have **not** been applied to that project. Production authentication, payments, and provider integrations are not live.
 
 ## iOS
 
@@ -29,4 +29,17 @@ npm run build
 npm run dev
 ```
 
-The current public page is a foundation preview. It does not offer signup or claim that campaigns, analytics, payments, or provider integrations are live. Authenticated routes will use the same Supabase project as iOS once that project is connected.
+The current public page is a foundation preview. It does not offer signup or claim that campaigns, analytics, payments, or provider integrations are live. Authenticated routes will use the same Supabase project as iOS.
+
+## Database
+
+The Supabase CLI is pinned in the root `package.json`; migrations live in `supabase/migrations/`. The first two migrations define private creator and brand identity, access rules, and authenticated signup entry points. Neither migration has been applied remotely.
+
+The identity tests run against an **empty, disposable** PostgreSQL database. They create a local stand-in for Supabase Auth, then test handle collisions, signup retries, audit events, and access for visitors, owners, members, revoked members, and outsiders. They do not replace a full Supabase integration test.
+
+```sh
+npm ci
+COSIGN_TEST_DATABASE_URL='host=/path/to/socket port=5432 dbname=empty_cosign_test' npm run db:test:identity
+```
+
+Do not run the local Auth stand-in (`supabase/tests/local_auth_stub.sql`) against a Supabase project.
