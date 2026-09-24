@@ -10,8 +10,10 @@
 		1D3DF9B9DCC4734451E1F353 /* OnboardingValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DABE4CF33AC34236291259D /* OnboardingValidation.swift */; };
 		28DB871F73EC7C4494EA17E7 /* CosignApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C15FB0F0FDC4833E828170F /* CosignApp.swift */; };
 		84278B6BB95CCFFA5B4AC989 /* OnboardingDraftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */; };
+		84547BB39709E5D25C1CC8DD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9735B183010D838F2C47ECB7 /* Assets.xcassets */; };
 		A97F9D8DA1510F70D056E1B3 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 88355EB54589CB77F2DECA94 /* Supabase */; };
 		E51B4F9E69DC5A56728E9C1A /* CosignBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */; };
+		F381D6A4734EF7EBB4007654 /* CosignTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8700A372850B9D939613F8C /* CosignTheme.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -19,6 +21,8 @@
 		2DABE4CF33AC34236291259D /* OnboardingValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingValidation.swift; sourceTree = "<group>"; };
 		54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignBackend.swift; sourceTree = "<group>"; };
 		6C15FB0F0FDC4833E828170F /* CosignApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignApp.swift; sourceTree = "<group>"; };
+		9735B183010D838F2C47ECB7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C8700A372850B9D939613F8C /* CosignTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignTheme.swift; sourceTree = "<group>"; };
 		D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingDraftService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -39,11 +43,20 @@
 			children = (
 				6C15FB0F0FDC4833E828170F /* CosignApp.swift */,
 				54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */,
+				C8700A372850B9D939613F8C /* CosignTheme.swift */,
 				D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */,
 				2DABE4CF33AC34236291259D /* OnboardingValidation.swift */,
 			);
 			name = Sources;
 			path = Cosign/Sources;
+			sourceTree = "<group>";
+		};
+		26AA9E45BE224B6634E72A38 /* Cosign */ = {
+			isa = PBXGroup;
+			children = (
+				9735B183010D838F2C47ECB7 /* Assets.xcassets */,
+			);
+			path = Cosign;
 			sourceTree = "<group>";
 		};
 		4928EA981350ABEDF22793A8 /* Products */ = {
@@ -57,6 +70,7 @@
 		AC4A5219126F02BBBF92BC4F = {
 			isa = PBXGroup;
 			children = (
+				26AA9E45BE224B6634E72A38 /* Cosign */,
 				079786023B5CA22C180247C6 /* Sources */,
 				4928EA981350ABEDF22793A8 /* Products */,
 			);
@@ -70,6 +84,7 @@
 			buildConfigurationList = 5E3AE3E8099B948740FDA3F3 /* Build configuration list for PBXNativeTarget "Cosign" */;
 			buildPhases = (
 				E5AC085425FBDE4F61E25105 /* Sources */,
+				58B68C42ED4C307AD442AAA9 /* Resources */,
 				2C2B63F5D64EEFBDAC649C1C /* Frameworks */,
 			);
 			buildRules = (
@@ -117,6 +132,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		58B68C42ED4C307AD442AAA9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				84547BB39709E5D25C1CC8DD /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		E5AC085425FBDE4F61E25105 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -124,6 +150,7 @@
 			files = (
 				28DB871F73EC7C4494EA17E7 /* CosignApp.swift in Sources */,
 				E51B4F9E69DC5A56728E9C1A /* CosignBackend.swift in Sources */,
+				F381D6A4734EF7EBB4007654 /* CosignTheme.swift in Sources */,
 				84278B6BB95CCFFA5B4AC989 /* OnboardingDraftService.swift in Sources */,
 				1D3DF9B9DCC4734451E1F353 /* OnboardingValidation.swift in Sources */,
 			);
@@ -135,7 +162,7 @@
 		3B8E9F42B3218ECA51140F05 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -275,7 +302,7 @@
 		E7EAEB2ADB98AC96F50B7A02 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;

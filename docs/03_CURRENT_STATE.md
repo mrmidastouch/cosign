@@ -23,6 +23,7 @@ Foundation projects created; shared identity and signup migrations are applied t
 - Supabase CLI 2.117.0 is pinned in the repository. The three migrations pass tests in a disposable local PostgreSQL 17 database with a Supabase Auth stand-in. The real Supabase API/Auth signup flow remains untested.
 - The project dashboard shows email Auth enabled with confirmation required; Apple and Google are disabled. The website has Supabase browser/server client utilities and signup RPC calls, but no public signup route is exposed yet.
 - The iOS project now pins Supabase Swift 2.55.2 and compiles an identity service for the same signup RPCs. The unsigned generic iOS Simulator build succeeds; no runtime device test has been run.
+- The iOS launch placeholder now uses the available Cosign mark and the expanded visual contract's light canvas, logo tile, and text hierarchy. It remains a truthful prelaunch view; Auth actions are not exposed. No Simulator device is installed for runtime or screenshot review, and the final app icon asset is still missing.
 - Web and iOS have email Auth service calls that distinguish a returned session from pending confirmation. Web has a PKCE code callback route, but its email template and redirect allowlist are not configured or tested with a real confirmation email. No public screen invokes the flow.
 - A fourth migration for typed, owner-private creator and brand onboarding drafts is prepared locally and passes PostgreSQL RLS and revision tests. Web and iOS draft services compile. The migration is not applied to the connected project, so draft persistence is not live.
 - Web and iOS now share the documented onboarding validation limits for identity, campaign types, creator niches/signature/work links, and brand details. Validation is client-side guidance; no completion operation or public onboarding screen is wired yet.
@@ -37,7 +38,7 @@ Foundation projects created; shared identity and signup migrations are applied t
 - Web onboarding validation tests and unsigned iOS Simulator compilation.
 
 ## Partial only
-- The iOS launch view is a foundation placeholder, not approved onboarding or a completed screen.
+- The iOS launch view is a design-derived prelaunch placeholder, not approved onboarding or a completed screen.
 - The website has four foundation public pages, not the full public route set or authenticated product.
 - Neither client has a complete sign-in or signup flow; the new backend records and permissions are not yet exercised end to end by a real account.
 

@@ -16,9 +16,9 @@ xcodegen generate
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Cosign.xcodeproj -scheme Cosign -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-The bundle identifier in the project is provisional. Signing and the release identifier require the Apple setup gate in the documentation.
+The bundle identifier in the project is provisional. Signing, the release identifier, and the final app icon require the Apple and asset setup gates in the documentation.
 
-The native project pins the official Supabase Swift SDK and builds an identity service for the same signup operations as web. `CosignBackend.swift` contains only the project URL and a public publishable key; no privileged key belongs in the app. The service is not invoked by the placeholder launch view while onboarding screens remain incomplete.
+The native project pins the official Supabase Swift SDK and builds an identity service for the same signup operations as web. `CosignBackend.swift` contains only the project URL and a public publishable key; no privileged key belongs in the app. The design-derived prelaunch view uses the available Cosign mark but does not expose unfinished authentication or onboarding actions.
 
 Both clients have email signup, sign-in, and sign-out service calls. Signup distinguishes a confirmed session from a pending email confirmation. The calls are not wired to public screens yet; redirect URLs, callback handling, and the full onboarding flow must be completed before they are exposed.
 The web app includes a PKCE code callback at `/auth/callback`. Its email template and redirect allowlist still need configuration, and the callback has not been exercised with a real confirmation email.

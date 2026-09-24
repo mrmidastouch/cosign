@@ -17,12 +17,14 @@ targets:
     platform: iOS
     sources:
       - path: Cosign/Sources
+      - path: Cosign/Assets.xcassets
     dependencies:
       - package: Supabase
         product: Supabase
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.cosign
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
