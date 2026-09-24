@@ -47,3 +47,11 @@ COSIGN_TEST_DATABASE_URL='host=/path/to/socket port=5432 dbname=empty_cosign_tes
 ```
 
 Do not run the local Auth stand-in (`supabase/tests/local_auth_stub.sql`) against a Supabase project.
+
+With a configured `web/.env.local`, run a read-only anonymous API smoke test against the connected project:
+
+```sh
+node --env-file=web/.env.local scripts/check-anon-api.mjs
+```
+
+It checks that only explicit public profile columns are readable. A `select=*` request is denied because it includes private profile columns. It also checks that anonymous users cannot read audit events or brand workspaces.
