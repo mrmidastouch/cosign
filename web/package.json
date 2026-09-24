@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test:onboarding": "node --experimental-strip-types --test tests/onboarding-validation.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

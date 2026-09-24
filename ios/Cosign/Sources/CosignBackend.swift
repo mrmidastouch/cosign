@@ -74,6 +74,9 @@ enum IdentityService {
         handle: String,
         displayName: String
     ) async throws -> UUID {
+        let issues = OnboardingValidation.identity(handle: handle, displayName: displayName)
+        guard issues.isEmpty else { throw OnboardingValidationError(issues: issues) }
+
         let parameters = BeginSignupParameters(
             p_handle: handle.trimmingCharacters(in: .whitespacesAndNewlines),
             p_display_name: displayName.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -25,12 +25,14 @@ Foundation projects created; shared identity and signup migrations are applied t
 - The iOS project now pins Supabase Swift 2.55.2 and compiles an identity service for the same signup RPCs. The unsigned generic iOS Simulator build succeeds; no runtime device test has been run.
 - Web and iOS have email Auth service calls that distinguish a returned session from pending confirmation. Web has a PKCE code callback route, but its email template and redirect allowlist are not configured or tested with a real confirmation email. No public screen invokes the flow.
 - A fourth migration for typed, owner-private creator and brand onboarding drafts is prepared locally and passes PostgreSQL RLS and revision tests. Web and iOS draft services compile. The migration is not applied to the connected project, so draft persistence is not live.
+- Web and iOS now share the documented onboarding validation limits for identity, campaign types, creator niches/signature/work links, and brand details. Validation is client-side guidance; no completion operation or public onboarding screen is wired yet.
 - Apple signing team, production bundle identifier, provider credentials, payment processor, domain, and final legal text remain unverified or open.
 - The referenced walkthrough screenshots and complete logo pack were not present in the provided `COSIGN` documentation folder. Two separate Cosign PNGs from Downloads are used in the web foundation, but screen-level design parity cannot yet be reviewed.
 
 ## What works
 - iOS project generation and unsigned compilation.
 - Website production build and truthful prelaunch landing, creators, brands, and how-it-works pages.
+- Web onboarding validation tests and unsigned iOS Simulator compilation.
 
 ## Partial only
 - The iOS launch view is a foundation placeholder, not approved onboarding or a completed screen.

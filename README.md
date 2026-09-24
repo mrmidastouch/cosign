@@ -22,6 +22,7 @@ The native project pins the official Supabase Swift SDK and builds an identity s
 
 Both clients have email signup, sign-in, and sign-out service calls. Signup distinguishes a confirmed session from a pending email confirmation. The calls are not wired to public screens yet; redirect URLs, callback handling, and the full onboarding flow must be completed before they are exposed.
 The web app includes a PKCE code callback at `/auth/callback`. Its email template and redirect allowlist still need configuration, and the callback has not been exercised with a real confirmation email.
+Both clients have helpers for the documented onboarding field limits. Identity signup calls use those checks, but draft review is not yet wired to a screen. The database and future authenticated completion operation remain authoritative.
 
 ## Web
 
@@ -31,6 +32,7 @@ The shared website starts in `web/`:
 cd web
 npm ci
 npm run build
+npm run test:onboarding
 npm run dev
 ```
 
