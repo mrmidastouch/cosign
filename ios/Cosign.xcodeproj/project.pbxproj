@@ -8,18 +8,33 @@
 
 /* Begin PBXBuildFile section */
 		28DB871F73EC7C4494EA17E7 /* CosignApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C15FB0F0FDC4833E828170F /* CosignApp.swift */; };
+		A97F9D8DA1510F70D056E1B3 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 88355EB54589CB77F2DECA94 /* Supabase */; };
+		E51B4F9E69DC5A56728E9C1A /* CosignBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		208CC134A6ABA4604AE28C4E /* Cosign.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Cosign.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignBackend.swift; sourceTree = "<group>"; };
 		6C15FB0F0FDC4833E828170F /* CosignApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		2C2B63F5D64EEFBDAC649C1C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A97F9D8DA1510F70D056E1B3 /* Supabase in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		079786023B5CA22C180247C6 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
 				6C15FB0F0FDC4833E828170F /* CosignApp.swift */,
+				54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */,
 			);
 			name = Sources;
 			path = Cosign/Sources;
@@ -49,6 +64,7 @@
 			buildConfigurationList = 5E3AE3E8099B948740FDA3F3 /* Build configuration list for PBXNativeTarget "Cosign" */;
 			buildPhases = (
 				E5AC085425FBDE4F61E25105 /* Sources */,
+				2C2B63F5D64EEFBDAC649C1C /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -56,6 +72,7 @@
 			);
 			name = Cosign;
 			packageProductDependencies = (
+				88355EB54589CB77F2DECA94 /* Supabase */,
 			);
 			productName = Cosign;
 			productReference = 208CC134A6ABA4604AE28C4E /* Cosign.app */;
@@ -81,6 +98,9 @@
 			);
 			mainGroup = AC4A5219126F02BBBF92BC4F;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				8EB0453FF1B3CD362EC7B445 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4928EA981350ABEDF22793A8 /* Products */;
 			projectDirPath = "";
@@ -97,6 +117,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				28DB871F73EC7C4494EA17E7 /* CosignApp.swift in Sources */,
+				E51B4F9E69DC5A56728E9C1A /* CosignBackend.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -284,6 +305,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		8EB0453FF1B3CD362EC7B445 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift.git";
+			requirement = {
+				kind = exactVersion;
+				version = 2.55.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		88355EB54589CB77F2DECA94 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8EB0453FF1B3CD362EC7B445 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 79A2ADDBD07EFAB56436BD3C /* Project object */;
 }
