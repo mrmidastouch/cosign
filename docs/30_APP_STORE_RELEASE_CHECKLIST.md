@@ -1,0 +1,23 @@
+# APP_STORE_RELEASE_CHECKLIST
+
+## Apple account and identifiers
+- Paid Apple Developer Program enrollment before TestFlight/App Store release.
+- Stable bundle identifier and signing team.
+- Sign in with Apple capability if offered.
+- Push Notifications/APNs capability.
+- Associated Domains for universal links when web domain is live.
+- App privacy answers must match actual data practices.
+
+## Product readiness
+- No fictional production campaigns/earnings/messages/ratings.
+- No fake live payment/analytics/signature claims.
+- Privacy/Terms/support URLs live and correct.
+- Account deletion path implemented and documented.
+- Support contact staffed/owned.
+- Critical failure matrix tests pass.
+- Dark/light/accessibility reviewed.
+- Review prompt uses system API and positive milestone/cooldown policy.
+- Payment/social provider states accurately describe what is live.
+
+## TestFlight
+Use staged internal/external testing. Collect crash/feedback/support events without leaking secrets/private content. Test fresh accounts, existing accounts, creator/brand roles, staff permissions, slow/offline networks, notifications, deep links, and account deletion.

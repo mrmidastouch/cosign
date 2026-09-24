@@ -1,0 +1,62 @@
+# SECURITY_PRIVACY_STORAGE_BUCKETS
+
+## Backend boundary
+
+Supabase is the shared source of truth for iOS and web. No business-critical state lives only on-device/browser. RLS and server-side checks enforce private data boundaries.
+
+## Suggested storage buckets
+
+Names are recommended and can be adjusted before migration creation:
+
+### `public-profile-media`
+Creator avatars and explicitly public portfolio/profile media. Public-read only where intended; owner/staff-controlled writes.
+
+### `brand-public-media`
+Brand logos and other intentionally public brand assets.
+
+### `campaign-public-media`
+Public campaign/listing media such as TikTok Shop product images and public example media where policy allows.
+
+### `private-contract-documents`
+Generated/signed contract artifacts. Private signed URL/access only to authorized parties/staff. Never public bucket.
+
+### `private-support-attachments`
+Bug/support/report screenshots/attachments. Private to reporter and authorized operators.
+
+### `private-verification-evidence`
+If business/account verification evidence must be stored. Strongly restricted; prefer provider references where possible.
+
+### General campaign deliverables
+Do not create a general deliverable upload bucket for launch because founder direction is link-based deliverables. Profile/example media and specifically approved media flows are separate.
+
+## Sensitive data rules
+
+- Never store passwords, OAuth secrets, service-role keys, raw bank credentials, tax IDs, or private contract contents in logs.
+- Bank/payout onboarding should be provider-hosted/tokenized where possible.
+- Ordinary app screens store/show tax/payment status, not raw sensitive values.
+- Provider refresh tokens/secrets are server-managed with least privilege.
+- Use signed URLs for private objects.
+- Audit access to contracts/payment/support/moderation-sensitive records.
+
+## RLS principles
+
+- Creator can read/update own profile/private records according to policy.
+- Brand workspace members can read only their brand’s private campaigns/applicants/deals according to membership capabilities.
+- Deal parties can read the shared deal record; unrelated users cannot.
+- Private circle content requires membership.
+- Friend analytics requires explicit share relationship/scope.
+- Staff access requires capability and audit; no blanket client-side staff flag.
+- Credit ledger/payment ledger cannot be arbitrarily mutated by client roles.
+
+## Privacy classes
+
+`PUBLIC`: intentionally public profile/listing data.
+`ROLE_SCOPED`: visible to a creator, brand workspace, or staff role.
+`DEAL_SCOPED`: visible to parties/authorized staff for one campaign/deal.
+`RELATIONSHIP_SCOPED`: friend/circle membership sharing.
+`SENSITIVE`: contracts, payment/tax/verification/support evidence.
+`INTERNAL`: moderation, risk, audit, integration operations.
+
+## Website legal/support pages
+
+The shared website hosts canonical Privacy Policy, Terms of Service, Community Guidelines, support/contact, and account-deletion instructions. App links should open these canonical routes. Draft/spec text is not final legal advice; publish only after review.

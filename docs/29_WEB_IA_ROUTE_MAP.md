@@ -1,0 +1,37 @@
+# WEB_IA_ROUTE_MAP
+
+Suggested route map. Exact framework/router implementation may vary; authorization semantics may not.
+
+| Route | Access | Purpose |
+|---|---|---|
+| `/` | public | Marketing home |
+| `/creators` | public | Creator marketing |
+| `/brands` | public | Brand marketing |
+| `/how-it-works` | public | How it works |
+| `/support` | public | Support/help |
+| `/contact` | public | Contact |
+| `/privacy` | public | Privacy Policy |
+| `/terms` | public | Terms |
+| `/community-guidelines` | public | Community Guidelines |
+| `/account-deletion` | public | Account deletion instructions |
+| `/app` | authenticated | Workspace router |
+| `/app/creator/desk` | creator | Creator Desk |
+| `/app/creator/board` | creator | Board |
+| `/app/creator/community` | creator | Community |
+| `/app/creator/deals` | creator | Deals |
+| `/app/creator/training` | creator | Training |
+| `/app/creator/office` | creator | Office |
+| `/app/brand/desk` | brand | Brand Desk |
+| `/app/brand/campaigns` | brand | Campaigns |
+| `/app/brand/creators` | brand | Creators/Applicants |
+| `/app/brand/contracts` | brand | Contracts |
+| `/app/brand/inbox` | brand | Inbox |
+| `/staff` | staff | Operator console |
+
+## Route security
+
+Public routes contain only intended public data. Authenticated routes enforce server-side session and workspace authorization. Staff route requires staff capability, not a hidden pathname. Private campaign/deal/message URLs never become public just because the ID is known.
+
+## App links
+
+Use Associated Domains/universal links when configured. A public campaign/profile link may open iOS if installed. A private link authenticates then checks access before revealing content.

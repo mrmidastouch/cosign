@@ -1,0 +1,73 @@
+# ONBOARDING_AUTH_ROLES
+
+## Locked role model
+
+Creator signup and Brand signup are separate screens and separate onboarding flows. A shared early role route may send the person to the appropriate flow, but the forms themselves do not become one role-toggle form. Staff accounts may see a top-right creator/brand preview switch. Regular users never see that switch and may not enter another party’s workspace.
+
+## Recommended launch sequence
+
+### Shared first impression
+1. Light-first Cosign logo/transition.
+2. Two or three concise intro/value slides based on the existing onboarding mood.
+3. Welcome/auth entry.
+4. Choose Creator signup or Brand signup.
+5. Appearance preview/choice early in setup.
+6. Enter the selected role-specific onboarding.
+7. Review and finish.
+8. Land on the correct Desk.
+
+### Creator route
+1. Name and globally unique Cosign handle.
+2. Optional profile photo.
+3. Connect initial TikTok/Instagram/YouTube/Facebook accounts; allow up to two of each in onboarding and more later.
+4. Experience.
+5. Campaign types to see: TikTok Shop, UGC, Meta Ads.
+6. Optional intro/about.
+7. 1–5 niches.
+8. 3–5 Creative Signature traits.
+9. 3–6 work examples/links.
+10. Review.
+11. Create profile and open Creator Desk.
+
+### Brand route
+1. Brand/company name and globally unique Cosign handle.
+2. Brand logo.
+3. Work email; verify before consequential actions.
+4. Website/phone as appropriate.
+5. Years in business.
+6. Industry/focus.
+7. About description.
+8. Campaign types of interest.
+9. Partnership/success goal.
+10. Verification/setup explanation.
+11. Review.
+12. Create brand workspace and open Brand Desk.
+
+## Auth providers
+
+Production should support Sign in with Apple, Google, and email once configured. Do not claim any provider is active until the provider is configured end-to-end on iOS, web, Supabase, callback URLs, and production domains.
+
+## Draft/resume behavior
+
+After authentication, onboarding progress should be server-backed. Closing the app/site and returning should resume the last incomplete step with values preserved. Back returns to the prior step. Network failure preserves input. A role flow cannot accidentally drop into Desk before required setup is complete.
+
+## Validation
+
+- Validate fields inline.
+- Never clear previously valid values because another field failed.
+- Keep photos/selections while showing errors.
+- Do not flash/rebuild the entire screen when an account is added or removed.
+- Sixth Creative Signature choice stays unselected and explains the 3–5 limit.
+- Optional fields are explicitly optional.
+- Username uniqueness is centrally reserved/validated.
+
+## Account lifecycle
+
+Support sign in, verification, recovery, session refresh, sign out, device change, account deletion, data export, and security re-verification for sensitive credential changes. Deep links received while signed out should resume after authentication when safe.
+
+## STOP gates
+
+- Apple provider/capabilities: stop for Razi’s Apple account/configuration.
+- Google provider: stop for OAuth client/configuration.
+- Supabase auth provider setup/callbacks: stop if project access/MCP is not connected.
+- Domain-dependent auth callbacks: stop for DNS/hosting configuration.

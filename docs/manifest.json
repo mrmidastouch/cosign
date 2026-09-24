@@ -1,0 +1,187 @@
+{
+  "00_GOAL.md": {
+    "bytes": 2880,
+    "sha256": "8d0745ee50efc1184f4c59b4130250fc55db3c31e72136bc1edb97890593d7b5",
+    "lines": 52
+  },
+  "01_AGENTS.md": {
+    "bytes": 4558,
+    "sha256": "867399ae3c46ae82331ee802da9547975fbb8b66ad03326b3735c2f03b36ed0a",
+    "lines": 71
+  },
+  "02_BUILD_DECISIONS.md": {
+    "bytes": 23097,
+    "sha256": "004d6ed5a1da8bbf4ff835a68413e4cf0272efda0f9d8e7b3fe668b127c66fd5",
+    "lines": 478
+  },
+  "03_CURRENT_STATE.md": {
+    "bytes": 1573,
+    "sha256": "b22cc4b0d02e402b867f8bba153ffebb5a6c1345df4246c9b72672e5a49b7b31",
+    "lines": 39
+  },
+  "04_PRODUCT_SCOPE.md": {
+    "bytes": 1837,
+    "sha256": "1e54e46e84958ad542086abd3a72d819e713aff4fe817d0ac7b8c65e57110ff2",
+    "lines": 41
+  },
+  "05_DESIGN_PARITY.md": {
+    "bytes": 57806,
+    "sha256": "725c41a746475992d1a245367372d09407f8100fb6fae03f1a7cee1f689d53b8",
+    "lines": 806
+  },
+  "06_IOS_APP_SPEC.md": {
+    "bytes": 45878,
+    "sha256": "f0e98f2567b61cb0e2901a3c5a812e41a35378376fb002f176f3748da80f9e9d",
+    "lines": 925
+  },
+  "07_WEBSITE_SPEC.md": {
+    "bytes": 2923,
+    "sha256": "67a96af362c150599b71ece9d12201bb836b84d7b780f331d75913f6721976e4",
+    "lines": 50
+  },
+  "08_ONBOARDING_AUTH_ROLES.md": {
+    "bytes": 3218,
+    "sha256": "05742b2829619bf0ce7ea3105f060ab4c76647c9b26abfae65ff94c9c7102ec6",
+    "lines": 74
+  },
+  "09_CAMPAIGNS_APPLICATIONS_DEALS.md": {
+    "bytes": 4117,
+    "sha256": "ea2dd1d9539bfa3b868a9d2b7dc6add092917ccaa729c17a188b9a91ff987f6f",
+    "lines": 71
+  },
+  "10_PAYMENTS_WALLET_CONTRACTS.md": {
+    "bytes": 4234,
+    "sha256": "fc4bd5d604f3d7e119bb3a1b8fbbf34958fb29bf3b2239891d15984c50b6ec24",
+    "lines": 78
+  },
+  "11_ANALYTICS_SOCIAL_INTEGRATIONS.md": {
+    "bytes": 2525,
+    "sha256": "21206d33cdecdb172177c658efac5d13e538296c4f98c8e64f30dadab6e641d0",
+    "lines": 55
+  },
+  "12_COMMUNITY_FRIENDS_CIRCLES.md": {
+    "bytes": 1651,
+    "sha256": "1f8f2b35cac8e845d307442cbbf8fcba74cf76edb73132a12e21b4b4259bd25f",
+    "lines": 28
+  },
+  "13_RANKS_CREDITS_QUESTS_RETENTION.md": {
+    "bytes": 1967,
+    "sha256": "4e780135ecb63134c25351869f89cddf48ccef47d4b2da4bc0a7a616978b4dfd",
+    "lines": 31
+  },
+  "14_NOTIFICATIONS_DEEPLINKS.md": {
+    "bytes": 4517,
+    "sha256": "81205873640059d8e4070de87ee200e82fc67375b2f4ab26d9550a95e173dd80",
+    "lines": 57
+  },
+  "15_SECURITY_PRIVACY_STORAGE_BUCKETS.md": {
+    "bytes": 3125,
+    "sha256": "d81a240de180f7d573cf8275710cebada832ede468646d719f389a8b4d0442c8",
+    "lines": 63
+  },
+  "16_DATABASE_STATE_MACHINES.md": {
+    "bytes": 10819,
+    "sha256": "c2e29b058ae2e2ebde6a078b97b874c2a73aad5544bcff2b840519841739ebf4",
+    "lines": 323
+  },
+  "17_FAILURE_MATRIX.md": {
+    "bytes": 891983,
+    "sha256": "8bb1f7eb954fc240cbe6cb88abe1eb7789d3cd6b19b60f308d2b3aad1c45129c",
+    "lines": 11041
+  },
+  "18_TEST_RELEASE_OBSERVABILITY.md": {
+    "bytes": 2062,
+    "sha256": "1f0a908873a785cf5c163813981a5459dabf1c115edbcd7da0d1491c3033281d",
+    "lines": 30
+  },
+  "19_SUPPORT_MODERATION_ADMIN.md": {
+    "bytes": 1287,
+    "sha256": "ba221345d3345c200a66e5d86086d07ce25d5b403dfd811dc5a024cc5f73ff65",
+    "lines": 25
+  },
+  "20_CONTENT_MEDIA_COPY.md": {
+    "bytes": 1296,
+    "sha256": "0fb03e52241b2c6dde898c2c3f7dc54e4ade64d0f0c10f1aca661fea6afe0a72",
+    "lines": 29
+  },
+  "21_ACCESSIBILITY_IOS_QUALITY.md": {
+    "bytes": 1436,
+    "sha256": "2da1674d8210d3fefec803d9e4db6ab72adcb803b83cdc129788757fc952a05c",
+    "lines": 22
+  },
+  "22_INTEGRATIONS_STOP_GATES.md": {
+    "bytes": 2213,
+    "sha256": "e2a417ecf4a72241b0c197665385debaec82d1c11b88a9d6db440c6641d62e2c",
+    "lines": 45
+  },
+  "23_REVIEW_PROMPTS_RETENTION.md": {
+    "bytes": 1558,
+    "sha256": "3e22bd5bf9c5b948f6489d4149b73f4eebe3695fc0728f028dd803adf701398a",
+    "lines": 32
+  },
+  "24_ROUTE_SCREEN_REGISTER.md": {
+    "bytes": 8111,
+    "sha256": "723bfcb2ceef517825570b88f759c3deb3ceeba02f76e40a9334d72d81c5084e",
+    "lines": 82
+  },
+  "25_SCREEN_STATE_CONTRACTS.md": {
+    "bytes": 2303851,
+    "sha256": "34a6035685b38fedc723dd96837007cb715c5ba309af249d926e9f4b9ea7c63f",
+    "lines": 23576
+  },
+  "26_WEB_LEGAL_SUPPORT_PAGES.md": {
+    "bytes": 1828,
+    "sha256": "43a328f9b9a6e419e6bcc4c914b8643a5c18159f5b54ab855344e2738aeb9ecc",
+    "lines": 22
+  },
+  "27_API_CONTRACTS.md": {
+    "bytes": 46563,
+    "sha256": "bd9fafde7d8e635d45e6056fcd9d6bfbff5e46f089b726f715e897d7d85c7ebb",
+    "lines": 991
+  },
+  "27_ASSET_MANIFEST.md": {
+    "bytes": 1272,
+    "sha256": "3a1b12ba85a009fb32066e892acdf11c823b20eacf685777db36b9a72d82b6c6",
+    "lines": 41
+  },
+  "28_MIGRATIONS_RLS_POLICY_PLAN.md": {
+    "bytes": 1467,
+    "sha256": "0c219f4a4af3300f0cf0130773830eb4db3c35446210442b8049df82a89077b3",
+    "lines": 28
+  },
+  "29_WEB_IA_ROUTE_MAP.md": {
+    "bytes": 1694,
+    "sha256": "fdc5c9bda5c39916031146d897c1d78485ded1cc7850a3280faa821b3819a6a3",
+    "lines": 38
+  },
+  "30_APP_STORE_RELEASE_CHECKLIST.md": {
+    "bytes": 1158,
+    "sha256": "f0ae6120633a2bc03b8329194298ecbe00a2aeea219946e4a438ce3ae9c15aa1",
+    "lines": 24
+  },
+  "31_CHANGE_CONTROL.md": {
+    "bytes": 1222,
+    "sha256": "6a4df747faed1dc16daeed5924fd79a019d9fc8a94d24e5fa81d02bdb6516566",
+    "lines": 36
+  },
+  "32_OPEN_DECISIONS.md": {
+    "bytes": 1375,
+    "sha256": "83a57a6598a96427ce6c61fd6a7580d7637e2ffd3153dd3e82e07fb8b4cb37d7",
+    "lines": 25
+  },
+  "33_SOURCE_EVIDENCE_MAP.md": {
+    "bytes": 1626,
+    "sha256": "43f703adab6eece5c50fbb67d4b14c4a9809dd8cddf335e2b4191aab53f6528d",
+    "lines": 20
+  },
+  "COSIGN_MASTER_BIBLE.md": {
+    "bytes": 4143073,
+    "sha256": "4cb962252138261666b9de1db2fb5012c91c1e9532473a986ca0e9dbd1161a63",
+    "lines": 50119
+  },
+  "README.md": {
+    "bytes": 2496,
+    "sha256": "5fc3cbaf6a1930dae1ed3d462acf5cdee6086f98e2d7ae0bca643b30fc80dc52",
+    "lines": 63
+  }
+}

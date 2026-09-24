@@ -1,0 +1,990 @@
+# API_CONTRACTS
+
+These are logical service contracts, not mandatory URL names. Keep iOS and web behavior on the same domain operations rather than reimplementing business rules independently.
+
+## Auth.beginCreatorSignup
+
+**Purpose:** Start creator auth/onboarding session.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Auth.beginBrandSignup
+
+**Purpose:** Start brand auth/onboarding session.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Auth.reserveHandle
+
+**Purpose:** Atomically validate/reserve Cosign handle.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Auth.completeOnboarding
+
+**Purpose:** Finalize role-specific onboarding.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Profiles.updateCreatorProfile
+
+**Purpose:** Update creator-owned profile fields.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Profiles.updateBrandProfile
+
+**Purpose:** Update brand workspace profile.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Profiles.connectSocial
+
+**Purpose:** Begin provider authorization.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Profiles.setFeaturedAccounts
+
+**Purpose:** Set creator-chosen featured accounts.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Campaigns.saveCampaignDraft
+
+**Purpose:** Create/update campaign draft.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Campaigns.publishCampaign
+
+**Purpose:** Validate and publish campaign/version.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Campaigns.pauseApplications
+
+**Purpose:** Pause/resume new applications independent of deals.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Campaigns.archiveCampaign
+
+**Purpose:** Close/archive listing without rewriting deals.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Applications.submitApplication
+
+**Purpose:** Create one creator/campaign application idempotently.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Applications.acceptApplication
+
+**Purpose:** Brand accepts application and creates next-stage offer/deal relation.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Applications.passApplication
+
+**Purpose:** Brand records private pass.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Applications.directOutreach
+
+**Purpose:** Start campaign-scoped outreach.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Contracts.generateContract
+
+**Purpose:** Generate deal contract from template/terms.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Contracts.sendContract
+
+**Purpose:** Send version for creator review.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Contracts.signContract
+
+**Purpose:** Record typed signature/initial/date/audit.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Contracts.withdrawPreStart
+
+**Purpose:** Withdraw offer before campaign start.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Deals.startDeal
+
+**Purpose:** Transition signed pre-start to active.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Deals.submitDeliverableLink
+
+**Purpose:** Submit/version deliverable link.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Deals.requestRevision
+
+**Purpose:** Record feedback/revision request.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Deals.approveDeliverable
+
+**Purpose:** Approve one deliverable.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Deals.markComplete
+
+**Purpose:** Creator marks campaign complete.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Deals.disputeCompletion
+
+**Purpose:** Brand disputes with reason.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Deals.approveCompletion
+
+**Purpose:** Create payment-due transition.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Payments.submitPayment
+
+**Purpose:** Create transaction from signed schedule/obligation.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Payments.cancelPreWithdrawal
+
+**Purpose:** Cancel erroneous payout before withdrawal.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Payments.requestWithdrawal
+
+**Purpose:** Creator requests >= minimum from available balance.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Payments.applyProcessorEvent
+
+**Purpose:** Idempotent provider webhook/state reconciliation.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Payments.createAdjustment
+
+**Purpose:** Record post-withdrawal correction transaction.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Messaging.sendMessage
+
+**Purpose:** Send scoped message idempotently.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Messaging.markRead
+
+**Purpose:** Update read receipt/state.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Messaging.postAnnouncement
+
+**Purpose:** Brand posts campaign announcement.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Community.sendFriendRequest
+
+**Purpose:** Create friend request.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Community.acceptFriendRequest
+
+**Purpose:** Accept once.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Community.createCircle
+
+**Purpose:** Create after rank gate.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Community.inviteToCircle
+
+**Purpose:** Invite eligible friend.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Community.postCircleMessage
+
+**Purpose:** Post if membership/channel permission allows.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Progression.getDailyQuests
+
+**Purpose:** Fetch stable per-day assignments.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Progression.recordQuestEvent
+
+**Purpose:** Server-validated quest event.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Progression.recomputeRank
+
+**Purpose:** Derive rank from ledger/config.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Notifications.listNotifications
+
+**Purpose:** Role-scoped notification feed.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Notifications.setPreferences
+
+**Purpose:** Update notification preferences.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Support.submitBugReport
+
+**Purpose:** Create support ticket with context.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Support.submitReport
+
+**Purpose:** Report user/campaign/message/circle content.
+
+**Required properties:**
+- Authenticated/authorized actor where applicable.
+- Input validation against current locked business rules.
+- Idempotency key for retry-sensitive create/transition operations.
+- Current-state/version check for state-machine mutations.
+- Structured error code plus user-safe message mapping.
+- Audit/domain event for consequential changes.
+- Notification side effects after commit, not before.
+- No success response until authoritative server state is committed.
+- RLS/server authorization remains effective even if client calls operation manually.
+
+**Client behavior:**
+- Disable accidental duplicate taps while request is in flight.
+- Preserve draft/input on recoverable failure.
+- On timeout/unknown result, query authoritative object state before retrying mutation.
+- Never infer success from optimistic UI alone for money, signatures, publication, or application submission.

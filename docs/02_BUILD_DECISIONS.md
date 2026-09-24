@@ -1,0 +1,477 @@
+# Cosign — Build Decisions
+
+> Canonical founder-decision ledger. These entries override earlier recommendations or prototype behavior when there is a conflict.
+
+**Status vocabulary:** `LOCKED` = founder-approved product behavior. `OPEN` = unresolved. `OPEN-PROCESSOR` = unresolved because processor/provider decision controls implementation. `RECOMMENDED` = engineering/product recommendation, not founder lock.
+
+## PAY-001 — LOCKED
+
+**Decision:** Creator marks work complete; brand may dispute.
+
+**Implementation meaning:** Brands cannot sit on approvals indefinitely. Completion is creator-initiated, with a dispute path rather than an indefinite approval hold.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-002 — LOCKED
+
+**Decision:** Brand does not manually type the payout amount every time.
+
+**Implementation meaning:** The payment amount is derived from the signed contract and its schedule.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-003 — LOCKED
+
+**Decision:** Contract amount is prefilled and locked for payout.
+
+**Implementation meaning:** The default payable amount comes from the signed contract. The UI does not invite arbitrary re-entry.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-004 — LOCKED
+
+**Decision:** Brand may increase a payout. A reduction requires the creator’s explicit approval.
+
+**Implementation meaning:** If contracted work was delivered, a brand cannot retroactively decide the work is worth less. Concerns must be raised during the campaign.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-005 — LOCKED
+
+**Decision:** Payment schedule is defined at contract time.
+
+**Implementation meaning:** Supported schedules may include weekly, bi-weekly, monthly, or on completion. Early campaign termination does not erase payment owed for work already delivered.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-006 — LOCKED
+
+**Decision:** A deal may have multiple payouts.
+
+**Implementation meaning:** Multiple payouts implement the contract schedule.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-007 — LOCKED
+
+**Decision:** Commission is manually entered by the brand at launch.
+
+**Implementation meaning:** Architecture must allow later automatic commission/Shop analytics when access becomes available.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-008 — LOCKED
+
+**Decision:** A submitted payment becomes visible to the creator immediately.
+
+**Implementation meaning:** The transaction appears immediately, but wording/state must distinguish Awaiting funding from Pending.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-009 — LOCKED
+
+**Decision:** Payment state distinguishes Awaiting funding from Pending.
+
+**Implementation meaning:** Awaiting funding means brand submitted but Cosign has not captured funds. Pending means Cosign has the funds and they are clearing toward creator availability.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-010 — LOCKED
+
+**Decision:** Creator earnings roll into one Cosign wallet balance.
+
+**Implementation meaning:** Creator does not withdraw each campaign payment as a separate isolated object.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-011 — LOCKED
+
+**Decision:** Creator may withdraw any amount above the minimum.
+
+**Implementation meaning:** Partial withdrawals are allowed.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-012 — LOCKED
+
+**Decision:** Minimum withdrawal is $15.
+
+**Implementation meaning:** Minimum is a product rule and should be remotely configurable rather than scattered as a magic number.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-013 — OPEN-PROCESSOR
+
+**Decision:** Withdrawal fee exists but amount is TBD and processor-driven.
+
+**Implementation meaning:** Keep the fee configurable and blank/unknown until a processor is selected. First build uses a payment stub, not fake money movement.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-014 — LOCKED
+
+**Decision:** No creator fee, brand platform fee, deal commission, or subscription at launch.
+
+**Implementation meaning:** Fee logic should still be configurable with zero as the launch value so the later free + subscription model does not require a rewrite.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-015 — LOCKED
+
+**Decision:** Brand may cancel an erroneous payout before withdrawal.
+
+**Implementation meaning:** Cancellation must be logged and must not silently erase history.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-016 — LOCKED
+
+**Decision:** After withdrawal, corrections use a new adjustment transaction.
+
+**Implementation meaning:** Never claw funds directly back from the creator’s bank as an app-level behavior.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-017 — LOCKED
+
+**Decision:** Failed payout returns funds to the brand and notifies both sides.
+
+**Implementation meaning:** Failure is explicit and auditable.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-018 — LOCKED
+
+**Decision:** Payment history is visible to both parties with role-appropriate scope.
+
+**Implementation meaning:** Brands see per-creator/per-campaign history; creators see their full payment and withdrawal history.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-019 — LOCKED
+
+**Decision:** Creator is notified when a payout is submitted.
+
+**Implementation meaning:** Notification text must describe the actual state and must not imply funds are withdrawable before they are available.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## PAY-020 — LOCKED
+
+**Decision:** Overdue payments are automatically flagged.
+
+**Implementation meaning:** Flag the deal, notify both sides, and count unresolved overdue payment against the brand’s public rating/reputation system.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## DEL-021 — LOCKED
+
+**Decision:** TikTok Shop deliverable submission is link-first at launch.
+
+**Implementation meaning:** Build toward automatic post tracking and a content calendar later without requiring a rewrite.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## DEL-022 — LOCKED
+
+**Decision:** Campaign deliverables are not uploaded as files; they are link-based.
+
+**Implementation meaning:** Except approved profile/example media flows, content is provided through links and rendered in-app when possible with the source platform shown. This avoids general campaign file-storage costs.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## DEL-023 — LOCKED
+
+**Decision:** Meta Ads creative is submitted through Cosign before brand launch/use.
+
+**Implementation meaning:** Respect the no-general-upload rule: submission may be a supported link/reference until a specific provider flow is implemented.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## DEL-024 — LOCKED
+
+**Decision:** Each deliverable has its own submit and approval state.
+
+**Implementation meaning:** Per-deliverable feedback/tracking exists even though payment is campaign/schedule scoped.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## DEL-025 — LOCKED
+
+**Decision:** Creator can replace a submitted link before brand review.
+
+**Implementation meaning:** Maintain revision history once review begins.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## DEL-026 — LOCKED
+
+**Decision:** Prior versions remain visible after a revision request.
+
+**Implementation meaning:** Version history is immutable/auditable.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## DEL-027 — LOCKED
+
+**Decision:** There are no paid revision add-ons.
+
+**Implementation meaning:** Revisions and feedback are part of the job. The product must not create an extra-revision price flow.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## DEL-028 — LOCKED
+
+**Decision:** No extra revision pricing field exists anywhere.
+
+**Implementation meaning:** Do not expose unused paid-revision UI or schema fields as active product behavior.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## DEL-029 — LOCKED
+
+**Decision:** Final approval automatically moves the campaign/scheduled obligation to Payment due.
+
+**Implementation meaning:** There is no separate Finish campaign button required to create the payment obligation.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## DEL-030 — LOCKED
+
+**Decision:** Deliverables may be individually approved, but payment is not partially approved per video by default.
+
+**Implementation meaning:** Money follows the campaign or signed schedule.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## FDB-001 — LOCKED
+
+**Decision:** Feedback must be raised during the campaign.
+
+**Implementation meaning:** A brand cannot stay silent, then use end-of-campaign criticism to cut agreed pay.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## FDB-002 — LOCKED
+
+**Decision:** Silence during the campaign is treated as approval for the purpose of retroactive quality disputes.
+
+**Implementation meaning:** Daily feedback is the preferred prompt/suggestion, not a hard daily requirement.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CON-031 — LOCKED
+
+**Decision:** Cosign generates the contract automatically from a built-in template and brand-entered terms.
+
+**Implementation meaning:** Creator signs in-app using typed signature or initials plus date. Target flow should take under a minute.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CON-032 — LOCKED
+
+**Decision:** Brands can save reusable contract templates.
+
+**Implementation meaning:** Templates do not override deal-specific terms or versioning.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CON-033 — LOCKED
+
+**Decision:** Creator may negotiate before signing.
+
+**Implementation meaning:** Negotiation occurs through campaign chat.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CON-034 — LOCKED
+
+**Decision:** Any negotiated change must be reflected in formal contract terms.
+
+**Implementation meaning:** Chat alone never changes the binding in-product terms.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CON-035 — LOCKED
+
+**Decision:** Declined contracts disappear from the creator’s active view; brands retain history.
+
+**Implementation meaning:** A campaign not selected/declined can resurface on Board after about three weeks or when the brand reposts it.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CON-036 — LOCKED
+
+**Decision:** Brand can withdraw an offer, even signed, before the campaign has started.
+
+**Implementation meaning:** Withdrawal must notify the creator and preserve brand-side audit history.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CON-037 — LOCKED
+
+**Decision:** Extending due dates after signing requires creator approval.
+
+**Implementation meaning:** Any material change requires approval/version update.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CON-038 — LOCKED
+
+**Decision:** Formal terms, not chat text, are the source of truth.
+
+**Implementation meaning:** Agreed changes must update the formal terms.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CAP-039 — LOCKED
+
+**Decision:** Campaign capacity is controlled by the brand and can be effectively unlimited.
+
+**Implementation meaning:** The app must not auto-close merely because an arbitrary initial capacity was reached unless the brand configured a limit.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CAP-040 — LOCKED
+
+**Decision:** Brand can increase capacity at any time and may relist.
+
+**Implementation meaning:** Capacity changes do not rewrite already signed terms.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CAP-041 — LOCKED
+
+**Decision:** Direct outreach becomes a committed slot after signing; capacity remains brand-controlled.
+
+**Implementation meaning:** Do not reserve scarce capacity unless the campaign explicitly has a cap.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CAP-042 — LOCKED
+
+**Decision:** Private invite-only campaigns exist and are restricted to the top two creator ranks.
+
+**Implementation meaning:** Private campaigns never appear on the public Board. Exact rank names/thresholds for the top two ranks remain open.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CAP-043 — LOCKED
+
+**Decision:** Brand can pause new applications without pausing active campaign work.
+
+**Implementation meaning:** Application intake state and deal execution state are separate.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## CAP-044 — LOCKED
+
+**Decision:** Application closing date is optional.
+
+**Implementation meaning:** Brand chooses whether to use one.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## ANA-045 — LOCKED
+
+**Decision:** Multiple same-platform accounts on one deal are allowed only when the brief/deal requires it.
+
+**Implementation meaning:** Meta Ads does not use TikTok accounts; UGC may name accounts; TikTok Shop usually uses the Shop account with possible exclusivity period.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## ANA-046 — LOCKED
+
+**Decision:** Disconnected account retains previously synced metrics with Disconnected label and timestamp.
+
+**Implementation meaning:** Prompt reconnect and fall back to submitted links while disconnected.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## ANA-047 — LOCKED
+
+**Decision:** No self-reported performance metrics.
+
+**Implementation meaning:** If provider integration is unavailable, show only what the system can verify from connected sources/links.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## ANA-048 — LOCKED
+
+**Decision:** Platform data is the source of truth when Cosign disagrees.
+
+**Implementation meaning:** Cosign should detect, correct, and annotate its own sync discrepancy rather than overriding provider truth.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## MSG-049 — LOCKED
+
+**Decision:** Campaign-wide announcements coexist with private campaign-scoped 1:1 threads.
+
+**Implementation meaning:** Announcements are broadcast; private creator threads remain separate.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## MSG-050 — LOCKED
+
+**Decision:** Campaign chat and record become a permanent read-only archive after completion.
+
+**Implementation meaning:** Archive includes contract, brief, deliverables, messages, and payment record.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## ROLE-001 — LOCKED
+
+**Decision:** Creator signup and Brand signup are separate screens and flows.
+
+**Implementation meaning:** Do not collapse them into one mutable form with a role toggle.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## ROLE-002 — LOCKED
+
+**Decision:** Staff accounts have a top-right switch between creator and brand views.
+
+**Implementation meaning:** Regular users never see the switch and cannot enter another party’s private workspace.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## MONEY-001 — LOCKED
+
+**Decision:** Money flow is Brand submits payment → Cosign holds/clears → creator wallet → creator withdraws to bank.
+
+**Implementation meaning:** Creator should not need to chase the brand directly once the contracted payment flow is in motion.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## OPEN-001 — OPEN
+
+**Decision:** TikTok Shop API/partner access.
+
+**Implementation meaning:** Determines verified GMV and automatic commission tracking capability.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## OPEN-002 — OPEN
+
+**Decision:** Payment processor.
+
+**Implementation meaning:** Stripe versus founder’s alternative remains undecided; escrow/holding model, withdrawal fee, and timing depend on provider/legal structure.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## OPEN-003 — OPEN
+
+**Decision:** Automatic post tracking and content calendar implementation.
+
+**Implementation meaning:** Planned direction; must remain affordable and must not require app rewrite.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## OPEN-004 — OPEN
+
+**Decision:** Final rank names and exact thresholds for the top two ranks that unlock private campaigns.
+
+**Implementation meaning:** Current prototype names are reference only until founder locks them.
+
+**Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
