@@ -29,6 +29,7 @@ Foundation projects created; shared identity and signup migrations are applied t
 - Apple signing team, production bundle identifier, provider credentials, payment processor, domain, and final legal text remain unverified or open.
 - The referenced walkthrough screenshots and complete logo pack were not present in the provided `COSIGN` documentation folder. Two separate Cosign PNGs from Downloads are used in the web foundation, but screen-level design parity cannot yet be reviewed.
 - The founder supplied a replacement `05_DESIGN_PARITY.md` with 71 detailed reference-screen contracts. Its `design-reference/screenshots/` image set is not in this repository or the supplied `COSIGN` folder, so visual measurements can guide implementation but side-by-side parity remains unverified.
+- The four public web previews use the replacement contract's pale lavender canvas, purple CTA range, softer borders, and rounded card family. They have been checked at desktop and phone widths, but they are not marked screenshot-parity complete.
 
 ## What works
 - iOS project generation and unsigned compilation.
