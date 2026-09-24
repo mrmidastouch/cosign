@@ -31,6 +31,8 @@ npm run dev
 
 The current public page is a foundation preview. It does not offer signup or claim that campaigns, analytics, payments, or provider integrations are live. Authenticated routes will use the same Supabase project as iOS.
 
+Browser/server Supabase client utilities and role-specific signup calls are present in `web/src/lib/supabase/`. Set the project URL and **publishable** key using `web/.env.example`; keep actual local configuration in ignored `web/.env.local`. Never use a secret or service-role key in a browser variable. The public site intentionally does not expose signup until the remote migrations and complete onboarding flow are verified.
+
 ## Database
 
 The Supabase CLI is pinned in the root `package.json`; migrations live in `supabase/migrations/`. The first two migrations define private creator and brand identity, access rules, and authenticated signup entry points. Neither migration has been applied remotely.
