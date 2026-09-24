@@ -1,0 +1,12 @@
+{
+  "name": "cosign-tooling",
+  "private": true,
+  "scripts": {
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:test:identity": "bash scripts/test-identity-migrations.sh"
+  },
+  "devDependencies": {
+    "supabase": "2.117.0"
+  }
+}
