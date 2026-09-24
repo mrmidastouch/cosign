@@ -1,0 +1,51 @@
+import { createServerClient } from "@supabase/ssr";
+import { type NextRequest, NextResponse } from "next/server";
+import { getSupabaseConfig } from "../../../lib/supabase/config";
+
+const privateHeaders = { "Cache-Control": "private, no-store" };
+
+// Handles PKCE auth codes only. The email template and redirect allowlist
+// still need project configuration before a public signup flow can use it.
+export async function GET(request: NextRequest) {
+  const code = request.nextUrl.searchParams.get("code");
+  if (!code || code.length > 512) {
+    return NextResponse.json(
+      { error: "invalid_auth_callback" },
+      { status: 400, headers: privateHeaders },
+    );
+  }
+
+  const response = NextResponse.redirect(new URL("/", request.url), 303);
+  response.headers.set("Cache-Control", "private, no-store");
+  const { url, publishableKey } = getSupabaseConfig();
+  const supabase = createServerClient(url, publishableKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet, headers) {
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, options),
+        );
+        if (headers) {
+          Object.entries(headers).forEach(([name, value]) =>
+            response.headers.set(name, value),
+          );
+        }
+      },
+    },
+  });
+
+  const flowId = request.nextUrl.searchParams.get("sb_flow_id");
+  const { error } = await supabase.auth.exchangeCodeForSession(
+    code,
+    flowId ? { flowId } : undefined,
+  );
+  if (error) {
+    return NextResponse.json(
+      { error: "auth_code_exchange_failed" },
+      { status: 400, headers: privateHeaders },
+    );
+  }
+  return response;
+}

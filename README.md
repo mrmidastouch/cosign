@@ -21,6 +21,7 @@ The bundle identifier in the project is provisional. Signing and the release ide
 The native project pins the official Supabase Swift SDK and builds an identity service for the same signup operations as web. `CosignBackend.swift` contains only the project URL and a public publishable key; no privileged key belongs in the app. The service is not invoked by the placeholder launch view while onboarding screens remain incomplete.
 
 Both clients have email signup, sign-in, and sign-out service calls. Signup distinguishes a confirmed session from a pending email confirmation. The calls are not wired to public screens yet; redirect URLs, callback handling, and the full onboarding flow must be completed before they are exposed.
+The web app includes a PKCE code callback at `/auth/callback`. Its email template and redirect allowlist still need configuration, and the callback has not been exercised with a real confirmation email.
 
 ## Web
 

@@ -23,7 +23,7 @@ Foundation projects created; shared identity and signup migrations are applied t
 - Supabase CLI 2.117.0 is pinned in the repository. The three migrations pass tests in a disposable local PostgreSQL 17 database with a Supabase Auth stand-in. The real Supabase API/Auth signup flow remains untested.
 - The project dashboard shows email Auth enabled with confirmation required; Apple and Google are disabled. The website has Supabase browser/server client utilities and signup RPC calls, but no public signup route is exposed yet.
 - The iOS project now pins Supabase Swift 2.55.2 and compiles an identity service for the same signup RPCs. The unsigned generic iOS Simulator build succeeds; no runtime device test has been run.
-- Web and iOS have email Auth service calls that distinguish a returned session from pending confirmation. No public screen invokes them; redirect URLs and callback handling are still pending.
+- Web and iOS have email Auth service calls that distinguish a returned session from pending confirmation. Web has a PKCE code callback route, but its email template and redirect allowlist are not configured or tested with a real confirmation email. No public screen invokes the flow.
 - Apple signing team, production bundle identifier, provider credentials, payment processor, domain, and final legal text remain unverified or open.
 - The referenced walkthrough screenshots and complete logo pack were not present in the provided `COSIGN` documentation folder. Two separate Cosign PNGs from Downloads are used in the web foundation, but screen-level design parity cannot yet be reviewed.
 
