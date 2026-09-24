@@ -20,6 +20,11 @@ private struct BrandWorkspaceReference: Decodable {
     let profile_id: UUID
 }
 
+private struct CreatorAccountReference: Decodable {
+    let profile_id: UUID
+    let onboarding_state: String
+}
+
 struct CreatorSignupIdentity {
     let profileID: UUID
 }
@@ -27,6 +32,16 @@ struct CreatorSignupIdentity {
 struct BrandSignupIdentity {
     let workspaceID: UUID
     let profileID: UUID
+}
+
+struct OwnedSignupIdentities {
+    struct Creator {
+        let profileID: UUID
+        let onboardingState: String
+    }
+
+    let creator: Creator?
+    let brands: [BrandSignupIdentity]
 }
 
 enum EmailSignupOutcome {
@@ -67,6 +82,29 @@ enum EmailAuthService {
 }
 
 enum IdentityService {
+    static func loadOwnedSignupIdentities() async throws -> OwnedSignupIdentities {
+        let user = try await CosignBackend.client.auth.user()
+        let creator: CreatorAccountReference? = try await CosignBackend.client
+            .from("creator_accounts")
+            .select("profile_id, onboarding_state")
+            .eq("user_id", value: user.id.uuidString)
+            .maybeSingle()
+            .execute()
+            .value
+        let brands: [BrandWorkspaceReference] = try await CosignBackend.client
+            .from("brand_workspaces")
+            .select("id, profile_id")
+            .eq("created_by_user_id", value: user.id.uuidString)
+            .execute()
+            .value
+        return OwnedSignupIdentities(
+            creator: creator.map {
+                .init(profileID: $0.profile_id, onboardingState: $0.onboarding_state)
+            },
+            brands: brands.map { .init(workspaceID: $0.id, profileID: $0.profile_id) }
+        )
+    }
+
     static func beginCreatorSignup(
         handle: String,
         displayName: String

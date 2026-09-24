@@ -7,6 +7,41 @@ import {
 
 export type CreatorSignupIdentity = { profileId: string };
 export type BrandSignupIdentity = { workspaceId: string; profileId: string };
+export type OwnedSignupIdentities = {
+  creator: { profileId: string; onboardingState: "in_progress" | "complete" } | null;
+  brands: BrandSignupIdentity[];
+};
+
+export async function loadOwnedSignupIdentities(
+  client: SupabaseClient,
+): Promise<OwnedSignupIdentities> {
+  const { data: auth, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  if (!auth.user) throw new Error("Authentication is required to resume onboarding.");
+
+  const { data: creator, error: creatorError } = await client
+    .from("creator_accounts")
+    .select("profile_id,onboarding_state")
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+  if (creatorError) throw creatorError;
+
+  const { data: brands, error: brandsError } = await client
+    .from("brand_workspaces")
+    .select("id,profile_id")
+    .eq("created_by_user_id", auth.user.id);
+  if (brandsError) throw brandsError;
+
+  return {
+    creator: creator
+      ? { profileId: creator.profile_id, onboardingState: creator.onboarding_state }
+      : null,
+    brands: (brands ?? []).map((brand) => ({
+      workspaceId: brand.id,
+      profileId: brand.profile_id,
+    })),
+  };
+}
 
 async function beginSignup(
   client: SupabaseClient,
