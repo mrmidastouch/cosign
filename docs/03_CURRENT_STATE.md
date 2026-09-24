@@ -17,7 +17,7 @@ Foundation projects created; shared identity and signup migrations are applied t
 - GitHub authentication and read access to `https://github.com/mrmidastouch/cosign.git` are verified. The remote had no branches at the time of the foundation audit.
 - Xcode 27.0, the iOS 27 SDK, Node 24, and npm 11 are installed.
 - XcodeGen generates `ios/Cosign.xcodeproj` from `ios/project.yml`. The unsigned iOS app compiles for the generic iOS Simulator destination. No simulator device was installed at audit time; no runtime UI test was performed.
-- `web/` is a Next.js/TypeScript project. `npm run build` succeeds and prerenders the initial public page.
+- `web/` is a Next.js/TypeScript project. `npm run build` succeeds and prerenders the public landing, creators, brands, and how-it-works pages.
 - The project-scoped Supabase MCP connection is verified against project `hecmarjdbxnconcipnxp` with database write access. Three migrations are applied remotely: `20260924141354_identity_foundation`, `20260924141413_begin_signup`, and `20260924145802_restrict_signup_rpc`. The six new public tables have RLS enabled and were empty at verification. Anonymous users cannot execute either signup RPC; authenticated users can.
 - The live public API allows anonymous reads of explicit public profile columns. Anonymous `select=*` on profiles is denied because it includes private columns; anonymous reads of audit events and brand workspaces are denied. `scripts/check-anon-api.mjs` reproduces these checks using the publishable key.
 - Supabase CLI 2.117.0 is pinned in the repository. The three migrations pass tests in a disposable local PostgreSQL 17 database with a Supabase Auth stand-in. The real Supabase API/Auth signup flow remains untested.
@@ -30,11 +30,11 @@ Foundation projects created; shared identity and signup migrations are applied t
 
 ## What works
 - iOS project generation and unsigned compilation.
-- Website production build and a truthful prelaunch public page.
+- Website production build and truthful prelaunch landing, creators, brands, and how-it-works pages.
 
 ## Partial only
 - The iOS launch view is a foundation placeholder, not approved onboarding or a completed screen.
-- The website page is a foundation preview, not the full public route set or authenticated product.
+- The website has four foundation public pages, not the full public route set or authenticated product.
 - Neither client has a complete sign-in or signup flow; the new backend records and permissions are not yet exercised end to end by a real account.
 
 ## Human setup status
