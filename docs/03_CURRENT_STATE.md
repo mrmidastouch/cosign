@@ -28,6 +28,7 @@ Foundation projects created; shared identity and signup migrations are applied t
 - Web and iOS now share the documented onboarding validation limits for identity, campaign types, creator niches/signature/work links, and brand details. Validation is client-side guidance; no completion operation or public onboarding screen is wired yet.
 - Apple signing team, production bundle identifier, provider credentials, payment processor, domain, and final legal text remain unverified or open.
 - The referenced walkthrough screenshots and complete logo pack were not present in the provided `COSIGN` documentation folder. Two separate Cosign PNGs from Downloads are used in the web foundation, but screen-level design parity cannot yet be reviewed.
+- The founder supplied a replacement `05_DESIGN_PARITY.md` with 71 detailed reference-screen contracts. Its `design-reference/screenshots/` image set is not in this repository or the supplied `COSIGN` folder, so visual measurements can guide implementation but side-by-side parity remains unverified.
 
 ## What works
 - iOS project generation and unsigned compilation.

@@ -1,6 +1,6 @@
 # Cosign Documentation Pack
 
-Generated 2026-09-23 from the founder handoff, 50-question build decisions, prototype walkthrough, and logo-pack metadata.
+Initial pack generated 2026-09-23 from the founder handoff, 50-question build decisions, prototype walkthrough, and logo-pack metadata. `05_DESIGN_PARITY.md` was replaced with the founder-provided expanded visual contract on 2026-09-24.
 
 ## Start here
 
@@ -21,7 +21,7 @@ Generated 2026-09-23 from the founder handoff, 50-question build decisions, prot
 | `02_BUILD_DECISIONS.md` | 478 | 3,179 |
 | `03_CURRENT_STATE.md` | 39 | 237 |
 | `04_PRODUCT_SCOPE.md` | 41 | 234 |
-| `05_DESIGN_PARITY.md` | 806 | 6,708 |
+| `05_DESIGN_PARITY.md` | 1,800 | 9,804 |
 | `06_IOS_APP_SPEC.md` | 925 | 5,747 |
 | `07_WEBSITE_SPEC.md` | 50 | 369 |
 | `08_ONBOARDING_AUTH_ROLES.md` | 74 | 460 |
