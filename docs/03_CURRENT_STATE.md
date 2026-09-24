@@ -18,7 +18,7 @@ Foundation projects created; shared backend connection is the next gate.
 - Xcode 27.0, the iOS 27 SDK, Swift 6.1, Node 24, and npm 11 are installed.
 - XcodeGen generates `ios/Cosign.xcodeproj` from `ios/project.yml`. The unsigned iOS app compiles for the generic iOS Simulator destination. No simulator device was installed at audit time; no runtime UI test was performed.
 - `web/` is a Next.js/TypeScript project. `npm run build` succeeds and prerenders the initial public page.
-- No Supabase project connection, keys, or MCP tool is available in this Codex environment. There is no live authentication or canonical backend state yet.
+- A project-scoped Supabase MCP URL is saved in Codex and read-only OAuth completed successfully through `codex mcp login`. The running Codex task has not refreshed its tool catalog, so project access has not yet been verified with a table/schema query. No application keys or live client authentication are configured.
 - Apple signing team, production bundle identifier, provider credentials, payment processor, domain, and final legal text remain unverified or open.
 - The referenced walkthrough screenshots and complete logo pack were not present in the provided `COSIGN` documentation folder. Two separate Cosign PNGs from Downloads are used in the web foundation, but screen-level design parity cannot yet be reviewed.
 
@@ -32,12 +32,13 @@ Foundation projects created; shared backend connection is the next gate.
 - Neither client has backend persistence, permissions, auth, or cross-device behavior.
 
 ## Human setup status
-GitHub access is connected. Supabase setup/connection is the immediate human gate before shared state, migrations, or authentication. Do not assume other accounts, provider credentials, domains, Apple Developer enrollment, or deployment infrastructure exist until verified.
+GitHub access is connected. Supabase OAuth succeeded with `projects:read,database:read`; Codex must reload to expose the newly configured MCP tools to this task. Database/function write scopes were not granted. Do not assume other accounts, provider credentials, domains, Apple Developer enrollment, or deployment infrastructure exist until verified.
 
 ## Do now
-1. Connect/select the Cosign Supabase project and expose its MCP integration to this Codex environment.
-2. Verify the project connection and then build versioned migration/RLS and auth foundations.
-3. Obtain the approved walkthrough screenshots and full logo pack before claiming any screen has visual parity.
+1. Reload Codex so the running task can discover the newly configured Supabase MCP server.
+2. Verify the intended project and inspect its current schema read-only.
+3. Prepare versioned migration/RLS and auth foundations locally. Request project write access only when a concrete migration is ready for review.
+4. Obtain the approved walkthrough screenshots and full logo pack before claiming any screen has visual parity.
 
 ## Do not do yet
 - Do not select/install a payment processor.
@@ -49,7 +50,7 @@ GitHub access is connected. Supabase setup/connection is the immediate human gat
 - Do not present the foundation launch views as completed product features.
 
 ## Open blockers
-- Supabase project/MCP connection for canonical backend work.
+- Supabase tool-catalog refresh and read-only project verification for canonical backend work; write access is not granted.
 - Approved screenshot and full logo-pack access for screen parity review.
 - Apple signing and simulator device configuration for device/runtime testing and release.
 - Payment processor selection.
