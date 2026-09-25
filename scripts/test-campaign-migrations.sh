@@ -11,4 +11,6 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260925003000_campaign_foundation.sql \
   -f supabase/tests/campaign_foundation.sql \
   -f supabase/migrations/20260925005000_save_campaign_drafts.sql \
-  -f supabase/tests/save_campaign_drafts.sql
+  -f supabase/tests/save_campaign_drafts.sql \
+  -f supabase/migrations/20260925053500_campaign_application_intake.sql \
+  -f supabase/tests/campaign_application_intake.sql
