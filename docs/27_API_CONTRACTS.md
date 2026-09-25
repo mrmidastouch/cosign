@@ -176,6 +176,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Purpose:** Create/update campaign draft.
 
+**Current foundation operation:** `create_campaign_draft(workspace_id, kind, visibility, request_id)` atomically creates an empty version-1 draft for an active brand owner. The caller must retain the same request UUID across an unknown-result retry; the server returns the original campaign ID and writes one audit event. This operation does not save editor fields or publish a listing. Later saves must create a new immutable version and publication must validate the type-specific fields.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.

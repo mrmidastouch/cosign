@@ -5,6 +5,7 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:test:identity": "bash scripts/test-identity-migrations.sh",
+    "db:test:campaign": "bash scripts/test-campaign-migrations.sh",
     "db:check:anon-api": "node scripts/check-anon-api.mjs"
   },
   "devDependencies": {
