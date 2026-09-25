@@ -1,0 +1,205 @@
+"use client";
+
+import Image from "next/image";
+import { useState, type FormEvent } from "react";
+import { validateBrandStep } from "@/lib/onboarding-validation";
+import type { BrandDraft, BrandDraftFields } from "@/lib/supabase/onboarding-drafts";
+import type { OnboardingAppearance } from "./appearance-choice";
+
+const INDUSTRIES = [
+  "Beauty & personal care",
+  "Fashion & accessories",
+  "Food & beverage",
+  "Home & lifestyle",
+  "Health & wellness",
+  "Technology",
+] as const;
+
+type Props = {
+  appearance: OnboardingAppearance;
+  brandName: string;
+  draft: BrandDraft;
+  onUploadLogo: (file: File) => Promise<string>;
+  onSave: (fields: BrandDraftFields) => Promise<BrandDraft>;
+  onSaved: (draft: BrandDraft) => void;
+  onBack: () => void;
+};
+
+export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, onSave, onSaved, onBack }: Props) {
+  const [fields, setFields] = useState<BrandDraftFields>({
+    current_screen: "BR-ONB-001",
+    logo_path: draft.logo_path,
+    work_email: draft.work_email,
+    website: draft.website,
+    phone: draft.phone,
+    years_in_business: draft.years_in_business,
+    industry: draft.industry,
+    about: draft.about,
+    campaign_types: draft.campaign_types,
+    partnership_goal: draft.partnership_goal,
+  });
+  const [issues, setIssues] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [logoName, setLogoName] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [customYearsSelected, setCustomYearsSelected] = useState(
+    draft.years_in_business !== null && draft.years_in_business >= 5,
+  );
+  const [exactYears, setExactYears] = useState(
+    draft.years_in_business !== null && draft.years_in_business >= 5 ? String(draft.years_in_business) : "5",
+  );
+  const [customIndustrySelected, setCustomIndustrySelected] = useState(
+    Boolean(draft.industry && !INDUSTRIES.includes(draft.industry as typeof INDUSTRIES[number])),
+  );
+
+  function update<K extends keyof BrandDraftFields>(key: K, value: BrandDraftFields[K]) {
+    setFields((old) => ({ ...old, [key]: value }));
+    setIssues((old) => ({ ...old, [key]: "" }));
+    setError(null);
+  }
+
+  async function selectLogo(file: File | undefined) {
+    if (!file || busy) return;
+    setBusy(true);
+    setError(null);
+    setIssues((old) => ({ ...old, logo_path: "" }));
+    try {
+      const path = await onUploadLogo(file);
+      update("logo_path", path);
+      setLogoName(file.name);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Couldn’t upload the logo. Choose it again to retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const validation = validateBrandStep(fields, "BR-ONB-001");
+    if (customYearsSelected && (fields.years_in_business === null || fields.years_in_business < 5)) {
+      validation.push({ field: "years_in_business", message: "Enter an exact number of at least 5 years." });
+    }
+    setIssues(Object.fromEntries(validation.map(({ field, message }) => [field, message])));
+    setError(null);
+    if (validation.length) return;
+
+    setBusy(true);
+    try {
+      const saved = await onSave({
+        ...fields,
+        current_screen: "BR-ONB-002",
+        work_email: fields.work_email?.trim() ?? null,
+        website: fields.website?.trim() || null,
+        industry: fields.industry?.trim() ?? null,
+        about: fields.about?.trim() || null,
+      });
+      if (saved.current_screen !== "BR-ONB-002") throw new Error("The saved step could not be confirmed.");
+      onSaved(saved);
+    } catch {
+      setError("Couldn’t save this step. Your entries are still here. Reload if this draft changed on another device.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const selectedYear = fields.years_in_business;
+
+  return (
+    <main className={`brand-business brand-business--${appearance}`} aria-labelledby="brand-business-title">
+      <div className="brand-business__inner">
+        <button className="brand-business__back" type="button" disabled={busy} onClick={onBack}>← Back</button>
+        <Image className="brand-business__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
+        <p className="brand-business__step">Brand setup · 1 of 3</p>
+        <h1 id="brand-business-title">Tell us about your brand</h1>
+        <p className="brand-business__intro">Your details are saved to your Brand workspace as you continue.</p>
+        <form onSubmit={submit} noValidate>
+          <div className="brand-business__field">
+            <label htmlFor="brand-business-name">Brand or company name</label>
+            <input id="brand-business-name" value={brandName} readOnly aria-describedby="brand-business-name-hint" />
+            <p id="brand-business-name-hint" className="brand-business__hint">Saved with your Cosign handle.</p>
+          </div>
+          <div className="brand-business__field">
+            <label htmlFor="brand-business-logo">Brand logo</label>
+            <input id="brand-business-logo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+              aria-invalid={Boolean(issues.logo_path)} aria-describedby="brand-business-logo-hint"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                void selectLogo(file);
+              }} />
+            <p id="brand-business-logo-hint" className={issues.logo_path ? "brand-business__field-error" : "brand-business__hint"}>
+              {issues.logo_path || (busy ? "Uploading and registering your logo…" : logoName ? `${logoName} saved` : fields.logo_path ? "Logo saved to this draft" : "JPEG, PNG, or WebP · under 5 MB")}
+            </p>
+          </div>
+          <div className="brand-business__field">
+            <label htmlFor="brand-business-email">Work email</label>
+            <input id="brand-business-email" type="email" autoComplete="email" value={fields.work_email ?? ""} disabled={busy}
+              aria-invalid={Boolean(issues.work_email)} aria-describedby={issues.work_email ? "brand-business-email-error" : undefined}
+              onChange={(event) => update("work_email", event.target.value)} />
+            {issues.work_email && <p id="brand-business-email-error" className="brand-business__field-error">{issues.work_email}</p>}
+          </div>
+          <div className="brand-business__field">
+            <label htmlFor="brand-business-website">Website <span>Optional</span></label>
+            <input id="brand-business-website" type="url" inputMode="url" placeholder="https://" value={fields.website ?? ""} disabled={busy}
+              aria-invalid={Boolean(issues.website)} aria-describedby={issues.website ? "brand-business-website-error" : undefined}
+              onChange={(event) => update("website", event.target.value)} />
+            {issues.website && <p id="brand-business-website-error" className="brand-business__field-error">{issues.website}</p>}
+          </div>
+          <fieldset className="brand-business__fieldset" aria-describedby={issues.years_in_business ? "brand-business-years-error" : undefined}>
+            <legend>Years in business</legend>
+            <div className="brand-business__years">
+              {[0, 1, 2, 3, 4].map((year) => (
+                <label key={year} className={!customYearsSelected && selectedYear === year ? "brand-business__choice brand-business__choice--selected" : "brand-business__choice"}>
+                  <input type="radio" name="years" checked={!customYearsSelected && selectedYear === year} disabled={busy}
+                    onChange={() => { setCustomYearsSelected(false); update("years_in_business", year); }} />
+                  <span>{year === 0 ? "New" : `${year} ${year === 1 ? "year" : "years"}`}</span>
+                </label>
+              ))}
+              <label className={customYearsSelected ? "brand-business__choice brand-business__choice--selected" : "brand-business__choice"}>
+                <input type="radio" name="years" checked={customYearsSelected} disabled={busy}
+                  onChange={() => { setCustomYearsSelected(true); update("years_in_business", Number(exactYears) || 5); }} />
+                <span>5+ years</span>
+              </label>
+            </div>
+            {customYearsSelected && <label className="brand-business__exact-years" htmlFor="brand-business-exact-years">Exact years
+              <input id="brand-business-exact-years" type="number" min={5} step={1} value={exactYears} disabled={busy}
+                onChange={(event) => { setExactYears(event.target.value); update("years_in_business", event.target.value === "" ? null : Number(event.target.value)); }} />
+            </label>}
+            {issues.years_in_business && <p id="brand-business-years-error" className="brand-business__field-error">{issues.years_in_business}</p>}
+          </fieldset>
+          <fieldset className="brand-business__fieldset" aria-describedby={issues.industry ? "brand-business-industry-error" : undefined}>
+            <legend>Industry or focus</legend>
+            <div className="brand-business__industry-list">
+              {INDUSTRIES.map((industry) => (
+                <label key={industry} className={!customIndustrySelected && fields.industry === industry ? "brand-business__choice brand-business__choice--selected" : "brand-business__choice"}>
+                  <input type="radio" name="industry" checked={!customIndustrySelected && fields.industry === industry} disabled={busy}
+                    onChange={() => { setCustomIndustrySelected(false); update("industry", industry); }} />
+                  <span>{industry}</span>
+                </label>
+              ))}
+              <label className={customIndustrySelected ? "brand-business__choice brand-business__choice--selected" : "brand-business__choice"}>
+                <input type="radio" name="industry" checked={customIndustrySelected} disabled={busy}
+                  onChange={() => { setCustomIndustrySelected(true); update("industry", ""); }} />
+                <span>Other</span>
+              </label>
+            </div>
+            {customIndustrySelected && <label className="brand-business__exact-years" htmlFor="brand-business-other">Describe your focus
+              <input id="brand-business-other" type="text" value={fields.industry ?? ""} disabled={busy}
+                onChange={(event) => update("industry", event.target.value)} />
+            </label>}
+            {issues.industry && <p id="brand-business-industry-error" className="brand-business__field-error">{issues.industry}</p>}
+          </fieldset>
+          <div className="brand-business__field">
+            <label htmlFor="brand-business-about">About the brand <span>Optional</span></label>
+            <textarea id="brand-business-about" rows={4} value={fields.about ?? ""} disabled={busy}
+              onChange={(event) => update("about", event.target.value)} />
+          </div>
+          {error && <p className="brand-business__error" role="alert">{error}</p>}
+          <button className="brand-business__continue" type="submit" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>
+        </form>
+      </div>
+    </main>
+  );
+}

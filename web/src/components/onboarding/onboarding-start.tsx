@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppearanceChoice, type OnboardingAppearance } from "./appearance-choice";
+import { BrandBusinessStep } from "./brand-business-step";
 import { BrandIdentityStep, CreatorIdentityStep } from "./identity-step";
 import { RoleChoice, type SignupRole } from "./role-choice";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -19,13 +20,20 @@ import {
   type CreatorOnboardingResume,
 } from "@/lib/supabase/onboarding-resume";
 import type { IdentityInput } from "@/lib/onboarding-validation";
-import { ensureBrandDraft, ensureCreatorDraft } from "@/lib/supabase/onboarding-drafts";
+import {
+  ensureBrandDraft, ensureCreatorDraft, saveBrandDraft,
+  type BrandDraft, type BrandDraftFields,
+} from "@/lib/supabase/onboarding-drafts";
+import { createProfileMediaUploadPlan, uploadAndRegisterProfileMedia } from "@/lib/supabase/profile-media";
 
 export type OnboardingStartServices = {
   loadAppearance: () => Promise<Appearance | null>;
   saveAppearance: (appearance: OnboardingAppearance) => Promise<Appearance>;
   loadCreatorResume: () => Promise<CreatorOnboardingResume>;
-  loadBrandResume: () => Promise<BrandOnboardingResume>;
+  loadBrandResume: (workspaceId?: string) => Promise<BrandOnboardingResume>;
+  ensureBrandDraft: (profileId: string) => Promise<BrandDraft>;
+  saveBrandDraft: (draft: BrandDraft, fields: BrandDraftFields) => Promise<BrandDraft>;
+  uploadBrandLogo: (profileId: string, file: File) => Promise<string>;
   beginCreator: (input: IdentityInput) => Promise<CreatorSignupIdentity>;
   beginBrand: (input: IdentityInput) => Promise<BrandSignupIdentity>;
 };
@@ -38,6 +46,7 @@ type Stage =
   | { kind: "check_error"; role: SignupRole }
   | { kind: "appearance"; role: SignupRole }
   | { kind: "identity"; role: SignupRole }
+  | { kind: "brand_business"; draft: BrandDraft; brandName: string }
   | { kind: "saved"; role: SignupRole; state: "in_progress" | "complete" | "choose_workspace" };
 
 export function ConnectedOnboardingStart() {
@@ -47,7 +56,12 @@ export function ConnectedOnboardingStart() {
       loadAppearance: () => loadAppearance(client),
       saveAppearance: (appearance) => saveAppearance(client, appearance),
       loadCreatorResume: () => loadCreatorOnboardingResume(client),
-      loadBrandResume: () => loadBrandOnboardingResume(client),
+      loadBrandResume: (workspaceId) => loadBrandOnboardingResume(client, workspaceId),
+      ensureBrandDraft: (profileId) => ensureBrandDraft(client, profileId),
+      saveBrandDraft: (draft, fields) => saveBrandDraft(client, draft.profile_id, draft.revision, fields),
+      uploadBrandLogo: (profileId, file) => uploadAndRegisterProfileMedia(
+        client, createProfileMediaUploadPlan(profileId, "brand", file), file,
+      ),
       beginCreator: async (input) => {
         const identity = await beginCreatorSignup(client, input);
         await ensureCreatorDraft(client, identity.profileId);
@@ -82,6 +96,22 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
     return () => { active = false; };
   }, [services, loadAttempt]);
 
+  async function presentBrandResume(resume: BrandOnboardingResume, token: number) {
+    if (token !== checkToken.current) return;
+    if (resume.kind === "identity_required") {
+      setStage({ kind: "appearance", role: "brand" });
+    } else if (resume.kind === "choose_brand_workspace") {
+      setStage({ kind: "saved", role: "brand", state: "choose_workspace" });
+    } else if (resume.kind === "brand_ready") {
+      setStage({ kind: "saved", role: "brand", state: "complete" });
+    } else if (resume.screen === "BR-ONB-001") {
+      const draft = resume.draft ?? await services.ensureBrandDraft(resume.profileId);
+      if (token === checkToken.current) setStage({ kind: "brand_business", draft, brandName: resume.brandName });
+    } else {
+      setStage({ kind: "saved", role: "brand", state: "in_progress" });
+    }
+  }
+
   async function chooseRole(role: SignupRole) {
     const token = ++checkToken.current;
     setStage({ kind: "checking", role });
@@ -95,9 +125,7 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
       } else {
         const resume = await services.loadBrandResume();
         if (token !== checkToken.current) return;
-        setStage(resume.kind === "identity_required"
-          ? { kind: "appearance", role }
-          : { kind: "saved", role, state: resume.kind === "brand_ready" ? "complete" : resume.kind === "choose_brand_workspace" ? "choose_workspace" : "in_progress" });
+        await presentBrandResume(resume, token);
       }
     } catch {
       if (token === checkToken.current) setStage({ kind: "check_error", role });
@@ -157,7 +185,29 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
         <button className="onboarding-start__back" onClick={() => setStage({ kind: "appearance", role: stage.role })}>← Back</button>
         {stage.role === "creator"
           ? <CreatorIdentityStep {...props} onCreate={services.beginCreator} />
-          : <BrandIdentityStep {...props} onCreate={services.beginBrand} />}
+          : <BrandIdentityStep appearance={props.appearance} onCreate={services.beginBrand} onCreated={(identity) => {
+              const token = ++checkToken.current;
+              setStage({ kind: "checking", role: "brand" });
+              void services.loadBrandResume(identity.workspaceId).then(async (resume) => {
+                if (token === checkToken.current) await presentBrandResume(resume, token);
+              }).catch(() => { if (token === checkToken.current) setStage({ kind: "check_error", role: "brand" }); });
+            }} />}
+      </div>
+    );
+  }
+
+  if (stage.kind === "brand_business") {
+    return (
+      <div className="onboarding-start__frame">
+        <BrandBusinessStep
+          appearance={appearance ?? "light"}
+          brandName={stage.brandName}
+          draft={stage.draft}
+          onUploadLogo={(file) => services.uploadBrandLogo(stage.draft.profile_id, file)}
+          onSave={(fields) => services.saveBrandDraft(stage.draft, fields)}
+          onSaved={() => setStage({ kind: "saved", role: "brand", state: "in_progress" })}
+          onBack={() => setStage({ kind: "role" })}
+        />
       </div>
     );
   }

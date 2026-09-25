@@ -19,23 +19,23 @@ export type CreatorOnboardingResume =
 export type BrandOnboardingResume =
   | { kind: "identity_required"; role: "brand" }
   | { kind: "choose_brand_workspace"; workspaces: BrandSignupIdentity[] }
-  | { kind: "brand_draft"; workspaceId: string; profileId: string; screen: BrandDraft["current_screen"]; draft: BrandDraft | null }
-  | { kind: "brand_ready"; workspaceId: string; profileId: string };
+  | { kind: "brand_draft"; workspaceId: string; profileId: string; brandName: string; screen: BrandDraft["current_screen"]; draft: BrandDraft | null }
+  | { kind: "brand_ready"; workspaceId: string; profileId: string; brandName: string };
 
-async function isPublished(
+async function loadProfileState(
   client: SupabaseClient<Database>,
   profileId: string,
-): Promise<boolean> {
+): Promise<{ published: boolean; displayName: string }> {
   const { data, error } = await client
     .from("profiles")
-    .select("id,published_at")
+    .select("id,published_at,display_name")
     .eq("id", profileId)
     .single();
   if (error) throw error;
   if (!data || data.id !== profileId) {
     throw new Error("Onboarding profile is unavailable.");
   }
-  return data.published_at !== null;
+  return { published: data.published_at !== null, displayName: data.display_name };
 }
 
 export async function loadCreatorOnboardingResume(
@@ -45,7 +45,7 @@ export async function loadCreatorOnboardingResume(
   const creator = identities.creator;
   if (!creator) return { kind: "identity_required", role: "creator" };
 
-  const published = await isPublished(client, creator.profileId);
+  const { published } = await loadProfileState(client, creator.profileId);
   if (creator.onboardingState === "complete") {
     if (!published) throw new Error("Creator setup state needs reconciliation.");
     return { kind: "creator_ready", profileId: creator.profileId };
@@ -78,11 +78,13 @@ export async function loadBrandOnboardingResume(
     : identities.brands[0];
   if (!workspace) throw new Error("Brand workspace is unavailable.");
 
-  if (await isPublished(client, workspace.profileId)) {
+  const profile = await loadProfileState(client, workspace.profileId);
+  if (profile.published) {
     return {
       kind: "brand_ready",
       workspaceId: workspace.workspaceId,
       profileId: workspace.profileId,
+      brandName: profile.displayName,
     };
   }
 
@@ -91,6 +93,7 @@ export async function loadBrandOnboardingResume(
     kind: "brand_draft",
     workspaceId: workspace.workspaceId,
     profileId: workspace.profileId,
+    brandName: profile.displayName,
     screen: draft?.current_screen ?? "BR-ONB-001",
     draft,
   };

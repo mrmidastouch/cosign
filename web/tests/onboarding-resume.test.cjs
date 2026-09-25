@@ -110,20 +110,20 @@ test("brand resumes its own saved draft or opens its completed workspace", async
   const draft = { profile_id: "brand-1", current_screen: "BR-ONB-002", revision: 3 };
   const incomplete = fakeClient({
     brands,
-    profiles: { "brand-1": { id: "brand-1", published_at: null } },
+    profiles: { "brand-1": { id: "brand-1", published_at: null, display_name: "Lumen Skin" } },
     brandDrafts: { "brand-1": draft },
   });
   assert.deepEqual(await loadBrandOnboardingResume(incomplete.client), {
-    kind: "brand_draft", workspaceId: "workspace-1", profileId: "brand-1",
+    kind: "brand_draft", workspaceId: "workspace-1", profileId: "brand-1", brandName: "Lumen Skin",
     screen: "BR-ONB-002", draft,
   });
 
   const complete = fakeClient({
     brands,
-    profiles: { "brand-1": { id: "brand-1", published_at: "2026-09-25T00:00:00Z" } },
+    profiles: { "brand-1": { id: "brand-1", published_at: "2026-09-25T00:00:00Z", display_name: "Lumen Skin" } },
   });
   assert.deepEqual(await loadBrandOnboardingResume(complete.client), {
-    kind: "brand_ready", workspaceId: "workspace-1", profileId: "brand-1",
+    kind: "brand_ready", workspaceId: "workspace-1", profileId: "brand-1", brandName: "Lumen Skin",
   });
   assert.equal(complete.calls.some(({ table }) => table === "brand_onboarding_drafts"), false);
 });
