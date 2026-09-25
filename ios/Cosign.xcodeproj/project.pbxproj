@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		1D3DF9B9DCC4734451E1F353 /* OnboardingValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DABE4CF33AC34236291259D /* OnboardingValidation.swift */; };
+		259B0E15F99FD81907C2EDB7 /* CampaignApplicationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5601CC3E70C8C62D7FD819D5 /* CampaignApplicationService.swift */; };
 		28DB871F73EC7C4494EA17E7 /* CosignApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C15FB0F0FDC4833E828170F /* CosignApp.swift */; };
 		35722952DFBF151C8BC3C47C /* CampaignSnapshotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */; };
 		5534D2912F03F5A1DAFCC6A6 /* AppearancePreferenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8225036FF227460C30C2FD64 /* AppearancePreferenceService.swift */; };
@@ -24,6 +25,7 @@
 		208CC134A6ABA4604AE28C4E /* Cosign.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Cosign.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2DABE4CF33AC34236291259D /* OnboardingValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingValidation.swift; sourceTree = "<group>"; };
 		54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignBackend.swift; sourceTree = "<group>"; };
+		5601CC3E70C8C62D7FD819D5 /* CampaignApplicationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignApplicationService.swift; sourceTree = "<group>"; };
 		6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignSnapshotService.swift; sourceTree = "<group>"; };
 		6C15FB0F0FDC4833E828170F /* CosignApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignApp.swift; sourceTree = "<group>"; };
 		8225036FF227460C30C2FD64 /* AppearancePreferenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearancePreferenceService.swift; sourceTree = "<group>"; };
@@ -50,6 +52,7 @@
 			isa = PBXGroup;
 			children = (
 				8225036FF227460C30C2FD64 /* AppearancePreferenceService.swift */,
+				5601CC3E70C8C62D7FD819D5 /* CampaignApplicationService.swift */,
 				C3CCCAEB6B85F900B0D6A7CA /* CampaignDraftService.swift */,
 				D5416FEFD734D8BC2C4C5053 /* CampaignIntakeService.swift */,
 				6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */,
@@ -161,6 +164,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5534D2912F03F5A1DAFCC6A6 /* AppearancePreferenceService.swift in Sources */,
+				259B0E15F99FD81907C2EDB7 /* CampaignApplicationService.swift in Sources */,
 				694ECDD5DE6CA4ACF351E108 /* CampaignDraftService.swift in Sources */,
 				C9F3EFA3B4591D35980F3D9B /* CampaignIntakeService.swift in Sources */,
 				35722952DFBF151C8BC3C47C /* CampaignSnapshotService.swift in Sources */,
