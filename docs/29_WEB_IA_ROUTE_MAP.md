@@ -27,6 +27,7 @@ Suggested route map. Exact framework/router implementation may vary; authorizati
 | `/app/brand/contracts` | brand | Contracts |
 | `/app/brand/inbox` | brand | Inbox |
 | `/staff` | staff | Operator console |
+| `/staff/reports` | staff with report-review capability | Review private Creator safety reports |
 
 ## Route security
 

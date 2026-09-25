@@ -1115,3 +1115,13 @@ Migration thirty-eight adds the same `deal_origin` to `list_brand_private_inbox`
 - Preserve draft/input on recoverable failure.
 - On timeout/unknown result, query authoritative object state before retrying mutation.
 - Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+## Staff.listCreatorSafetyReports / Staff.transitionCreatorSafetyReport
+
+**Authorization:** Both functions require the private `creator_safety_reports:review` capability checked on the server and an Auth JWT with `aal2` (MFA). The capability table is not readable or writable by anon/authenticated clients. A hidden route or client-side staff flag grants no access.
+
+**Read contract:** `list_creator_safety_reports(state, before_at, before_id, limit)` accepts `open`, `reviewing`, `resolved`, or `all`; validates paired stable cursors; and caps pages at 26 rows. It returns only the report reference, Creator handles, category, submitted details, state, version, and creation time. It omits auth user IDs and unrelated profile/provider data. Each returned report and every queue page read is audited.
+
+**Mutation contract:** `transition_creator_safety_report(report_id, expected_version, next_state, request_id)` allows only `open → reviewing`, `open → resolved`, or `reviewing → resolved`. It uses a row lock, current version check, exact retry key, and an audit event. The operation changes triage status only; it does not take moderation action. A stale version returns a conflict that the client resolves by reloading the queue.
+
+**Policy boundary:** The functions and the private route are local and must stay unavailable until the required migrations are explicitly approved and applied, a staff capability is provisioned for a verified operator, and published enforcement and appeal rules exist. Do not treat report resolution as a suspension or removal decision.

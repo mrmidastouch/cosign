@@ -65,6 +65,7 @@ This is the canonical screen/route inventory for native and web build coverage.
 | SH-005 | Shared | Account/security settings | Settings | Manage account | 64-brand-settings-controls.jpg |
 | ST-001 | Staff | Staff preview switch | Authorized staff header | Switch view | 43-onboarding-brand-or-creator.jpg |
 | ST-002 | Staff | Operator console | Private website | Investigate/action | n/a |
+| ST-003 | Staff | Creator report review | Private website | Review/triage report | n/a |
 | WEB-001 | Public web | Marketing home | Public URL | Choose creator/brand/signup | n/a |
 | WEB-002 | Public web | Creators landing | Public URL | Join/waitlist/signup | n/a |
 | WEB-003 | Public web | Brands landing | Public URL | Create brand account | n/a |
