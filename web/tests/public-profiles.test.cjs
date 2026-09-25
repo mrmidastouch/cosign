@@ -33,6 +33,13 @@ test("missing or unpublished handle exposes no details", async () => {
   }]);
   assert.equal(await getPublishedProfile(client, " bad "), null);
   assert.equal(client.calls.length, 1);
+
+  const inconsistent = mockClient({ profiles: { data: {
+    id: "unpublished-id", kind: "creator", handle: "unpublished",
+    display_name: "Draft", avatar_path: null, bio: null, published_at: null,
+  }, error: null } });
+  assert.equal(await getPublishedProfile(inconsistent, "unpublished"), null);
+  assert.equal(inconsistent.calls.length, 1);
 });
 
 test("published Creator uses explicit public columns and fixed detail ID", async () => {

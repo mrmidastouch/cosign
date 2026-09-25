@@ -62,7 +62,7 @@ enum PublishedProfileService {
             .maybeSingle()
             .execute()
             .value
-        guard let identity else { return nil }
+        guard let identity, identity.published_at != nil else { return nil }
 
         switch identity.kind {
         case .creator:

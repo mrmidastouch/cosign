@@ -39,7 +39,7 @@ export async function getPublishedProfile(
     .not("published_at", "is", null)
     .maybeSingle();
   if (error) throw error;
-  if (!identity) return null;
+  if (!identity?.published_at) return null;
 
   const publicIdentity: PublicIdentity = {
     id: identity.id,
