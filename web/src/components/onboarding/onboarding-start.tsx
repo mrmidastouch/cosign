@@ -231,7 +231,7 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
           brandName={stage.brandName}
           draft={stage.draft}
           onUploadLogo={services.uploadBrandLogo}
-          onSave={(fields) => services.saveBrandDraft(stage.draft, fields)}
+          onSave={services.saveBrandDraft}
           onSaved={(draft) => setStage({ kind: "brand_intent", draft, brandName: stage.brandName })}
           onBack={() => setStage({ kind: "role" })}
         />
@@ -244,9 +244,9 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
       <BrandIntentStep
         appearance={appearance ?? "light"}
         draft={stage.draft}
-        onSave={(fields) => services.saveBrandDraft(stage.draft, fields)}
+        onSave={services.saveBrandDraft}
         onSaved={(draft) => setStage({ kind: "brand_review", draft, brandName: stage.brandName })}
-        onBack={() => setStage({ kind: "brand_business", draft: stage.draft, brandName: stage.brandName })}
+        onBack={(draft) => setStage({ kind: "brand_business", draft, brandName: stage.brandName })}
       />
     );
   }

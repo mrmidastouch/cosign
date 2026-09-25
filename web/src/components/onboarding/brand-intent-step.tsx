@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { validateBrandStep } from "@/lib/onboarding-validation";
+import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { BrandDraft, BrandDraftFields } from "@/lib/supabase/onboarding-drafts";
 import type { OnboardingAppearance } from "./appearance-choice";
 
@@ -17,49 +18,65 @@ type CampaignType = BrandDraftFields["campaign_types"][number];
 type Props = {
   appearance: OnboardingAppearance;
   draft: BrandDraft;
-  onSave: (fields: BrandDraftFields) => Promise<BrandDraft>;
+  onSave: (draft: BrandDraft, fields: BrandDraftFields) => Promise<BrandDraft>;
   onSaved: (draft: BrandDraft) => void;
-  onBack: () => void;
+  onBack: (draft: BrandDraft) => void;
 };
 
 export function BrandIntentStep({ appearance, draft, onSave, onSaved, onBack }: Props) {
-  const [campaignTypes, setCampaignTypes] = useState<CampaignType[]>(draft.campaign_types);
-  const [goal, setGoal] = useState(draft.partnership_goal ?? "");
+  const [fields, setFields] = useState<BrandDraftFields>({
+    current_screen: "BR-ONB-002",
+    logo_path: draft.logo_path,
+    work_email: draft.work_email,
+    website: draft.website,
+    phone: draft.phone,
+    years_in_business: draft.years_in_business,
+    industry: draft.industry,
+    about: draft.about,
+    campaign_types: draft.campaign_types,
+    partnership_goal: draft.partnership_goal,
+  });
+  const fieldsRef = useRef(fields);
+  const autosave = useDraftAutosave(draft, fields, onSave);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  function toggle(type: CampaignType) {
-    setCampaignTypes((current) => current.includes(type)
-      ? current.filter((item) => item !== type)
-      : [...current, type]);
-    setIssues((old) => ({ ...old, campaign_types: "" }));
+  function update(next: BrandDraftFields) {
+    fieldsRef.current = next;
+    setFields(next);
+    autosave.update(next);
     setError(null);
+  }
+
+  function toggle(type: CampaignType) {
+    const current = fieldsRef.current;
+    const campaignTypes = current.campaign_types.includes(type)
+      ? current.campaign_types.filter((item) => item !== type)
+      : [...current.campaign_types, type];
+    update({ ...current, campaign_types: campaignTypes });
+    setIssues((old) => ({ ...old, campaign_types: "" }));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const fields: BrandDraftFields = {
-      current_screen: "BR-ONB-003",
-      logo_path: draft.logo_path,
-      work_email: draft.work_email,
-      website: draft.website,
-      phone: draft.phone,
-      years_in_business: draft.years_in_business,
-      industry: draft.industry,
-      about: draft.about,
-      campaign_types: campaignTypes,
-      partnership_goal: goal.trim() || null,
-    };
-    const validation = validateBrandStep(fields, "BR-ONB-002");
+    const current = fieldsRef.current;
+    const validation = validateBrandStep(current, "BR-ONB-002");
     setIssues(Object.fromEntries(validation.map(({ field, message }) => [field, message])));
     setError(null);
     if (validation.length) return;
 
     setBusy(true);
     try {
-      const saved = await onSave(fields);
+      const next: BrandDraftFields = {
+        ...current,
+        current_screen: "BR-ONB-003",
+        partnership_goal: current.partnership_goal?.trim() || null,
+      };
+      fieldsRef.current = next;
+      autosave.update(next);
+      const saved = await autosave.flush();
       if (saved.current_screen !== "BR-ONB-003") throw new Error("The saved step could not be confirmed.");
       onSaved(saved);
     } catch {
@@ -69,22 +86,40 @@ export function BrandIntentStep({ appearance, draft, onSave, onSaved, onBack }: 
     }
   }
 
+  async function goBack() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onBack(await autosave.flush());
+    } catch {
+      setError("Couldn’t save your latest changes. Retry the draft save before leaving this step.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function retryDraftSave() {
+    try { await autosave.flush(); }
+    catch { setError("Couldn’t save your latest changes. Your selections are still here."); }
+  }
+
   return (
     <main className={`brand-business brand-business--${appearance}`} aria-labelledby="brand-intent-title">
       <div className="brand-business__inner">
-        <button className="brand-business__back" type="button" disabled={busy} onClick={onBack}>← Back</button>
+        <button className="brand-business__back" type="button" disabled={busy} onClick={() => { void goBack(); }}>← Back</button>
         <Image className="brand-business__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
         <p className="brand-business__step">Brand setup · 2 of 3</p>
         <h1 id="brand-intent-title">What kind of creator work do you need?</h1>
         <p className="brand-business__intro">Choose the work your Brand wants to explore. You can change this later.</p>
-        <form onSubmit={submit} noValidate>
+        <form onSubmit={submit} onBlur={() => { void autosave.flush().catch(() => {}); }} noValidate>
           <fieldset className="brand-business__fieldset" aria-describedby={issues.campaign_types ? "brand-intent-types-error" : undefined}>
             <legend>Campaign types</legend>
             <div className="brand-business__industry-list">
               {CAMPAIGN_TYPES.map(({ value, label }) => (
-                <label key={value} className={campaignTypes.includes(value)
+                <label key={value} className={fields.campaign_types.includes(value)
                   ? "brand-business__choice brand-business__choice--selected" : "brand-business__choice"}>
-                  <input type="checkbox" name="campaignTypes" value={value} checked={campaignTypes.includes(value)}
+                  <input type="checkbox" name="campaignTypes" value={value} checked={fields.campaign_types.includes(value)}
                     disabled={busy} onChange={() => toggle(value)} />
                   <span>{label}</span>
                 </label>
@@ -94,11 +129,13 @@ export function BrandIntentStep({ appearance, draft, onSave, onSaved, onBack }: 
           </fieldset>
           <div className="brand-business__field">
             <label htmlFor="brand-intent-goal">What would success look like? <span>Optional</span></label>
-            <textarea id="brand-intent-goal" rows={4} value={goal} disabled={busy}
-              onChange={(event) => { setGoal(event.target.value); setError(null); }} />
+            <textarea id="brand-intent-goal" rows={4} value={fields.partnership_goal ?? ""} disabled={busy}
+              onChange={(event) => update({ ...fieldsRef.current, partnership_goal: event.target.value })} />
             <p className="brand-business__hint">A short note helps creators understand what you hope to make together.</p>
           </div>
           {error && <p className="brand-business__error" role="alert">{error}</p>}
+          <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Draft saved" : autosave.status === "saving" ? "Saving draft…" : autosave.status === "error" ? "Draft couldn’t save. Your selections are still here." : "Unsaved changes"}</p>
+          {autosave.status === "error" && <button className="brand-business__retry" type="button" disabled={busy} onClick={() => { void retryDraftSave(); }}>Retry draft save</button>}
           <button className="brand-business__continue" type="submit" disabled={busy}>
             {busy ? "Saving…" : "Continue to review"}
           </button>

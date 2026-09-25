@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRef, useState, type FormEvent } from "react";
 import { validateBrandStep } from "@/lib/onboarding-validation";
+import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { BrandDraft, BrandDraftFields } from "@/lib/supabase/onboarding-drafts";
 import { createProfileMediaUploadPlan, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
 import type { OnboardingAppearance } from "./appearance-choice";
@@ -21,7 +22,7 @@ type Props = {
   brandName: string;
   draft: BrandDraft;
   onUploadLogo: (plan: ProfileMediaUploadPlan, file: File) => Promise<string>;
-  onSave: (fields: BrandDraftFields) => Promise<BrandDraft>;
+  onSave: (draft: BrandDraft, fields: BrandDraftFields) => Promise<BrandDraft>;
   onSaved: (draft: BrandDraft) => void;
   onBack: () => void;
 };
@@ -39,6 +40,8 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
     campaign_types: draft.campaign_types,
     partnership_goal: draft.partnership_goal,
   });
+  const fieldsRef = useRef(fields);
+  const autosave = useDraftAutosave(draft, fields, onSave);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [logoName, setLogoName] = useState<string | null>(null);
@@ -55,7 +58,10 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
   );
 
   function update<K extends keyof BrandDraftFields>(key: K, value: BrandDraftFields[K]) {
-    setFields((old) => ({ ...old, [key]: value }));
+    const next = { ...fieldsRef.current, [key]: value };
+    fieldsRef.current = next;
+    setFields(next);
+    autosave.update(next);
     setIssues((old) => ({ ...old, [key]: "" }));
     setError(null);
   }
@@ -93,8 +99,9 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const validation = validateBrandStep(fields, "BR-ONB-001");
-    if (customYearsSelected && (fields.years_in_business === null || fields.years_in_business < 5)) {
+    const current = fieldsRef.current;
+    const validation = validateBrandStep(current, "BR-ONB-001");
+    if (customYearsSelected && (current.years_in_business === null || current.years_in_business < 5)) {
       validation.push({ field: "years_in_business", message: "Enter an exact number of at least 5 years." });
     }
     setIssues(Object.fromEntries(validation.map(({ field, message }) => [field, message])));
@@ -103,14 +110,17 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
 
     setBusy(true);
     try {
-      const saved = await onSave({
-        ...fields,
+      const next: BrandDraftFields = {
+        ...current,
         current_screen: "BR-ONB-002",
-        work_email: fields.work_email?.trim() ?? null,
-        website: fields.website?.trim() || null,
-        industry: fields.industry?.trim() ?? null,
-        about: fields.about?.trim() || null,
-      });
+        work_email: current.work_email?.trim() ?? null,
+        website: current.website?.trim() || null,
+        industry: current.industry?.trim() ?? null,
+        about: current.about?.trim() || null,
+      };
+      fieldsRef.current = next;
+      autosave.update(next);
+      const saved = await autosave.flush();
       if (saved.current_screen !== "BR-ONB-002") throw new Error("The saved step could not be confirmed.");
       onSaved(saved);
     } catch {
@@ -120,17 +130,36 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
     }
   }
 
+  async function goBack() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await autosave.flush();
+      onBack();
+    } catch {
+      setError("Couldn’t save your latest changes. Retry the draft save before leaving this step.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function retryDraftSave() {
+    try { await autosave.flush(); }
+    catch { setError("Couldn’t save your latest changes. Your entries are still here."); }
+  }
+
   const selectedYear = fields.years_in_business;
 
   return (
     <main className={`brand-business brand-business--${appearance}`} aria-labelledby="brand-business-title">
       <div className="brand-business__inner">
-        <button className="brand-business__back" type="button" disabled={busy} onClick={onBack}>← Back</button>
+        <button className="brand-business__back" type="button" disabled={busy} onClick={() => { void goBack(); }}>← Back</button>
         <Image className="brand-business__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
         <p className="brand-business__step">Brand setup · 1 of 3</p>
         <h1 id="brand-business-title">Tell us about your brand</h1>
-        <p className="brand-business__intro">Your details are saved to your Brand workspace as you continue.</p>
-        <form onSubmit={submit} noValidate>
+        <p className="brand-business__intro">Your details save to your Brand workspace as you enter them.</p>
+        <form onSubmit={submit} onBlur={() => { void autosave.flush().catch(() => {}); }} noValidate>
           <div className="brand-business__field">
             <label htmlFor="brand-business-name">Brand or company name</label>
             <input id="brand-business-name" value={brandName} readOnly aria-describedby="brand-business-name-hint" />
@@ -219,6 +248,8 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
               onChange={(event) => update("about", event.target.value)} />
           </div>
           {error && <p className="brand-business__error" role="alert">{error}</p>}
+          <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Draft saved" : autosave.status === "saving" ? "Saving draft…" : autosave.status === "error" ? "Draft couldn’t save. Your entries are still here." : "Unsaved changes"}</p>
+          {autosave.status === "error" && <button className="brand-business__retry" type="button" disabled={busy} onClick={() => { void retryDraftSave(); }}>Retry draft save</button>}
           <button className="brand-business__continue" type="submit" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>
         </form>
       </div>

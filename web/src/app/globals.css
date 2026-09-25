@@ -211,6 +211,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-business__exact-years { margin-top: 12px; }
 .brand-business__exact-years input { margin-top: 8px; }
 .brand-business__error { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+.brand-business__save-status { margin: 12px 2px 2px; color: var(--brand-muted); font-size: 13px; line-height: 1.4; }
 .brand-business__continue { width: 100%; min-height: 54px; margin-top: 12px; border: 0; border-radius: 999px; background: var(--lilac); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .brand-business__continue:hover:not(:disabled) { background: #624bce; }
 .brand-business__continue:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 3px; }
