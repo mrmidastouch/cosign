@@ -142,6 +142,7 @@ struct InAppNotificationsView: View {
             role == .creator ? "New Brand message" : "New private reply"
         case .campaignAnnouncement: "Campaign announcement"
         case .campaignRoomMessage: "New campaign room message"
+        case .applicationAccepted: "Your application was accepted"
         }
     }
 

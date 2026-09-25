@@ -3,7 +3,8 @@ import type { Database } from "./database.types";
 
 export type NotificationRole = "creator" | "brand";
 export type NotificationEvent =
-  | "private_message" | "campaign_announcement" | "campaign_room_message";
+  | "private_message" | "campaign_announcement"
+  | "campaign_room_message" | "application_accepted";
 export type InAppNotification = {
   notification_id: string;
   event_type: NotificationEvent;
@@ -52,6 +53,7 @@ const brandPath = new RegExp(
 );
 const events = new Set<NotificationEvent>([
   "private_message", "campaign_announcement", "campaign_room_message",
+  "application_accepted",
 ]);
 
 export function safeNotificationPath(path: string, role: NotificationRole): boolean {
@@ -86,6 +88,10 @@ export async function listMyNotificationPage(
     || (row.deal_id !== null && !uuidPattern.test(row.deal_id))
     || !events.has(row.event_type)
     || !safeNotificationPath(row.target_path, role)
+    || (row.event_type === "application_accepted" && (
+      role !== "creator" || row.source_message_id !== row.deal_id
+      || !creatorPath.test(row.target_path)
+      || !row.target_path.endsWith("/room")))
     || !Number.isFinite(Date.parse(row.created_at))
     || (row.read_at !== null && !Number.isFinite(Date.parse(row.read_at))))) {
     throw new Error("Notifications were not confirmed by the server.");

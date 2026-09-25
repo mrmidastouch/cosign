@@ -973,6 +973,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Prepared in-app message feed:** Local migrations thirty-one and thirty-two add role-scoped `list_my_in_app_notifications_for_role(role, before_at?, before_id?, limit?)`, `count_my_unread_in_app_notifications_for_role(role)`, and `mark_my_in_app_notification_read(notification_id)`. A recipient's private deal-message, campaign announcement, and room-message notifications are paged in time/ID order within the requested Creator or Brand role. List, count, and mark-read recheck the accepted Creator deal or active Brand workspace membership; revoked Brand members lose feed and badge access. Mark-read is idempotent across devices. Message and room outboxes insert deduplicated in-app records in the message transaction; prior valid intents are backfilled. Notification records hold event metadata and an exact route path, never message body. No direct client table grant exists. Default-off Creator and Brand web and native feeds read the role-specific records, mark read, and open only validated exact-object paths. Push/email states remain `not_configured`; no external delivery is wired, and neither migration is hosted.
 
+**Accepted application:** Local migration thirty-three converts the existing accepted-deal outbox into a Creator `application_accepted` in-app event. Its source UUID is the accepted deal ID, and its exact target is that deal's campaign room. Existing intents are backfilled and future acceptance inserts are deduplicated. The acceptance outbox stays pending for later push/email delivery; this migration is not hosted.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.

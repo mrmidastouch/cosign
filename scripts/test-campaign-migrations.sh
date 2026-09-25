@@ -61,6 +61,8 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260925193000_in_app_message_notifications.sql \
   -f supabase/tests/in_app_message_notifications.sql \
   -f supabase/migrations/20260925194500_role_scoped_message_notifications.sql \
-  -f supabase/tests/role_scoped_message_notifications.sql
+  -f supabase/tests/role_scoped_message_notifications.sql \
+  -f supabase/migrations/20260925200000_application_accept_notifications.sql \
+  -f supabase/tests/application_accept_notifications.sql
 
 bash scripts/test-accept-capacity-race.sh

@@ -9,6 +9,7 @@ enum CosignNotificationEvent: String, Decodable {
     case privateMessage = "private_message"
     case campaignAnnouncement = "campaign_announcement"
     case campaignRoomMessage = "campaign_room_message"
+    case applicationAccepted = "application_accepted"
 }
 
 enum CosignNotificationTarget: Hashable {
@@ -50,7 +51,7 @@ struct InAppNotificationRow: Decodable, Identifiable {
                 return .creatorRoom(campaignID: campaign_id, dealID: id)
             }
         case .brand:
-            guard parts.count == 2,
+            guard event_type != .applicationAccepted, parts.count == 2,
                   parts[1].hasPrefix("workspace="),
                   let workspaceID = exactID(parts[1].dropFirst("workspace=".count)),
                   path[0].isEmpty, path.count >= 4,

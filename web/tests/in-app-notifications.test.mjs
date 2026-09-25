@@ -40,6 +40,14 @@ test("notification page is role-scoped, capped, and cursor-paginated", async () 
 
 test("notification reader rejects unsafe paths and malformed results", async () => {
   assert.equal(safeNotificationPath(`/deals/${dealId}/room`, "creator"), true);
+  const acceptClient = { rpc: async () => ({
+    data: [{ ...row, event_type: "application_accepted",
+      source_message_id: dealId, target_path: `/deals/${dealId}/room` }],
+    error: null,
+  }) };
+  assert.equal((await listMyNotificationPage(acceptClient, "creator"))
+    .notifications[0].event_type, "application_accepted");
+  await assert.rejects(listMyNotificationPage(acceptClient, "brand"), /not confirmed/);
   assert.equal(safeNotificationPath(
     `/brand/inbox/room/${campaignId}?workspace=${workspaceId}`, "brand"
   ), true);
