@@ -2,13 +2,41 @@
 -- Forward intent: Desk access and public profile publication follow one validated,
 -- authenticated, retry-safe transition instead of a client-controlled flag.
 -- Backfill: none. Existing published profiles are not retroactively completed.
--- RLS: finalized details are readable only with their published profile; all
--- writes remain inside the two SECURITY DEFINER functions.
+-- RLS: finalized details are readable only with their published profile;
+-- trusted media records and finalized-detail writes are server-only.
 -- Indexes: profile primary keys; profile publication lookup exists already.
 -- Repair: correct data with a forward migration; never erase completed profiles.
 -- Test: complete_onboarding.sql exercises validation, ownership, retries, RLS.
 
 alter table public.profiles add column completion_request_id uuid;
+
+-- A trusted upload adapter verifies Storage ownership/object existence before
+-- recording a claim. Client-supplied draft paths alone never prove ownership.
+create table public.profile_media_records (
+  profile_id uuid not null,
+  profile_kind public.cosign_profile_kind not null,
+  owner_user_id uuid not null,
+  bucket_id text not null check (bucket_id in (
+    'public-profile-media', 'brand-public-media'
+  )),
+  storage_path text not null,
+  verified_at timestamptz not null,
+  primary key (profile_id, storage_path),
+  constraint profile_media_records_owner_fk
+    foreign key (profile_id, profile_kind, owner_user_id)
+    references public.profiles (id, kind, owner_user_id) on delete restrict,
+  constraint profile_media_records_kind_bucket check (
+    (profile_kind = 'creator' and bucket_id = 'public-profile-media') or
+    (profile_kind = 'brand' and bucket_id = 'brand-public-media')
+  ),
+  constraint profile_media_records_owner_path check (
+    storage_path like bucket_id || '/' || profile_id::text || '/_%'
+  )
+);
+create index profile_media_records_owner_idx
+  on public.profile_media_records (owner_user_id, profile_id);
+alter table public.profile_media_records enable row level security;
+revoke all on public.profile_media_records from public, anon, authenticated;
 
 create table public.creator_profile_details (
   profile_id uuid primary key references public.profiles (id) on delete restrict,
@@ -110,8 +138,12 @@ begin
     raise exception 'onboarding_draft_changed' using errcode = '40001';
   end if;
   if v_draft.current_screen <> 'CON-ONB-005'
-      or (v_draft.avatar_path is not null and
-      v_draft.avatar_path not like 'public-profile-media/' || p_profile_id::text || '/_%')
+      or (v_draft.avatar_path is not null and not exists (
+        select 1 from public.profile_media_records m
+        where m.profile_id = p_profile_id and m.owner_user_id = v_user_id
+          and m.bucket_id = 'public-profile-media'
+          and m.storage_path = v_draft.avatar_path
+      ))
       or v_draft.experience is null or pg_catalog.btrim(v_draft.experience) = ''
       or pg_catalog.cardinality(v_draft.campaign_types) < 1
       or pg_catalog.cardinality(v_draft.campaign_types) <>
@@ -220,8 +252,12 @@ begin
     raise exception 'onboarding_draft_changed' using errcode = '40001';
   end if;
   if v_draft.current_screen <> 'BR-ONB-003'
-      or v_draft.logo_path is null or
-      v_draft.logo_path not like 'brand-public-media/' || p_profile_id::text || '/_%'
+      or v_draft.logo_path is null or not exists (
+        select 1 from public.profile_media_records m
+        where m.profile_id = p_profile_id and m.owner_user_id = v_user_id
+          and m.bucket_id = 'brand-public-media'
+          and m.storage_path = v_draft.logo_path
+      )
       or v_draft.work_email is null
       or v_draft.work_email !~* '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'
       or v_draft.years_in_business is null

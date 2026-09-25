@@ -9,9 +9,12 @@ begin
         'cosign_private.valid_onboarding_url(text)', 'execute') then
     raise exception 'completion grants are too broad';
   end if;
-  if has_table_privilege('authenticated', 'public.creator_profile_details', 'insert')
-      or has_table_privilege('authenticated', 'public.brand_profile_details', 'update') then
-    raise exception 'client can write finalized profile details';
+  if has_table_privilege('anon', 'public.profile_media_records', 'select')
+      or has_table_privilege('authenticated', 'public.profile_media_records', 'select')
+      or has_table_privilege('authenticated', 'public.creator_profile_details', 'insert')
+      or has_table_privilege('authenticated', 'public.brand_profile_details', 'update')
+      or has_table_privilege('authenticated', 'public.profile_media_records', 'insert') then
+    raise exception 'media or finalized profile grants are too broad';
   end if;
 end;
 $$;
@@ -70,6 +73,14 @@ begin
 end;
 $$;
 select public.begin_brand_signup('complete_brand', 'Complete Brand');
+reset role;
+insert into public.profile_media_records (
+  profile_id, profile_kind, owner_user_id, bucket_id, storage_path, verified_at
+)
+select id, kind, owner_user_id, 'brand-public-media',
+  'brand-public-media/' || id::text || '/logo.png', now()
+from public.profiles where handle = 'complete_brand';
+set role authenticated;
 do $$
 declare v_id uuid;
 begin
@@ -90,6 +101,16 @@ begin
     perform public.complete_brand_onboarding(
       v_id, 2, '30000000-0000-0000-0000-000000000021');
     raise exception 'invalid work email completed brand setup';
+  exception when invalid_parameter_value then
+    if sqlerrm <> 'brand_onboarding_incomplete' then raise; end if;
+  end;
+  begin
+    update public.brand_onboarding_drafts
+      set logo_path = 'brand-public-media/' || v_id::text || '/other.png'
+      where profile_id = v_id;
+    perform public.complete_brand_onboarding(
+      v_id, 2, '30000000-0000-0000-0000-000000000023');
+    raise exception 'unverified logo completed brand setup';
   exception when invalid_parameter_value then
     if sqlerrm <> 'brand_onboarding_incomplete' then raise; end if;
   end;
