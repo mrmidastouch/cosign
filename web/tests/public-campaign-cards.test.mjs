@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { listPublicCampaignCards } from "../src/lib/supabase/public-campaign-cards.ts";
+import { getPublicCampaignCardMedia, listPublicCampaignCards } from "../src/lib/supabase/public-campaign-cards.ts";
 
 const first = {
   campaign_id: "11111111-1111-1111-1111-111111111111",
@@ -55,4 +55,31 @@ test("invalid page arguments stop before RPC; server failures are preserved", as
   await assert.rejects(listPublicCampaignCards(client), /not confirmed/);
   const failed = { rpc: async () => ({ data: null, error: new Error("network") }) };
   await assert.rejects(listPublicCampaignCards(failed), /network/);
+});
+
+test("Board media signs only paths under the returned Brand and campaign", async () => {
+  const calls = [];
+  const client = { storage: { from: (bucket) => ({ createSignedUrl: async (name) => {
+    calls.push({ bucket, name });
+    return { data: { signedUrl: `${bucket}/${name}` }, error: null };
+  } }) } };
+  const card = {
+    ...first,
+    brand_profile_id: "22222222-2222-2222-2222-222222222222",
+    brand_avatar_path: "brand-public-media/22222222-2222-2222-2222-222222222222/33333333-3333-3333-3333-333333333333.png",
+    shop_image_path: "campaign-shop-media/11111111-1111-1111-1111-111111111111/44444444-4444-4444-4444-444444444444.jpg",
+  };
+  const media = await getPublicCampaignCardMedia(client, card);
+  assert.equal(calls.length, 2);
+  assert.equal(media.brandAvatarUrl, calls[0].bucket + "/" + calls[0].name);
+  assert.equal(media.shopImageUrl, calls[1].bucket + "/" + calls[1].name);
+
+  calls.length = 0;
+  const invalid = await getPublicCampaignCardMedia(client, {
+    ...card,
+    campaign_type: "ugc",
+    brand_avatar_path: "brand-public-media/00000000-0000-0000-0000-000000000000/photo.png",
+  });
+  assert.deepEqual(invalid, { brandAvatarUrl: null, shopImageUrl: null });
+  assert.equal(calls.length, 0);
 });

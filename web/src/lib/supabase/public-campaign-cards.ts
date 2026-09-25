@@ -35,6 +35,42 @@ export type PublicCampaignQuery = {
   limit?: number;
 };
 
+export type PublicCampaignCardMedia = {
+  brandAvatarUrl: string | null;
+  shopImageUrl: string | null;
+};
+
+function safeStorageName(path: string | null, bucket: string, ownerId: string): string | null {
+  if (!path?.startsWith(`${bucket}/${ownerId}/`)) return null;
+  const name = path.slice(bucket.length + 1);
+  return /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpg|jpeg|png|webp)$/i.test(name)
+    ? name : null;
+}
+
+export async function getPublicCampaignCardMedia(
+  client: SupabaseClient<Database>,
+  card: PublicCampaignCard,
+): Promise<PublicCampaignCardMedia> {
+  async function sign(bucket: string, name: string | null): Promise<string | null> {
+    if (!name) return null;
+    try {
+      const { data, error } = await client.storage.from(bucket).createSignedUrl(name, 300);
+      return error ? null : data?.signedUrl ?? null;
+    } catch {
+      return null;
+    }
+  }
+  const [brandAvatarUrl, shopImageUrl] = await Promise.all([
+    sign("brand-public-media", safeStorageName(
+      card.brand_avatar_path, "brand-public-media", card.brand_profile_id,
+    )),
+    sign("campaign-shop-media", card.campaign_type === "tiktok_shop"
+      ? safeStorageName(card.shop_image_path, "campaign-shop-media", card.campaign_id)
+      : null),
+  ]);
+  return { brandAvatarUrl, shopImageUrl };
+}
+
 // Generated Database types describe the twelve hosted migrations. This narrow
 // local extension belongs to migration seventeen and is not called by a
 // product route until that migration is approved and applied.

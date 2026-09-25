@@ -15,3 +15,15 @@ export function onboardingPreviewReady(): boolean {
 export function emailAuthPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_EMAIL_AUTH_PREVIEW === "true" && onboardingPreviewReady();
 }
+
+// The Board RPC is prepared locally but not deployed. Keep the route closed
+// until that migration and a real published campaign have been verified.
+export function boardPreviewReady(): boolean {
+  if (process.env.COSIGN_ENABLE_BOARD_PREVIEW !== "true") return false;
+  try {
+    getSupabaseConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}
