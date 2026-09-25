@@ -169,6 +169,15 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .identity-step__continue:focus-visible { outline: 3px solid var(--identity-ink); outline-offset: 3px; }
 .identity-step__continue:disabled { background: #9586d1; cursor: wait; }
 
+.onboarding-start__frame { position: relative; }
+.onboarding-start__back { position: absolute; z-index: 3; top: 26px; left: max(24px, calc((100vw - 1120px) / 2)); min-height: 44px; padding: 0 14px; border: 1px solid #dcd5ef; border-radius: 999px; background: #ffffffdf; color: #352b51; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.onboarding-start__back:focus-visible { outline: 3px solid #725ddf; outline-offset: 3px; }
+.onboarding-start__status { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px; padding: 48px max(24px, calc((100vw - 520px) / 2)); background: radial-gradient(circle at 50% 35%, #e9e2fa 0, transparent 48%), var(--surface); }
+.onboarding-start__status h1 { margin: 0; font-size: clamp(31px, 5vw, 42px); }
+.onboarding-start__status p { margin: 0; color: var(--muted); line-height: 1.5; }
+.onboarding-start__status button { min-height: 44px; margin-top: 8px; padding: 10px 22px; border: 0; border-radius: 999px; background: var(--lilac); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.onboarding-start__status .onboarding-start__secondary { background: #fff; color: #5946ae; border: 1px solid #dcd5ef; }
+
 @media (max-width: 760px) {
   .site-header { padding: 20px 24px; align-items: flex-start; flex-direction: column; gap: 10px; }
   .site-nav { gap: 18px; }
@@ -196,6 +205,8 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
   .appearance-choice__mini-nav { margin-left: -9px; margin-right: -9px; }
   .identity-step { place-items: start center; padding: 52px 24px 40px; }
   .identity-step__wordmark { margin-bottom: 50px; }
+  .onboarding-start__back { top: 8px; left: 12px; }
+  .onboarding-start__status { justify-content: flex-start; padding: 150px 24px 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
