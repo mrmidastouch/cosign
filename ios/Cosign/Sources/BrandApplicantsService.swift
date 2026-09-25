@@ -52,6 +52,12 @@ struct BrandApplicantPage {
     let nextCursor: BrandApplicantCursor?
 }
 
+struct BrandPassAttempt {
+    let applicationID: UUID
+    let expectedState: CosignApplicationState
+    let requestID: UUID
+}
+
 enum BrandApplicantsError: Error {
     case invalidPage
     case mismatchedResult
@@ -67,9 +73,56 @@ private struct BrandApplicantParameters: Encodable {
     let p_limit: Int
 }
 
+private struct BrandPassParameters: Encodable {
+    let p_application_id: UUID
+    let p_expected_state: CosignApplicationState
+    let p_request_id: UUID
+}
+
+private struct BrandApplicationStatus: Decodable {
+    let campaign_id: UUID
+    let campaign_version: Int
+    let state: CosignApplicationState
+}
+
 // Migration twenty-two is local-only. The RPC checks active Brand membership
 // before returning a campaign's application or selected-account evidence.
 enum BrandApplicantsService {
+    static func pass(_ attempt: BrandPassAttempt) async throws -> CosignApplicationState {
+        guard attempt.expectedState == .submitted || attempt.expectedState == .underReview else {
+            throw BrandApplicantsError.invalidPage
+        }
+        let state: CosignApplicationState = try await CosignBackend.client
+            .rpc("pass_campaign_application", params: BrandPassParameters(
+                p_application_id: attempt.applicationID,
+                p_expected_state: attempt.expectedState,
+                p_request_id: attempt.requestID
+            ))
+            .execute()
+            .value
+        guard state == .passed else { throw BrandApplicantsError.mismatchedResult }
+        return state
+    }
+
+    static func readState(
+        applicationID: UUID, campaignID: UUID, version: Int
+    ) async throws -> CosignApplicationState? {
+        guard version > 0 else { throw BrandApplicantsError.invalidPage }
+        let status: BrandApplicationStatus? = try await CosignBackend.client
+            .from("campaign_applications")
+            .select("campaign_id,campaign_version,state")
+            .eq("id", value: applicationID.uuidString)
+            .maybeSingle()
+            .execute()
+            .value
+        guard let status else { return nil }
+        guard status.campaign_id == campaignID,
+              status.campaign_version == version else {
+            throw BrandApplicantsError.mismatchedResult
+        }
+        return status.state
+    }
+
     static func list(
         campaignID: UUID,
         version: Int,

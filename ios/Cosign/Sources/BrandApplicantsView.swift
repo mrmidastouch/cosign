@@ -1,4 +1,5 @@
 import SwiftUI
+import Supabase
 
 // REF-041/042 preview. Its read RPC remains local-only; release routing waits
 // for hosted migration, account testing, and missing reference screenshots.
@@ -20,6 +21,10 @@ struct BrandApplicantsView: View {
     @State private var moreFailed = false
     @State private var generation = 0
     @State private var selected: BrandApplicantRow?
+    @State private var pendingPasses: [UUID: BrandPassAttempt] = [:]
+    @State private var passErrors: [UUID: String] = [:]
+    @State private var passBusyID: UUID?
+    @State private var decisionMessage: String?
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -57,7 +62,18 @@ struct BrandApplicantsView: View {
         .navigationTitle("Applicants")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selected) { applicant in
-            BrandApplicantProfileSheet(applicant: applicant)
+            BrandApplicantProfileSheet(
+                applicant: applicant,
+                passPending: pendingPasses[applicant.id] != nil,
+                passBusy: passBusyID == applicant.id,
+                passError: passErrors[applicant.id],
+                onPass: { Task { await sendPass(applicant, retry: false) } },
+                onRetry: { Task { await sendPass(applicant, retry: true) } },
+                onReload: {
+                    selected = nil
+                    Task { await refresh() }
+                }
+            )
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(26)
@@ -137,6 +153,12 @@ struct BrandApplicantsView: View {
             panel("No applicants match this view.")
         } else {
             LazyVStack(spacing: 12) {
+                if let decisionMessage {
+                    Text(decisionMessage)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(CosignTheme.purple)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 ForEach(applicants) { applicant in
                     applicantCard(applicant)
                 }
@@ -249,13 +271,70 @@ struct BrandApplicantsView: View {
         }
         if current == generation { loadingMore = false }
     }
+
+    @MainActor private func sendPass(_ applicant: BrandApplicantRow, retry: Bool) async {
+        guard passBusyID == nil else { return }
+        let attempt: BrandPassAttempt
+        if retry {
+            guard let original = pendingPasses[applicant.id] else { return }
+            attempt = original
+        } else {
+            guard pendingPasses[applicant.id] == nil,
+                  applicant.application_state == .submitted ||
+                    applicant.application_state == .underReview else { return }
+            attempt = BrandPassAttempt(
+                applicationID: applicant.id,
+                expectedState: applicant.application_state,
+                requestID: UUID()
+            )
+            pendingPasses[applicant.id] = attempt
+        }
+        passBusyID = applicant.id
+        passErrors[applicant.id] = nil
+        do {
+            if retry {
+                _ = try await BrandApplicantsService.readState(
+                    applicationID: applicant.id, campaignID: campaignID,
+                    version: version
+                )
+            }
+            _ = try await BrandApplicantsService.pass(attempt)
+            pendingPasses[applicant.id] = nil
+            passErrors[applicant.id] = nil
+            decisionMessage = "Application passed."
+            selected = nil
+            await refresh()
+        } catch let error as PostgrestError {
+            if ["22023", "23505", "42501", "P0001", "28000"]
+                .contains(error.code) {
+                pendingPasses[applicant.id] = nil
+                passErrors[applicant.id] = error.code == "P0001"
+                    ? "This application changed while you were reviewing it. Reload to see its current state."
+                    : "The decision was rejected. Reload before trying again."
+            } else {
+                passErrors[applicant.id] =
+                    "The decision may have saved. Retry the original decision to confirm it."
+            }
+        } catch {
+            passErrors[applicant.id] =
+                "The decision may have saved. Retry the original decision to confirm it."
+        }
+        passBusyID = nil
+    }
 }
 
 private struct BrandApplicantProfileSheet: View {
     let applicant: BrandApplicantRow
+    let passPending: Bool
+    let passBusy: Bool
+    let passError: String?
+    let onPass: () -> Void
+    let onRetry: () -> Void
+    let onReload: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @State private var avatarURL: URL?
+    @State private var confirmPass = false
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -349,6 +428,38 @@ private struct BrandApplicantProfileSheet: View {
                 }
                 Text("Performance data and selected reels are unavailable for this application.")
                     .font(.caption).foregroundStyle(muted)
+                if let passError {
+                    Text(passError).font(.footnote).foregroundStyle(.red)
+                }
+                if passPending {
+                    Button(passBusy ? "Checking…" : "Retry original Pass decision", action: onRetry)
+                        .disabled(passBusy)
+                        .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                        .frame(minHeight: 46)
+                } else if passError != nil {
+                    Button("Reload applicants", action: onReload)
+                        .buttonStyle(.bordered).tint(CosignTheme.purple)
+                        .frame(minHeight: 46)
+                } else if applicant.application_state == .submitted ||
+                            applicant.application_state == .underReview {
+                    if confirmPass {
+                        Text("Pass on this application? It will leave your review queue.")
+                            .font(.footnote).foregroundStyle(ink)
+                        HStack {
+                            Button("Keep reviewing") { confirmPass = false }
+                                .buttonStyle(.bordered)
+                            Button(passBusy ? "Saving…" : "Confirm Pass", action: onPass)
+                                .disabled(passBusy)
+                                .buttonStyle(.borderedProminent)
+                        }
+                        .tint(CosignTheme.purple)
+                        .frame(minHeight: 46)
+                    } else {
+                        Button("Pass on application") { confirmPass = true }
+                            .buttonStyle(.bordered).tint(CosignTheme.purple)
+                            .frame(minHeight: 46)
+                    }
+                }
             }
             .frame(maxWidth: 620, alignment: .leading)
             .frame(maxWidth: .infinity)
