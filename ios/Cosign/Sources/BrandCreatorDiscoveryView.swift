@@ -24,6 +24,7 @@ struct BrandCreatorDiscoveryView: View {
     @State private var loadingMore = false
     @State private var moreFailed = false
     @State private var generation = 0
+    @State private var outreachCreator: BrandDiscoverableCreator?
 
     private let categories: [CreatorDiscoveryCategory] = [
         .init(id: "all", kind: nil, title: "All"),
@@ -68,6 +69,11 @@ struct BrandCreatorDiscoveryView: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .task(id: workspaceID) { await refresh() }
+        .sheet(item: $outreachCreator) { creator in
+            BrandOutreachComposerView(workspaceID: workspaceID, creator: creator)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
     }
 
     private var header: some View {
@@ -159,33 +165,49 @@ struct BrandCreatorDiscoveryView: View {
     }
 
     private func creatorRow(_ creator: BrandDiscoverableCreator) -> some View {
-        NavigationLink {
-            PublishedProfileView(handle: creator.creator_handle)
-        } label: {
-            HStack(spacing: 12) {
-                portrait(creator)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(creator.creator_display_name)
-                        .font(.subheadline.weight(.bold)).foregroundStyle(ink)
-                        .lineLimit(1)
-                    Text("@\(creator.creator_handle)")
-                        .font(.caption).foregroundStyle(muted).lineLimit(1)
-                    Text(creator.creator_niches.prefix(3).joined(separator: " · "))
-                        .font(.caption2).foregroundStyle(muted).lineLimit(1)
+        VStack(spacing: 0) {
+            NavigationLink {
+                PublishedProfileView(handle: creator.creator_handle)
+            } label: {
+                HStack(spacing: 12) {
+                    portrait(creator)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(creator.creator_display_name)
+                            .font(.subheadline.weight(.bold)).foregroundStyle(ink)
+                            .lineLimit(1)
+                        Text("@\(creator.creator_handle)")
+                            .font(.caption).foregroundStyle(muted).lineLimit(1)
+                        Text(creator.creator_niches.prefix(3).joined(separator: " · "))
+                            .font(.caption2).foregroundStyle(muted).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    Text("View")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(CosignTheme.purple)
                 }
-                Spacer(minLength: 0)
-                Text("View")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(CosignTheme.purple)
+                .padding(13)
+                .frame(minHeight: 86)
             }
-            .padding(13)
-            .frame(minHeight: 86)
-            .background(surface, in: RoundedRectangle(cornerRadius: 17))
-            .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(
-                CosignTheme.lavenderWash, lineWidth: 1))
+            .buttonStyle(.plain)
+            .accessibilityLabel("View \(creator.creator_display_name)'s profile")
+            if outreachEnabled {
+                Button {
+                    outreachCreator = creator
+                } label: {
+                    Text("Reach out")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(CosignTheme.purple)
+                        .frame(maxWidth: .infinity, minHeight: 43)
+                        .background(CosignTheme.lavenderWash,
+                                    in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 12).padding(.bottom, 10)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("View \(creator.creator_display_name)'s profile")
+        .background(surface, in: RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(
+            CosignTheme.lavenderWash, lineWidth: 1))
     }
 
     private func portrait(_ creator: BrandDiscoverableCreator) -> some View {
@@ -265,6 +287,13 @@ struct BrandCreatorDiscoveryView: View {
     private func previewEnabled(_ key: String) -> Bool {
         let value = Bundle.main.object(forInfoDictionaryKey: key)
         return value as? String == "YES" || value as? Bool == true
+    }
+
+    private var outreachEnabled: Bool {
+        previewEnabled("COSIGN_ENABLE_BRAND_OUTREACH_PREVIEW")
+            && previewEnabled("COSIGN_ENABLE_BRAND_CREATORS_PREVIEW")
+            && previewEnabled("COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW")
+            && previewEnabled("COSIGN_ENABLE_BRAND_INBOX_PREVIEW")
     }
 
     private func applySearch() {
