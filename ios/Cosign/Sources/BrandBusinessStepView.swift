@@ -311,6 +311,7 @@ struct BrandBusinessStepView: View {
         }
         .onChange(of: currentFields(screen: "BR-ONB-001")) { _, fields in
             autosave.update(fields)
+            errorMessage = nil
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Task { try? await autosave.flush() } }

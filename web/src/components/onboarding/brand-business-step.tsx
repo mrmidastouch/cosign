@@ -145,7 +145,7 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
   }
 
   async function retryDraftSave() {
-    try { await autosave.flush(); }
+    try { await autosave.flush(); setError(null); }
     catch { setError("Couldn’t save your latest changes. Your entries are still here."); }
   }
 

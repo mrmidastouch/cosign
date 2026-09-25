@@ -100,7 +100,7 @@ export function BrandIntentStep({ appearance, draft, onSave, onSaved, onBack }: 
   }
 
   async function retryDraftSave() {
-    try { await autosave.flush(); }
+    try { await autosave.flush(); setError(null); }
     catch { setError("Couldn’t save your latest changes. Your selections are still here."); }
   }
 
