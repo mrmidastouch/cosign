@@ -223,6 +223,32 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-room__retry p { margin: 0; color: #514a5d; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .brand-room__retry button { justify-self: end; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--lilac); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .brand-room__retry button:disabled { opacity: .5; }
+.notification-feed__entry { min-height: 42px; display: inline-flex; align-items: center; margin: 0 0 14px; color: #5e44b8; font-size: 13px; font-weight: 700; text-decoration: none; }
+.notification-feed__entry:hover { text-decoration: underline; }
+.notification-feed { min-height: 100svh; background: #f8f6fc; }
+.notification-feed__header { display: flex; align-items: center; gap: 14px; padding: 18px max(18px, calc((100vw - 720px) / 2)); border-bottom: 1px solid var(--border); background: #fff; }
+.notification-feed__header > a { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--lilac); font-size: 30px; text-decoration: none; }
+.notification-feed__header h1 { margin: 0; font-size: 19px; letter-spacing: -.025em; }
+.notification-feed__header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.notification-feed__main { width: min(100%, 720px); margin: 0 auto; padding: 22px 18px 50px; }
+.notification-feed__status { padding: 36px 18px; border: 1px solid var(--border); border-radius: 17px; background: #fff; color: var(--muted); font-size: 14px; text-align: center; }
+.notification-feed__status p { margin: 0 0 12px; }
+.notification-feed__status button, .notification-feed__more { min-height: 44px; padding: 0 17px; border: 1px solid #c6bced; border-radius: 999px; background: #fff; color: #5e44b8; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.notification-feed__list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.notification-feed__row { width: 100%; min-height: 78px; display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.notification-feed__row.is-unread { border-color: #d9cff9; background: #f4efff; }
+.notification-feed__row:hover { border-color: #baa9e9; }
+.notification-feed__row:disabled { opacity: .65; cursor: wait; }
+.notification-feed__dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: transparent; }
+.notification-feed__row.is-unread .notification-feed__dot { background: #7058d2; }
+.notification-feed__body { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.notification-feed__body strong { font-size: 14px; }
+.notification-feed__body > span { color: var(--muted); font-size: 12px; }
+.notification-feed__row time { flex: none; max-width: 135px; color: #7e778a; font-size: 11px; text-align: right; }
+.notification-feed__more { width: 100%; margin-top: 18px; }
+.notification-feed a:focus-visible, .notification-feed button:focus-visible,
+.notification-feed__entry:focus-visible { outline: 3px solid var(--lilac); outline-offset: 2px; }
+@media (max-width: 520px) { .notification-feed__row { align-items: start; } .notification-feed__row time { max-width: 88px; font-size: 10px; } }
 
 .campaign-detail-backdrop { min-height: 100svh; padding: 24px 18px; background: #2c253d78; }
 .campaign-detail { width: min(100%, 660px); min-height: calc(100svh - 48px); margin: 0 auto; padding: 25px 24px 32px; border-radius: 28px; background: #fff; box-shadow: 0 20px 90px #1710242a; }

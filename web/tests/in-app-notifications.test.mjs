@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  countMyUnreadNotifications, listMyNotificationPage,
+  markMyNotificationRead, safeNotificationPath,
+} from "../src/lib/supabase/in-app-notifications.ts";
+
+const notificationId = "11111111-1111-4111-8111-111111111111";
+const messageId = "22222222-2222-4222-8222-222222222222";
+const campaignId = "33333333-3333-4333-8333-333333333333";
+const dealId = "44444444-4444-4444-8444-444444444444";
+const secondId = "55555555-5555-4555-8555-555555555555";
+const workspaceId = "66666666-6666-4666-8666-666666666666";
+const createdAt = "2026-09-25T12:00:00Z";
+const row = {
+  notification_id: notificationId, event_type: "private_message",
+  source_message_id: messageId, campaign_id: campaignId, deal_id: dealId,
+  target_path: `/deals/${dealId}/messages`, created_at: createdAt, read_at: null,
+};
+
+test("notification page is role-scoped, capped, and cursor-paginated", async () => {
+  const calls = [];
+  const client = { rpc: async (name, args) => {
+    calls.push({ name, args });
+    return { data: [row, { ...row, notification_id: secondId }], error: null };
+  } };
+  const page = await listMyNotificationPage(client, "creator", { limit: 1 });
+  assert.deepEqual(page.notifications, [row]);
+  assert.deepEqual(page.nextCursor, { createdAt, notificationId });
+  assert.deepEqual(calls[0], {
+    name: "list_my_in_app_notifications_for_role",
+    args: { p_role: "creator", p_before_at: null, p_before_id: null, p_limit: 2 },
+  });
+  await listMyNotificationPage(client, "creator", { before: page.nextCursor });
+  assert.deepEqual(calls[1].args, {
+    p_role: "creator", p_before_at: createdAt,
+    p_before_id: notificationId, p_limit: 21,
+  });
+});
+
+test("notification reader rejects unsafe paths and malformed results", async () => {
+  assert.equal(safeNotificationPath(`/deals/${dealId}/room`, "creator"), true);
+  assert.equal(safeNotificationPath(
+    `/brand/inbox/room/${campaignId}?workspace=${workspaceId}`, "brand"
+  ), true);
+  assert.equal(safeNotificationPath("//example.com", "creator"), false);
+  assert.equal(safeNotificationPath(`/deals/${dealId}/messages`, "brand"), false);
+  const client = { rpc: async () => ({
+    data: [{ ...row, target_path: "//example.com" }], error: null,
+  }) };
+  await assert.rejects(listMyNotificationPage(client, "creator"), /not confirmed/);
+  await assert.rejects(listMyNotificationPage(client, "creator", { limit: 50 }), /Invalid/);
+});
+
+test("unread count and mark-read require authoritative server values", async () => {
+  const calls = [];
+  const client = { rpc: async (name, args) => {
+    calls.push({ name, args });
+    return { data: name.startsWith("count") ? 3 : createdAt, error: null };
+  } };
+  assert.equal(await countMyUnreadNotifications(client, "brand"), 3);
+  assert.equal(await markMyNotificationRead(client, notificationId), createdAt);
+  assert.deepEqual(calls, [
+    { name: "count_my_unread_in_app_notifications_for_role",
+      args: { p_role: "brand" } },
+    { name: "mark_my_in_app_notification_read",
+      args: { p_notification_id: notificationId } },
+  ]);
+  await assert.rejects(markMyNotificationRead(client, "bad"), /Invalid/);
+  await assert.rejects(countMyUnreadNotifications({
+    rpc: async () => ({ data: -1, error: null }),
+  }, "creator"), /not confirmed/);
+});

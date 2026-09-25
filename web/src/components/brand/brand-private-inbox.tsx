@@ -21,9 +21,9 @@ const kinds: { key: CampaignType; label: string }[] = [
 ];
 
 export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = false,
-  roomReady = false }: {
+  roomReady = false, notificationsReady = false }: {
   workspaceId: string; brandName: string; campaignReady?: boolean;
-  roomReady?: boolean;
+  roomReady?: boolean; notificationsReady?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [rows, setRows] = useState<BrandPrivateInboxRow[]>([]);
@@ -111,6 +111,10 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
     </header>
     <main className="brand-campaigns__main brand-inbox__main">
       <h1>Inbox</h1>
+      {notificationsReady && <Link className="notification-feed__entry"
+        href={`/brand/notifications?workspace=${encodeURIComponent(workspaceId)}`}>
+        Notifications
+      </Link>}
       <p className="brand-campaigns__lede">Campaign rooms and private conversations from accepted deals.</p>
       {state === "loading" && <p className="brand-campaigns__message">Loading conversations…</p>}
       {state === "error" && <div className="brand-campaigns__message" role="alert">

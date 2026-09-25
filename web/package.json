@@ -29,6 +29,7 @@
     "test:deal-messages": "node --experimental-strip-types --test tests/deal-messages.test.mjs",
     "test:brand-private-inbox": "node --experimental-strip-types --test tests/brand-private-inbox.test.mjs",
     "test:campaign-room": "node --experimental-strip-types --test tests/campaign-room.test.mjs",
+    "test:in-app-notifications": "node --experimental-strip-types --test tests/in-app-notifications.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

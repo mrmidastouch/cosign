@@ -83,3 +83,15 @@ export function creatorRoomPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_CREATOR_ROOM_PREVIEW === "true"
     && creatorDealsPreviewReady();
 }
+
+// The in-app feed targets both private and campaign room routes. Keep each
+// role's feed closed until every route it can expose has been hosted.
+export function creatorNotificationsPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_NOTIFICATIONS_PREVIEW === "true"
+    && dealChatPreviewReady() && creatorRoomPreviewReady();
+}
+
+export function brandNotificationsPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_NOTIFICATIONS_PREVIEW === "true"
+    && brandInboxPreviewReady() && campaignRoomPreviewReady();
+}
