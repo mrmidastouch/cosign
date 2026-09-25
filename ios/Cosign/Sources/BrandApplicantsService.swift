@@ -58,6 +58,12 @@ struct BrandPassAttempt {
     let requestID: UUID
 }
 
+struct BrandAcceptAttempt {
+    let applicationID: UUID
+    let expectedState: CosignApplicationState
+    let requestID: UUID
+}
+
 enum BrandApplicantsError: Error {
     case invalidPage
     case mismatchedResult
@@ -88,6 +94,21 @@ private struct BrandApplicationStatus: Decodable {
 // Migration twenty-two is local-only. The RPC checks active Brand membership
 // before returning a campaign's application or selected-account evidence.
 enum BrandApplicantsService {
+    static func accept(_ attempt: BrandAcceptAttempt) async throws -> UUID {
+        guard attempt.expectedState == .submitted || attempt.expectedState == .underReview else {
+            throw BrandApplicantsError.invalidPage
+        }
+        let dealID: UUID = try await CosignBackend.client
+            .rpc("accept_campaign_application", params: BrandPassParameters(
+                p_application_id: attempt.applicationID,
+                p_expected_state: attempt.expectedState,
+                p_request_id: attempt.requestID
+            ))
+            .execute()
+            .value
+        return dealID
+    }
+
     static func pass(_ attempt: BrandPassAttempt) async throws -> CosignApplicationState {
         guard attempt.expectedState == .submitted || attempt.expectedState == .underReview else {
             throw BrandApplicantsError.invalidPage

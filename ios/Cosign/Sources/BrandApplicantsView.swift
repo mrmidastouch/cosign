@@ -24,6 +24,9 @@ struct BrandApplicantsView: View {
     @State private var pendingPasses: [UUID: BrandPassAttempt] = [:]
     @State private var passErrors: [UUID: String] = [:]
     @State private var passBusyID: UUID?
+    @State private var pendingAccepts: [UUID: BrandAcceptAttempt] = [:]
+    @State private var acceptErrors: [UUID: String] = [:]
+    @State private var acceptBusyID: UUID?
     @State private var decisionMessage: String?
 
     private var dark: Bool { colorScheme == .dark }
@@ -67,9 +70,16 @@ struct BrandApplicantsView: View {
                 passPending: pendingPasses[applicant.id] != nil,
                 passBusy: passBusyID == applicant.id,
                 passError: passErrors[applicant.id],
+                acceptPending: pendingAccepts[applicant.id] != nil,
+                acceptBusy: acceptBusyID == applicant.id,
+                acceptError: acceptErrors[applicant.id],
                 onPass: { Task { await sendPass(applicant, retry: false) } },
-                onRetry: { Task { await sendPass(applicant, retry: true) } },
+                onRetryPass: { Task { await sendPass(applicant, retry: true) } },
+                onAccept: { Task { await sendAccept(applicant, retry: false) } },
+                onRetryAccept: { Task { await sendAccept(applicant, retry: true) } },
                 onReload: {
+                    passErrors[applicant.id] = nil
+                    acceptErrors[applicant.id] = nil
                     selected = nil
                     Task { await refresh() }
                 }
@@ -273,7 +283,8 @@ struct BrandApplicantsView: View {
     }
 
     @MainActor private func sendPass(_ applicant: BrandApplicantRow, retry: Bool) async {
-        guard passBusyID == nil else { return }
+        guard passBusyID == nil, acceptBusyID == nil,
+              pendingAccepts[applicant.id] == nil else { return }
         let attempt: BrandPassAttempt
         if retry {
             guard let original = pendingPasses[applicant.id] else { return }
@@ -321,6 +332,64 @@ struct BrandApplicantsView: View {
         }
         passBusyID = nil
     }
+
+    @MainActor private func sendAccept(_ applicant: BrandApplicantRow, retry: Bool) async {
+        guard acceptBusyID == nil, passBusyID == nil,
+              pendingPasses[applicant.id] == nil else { return }
+        let attempt: BrandAcceptAttempt
+        if retry {
+            guard let original = pendingAccepts[applicant.id] else { return }
+            attempt = original
+        } else {
+            guard pendingAccepts[applicant.id] == nil,
+                  applicant.application_state == .submitted ||
+                    applicant.application_state == .underReview else { return }
+            attempt = BrandAcceptAttempt(
+                applicationID: applicant.id,
+                expectedState: applicant.application_state,
+                requestID: UUID()
+            )
+            pendingAccepts[applicant.id] = attempt
+        }
+        acceptBusyID = applicant.id
+        acceptErrors[applicant.id] = nil
+        do {
+            if retry {
+                _ = try await BrandApplicantsService.readState(
+                    applicationID: applicant.id, campaignID: campaignID,
+                    version: version
+                )
+            }
+            _ = try await BrandApplicantsService.accept(attempt)
+            pendingAccepts[applicant.id] = nil
+            acceptErrors[applicant.id] = nil
+            decisionMessage = "Application accepted. Commercial terms are an unsent draft."
+            selected = nil
+            await refresh()
+        } catch let error as PostgrestError {
+            if ["22023", "23505", "42501", "P0001", "28000", "55000"]
+                .contains(error.code) {
+                pendingAccepts[applicant.id] = nil
+                if error.code == "55000" {
+                    acceptErrors[applicant.id] =
+                        "This campaign is closed or has reached its accepted Creator limit. Reload to check it."
+                } else if error.code == "P0001" {
+                    acceptErrors[applicant.id] =
+                        "This application changed while you were reviewing it. Reload to see its current state."
+                } else {
+                    acceptErrors[applicant.id] =
+                        "The decision was rejected. Reload before trying again."
+                }
+            } else {
+                acceptErrors[applicant.id] =
+                    "The decision may have saved. Retry the original decision to confirm its deal."
+            }
+        } catch {
+            acceptErrors[applicant.id] =
+                "The decision may have saved. Retry the original decision to confirm its deal."
+        }
+        acceptBusyID = nil
+    }
 }
 
 private struct BrandApplicantProfileSheet: View {
@@ -328,13 +397,19 @@ private struct BrandApplicantProfileSheet: View {
     let passPending: Bool
     let passBusy: Bool
     let passError: String?
+    let acceptPending: Bool
+    let acceptBusy: Bool
+    let acceptError: String?
     let onPass: () -> Void
-    let onRetry: () -> Void
+    let onRetryPass: () -> Void
+    let onAccept: () -> Void
+    let onRetryAccept: () -> Void
     let onReload: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @State private var avatarURL: URL?
     @State private var confirmPass = false
+    @State private var confirmAccept = false
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -428,21 +503,45 @@ private struct BrandApplicantProfileSheet: View {
                 }
                 Text("Performance data and selected reels are unavailable for this application.")
                     .font(.caption).foregroundStyle(muted)
+                if applicant.application_state == .accepted {
+                    Text("Accepted. A shared deal exists, and its commercial terms are an unsent draft.")
+                        .font(.footnote).foregroundStyle(CosignTheme.purple)
+                }
+                if let acceptError {
+                    Text(acceptError).font(.footnote).foregroundStyle(.red)
+                }
                 if let passError {
                     Text(passError).font(.footnote).foregroundStyle(.red)
                 }
-                if passPending {
-                    Button(passBusy ? "Checking…" : "Retry original Pass decision", action: onRetry)
+                if acceptPending {
+                    Button(acceptBusy ? "Checking…" : "Retry original Accept decision", action: onRetryAccept)
+                        .disabled(acceptBusy)
+                        .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                        .frame(minHeight: 46)
+                } else if passPending {
+                    Button(passBusy ? "Checking…" : "Retry original Pass decision", action: onRetryPass)
                         .disabled(passBusy)
                         .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
                         .frame(minHeight: 46)
-                } else if passError != nil {
+                } else if passError != nil || acceptError != nil {
                     Button("Reload applicants", action: onReload)
                         .buttonStyle(.bordered).tint(CosignTheme.purple)
                         .frame(minHeight: 46)
                 } else if applicant.application_state == .submitted ||
                             applicant.application_state == .underReview {
-                    if confirmPass {
+                    if confirmAccept {
+                        Text("Accept this Creator? This creates a deal and an unsent draft of the commercial terms. It does not send a contract.")
+                            .font(.footnote).foregroundStyle(ink)
+                        HStack {
+                            Button("Keep reviewing") { confirmAccept = false }
+                                .buttonStyle(.bordered)
+                            Button(acceptBusy ? "Saving…" : "Confirm Accept", action: onAccept)
+                                .disabled(acceptBusy)
+                                .buttonStyle(.borderedProminent)
+                        }
+                        .tint(CosignTheme.purple)
+                        .frame(minHeight: 46)
+                    } else if confirmPass {
                         Text("Pass on this application? It will leave your review queue.")
                             .font(.footnote).foregroundStyle(ink)
                         HStack {
@@ -455,6 +554,9 @@ private struct BrandApplicantProfileSheet: View {
                         .tint(CosignTheme.purple)
                         .frame(minHeight: 46)
                     } else {
+                        Button("Accept application") { confirmAccept = true }
+                            .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                            .frame(minHeight: 46)
                         Button("Pass on application") { confirmPass = true }
                             .buttonStyle(.bordered).tint(CosignTheme.purple)
                             .frame(minHeight: 46)
