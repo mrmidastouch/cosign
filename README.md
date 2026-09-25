@@ -48,6 +48,8 @@ A fourth migration prepares separate, typed creator and brand onboarding drafts 
 
 A fifth local-only migration adds a covering index for owned brand workspace lookup and keeps anonymous published-profile reads separate from the authenticated public-or-owner rule. The full disposable PostgreSQL suite checks the resulting RLS behavior. Neither migration is applied to the connected project.
 
+A sixth local-only migration prepares canonical versioned campaign records, type-specific Shop/UGC/Meta Ads details, a retry-safe owner draft RPC, and public-versus-private RLS. Published versions cannot be edited in place. Typed web and iOS calls compile but no screen invokes them. It is not applied to the connected project. The campaign test suite runs after the identity suite on an empty disposable database with `COSIGN_TEST_DATABASE_URL='...' npm run db:test:campaign`.
+
 The creator signup RPC returns a profile ID. The brand signup RPC returns a workspace ID; both client identity services also resolve its associated profile ID for brand draft persistence. This relationship is covered by the disposable database test, but has not been exercised with a real Supabase Auth account.
 Both clients can load the signed-in owner's creator identity and owned brand workspaces to choose the right role-specific draft after a device or session change. The query relies on the existing RLS rules and is not yet connected to a public screen.
 Both clients also have owner-scoped appearance preference services backed by the already-applied `user_preferences` table. Appearance selection is not yet exposed to users.
