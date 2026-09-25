@@ -46,6 +46,8 @@ The Supabase CLI is pinned in the root `package.json`; migrations live in `supab
 
 A fourth migration prepares separate, typed creator and brand onboarding drafts with owner-only RLS, revision numbers, and unpublished-only writes. It is **local only** pending authorization to apply another production migration. Web and iOS draft services compile against its contract but are not exposed by the current screens.
 
+A fifth local-only migration adds a covering index for owned brand workspace lookup and keeps anonymous published-profile reads separate from the authenticated public-or-owner rule. The full disposable PostgreSQL suite checks the resulting RLS behavior. Neither migration is applied to the connected project.
+
 The creator signup RPC returns a profile ID. The brand signup RPC returns a workspace ID; both client identity services also resolve its associated profile ID for brand draft persistence. This relationship is covered by the disposable database test, but has not been exercised with a real Supabase Auth account.
 Both clients can load the signed-in owner's creator identity and owned brand workspaces to choose the right role-specific draft after a device or session change. The query relies on the existing RLS rules and is not yet connected to a public screen.
 
