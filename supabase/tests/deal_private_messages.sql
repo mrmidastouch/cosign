@@ -81,6 +81,14 @@ begin
     if sqlerrm <> 'invalid_deal_message' then raise; end if;
   end;
   begin
+    perform public.send_deal_private_message(
+      v_deal, '9a000000-0000-0000-0000-000000000004', E'\n\t'
+    );
+    raise exception 'line-break-only message accepted';
+  exception when invalid_parameter_value then
+    if sqlerrm <> 'invalid_deal_message' then raise; end if;
+  end;
+  begin
     perform * from public.list_deal_private_messages(v_deal, p_limit => 51);
     raise exception 'unbounded message page accepted';
   exception when invalid_parameter_value then

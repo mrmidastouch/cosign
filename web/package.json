@@ -26,6 +26,7 @@
     "test:campaign-intake-session": "node --experimental-strip-types --test tests/campaign-intake-session.test.mjs",
     "test:brand-applicants": "node --experimental-strip-types --test tests/brand-applicants.test.mjs tests/application-pass-session.test.mjs tests/application-accept-session.test.mjs",
     "test:creator-deals": "node --experimental-strip-types --test tests/creator-deals.test.mjs",
+    "test:deal-messages": "node --experimental-strip-types --test tests/deal-messages.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

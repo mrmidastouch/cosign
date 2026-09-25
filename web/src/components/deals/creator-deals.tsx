@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { CreatorNavIcon } from "@/components/board/creator-board";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
@@ -28,7 +29,7 @@ const stageLabel: Record<CreatorDealStage, string> = {
   read_only_archive: "Archived",
 };
 
-export function CreatorDeals() {
+export function CreatorDeals({ chatReady = false }: { chatReady?: boolean }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [deals, setDeals] = useState<DealWithAvatar[]>([]);
   const [cursor, setCursor] = useState<CreatorDealCursor | null>(null);
@@ -120,6 +121,8 @@ export function CreatorDeals() {
           <p className="creator-deals__stage">{stageLabel[deal.deal_stage]}</p>
           {deal.deal_stage === "contract_pending" &&
             <p className="creator-deals__note">Commercial terms are being prepared. No contract has been sent.</p>}
+          {chatReady && <Link className="creator-deals__chat-link"
+            href={`/deals/${deal.deal_id}/messages`}>Open conversation</Link>}
           <small>Accepted {new Date(deal.accepted_at).toLocaleDateString()}</small>
         </article>)}
         {cursor && <button type="button" className="creator-board__more"

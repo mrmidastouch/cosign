@@ -158,6 +158,35 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .creator-deals__stage { margin: 0; color: #5e44b8; font-size: 13px; font-weight: 700; }
 .creator-deals__note { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .creator-deals__card small { display: block; margin-top: 16px; padding-top: 11px; border-top: 1px solid #efedf3; color: var(--muted); font-size: 11px; }
+.creator-deals__chat-link { min-height: 42px; display: inline-flex; align-items: center; margin-top: 10px; color: #5e44b8; font-size: 13px; font-weight: 700; text-decoration: none; }
+.creator-deals__chat-link:hover { text-decoration: underline; }
+
+.deal-chat { min-height: 100svh; display: flex; flex-direction: column; background: #fff; }
+.deal-chat__header { min-height: 70px; display: flex; align-items: center; gap: 15px; padding: 14px max(18px, calc((100vw - 720px) / 2)); border-bottom: 1px solid var(--border); }
+.deal-chat__header a { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--lilac); font-size: 30px; text-decoration: none; }
+.deal-chat__header a:hover { background: var(--lavender); }
+.deal-chat__header strong, .deal-chat__header span { display: block; }
+.deal-chat__header strong { font-size: 16px; }
+.deal-chat__header span { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.deal-chat__main { width: min(100%, 720px); flex: 1; margin: 0 auto; padding: 20px 18px 36px; }
+.deal-chat__status { margin: 35px 0; color: var(--muted); font-size: 14px; line-height: 1.5; text-align: center; }
+.deal-chat__status button, .deal-chat__older { min-height: 42px; padding: 0 16px; border: 1px solid #c6bced; border-radius: 999px; background: #fff; color: #5e44b8; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.deal-chat__older { display: block; margin: 0 auto 20px; }
+.deal-chat__messages { display: flex; flex-direction: column; gap: 17px; margin: 0; padding: 0; list-style: none; }
+.deal-chat__message { max-width: min(82%, 460px); align-self: flex-start; }
+.deal-chat__message.is-mine { align-self: flex-end; }
+.deal-chat__message > span, .deal-chat__message time { display: block; margin: 0 8px 5px; color: var(--muted); font-size: 11px; }
+.deal-chat__message p { margin: 0; padding: 12px 15px; border-radius: 18px 18px 18px 5px; background: #f1eff6; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.deal-chat__message.is-mine p { border-radius: 18px 18px 5px 18px; background: #7058d2; color: #fff; }
+.deal-chat__message time { margin-top: 5px; }
+.deal-chat__bottom { position: sticky; bottom: 0; padding: 12px max(18px, calc((100vw - 720px) / 2)) max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: #fff; }
+.deal-chat__notice { margin: 0 0 10px; color: #8a365b; font-size: 13px; line-height: 1.4; }
+.deal-chat__read-only { margin: 8px 0; color: var(--muted); font-size: 13px; text-align: center; }
+.deal-chat__bottom form { display: flex; align-items: end; gap: 9px; }
+.deal-chat__bottom textarea { min-width: 0; min-height: 48px; max-height: 140px; flex: 1; padding: 13px 16px; resize: vertical; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); font: inherit; font-size: 14px; }
+.deal-chat__bottom button { min-height: 44px; flex: none; padding: 0 17px; border: 0; border-radius: 999px; background: var(--lilac); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.deal-chat__bottom button:disabled { opacity: .5; cursor: not-allowed; }
+.deal-chat button:focus-visible, .deal-chat textarea:focus-visible { outline: 3px solid var(--lilac); outline-offset: 2px; }
 
 .campaign-detail-backdrop { min-height: 100svh; padding: 24px 18px; background: #2c253d78; }
 .campaign-detail { width: min(100%, 660px); min-height: calc(100svh - 48px); margin: 0 auto; padding: 25px 24px 32px; border-radius: 28px; background: #fff; box-shadow: 0 20px 90px #1710242a; }

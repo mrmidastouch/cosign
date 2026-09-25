@@ -42,7 +42,8 @@ create table public.deal_private_messages (
   thread_id uuid not null,
   sender_user_id uuid not null references auth.users (id) on delete restrict,
   body text not null
-    check (body = pg_catalog.btrim(body)
+    check (body = pg_catalog.regexp_replace(
+        body, '^[[:space:]]+|[[:space:]]+$', '', 'g')
       and pg_catalog.char_length(body) between 1 and 4000),
   sent_at timestamptz not null default now(),
   constraint deal_private_messages_thread_fk
@@ -81,7 +82,8 @@ declare
   v_actor uuid := auth.uid();
   v_deal public.deals%rowtype;
   v_thread_id uuid;
-  v_body text := pg_catalog.btrim(p_body);
+  v_body text := pg_catalog.regexp_replace(
+    p_body, '^[[:space:]]+|[[:space:]]+$', '', 'g');
   v_existing public.deal_private_messages%rowtype;
   v_inserted_id uuid;
 begin

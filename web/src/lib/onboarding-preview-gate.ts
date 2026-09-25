@@ -51,3 +51,10 @@ export function creatorDealsPreviewReady(): boolean {
     return false;
   }
 }
+
+// Private deal chat uses local-only migration twenty-seven. The separate
+// switch prevents a deployed Creator Deals reader from exposing a missing RPC.
+export function dealChatPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_DEAL_CHAT_PREVIEW === "true"
+    && creatorDealsPreviewReady();
+}
