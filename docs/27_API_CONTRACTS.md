@@ -971,6 +971,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Purpose:** Role-scoped notification feed.
 
+**Prepared in-app message feed:** Local migration thirty-one adds `list_my_in_app_notifications(before_at?, before_id?, limit?)`, `count_my_unread_in_app_notifications()`, and `mark_my_in_app_notification_read(notification_id)`. The current recipient's private deal-message, campaign announcement, and room-message notifications are paged in time/ID order. List, count, and mark-read recheck the accepted Creator deal or active Brand workspace membership; revoked Brand members lose feed and badge access. Mark-read is idempotent across devices. Message and room outboxes insert deduplicated in-app records in the message transaction; prior valid intents are backfilled. Notification records hold event metadata and an exact route path, never message body. No direct client table grant exists. Push/email states remain `not_configured`; no external delivery or client feed is wired, and the migration is not hosted.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.

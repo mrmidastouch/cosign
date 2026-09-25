@@ -57,6 +57,8 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260925183000_campaign_rooms.sql \
   -f supabase/tests/campaign_rooms.sql \
   -f supabase/migrations/20260925190000_campaign_room_context.sql \
-  -f supabase/tests/campaign_room_context.sql
+  -f supabase/tests/campaign_room_context.sql \
+  -f supabase/migrations/20260925193000_in_app_message_notifications.sql \
+  -f supabase/tests/in_app_message_notifications.sql
 
 bash scripts/test-accept-capacity-race.sh
