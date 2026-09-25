@@ -76,3 +76,10 @@ export function campaignRoomPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW === "true"
     && brandInboxPreviewReady();
 }
+
+// Creator room entry also needs the member-checked brief read in local-only
+// migration thirty. It is separate from Brand room and private deal chat.
+export function creatorRoomPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_CREATOR_ROOM_PREVIEW === "true"
+    && creatorDealsPreviewReady();
+}

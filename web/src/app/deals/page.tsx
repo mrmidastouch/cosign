@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CreatorDeals } from "@/components/deals/creator-deals";
-import { creatorDealsPreviewReady, dealChatPreviewReady } from "@/lib/onboarding-preview-gate";
+import {
+  creatorDealsPreviewReady, creatorRoomPreviewReady, dealChatPreviewReady,
+} from "@/lib/onboarding-preview-gate";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 
@@ -15,5 +17,6 @@ export default async function CreatorDealsPage() {
   if (error || !data.user) redirect("/");
   const resume = await loadCreatorOnboardingResume(client);
   if (resume.kind !== "creator_ready") notFound();
-  return <CreatorDeals chatReady={dealChatPreviewReady()} />;
+  return <CreatorDeals chatReady={dealChatPreviewReady()}
+    roomReady={creatorRoomPreviewReady()} />;
 }

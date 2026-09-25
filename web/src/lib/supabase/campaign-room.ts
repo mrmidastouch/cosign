@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import type { CampaignType } from "./campaigns";
 import type { DealMessage } from "./deal-messages";
+import type { CreatorDealStage } from "./creator-deals";
 
 export type CampaignRoomChannel = "main" | "announcement";
 export type CampaignRoomCursor = { sentAt: string; messageId: string };
@@ -23,7 +24,20 @@ export type CampaignRoomContext = {
 };
 
 type PendingDatabase = Omit<Database, "public"> & {
-  public: Omit<Database["public"], "Functions"> & {
+  public: Omit<Database["public"], "Functions" | "Tables"> & {
+    Tables: Database["public"]["Tables"] & {
+      deals: {
+        Row: {
+          id: string;
+          campaign_id: string;
+          creator_user_id: string;
+          stage: CreatorDealStage;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+    };
     Functions: Database["public"]["Functions"] & {
       list_campaign_room_messages: {
         Args: {
@@ -44,6 +58,21 @@ type PendingDatabase = Omit<Database, "public"> & {
         };
         Returns: string;
       };
+      get_campaign_room_context: {
+        Args: { p_campaign_id: string };
+        Returns: {
+          campaign_id: string;
+          campaign_type: CampaignType;
+          title: string | null;
+          brief: string | null;
+          requirements: string | null;
+          deliverables_summary: string | null;
+          rights_summary: string | null;
+          account_requirements: string | null;
+          due_at: string | null;
+          archived: boolean;
+        }[];
+      };
     };
   };
 };
@@ -52,6 +81,61 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const kinds = new Set<CampaignType>(["tiktok_shop", "ugc", "meta_ads"]);
 const validChannel = (channel: string): channel is CampaignRoomChannel =>
   channel === "main" || channel === "announcement";
+
+export async function loadCreatorRoomDeal(
+  client: SupabaseClient<Database>, dealId: string, userId: string,
+): Promise<{ campaignId: string; stage: CreatorDealStage }> {
+  if (!uuid.test(dealId) || !uuid.test(userId)) throw new Error("Invalid deal.");
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.from("deals")
+    .select("campaign_id,creator_user_id,stage")
+    .eq("id", dealId.toLowerCase()).single();
+  if (error) throw error;
+  if (!data || data.creator_user_id !== userId.toLowerCase()
+      || !uuid.test(data.campaign_id)
+      || !["accepted_or_outreach", "contract_pending", "signed_pre_start",
+        "in_progress", "creator_marked_complete", "brand_dispute",
+        "approved", "payment_due", "payment_in_progress",
+        "completed", "read_only_archive"].includes(data.stage)) {
+    throw new Error("Deal room is unavailable.");
+  }
+  return { campaignId: data.campaign_id, stage: data.stage };
+}
+
+// Migration thirty keeps an accepted Creator's pinned brief readable after
+// the public listing is archived. The RPC checks current room membership.
+export async function loadCampaignRoomContext(
+  client: SupabaseClient<Database>, campaignId: string,
+): Promise<CampaignRoomContext> {
+  if (!uuid.test(campaignId)) throw new Error("Invalid campaign room.");
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("get_campaign_room_context", {
+    p_campaign_id: campaignId.toLowerCase(),
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error("Campaign room is unavailable.");
+  }
+  const row = data[0];
+  if (row.campaign_id !== campaignId.toLowerCase()
+      || !kinds.has(row.campaign_type)
+      || typeof row.archived !== "boolean"
+      || (row.due_at !== null && !Number.isFinite(Date.parse(row.due_at)))) {
+    throw new Error("Campaign room context was not confirmed by the server.");
+  }
+  return {
+    campaignId: row.campaign_id,
+    campaignType: row.campaign_type,
+    title: row.title || "Campaign",
+    brief: row.brief,
+    requirements: row.requirements,
+    deliverablesSummary: row.deliverables_summary,
+    rightsSummary: row.rights_summary,
+    accountRequirements: row.account_requirements,
+    dueAt: row.due_at,
+    archived: row.archived,
+  };
+}
 
 export async function loadBrandCampaignRoomContext(
   client: SupabaseClient<Database>, workspaceId: string, campaignId: string,

@@ -29,7 +29,9 @@ const stageLabel: Record<CreatorDealStage, string> = {
   read_only_archive: "Archived",
 };
 
-export function CreatorDeals({ chatReady = false }: { chatReady?: boolean }) {
+export function CreatorDeals({ chatReady = false, roomReady = false }: {
+  chatReady?: boolean; roomReady?: boolean;
+}) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [deals, setDeals] = useState<DealWithAvatar[]>([]);
   const [cursor, setCursor] = useState<CreatorDealCursor | null>(null);
@@ -123,6 +125,8 @@ export function CreatorDeals({ chatReady = false }: { chatReady?: boolean }) {
             <p className="creator-deals__note">Commercial terms are being prepared. No contract has been sent.</p>}
           {chatReady && <Link className="creator-deals__chat-link"
             href={`/deals/${deal.deal_id}/messages`}>Open conversation</Link>}
+          {roomReady && <Link className="creator-deals__chat-link"
+            href={`/deals/${deal.deal_id}/room`}>Open campaign room</Link>}
           <small>Accepted {new Date(deal.accepted_at).toLocaleDateString()}</small>
         </article>)}
         {cursor && <button type="button" className="creator-board__more"

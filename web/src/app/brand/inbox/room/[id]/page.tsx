@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { BrandCampaignRoom } from "@/components/brand/brand-campaign-room";
+import { CampaignRoomView } from "@/components/campaign-room";
 import { campaignRoomPreviewReady } from "@/lib/onboarding-preview-gate";
 import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inbox";
 import { loadBrandCampaignRoomContext } from "@/lib/supabase/campaign-room";
@@ -28,5 +28,6 @@ export default async function BrandCampaignRoomPage({
   let context;
   try { context = await loadBrandCampaignRoomContext(client, selected.id, id); }
   catch { notFound(); }
-  return <BrandCampaignRoom context={context} workspaceId={selected.id} userId={data.user.id} />;
+  return <CampaignRoomView context={context} userId={data.user.id}
+    backHref={`/brand/inbox?workspace=${encodeURIComponent(selected.id)}`} />;
 }

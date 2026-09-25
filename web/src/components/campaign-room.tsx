@@ -30,8 +30,10 @@ function roomError(cause: unknown, uncertain: boolean): string {
     : "The message could not be sent.";
 }
 
-export function BrandCampaignRoom({ context, workspaceId, userId }: {
-  context: CampaignRoomContext; workspaceId: string; userId: string;
+export function CampaignRoomView({ context, userId, backHref,
+  canAnnounce = true, readOnlyOverride = false }: {
+  context: CampaignRoomContext; userId: string; backHref: string;
+  canAnnounce?: boolean; readOnlyOverride?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [tab, setTab] = useState<Tab>("brief");
@@ -45,8 +47,7 @@ export function BrandCampaignRoom({ context, workspaceId, userId }: {
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
   const [archived, setArchived] = useState(context.archived);
-  const storageKey = `cosign:campaign-room:${userId}:${context.campaignId}`;
-  const inboxHref = `/brand/inbox?workspace=${encodeURIComponent(workspaceId)}`;
+  const storageKey = `cosign:campaign-room:${canAnnounce ? "brand" : "creator"}:${userId}:${context.campaignId}`;
   const session = useMemo(() => new CampaignRoomSendSession(
     (attempt) => sendCampaignRoomMessage(client, attempt),
     async (campaignId, channel) => (
@@ -72,7 +73,10 @@ export function BrandCampaignRoom({ context, workspaceId, userId }: {
       const saved = window.sessionStorage.getItem(storageKey);
       if (saved) {
         const attempt = JSON.parse(saved);
-        if (attempt.campaignId !== context.campaignId) throw new Error("Wrong room.");
+        if (attempt.campaignId !== context.campaignId
+            || (!canAnnounce && attempt.channel === "announcement")) {
+          throw new Error("Wrong room or channel.");
+        }
         session.restorePending(attempt);
         setPending(true);
         setNotice("An unconfirmed message is ready to retry with its original ID.");
@@ -80,7 +84,7 @@ export function BrandCampaignRoom({ context, workspaceId, userId }: {
     } catch {
       try { window.sessionStorage.removeItem(storageKey); } catch { /* Storage unavailable. */ }
     }
-  }, [context.campaignId, session, storageKey]);
+  }, [canAnnounce, context.campaignId, session, storageKey]);
 
   useEffect(() => {
     if (tab === "brief") return;
@@ -134,7 +138,7 @@ export function BrandCampaignRoom({ context, workspaceId, userId }: {
 
   return <div className="deal-chat brand-room">
     <header className="deal-chat__header">
-      <Link href={inboxHref} aria-label="Back to Inbox">‹</Link>
+      <Link href={backHref} aria-label="Back to conversations">‹</Link>
       <div><strong>{context.title}</strong>
         <span>{archived ? "Archived campaign room" : "Campaign room"}</span>
       </div>
@@ -162,7 +166,9 @@ export function BrandCampaignRoom({ context, workspaceId, userId }: {
           ["Account requirements", context.accountRequirements],
         ] as const).filter(([, value]) => value).map(([label, value]) =>
           <div key={label}><h2>{label}</h2><p>{value}</p></div>)}
-        <p className="brand-room__hint">Private 1:1 conversations for accepted deals are in <Link href={inboxHref}>Inbox</Link>.</p>
+        <p className="brand-room__hint">Private 1:1 conversations for accepted deals are in <Link href={backHref}>
+          {canAnnounce ? "Inbox" : "My deals"}
+        </Link>.</p>
       </section> : <>
         <p className="brand-room__channel-note">{tab === "announcement"
           ? "Updates from the Brand to everyone in this campaign."
@@ -204,7 +210,10 @@ export function BrandCampaignRoom({ context, workspaceId, userId }: {
           const channel = session.pendingAttempt?.channel;
           if (channel) void submit(channel, true);
         }}>{busy ? "Checking…" : "Retry same message"}</button>
-      </div> : archived ? <p className="deal-chat__read-only">This campaign room is read-only.</p>
+      </div> : archived || readOnlyOverride
+        ? <p className="deal-chat__read-only">This campaign room is read-only.</p>
+        : tab === "announcement" && !canAnnounce
+          ? <p className="deal-chat__read-only">Only the Brand can post announcements.</p>
         : tab !== "brief" && loadState === "ready" && <form
           onSubmit={(event) => { event.preventDefault(); void submit(tab, false); }}>
           <label htmlFor="brand-room-body" className="visually-hidden">
