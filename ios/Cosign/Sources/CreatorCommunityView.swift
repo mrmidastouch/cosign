@@ -34,6 +34,10 @@ struct CreatorCommunityView: View {
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var linkAccent: Color {
+        dark ? Color(red: 181.0 / 255, green: 167.0 / 255, blue: 1)
+             : Color(red: 107.0 / 255, green: 84.0 / 255, blue: 210.0 / 255)
+    }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
 
     var body: some View {
@@ -44,7 +48,7 @@ struct CreatorCommunityView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("CREATOR TO CREATOR")
                             .font(.caption2.weight(.bold)).tracking(1.1)
-                            .foregroundStyle(CosignTheme.purple)
+                            .foregroundStyle(linkAccent)
                         Text("Community").font(.system(size: 32, weight: .bold))
                             .tracking(-0.7).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
                         Text("Find Creators by their exact Cosign username. Friend connections and messages stay private.")
@@ -140,7 +144,7 @@ struct CreatorCommunityView: View {
                     }
                     .disabled(loadingMore || busy)
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(CosignTheme.purple)
+                    .foregroundStyle(linkAccent)
                     .frame(maxWidth: .infinity, minHeight: 46)
                 }
             }
@@ -194,7 +198,7 @@ struct CreatorCommunityView: View {
             Text(title).font(.footnote.weight(.semibold))
             if let detail { Text(detail).font(.caption2) }
         }
-        .foregroundStyle(selected ? CosignTheme.purple : muted)
+        .foregroundStyle(selected ? linkAccent : muted)
         .frame(maxWidth: .infinity, minHeight: 44)
         .background(selected ? (dark ? CosignTheme.darkSurface : Color.white) : Color.clear,
                     in: RoundedRectangle(cornerRadius: 12))
@@ -209,7 +213,7 @@ struct CreatorCommunityView: View {
                 NavigationLink {
                     CreatorFriendProfileView(profileID: profile.profile_id)
                 } label: { Label("View profile", systemImage: "person.crop.circle") }
-                    .font(.footnote.weight(.semibold)).foregroundStyle(CosignTheme.purple)
+                    .font(.footnote.weight(.semibold)).foregroundStyle(linkAccent)
                     .frame(minHeight: 44)
                 Spacer()
                 if profile.friendship_state == "none" {
@@ -249,12 +253,12 @@ struct CreatorCommunityView: View {
                     Button("Decline") { Task { await perform {
                         try await CreatorFriendsService.transition(
                             connectionID: item.connection_id, action: "decline", version: item.version)
-                    } } }.buttonStyle(.bordered)
+                    } } }.buttonStyle(.bordered).frame(minHeight: 44)
                     Spacer()
                     Button("Accept") { Task { await perform {
                         try await CreatorFriendsService.transition(
                             connectionID: item.connection_id, action: "accept", version: item.version)
-                    } } }.buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                    } } }.buttonStyle(.borderedProminent).tint(CosignTheme.purple).frame(minHeight: 44)
                 }
             } else if bucket == .sent {
                 Button("Cancel request") { Task { await perform {
@@ -266,7 +270,7 @@ struct CreatorCommunityView: View {
                     NavigationLink {
                         CreatorFriendConversationView(profileID: item.profile_id)
                     } label: { Label("Message", systemImage: "bubble.left.and.bubble.right") }
-                        .font(.footnote.weight(.semibold)).foregroundStyle(CosignTheme.purple)
+                        .font(.footnote.weight(.semibold)).foregroundStyle(linkAccent)
                         .frame(minHeight: 44)
                     Spacer()
                     Text("Accepted friend").font(.caption).foregroundStyle(muted)
@@ -292,6 +296,7 @@ struct CreatorCommunityView: View {
     private func statusCard(_ message: String, retry: Bool) -> some View {
         VStack(spacing: 9) {
             Text(message).font(.footnote).foregroundStyle(muted).multilineTextAlignment(.center)
+                .accessibilityAddTraits(.updatesFrequently)
             if retry {
                 Button("Try again") { Task { await refresh() } }
                     .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
@@ -431,7 +436,10 @@ struct CreatorFriendProfileView: View {
                         .frame(maxWidth: .infinity, alignment: .leading).padding(15)
                         .background(surface, in: RoundedRectangle(cornerRadius: 15))
                     }
-                    if let notice { Text(notice).font(.footnote).foregroundStyle(muted).padding(10) }
+                    if let notice {
+                        Text(notice).font(.footnote).foregroundStyle(muted).padding(10)
+                            .accessibilityAddTraits(.updatesFrequently)
+                    }
                 }
                 .frame(maxWidth: 560).frame(maxWidth: .infinity)
                 .padding(18).padding(.bottom, 25)

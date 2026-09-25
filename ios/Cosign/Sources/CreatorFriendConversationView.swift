@@ -23,6 +23,10 @@ struct CreatorFriendConversationView: View {
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var linkAccent: Color {
+        dark ? Color(red: 181.0 / 255, green: 167.0 / 255, blue: 1)
+             : Color(red: 107.0 / 255, green: 84.0 / 255, blue: 210.0 / 255)
+    }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
 
     var body: some View {
@@ -56,7 +60,7 @@ struct CreatorFriendConversationView: View {
                                 Task { await loadMore() }
                             }
                             .disabled(loadingMore).font(.footnote.weight(.semibold))
-                            .foregroundStyle(CosignTheme.purple).frame(minHeight: 44)
+                            .foregroundStyle(linkAccent).frame(minHeight: 44)
                         }
                         if messages.isEmpty {
                             status("This is the start of your conversation. Say hello when you’re ready.")
