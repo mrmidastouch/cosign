@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BrandPrivateInbox } from "@/components/brand/brand-private-inbox";
 import {
-  brandCampaignPreviewReady, brandInboxPreviewReady,
+  brandCampaignPreviewReady, brandInboxPreviewReady, campaignRoomPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inbox";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -38,5 +38,6 @@ export default async function BrandInboxPage({
     : options[0];
   if (!selected) notFound();
   return <BrandPrivateInbox workspaceId={selected.id} brandName={selected.name}
-    campaignReady={brandCampaignPreviewReady()} />;
+    campaignReady={brandCampaignPreviewReady()}
+    roomReady={campaignRoomPreviewReady()} />;
 }

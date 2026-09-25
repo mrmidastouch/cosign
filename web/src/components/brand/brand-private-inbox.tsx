@@ -5,6 +5,10 @@ import Link from "next/link";
 import { BrandNavIcon } from "@/components/brand/brand-campaigns";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
+  listBrandCampaignSummaries,
+  type BrandCampaignCursor, type BrandCampaignSummary,
+} from "@/lib/supabase/brand-campaign-summaries";
+import {
   listBrandPrivateInbox,
   type BrandInboxCursor, type BrandPrivateInboxRow,
 } from "@/lib/supabase/brand-private-inbox";
@@ -16,8 +20,10 @@ const kinds: { key: CampaignType; label: string }[] = [
   { key: "meta_ads", label: "Meta Ads" },
 ];
 
-export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = false }: {
+export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = false,
+  roomReady = false }: {
   workspaceId: string; brandName: string; campaignReady?: boolean;
+  roomReady?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [rows, setRows] = useState<BrandPrivateInboxRow[]>([]);
@@ -25,6 +31,13 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
   const [state, setState] = useState<"loading" | "ready" | "error" | "more" | "more_error">("loading");
   const [retry, setRetry] = useState(0);
   const generation = useRef(0);
+  const [rooms, setRooms] = useState<BrandCampaignSummary[]>([]);
+  const [roomCursor, setRoomCursor] = useState<BrandCampaignCursor | null>(null);
+  const [roomState, setRoomState] = useState<"loading" | "ready" | "error" | "more">(
+    roomReady ? "loading" : "ready"
+  );
+  const [roomRetry, setRoomRetry] = useState(0);
+  const roomGeneration = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -39,6 +52,21 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
     });
     return () => { active = false; };
   }, [client, workspaceId, retry]);
+
+  useEffect(() => {
+    if (!roomReady) return;
+    let active = true;
+    const current = ++roomGeneration.current;
+    listBrandCampaignSummaries(client, workspaceId).then((page) => {
+      if (!active || current !== roomGeneration.current) return;
+      setRooms(page.campaigns);
+      setRoomCursor(page.nextCursor);
+      setRoomState("ready");
+    }, () => {
+      if (active && current === roomGeneration.current) setRoomState("error");
+    });
+    return () => { active = false; };
+  }, [client, workspaceId, roomReady, roomRetry]);
 
   async function loadMore() {
     if (!cursor || state === "more") return;
@@ -58,6 +86,24 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
     }
   }
 
+  async function loadMoreRooms() {
+    if (!roomCursor || roomState === "more") return;
+    const current = roomGeneration.current;
+    setRoomState("more");
+    try {
+      const page = await listBrandCampaignSummaries(client, workspaceId, roomCursor);
+      if (current !== roomGeneration.current) return;
+      setRooms((previous) => {
+        const seen = new Set(previous.map((room) => room.campaign_id));
+        return [...previous, ...page.campaigns.filter((room) => !seen.has(room.campaign_id))];
+      });
+      setRoomCursor(page.nextCursor);
+      setRoomState("ready");
+    } catch {
+      if (current === roomGeneration.current) setRoomState("error");
+    }
+  }
+
   return <div className="brand-campaigns brand-inbox">
     <header className="brand-campaigns__header">
       <img src="/cosign-wordmark.png" alt="Cosign" />
@@ -65,7 +111,7 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
     </header>
     <main className="brand-campaigns__main brand-inbox__main">
       <h1>Inbox</h1>
-      <p className="brand-campaigns__lede">Private conversations from accepted campaign deals.</p>
+      <p className="brand-campaigns__lede">Campaign rooms and private conversations from accepted deals.</p>
       {state === "loading" && <p className="brand-campaigns__message">Loading conversations…</p>}
       {state === "error" && <div className="brand-campaigns__message" role="alert">
         <p>Your conversations could not load.</p>
@@ -74,21 +120,46 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
           setRetry((value) => value + 1);
         }}>Try again</button>
       </div>}
-      {state !== "loading" && state !== "error" && rows.length === 0 &&
+      {roomReady && roomState === "loading" &&
+        <p className="brand-campaigns__message">Loading campaign rooms…</p>}
+      {roomReady && roomState === "error" && <div className="brand-campaigns__message" role="alert">
+        <p>Campaign rooms could not load.</p>
+        <button type="button" onClick={() => {
+          setRoomState("loading");
+          setRoomRetry((value) => value + 1);
+        }}>Try again</button>
+      </div>}
+      {state === "ready" && rows.length === 0
+        && (!roomReady || (rooms.length === 0 && roomState === "ready")) &&
         <p className="brand-campaigns__message">
-          No private conversations yet. They appear here after an application is accepted.
+          No conversations yet. Private conversations appear after an application is accepted.
         </p>}
-      {state !== "loading" && state !== "error" && kinds.map(({ key, label }) => {
+      {kinds.map(({ key, label }) => {
         const entries = rows.filter((row) => row.campaign_type === key);
-        if (entries.length === 0) return null;
-        const campaignIds = [...new Set(entries.map((row) => row.campaign_id))];
+        const kindRooms = roomReady ? rooms.filter((room) => room.campaign_type === key) : [];
+        if (entries.length === 0 && kindRooms.length === 0) return null;
+        const campaignIds = [...new Set([
+          ...kindRooms.map((room) => room.campaign_id),
+          ...entries.map((row) => row.campaign_id),
+        ])];
         return <section className="brand-inbox__group" aria-label={label} key={key}>
           <h2>{label}</h2>
           {campaignIds.map((campaignId) => <div key={campaignId}
             className="brand-inbox__campaign">
-            <h3>{entries.find((row) => row.campaign_id === campaignId)?.campaign_title
+            <h3>{kindRooms.find((room) => room.campaign_id === campaignId)?.title
+              || entries.find((row) => row.campaign_id === campaignId)?.campaign_title
               || "Campaign"}</h3>
-            <div className="brand-inbox__list">{entries
+            <div className="brand-inbox__list">
+              {roomReady && <Link className="brand-inbox__row brand-inbox__room"
+                href={`/brand/inbox/room/${campaignId}?workspace=${encodeURIComponent(workspaceId)}`}>
+                <span className={`brand-inbox__avatar brand-inbox__avatar--${key}`} aria-hidden="true">#</span>
+                <span className="brand-inbox__body">
+                  <span className="brand-inbox__context">Campaign room</span>
+                  <strong>Announcements &amp; Main chat</strong>
+                  <span className="brand-inbox__preview">Brief and shared campaign conversation</span>
+                </span>
+              </Link>}
+              {entries
               .filter((row) => row.campaign_id === campaignId).map((row) =>
             <Link key={row.deal_id} className="brand-inbox__row"
               href={`/brand/inbox/${row.deal_id}?workspace=${encodeURIComponent(workspaceId)}`}>
@@ -116,6 +187,11 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
         {state === "more" ? "Loading more…" : state === "more_error"
           ? "Retry loading more" : "Load more"}
       </button>}
+      {roomReady && roomCursor && roomState !== "error" &&
+        <button type="button" className="brand-campaigns__more"
+          disabled={roomState === "more"} onClick={() => void loadMoreRooms()}>
+          {roomState === "more" ? "Loading rooms…" : "Load more campaign rooms"}
+        </button>}
     </main>
     <nav className="brand-campaigns__nav" aria-label="Brand navigation">
       {["Desk", "Campaigns", "Creators", "Contracts", "Inbox"].map((name) =>

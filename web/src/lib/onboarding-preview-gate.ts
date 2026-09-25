@@ -69,3 +69,10 @@ export function brandInboxPreviewReady(): boolean {
     return false;
   }
 }
+
+// Campaign rooms require local-only migration twenty-nine in addition to
+// Brand Inbox. Keep the room link and route closed until both are hosted.
+export function campaignRoomPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW === "true"
+    && brandInboxPreviewReady();
+}
