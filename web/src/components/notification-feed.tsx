@@ -11,6 +11,7 @@ import {
 } from "@/lib/supabase/in-app-notifications";
 
 function eventCopy(event: InAppNotification["event_type"], role: NotificationRole): string {
+  if (event === "creator_friend_message") return "New friend message";
   if (event === "private_message") {
     return role === "creator" ? "New Brand message" : "New private reply";
   }
@@ -120,7 +121,9 @@ export function NotificationFeed({ role, backHref }: {
             <span className="notification-feed__dot" aria-hidden="true" />
             <span className="notification-feed__body">
               <strong>{eventCopy(row.event_type, role)}</strong>
-              <span>{row.event_type === "private_message"
+              <span>{row.event_type === "creator_friend_message"
+                ? "Open your private friend conversation"
+                : row.event_type === "private_message"
                 ? "Open the private conversation"
                 : row.event_type === "new_application"
                   ? "Review the application"

@@ -31,6 +31,7 @@
 | Creator | payment_overdue | Brand payment overdue | Yes | Yes | Optional email | Deal payment section |
 | Creator | friend_request | Friend request | Optional | Yes | No | Request |
 | Creator | friend_accepted | Friend request accepted | Optional | Yes | No | Friend profile/chat |
+| Creator | creator_friend_message | Friend sent a private message | Not configured | Yes | Not configured | Exact friend conversation |
 | Creator | circle_invite | Circle invite | Optional | Yes | No | Circle invite/room |
 | Creator | circle_mention | Circle mention/reply | Configurable | Yes | No | Exact message |
 | Creator | rank_unlocked | New rank unlocked | Yes | Yes | No | Rank path |

@@ -282,7 +282,7 @@ export function CreatorCommunity({ deskReady, boardReady, dealsReady }: {
       <section className="community-safety" aria-labelledby="community-safety-heading">
         <p className="role-desk__eyebrow">Your privacy and safety</p>
         <h2 id="community-safety-heading">You choose what you share</h2>
-        <p>Friend connections do not reveal private deals or analytics. Shared analytics, messaging, and Circles are not connected yet.</p>
+        <p>Friend connections do not reveal private deals or analytics. Direct messages stay between accepted friends. Shared analytics and Circles are not available yet.</p>
         <details>
           <summary>Blocked creators</summary>
           {blockedState === "loading" && <p role="status">Loading…</p>}
@@ -346,6 +346,8 @@ function CreatorConnectionCard({ row, portrait, bucket, disabled, onAction }: {
         : bucket === "sent" ? "Request sent" : "Cosign Creator"}</small>
     </div>
     <Link className="community-small-link" href={route}>Profile<span className="visually-hidden"> for {row.display_name}</span></Link>
+    {bucket === "friends" && <Link className="community-small-link"
+      href={route + "/messages"}>Message<span className="visually-hidden"> {row.display_name}</span></Link>}
     {bucket === "incoming" && <div className="community-actions">
       <button className="community-secondary community-compact" type="button" disabled={disabled}
         onClick={() => void onAction({ operation: "transition", connectionId: row.connection_id,
@@ -366,7 +368,7 @@ function CreatorConnectionCard({ row, portrait, bucket, disabled, onAction }: {
     {bucket === "friends" && <details className="community-person__more">
       <summary>More</summary>
       <div className="community-person__menu">
-        <p>Private messages and shared analytics are not available yet.</p>
+        <p>Shared analytics are not available yet. Messages stay private to accepted friends.</p>
         <ReportForm profileId={row.profile_id} disabled={disabled} onReport={(command) =>
           onAction(command, "Your private report was recorded.")}/>
         <button className="community-destructive" type="button" disabled={disabled}
@@ -528,8 +530,10 @@ export function CreatorFriendProfileActions({ profile }: {
   } else if (profile.friendship_state === "friends" && profile.connection_id
       && profile.connection_version) {
     primary = <div className="community-profile-friend-actions">
-      <button className="community-secondary" type="button" disabled aria-disabled="true">
-        Messages are not connected yet</button>
+      <Link className="community-primary community-message-link"
+        href={`/app/creator/community/friends/${encodeURIComponent(profile.profile_id)}/messages`}>
+        Message {profile.display_name}
+      </Link>
       <details className="community-profile-manage">
         <summary>Manage friendship</summary>
         <div className="community-person__menu">

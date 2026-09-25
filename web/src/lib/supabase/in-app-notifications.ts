@@ -5,12 +5,13 @@ export type NotificationRole = "creator" | "brand";
 export type NotificationEvent =
   | "private_message" | "campaign_announcement"
   | "campaign_room_message" | "application_accepted" | "new_application"
-  | "deliverable_submitted" | "revision_requested" | "deliverable_approved";
+  | "deliverable_submitted" | "revision_requested" | "deliverable_approved"
+  | "creator_friend_message";
 export type InAppNotification = {
   notification_id: string;
   event_type: NotificationEvent;
   source_message_id: string;
-  campaign_id: string;
+  campaign_id: string | null;
   deal_id: string | null;
   target_path: string;
   created_at: string;
@@ -50,6 +51,9 @@ const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const uuidPattern = new RegExp(`^${uuid}$`, "i");
 const creatorPrivatePath = new RegExp(`^/deals/(${uuid})/messages$`, "i");
 const creatorRoomPath = new RegExp(`^/deals/(${uuid})/room$`, "i");
+const creatorFriendMessagePath = new RegExp(
+  `^/app/creator/community/friends/(${uuid})/messages$`, "i"
+);
 const brandPrivatePath = new RegExp(
   `^/brand/inbox/(${uuid})\\?workspace=${uuid}$`, "i"
 );
@@ -68,19 +72,23 @@ const brandDeliverablePath = new RegExp(
 const events = new Set<NotificationEvent>([
   "private_message", "campaign_announcement", "campaign_room_message",
   "application_accepted", "new_application", "deliverable_submitted",
-  "revision_requested", "deliverable_approved",
+  "revision_requested", "deliverable_approved", "creator_friend_message",
 ]);
 
 export function safeNotificationPath(path: string, role: NotificationRole): boolean {
   return role === "creator"
     ? creatorPrivatePath.test(path) || creatorRoomPath.test(path)
-      || creatorDeliverablePath.test(path)
+      || creatorDeliverablePath.test(path) || creatorFriendMessagePath.test(path)
     : brandPrivatePath.test(path) || brandRoomPath.test(path)
       || brandApplicantPath.test(path) || brandDeliverablePath.test(path);
 }
 
 function matchesNotificationTarget(row: InAppNotification, role: NotificationRole): boolean {
   const path = row.target_path;
+  if (row.event_type === "creator_friend_message") {
+    return role === "creator" && creatorFriendMessagePath.test(path)
+      && row.campaign_id === null && row.deal_id === null;
+  }
   if (row.event_type === "deliverable_submitted"
       || row.event_type === "revision_requested"
       || row.event_type === "deliverable_approved") {
@@ -92,7 +100,7 @@ function matchesNotificationTarget(row: InAppNotification, role: NotificationRol
   }
   if (row.event_type === "new_application") {
     const match = role === "brand" ? brandApplicantPath.exec(path) : null;
-    return match !== null && row.deal_id === null
+    return match !== null && row.deal_id === null && row.campaign_id !== null
       && match[1].toLowerCase() === row.campaign_id.toLowerCase()
       && match[2].toLowerCase() === row.source_message_id.toLowerCase();
   }
@@ -112,7 +120,8 @@ function matchesNotificationTarget(row: InAppNotification, role: NotificationRol
     ? creatorRoomPath.exec(path) : brandRoomPath.exec(path);
   return match !== null && (role === "creator"
     ? row.deal_id !== null && match[1].toLowerCase() === row.deal_id.toLowerCase()
-    : match[1].toLowerCase() === row.campaign_id.toLowerCase());
+    : row.campaign_id !== null
+      && match[1].toLowerCase() === row.campaign_id.toLowerCase());
 }
 
 // Migrations thirty-one/two are hosted. The RPC hides revoked Brand rows and
@@ -139,7 +148,8 @@ export async function listMyNotificationPage(
   if (!Array.isArray(data) || data.length > limit + 1 || data.some((row) =>
     !uuidPattern.test(row.notification_id)
     || !uuidPattern.test(row.source_message_id)
-    || !uuidPattern.test(row.campaign_id)
+    || (row.campaign_id !== null && !uuidPattern.test(row.campaign_id))
+    || (row.campaign_id === null && row.event_type !== "creator_friend_message")
     || (row.deal_id !== null && !uuidPattern.test(row.deal_id))
     || !events.has(row.event_type)
     || !safeNotificationPath(row.target_path, role)

@@ -17,12 +17,12 @@ Cosign is a pre-launch product with a shared backend and real-data feature slice
 ## Verified repository and hosted state
 
 - Repository: `https://github.com/mrmidastouch/cosign.git`, branch `codex/foundation`. Verified feature checkpoints are committed and pushed after tests.
-- Supabase MCP reaches project `hecmarjdbxnconcipnxp` at `https://hecmarjdbxnconcipnxp.supabase.co`. Hosted migration history has migrations 1–41 with matching versions and names. Migration 42 (Creator friend connections) is local only and has not been applied to the hosted project.
+- Supabase MCP reaches project `hecmarjdbxnconcipnxp` at `https://hecmarjdbxnconcipnxp.supabase.co`. Hosted migration history has migrations 1–41 with matching versions and names. Migrations 42–43 (Creator friend connections and private friend chat) are local only and have not been applied to the hosted project.
 - The hosted schema contains 46 Cosign tables across `public` and `cosign_private`; all have RLS enabled. A read-only anonymous API check allowed explicit public profile columns and denied profile `select=*`, audit events, and Brand workspaces.
 - Email confirmation was enabled and Apple/Google Auth providers were disabled at the last dashboard review. No controlled Creator or Brand account has completed Auth, onboarding, Storage, campaign, or deal flows end to end.
 - Supabase security advisories include 25 RLS-enabled tables without client policies, used for private request/outbox/audit data. Checked security-definer functions pin `search_path`. Performance advisories report 46 foreign keys without a covering index, 33 currently unused indexes, and two pairs of permissive read policies. No production query history is available to justify index removal or policy consolidation.
-- Current web verification: 129 Node tests passed, `npm run typecheck` passed, and `npm run build` passed. Web route output includes the gated Creator Community and friend profile routes.
-- All 42 local migration/test pairs and the application-capacity race pass on a disposable PostgreSQL 17 database. This does not change the hosted migration history.
+- Current web verification: 135 Node tests passed, `npm run typecheck` passed, and `npm run build` passed. The route output includes gated Community, friend profile, and private message routes.
+- All 43 local migration/test pairs and the application-capacity race pass on a disposable PostgreSQL 17 database. This does not change the hosted migration history.
 - Current iOS verification: Xcode compiled the unsigned app for the generic iOS Simulator destination. Creator and Brand Desk tabs now route through their role navigation stacks and honor each destination's preview flag. No Simulator device/runtime is available here, so interactive UI and VoiceOver checks have not run.
 - The founder's replacement design contract matches the supplied `05_DESIGN_PARITY-2.md`. The referenced 71 screenshots and final logo/app-icon pack are absent from the repository and supplied `Downloads/COSIGN` folder, so side-by-side parity cannot be approved.
 
@@ -35,13 +35,13 @@ Cosign is a pre-launch product with a shared backend and real-data feature slice
 - New Creator and Brand Desk views on web and iOS. The web uses authenticated server reads and role-owned onboarding state; iOS uses the existing authenticated services and workspace membership checks. Both show real campaign/deal state, honest empty/error states, and mark payments and verified analytics unavailable. The Desk gates default off. Completed web onboarding no longer links to a Desk route while its gate is closed.
 - Web bottom navigation now links the Desk, Board, Deals, Campaigns, Creator discovery, and Brand Inbox screens to their matching role routes. Brand workspace context stays in the link, and closed feature gates render disabled destinations.
 - Native Desk, Board, Deals, Campaigns, Creator discovery, and Inbox destinations now return through their role navigation stacks. Routes remain controlled by the matching preview flags; unfinished destinations appear disabled.
-- The gated web Creator Community includes exact-handle search, server-backed incoming/sent/friend lists, versioned accept/decline/cancel/remove, private friend profiles, block/unblock, and private report submission. Migration 42 adds the matching server-enforced relationship and safety records. The feature flag defaults off, and no Community schema has been applied to Supabase.
+- The gated web Creator Community includes exact-handle search, server-backed incoming/sent/friend lists, versioned accept/decline/cancel/remove, private friend profiles, block/unblock, private report submission, and persistent private one-to-one friend messages with history, retry, in-app alerts, and server-enforced relationship/block checks. Migrations 42–43 add the matching local schema and safety records. The feature flag defaults off, and no Community schema has been applied to Supabase.
 - Existing native feature views/services cover onboarding, campaign/deal/chat/notification slices. The app's public root remains the pre-launch placeholder unless the onboarding preview is explicitly enabled; the Desk entry is behind the same private preview workflow.
 
 ## Product work still missing
 
 - Controlled Creator and Brand end-to-end acceptance on web and iOS: signup, email confirmation, saved onboarding, media, completed Desk, campaigns, applications, deals, and authorization failures. Desk and dependent feature gates remain off until those checks pass.
-- Community follow-through: apply migration 42 to the hosted project after the required production approval; verify with controlled Creator accounts; implement native parity, direct friend messages, consented analytics/sharing controls, Circles, friend notifications, and the audited staff report review queue. The current report submission stores private reports but does not provide staff review.
+- Community follow-through: apply migrations 42–43 to the hosted project after the required production approval; verify with controlled Creator accounts; implement native parity, consented analytics/sharing controls, Circles, and the audited staff report review queue. Friend notifications currently appear in-app; push/email delivery and staff review are not connected.
 - Contracts: approved legal templates, send/sign flow, signature evidence, and post-sign transitions required by outreach and deals.
 - Wallet, payment obligations, immutable payment ledger, withdrawal, disputes, and overdue handling. Payment behavior is specified, but production money movement waits for the processor and legal/operational model.
 - Provider-backed social linking, analytics provenance, post tracking/content calendar, and verified metrics.
@@ -58,7 +58,7 @@ Cosign is a pre-launch product with a shared backend and real-data feature slice
 4. Provide the missing screenshot set and final logo/app-icon assets for screen-by-screen parity review.
 5. Configure the production domain/host and DNS. Use the founder's Apple Developer account for bundle registration, signing, APNs, TestFlight, and App Store Connect.
 6. Exercise authenticated Storage, campaign, applicant, deal, and notification paths with controlled accounts; review live query logs before final performance tuning.
-7. After approval, apply migration 42 to the confirmed Cosign project, verify schema and migration history, and keep the Community preview disabled until controlled-account and moderation-queue checks pass.
+7. After approval, apply migrations 42–43 to the confirmed Cosign project, verify schema and migration history, and keep the Community preview disabled until controlled-account and moderation-queue checks pass.
 
 ## Safe next implementation steps
 

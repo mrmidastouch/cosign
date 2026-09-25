@@ -79,7 +79,7 @@ export default async function CreatorFriendProfilePage({
             : profile.friendship_state === "incoming_pending" ? "Friend request for you"
             : profile.friendship_state === "outgoing_pending" ? "Your request is waiting"
             : "Private by default"}</strong>
-          <p>Cosign does not share private deal details or analytics here. Shared analytics and direct messages are not connected yet.</p>
+          <p>Cosign does not share private deal details or analytics here. Private messages are available while this friendship is active.</p>
         </div>
         <CreatorFriendProfileActions profile={profile}/>
       </article>

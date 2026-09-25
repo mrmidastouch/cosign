@@ -12,6 +12,7 @@ const dealId = "44444444-4444-4444-8444-444444444444";
 const secondId = "55555555-5555-4555-8555-555555555555";
 const workspaceId = "66666666-6666-4666-8666-666666666666";
 const deliverableId = "77777777-7777-4777-8777-777777777777";
+const friendProfileId = "88888888-8888-4888-8888-888888888888";
 const createdAt = "2026-09-25T12:00:00Z";
 const row = {
   notification_id: notificationId, event_type: "private_message",
@@ -102,6 +103,28 @@ test("deliverable notifications route only to the exact role-scoped item", async
     data: [{ ...brandRow, target_path: brandRow.target_path.replace(
       dealId, secondId
     ) }], error: null,
+  }) }, "brand"), /not confirmed/);
+});
+
+test("friend message notifications accept only private Creator conversation paths", async () => {
+  const target = `/app/creator/community/friends/${friendProfileId}/messages`;
+  const friendRow = {
+    ...row, event_type: "creator_friend_message", campaign_id: null,
+    deal_id: null, target_path: target,
+  };
+  assert.equal(safeNotificationPath(target, "creator"), true);
+  assert.equal(safeNotificationPath(target, "brand"), false);
+  assert.equal((await listMyNotificationPage({ rpc: async () => ({
+    data: [friendRow], error: null,
+  }) }, "creator")).notifications[0].target_path, target);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...friendRow, target_path: target + "?next=https://example.com" }], error: null,
+  }) }, "creator"), /not confirmed/);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...friendRow, campaign_id: campaignId }], error: null,
+  }) }, "creator"), /not confirmed/);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [friendRow], error: null,
   }) }, "brand"), /not confirmed/);
 });
 
