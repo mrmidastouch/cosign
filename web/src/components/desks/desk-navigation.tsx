@@ -27,13 +27,18 @@ function Icon({ label }: { label: string }) {
   </svg>;
 }
 
-export function DeskNavigation({ role, current, ready = {} }: {
+export function DeskNavigation({ role, current, ready = {}, workspaceId }: {
   role: "creator" | "brand";
   current: string;
   ready?: Record<string, boolean>;
+  workspaceId?: string;
 }) {
+  const brandDeskHref = workspaceId
+    ? `/app/brand/desk?workspace=${encodeURIComponent(workspaceId)}`
+    : "/app/brand/desk";
+  const workspaceQuery = workspaceId ? `?workspace=${encodeURIComponent(workspaceId)}` : "";
   const creatorDestinations: Destination[] = [
-    { label: "Desk", href: "/app/creator/desk", icon: icons.Desk },
+    { label: "Desk", href: ready.Desk ? "/app/creator/desk" : undefined, icon: icons.Desk },
     { label: "Board", href: ready.Board ? "/board" : undefined, icon: icons.Board },
     { label: "Community", icon: icons.Community },
     { label: "Deals", href: ready.Deals ? "/deals" : undefined, icon: icons.Deals },
@@ -41,11 +46,11 @@ export function DeskNavigation({ role, current, ready = {} }: {
     { label: "Office", icon: icons.Office },
   ];
   const brandDestinations: Destination[] = [
-    { label: "Desk", href: "/app/brand/desk", icon: icons.Desk },
-    { label: "Campaigns", href: ready.Campaigns ? "/brand/campaigns" : undefined, icon: icons.Campaigns },
-    { label: "Creators", href: ready.Creators ? "/brand/creators" : undefined, icon: icons.Creators },
+    { label: "Desk", href: ready.Desk ? brandDeskHref : undefined, icon: icons.Desk },
+    { label: "Campaigns", href: ready.Campaigns ? `/brand/campaigns${workspaceQuery}` : undefined, icon: icons.Campaigns },
+    { label: "Creators", href: ready.Creators ? `/brand/creators${workspaceQuery}` : undefined, icon: icons.Creators },
     { label: "Contracts", icon: icons.Contracts },
-    { label: "Inbox", href: ready.Inbox ? "/brand/inbox" : undefined, icon: icons.Inbox },
+    { label: "Inbox", href: ready.Inbox ? `/brand/inbox${workspaceQuery}` : undefined, icon: icons.Inbox },
   ];
   const destinations = role === "creator" ? creatorDestinations : brandDestinations;
   return <nav className={`desk-nav desk-nav--${role}`} aria-label={`${role === "creator" ? "Creator" : "Brand"} navigation`}>

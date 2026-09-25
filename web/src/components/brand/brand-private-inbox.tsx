@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { NotificationEntryLink } from "@/components/notification-entry-link";
-import { BrandNavIcon } from "@/components/brand/brand-campaigns";
+import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   listBrandCampaignSummaries,
@@ -22,9 +22,11 @@ const kinds: { key: CampaignType; label: string }[] = [
 ];
 
 export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = false,
-  roomReady = false, notificationsReady = false }: {
+  roomReady = false, notificationsReady = false, creatorsReady = false,
+  deskReady = false }: {
   workspaceId: string; brandName: string; campaignReady?: boolean;
-  roomReady?: boolean; notificationsReady?: boolean;
+  roomReady?: boolean; notificationsReady?: boolean; creatorsReady?: boolean;
+  deskReady?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [rows, setRows] = useState<BrandPrivateInboxRow[]>([]);
@@ -199,17 +201,7 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
           {roomState === "more" ? "Loading rooms…" : "Load more campaign rooms"}
         </button>}
     </main>
-    <nav className="brand-campaigns__nav" aria-label="Brand navigation">
-      {["Desk", "Campaigns", "Creators", "Contracts", "Inbox"].map((name) =>
-        name === "Campaigns" && campaignReady
-          ? <Link key={name}
-              href={`/brand/campaigns?workspace=${encodeURIComponent(workspaceId)}`}>
-              <BrandNavIcon name={name} /><span>{name}</span>
-            </Link>
-          : <span key={name} className={name === "Inbox" ? "is-current" : "is-unavailable"}
-              aria-current={name === "Inbox" ? "page" : undefined}>
-              <BrandNavIcon name={name} /><span>{name}</span>
-            </span>)}
-    </nav>
+    <DeskNavigation role="brand" current="Inbox" workspaceId={workspaceId}
+      ready={{ Desk: deskReady, Campaigns: campaignReady, Creators: creatorsReady, Inbox: true }}/>
   </div>;
 }

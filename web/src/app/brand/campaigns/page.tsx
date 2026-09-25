@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ConnectedBrandCampaigns } from "@/components/brand/brand-campaigns";
 import {
-  brandCampaignPreviewReady, brandCreatorDiscoveryPreviewReady,
+  brandCampaignPreviewReady, brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
   brandInboxPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
@@ -41,5 +41,6 @@ export default async function BrandCampaignsPage({ searchParams }: PageProps) {
   if (resume.kind !== "brand_ready") notFound();
   return <ConnectedBrandCampaigns workspaceId={resume.workspaceId}
     brandName={resume.brandName} inboxReady={brandInboxPreviewReady()}
-    creatorsReady={brandCreatorDiscoveryPreviewReady()} />;
+    creatorsReady={brandCreatorDiscoveryPreviewReady()}
+    deskReady={brandDeskPreviewReady()} />;
 }

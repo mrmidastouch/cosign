@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { BrandNavIcon } from "./brand-campaigns";
+import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   listDiscoverableCreators, signedCreatorPortraitUrl,
@@ -34,12 +34,14 @@ const categories: { key: CampaignType | null; label: string }[] = [
 ];
 
 export function ConnectedBrandCreatorDiscovery({ workspaceId, brandName,
-  campaignsReady = false, inboxReady = false, outreachReady = false }: {
+  campaignsReady = false, inboxReady = false, outreachReady = false,
+  deskReady = false }: {
   workspaceId: string;
   brandName: string;
   campaignsReady?: boolean;
   inboxReady?: boolean;
   outreachReady?: boolean;
+  deskReady?: boolean;
 }) {
   const services = useMemo<DiscoveryServices>(() => {
     const client = createBrowserSupabaseClient();
@@ -65,17 +67,19 @@ export function ConnectedBrandCreatorDiscovery({ workspaceId, brandName,
   }, [workspaceId]);
   return <BrandCreatorDiscovery workspaceId={workspaceId} brandName={brandName}
     services={services} campaignsReady={campaignsReady} inboxReady={inboxReady}
-    outreachReady={outreachReady} />;
+    outreachReady={outreachReady} deskReady={deskReady} />;
 }
 
 export function BrandCreatorDiscovery({ workspaceId, brandName, services,
-  campaignsReady = false, inboxReady = false, outreachReady = false }: {
+  campaignsReady = false, inboxReady = false, outreachReady = false,
+  deskReady = false }: {
   workspaceId: string;
   brandName: string;
   services: DiscoveryServices;
   campaignsReady?: boolean;
   inboxReady?: boolean;
   outreachReady?: boolean;
+  deskReady?: boolean;
 }) {
   const [draftSearch, setDraftSearch] = useState("");
   const [search, setSearch] = useState("");
@@ -197,21 +201,8 @@ export function BrandCreatorDiscovery({ workspaceId, brandName, services,
             ? "Retry loading more" : "Load more"}
         </button>}
     </main>
-    <nav className="brand-campaigns__nav" aria-label="Brand navigation">
-      {["Desk", "Campaigns", "Creators", "Contracts", "Inbox"].map((name) =>
-        name === "Campaigns" && campaignsReady
-          ? <Link key={name} href={`/brand/campaigns?workspace=${encodeURIComponent(workspaceId)}`}>
-              <BrandNavIcon name={name}/><span>{name}</span>
-            </Link>
-          : name === "Inbox" && inboxReady
-          ? <Link key={name} href={`/brand/inbox?workspace=${encodeURIComponent(workspaceId)}`}>
-              <BrandNavIcon name={name}/><span>{name}</span>
-            </Link>
-          : <span key={name} className={name === "Creators" ? "is-current" : "is-unavailable"}
-              aria-current={name === "Creators" ? "page" : undefined}>
-              <BrandNavIcon name={name}/><span>{name}</span>
-            </span>)}
-    </nav>
+    <DeskNavigation role="brand" current="Creators" workspaceId={workspaceId}
+      ready={{ Desk: deskReady, Campaigns: campaignsReady, Creators: true, Inbox: inboxReady }}/>
   </div>;
 }
 

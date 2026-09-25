@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { NotificationEntryLink } from "@/components/notification-entry-link";
-import { CreatorNavIcon } from "@/components/board/creator-board";
+import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   listCreatorDealPage, signDealBrandAvatar,
@@ -31,9 +31,10 @@ const stageLabel: Record<CreatorDealStage, string> = {
 };
 
 export function CreatorDeals({ chatReady = false, roomReady = false,
-  notificationsReady = false, workspaceReady = false }: {
+  notificationsReady = false, workspaceReady = false, deskReady = false,
+  boardReady = false }: {
   chatReady?: boolean; roomReady?: boolean; notificationsReady?: boolean;
-  workspaceReady?: boolean;
+  workspaceReady?: boolean; deskReady?: boolean; boardReady?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [deals, setDeals] = useState<DealWithAvatar[]>([]);
@@ -145,12 +146,7 @@ export function CreatorDeals({ chatReady = false, roomReady = false,
         </button>}
       </section>
     </main>
-    <nav className="creator-board__nav" aria-label="Creator navigation">
-      {["Desk", "Board", "Community", "Deals", "Training", "Office"].map((name) =>
-        <span key={name} className={name === "Deals" ? "is-current" : "is-unavailable"}
-          aria-current={name === "Deals" ? "page" : undefined}>
-          <CreatorNavIcon name={name} /><span>{name}</span>
-        </span>)}
-    </nav>
+    <DeskNavigation role="creator" current="Deals"
+      ready={{ Desk: deskReady, Board: boardReady, Deals: true }}/>
   </div>;
 }

@@ -12,6 +12,7 @@ import {
 } from "@/lib/supabase/public-campaign-cards";
 import type { CampaignType } from "@/lib/supabase/campaigns";
 import { campaignIntakeLabel, futureApplicationDeadline } from "@/lib/campaign-intake";
+import { DeskNavigation } from "@/components/desks/desk-navigation";
 
 type CardWithMedia = PublicCampaignCard & PublicCampaignCardMedia;
 type BoardPage = { cards: PublicCampaignCard[]; nextCursor: PublicCampaignCursor | null };
@@ -55,19 +56,6 @@ function paySummary(card: PublicCampaignCard): string {
   return parts.join(" · ") || "Compensation details in the brief";
 }
 
-export function CreatorNavIcon({ name }: { name: string }) {
-  const paths: Record<string, React.ReactNode> = {
-    Desk: <><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></>,
-    Board: <><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7M7 17h5"/></>,
-    Community: <><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 10 0v2M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v1"/></>,
-    Deals: <><rect x="3" y="6" width="18" height="15" rx="2"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12h18"/></>,
-    Training: <><path d="m3 6 9-3 9 3-9 3zM5 9v9l7 3 7-3V9M12 9v12"/></>,
-    Office: <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>,
-  };
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
-}
-
 function CampaignCard({ card }: { card: CardWithMedia }) {
   const deadline = futureApplicationDeadline(card.applications_close_at);
   return <article className="creator-board__card">
@@ -99,7 +87,10 @@ function CampaignCard({ card }: { card: CardWithMedia }) {
   </article>;
 }
 
-export function ConnectedCreatorBoard() {
+export function ConnectedCreatorBoard({ deskReady = false, dealsReady = false }: {
+  deskReady?: boolean;
+  dealsReady?: boolean;
+}) {
   const services = useMemo<CreatorBoardServices>(() => {
     // An anonymous client keeps owner-readable drafts out of public discovery.
     const client = createAnonymousSupabaseClient();
@@ -108,10 +99,14 @@ export function ConnectedCreatorBoard() {
       media: (card) => getPublicCampaignCardMedia(client, card),
     };
   }, []);
-  return <CreatorBoard services={services} />;
+  return <CreatorBoard services={services} deskReady={deskReady} dealsReady={dealsReady} />;
 }
 
-export function CreatorBoard({ services }: { services: CreatorBoardServices }) {
+export function CreatorBoard({ services, deskReady = false, dealsReady = false }: {
+  services: CreatorBoardServices;
+  deskReady?: boolean;
+  dealsReady?: boolean;
+}) {
   const [draftSearch, setDraftSearch] = useState("");
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<CampaignType | undefined>();
@@ -212,12 +207,7 @@ export function CreatorBoard({ services }: { services: CreatorBoardServices }) {
         </button>}
       </section>
     </main>
-    <nav className="creator-board__nav" aria-label="Creator navigation">
-      {["Desk", "Board", "Community", "Deals", "Training", "Office"].map((name) =>
-        <span key={name} className={name === "Board" ? "is-current" : "is-unavailable"}
-          aria-current={name === "Board" ? "page" : undefined}>
-          <CreatorNavIcon name={name} /><span>{name}</span>
-        </span>)}
-    </nav>
+    <DeskNavigation role="creator" current="Board"
+      ready={{ Desk: deskReady, Board: true, Deals: dealsReady }}/>
   </div>;
 }

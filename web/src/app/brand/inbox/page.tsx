@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BrandPrivateInbox } from "@/components/brand/brand-private-inbox";
 import {
-  brandCampaignPreviewReady, brandInboxPreviewReady, campaignRoomPreviewReady,
+  brandCampaignPreviewReady, brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
+  brandInboxPreviewReady, campaignRoomPreviewReady,
   brandNotificationsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inbox";
@@ -40,6 +41,8 @@ export default async function BrandInboxPage({
   if (!selected) notFound();
   return <BrandPrivateInbox workspaceId={selected.id} brandName={selected.name}
     campaignReady={brandCampaignPreviewReady()}
+    creatorsReady={brandCreatorDiscoveryPreviewReady()}
+    deskReady={brandDeskPreviewReady()}
     roomReady={campaignRoomPreviewReady()}
     notificationsReady={brandNotificationsPreviewReady()} />;
 }

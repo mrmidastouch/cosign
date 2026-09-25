@@ -152,7 +152,7 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
         <UnavailablePanel title="These services are not connected yet." detail="Cosign will show payment records and provider-verified performance once the processor and social platform integrations are approved and tested."/>
       </section>
     </main>
-    <DeskNavigation role="creator" current="Desk" ready={{ Board: ready.board, Deals: ready.deals }}/>
+    <DeskNavigation role="creator" current="Desk" ready={{ Desk: true, Board: ready.board, Deals: ready.deals }}/>
   </div>;
 }
 
@@ -237,6 +237,7 @@ export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
       </section>
       <section className="role-desk__section"><UnavailablePanel title="Contracts, payouts, and verified analytics are not available yet." detail="Contract sending and payment activity will appear after approved legal terms, signature evidence, and a payment processor are in place."/></section>
     </main>
-    <DeskNavigation role="brand" current="Desk" ready={{ Campaigns: ready.campaigns, Creators: ready.creators, Inbox: ready.inbox }}/>
+    <DeskNavigation role="brand" current="Desk" workspaceId={workspaceId}
+      ready={{ Desk: true, Campaigns: ready.campaigns, Creators: ready.creators, Inbox: ready.inbox }}/>
   </div>;
 }
