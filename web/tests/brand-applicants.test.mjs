@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  listBrandApplicantPage, signApplicantAvatar,
+  getBrandApplicantDetail, listBrandApplicantPage, signApplicantAvatar,
 } from "../src/lib/supabase/brand-applicants.ts";
 
 const campaignId = "11111111-1111-4111-8111-111111111111";
@@ -95,4 +95,23 @@ test("avatar signing accepts only the published Creator's own profile path", asy
     creator_avatar_path: `public-profile-media/${creatorId}/${firstId}.jpg`,
   }), null);
   assert.equal(calls.length, 2);
+});
+
+test("exact applicant detail requests only the selected application", async () => {
+  const calls = [];
+  const detail = row(firstId, "2026-09-25T12:00:00Z");
+  const client = { rpc: async (name, args) => {
+    calls.push({ name, args });
+    return { data: [detail], error: null };
+  } };
+  assert.deepEqual(await getBrandApplicantDetail(client, campaignId, firstId), detail);
+  assert.deepEqual(calls, [{ name: "get_brand_applicant", args: {
+    p_application_id: firstId, p_campaign_id: campaignId,
+  } }]);
+  await assert.rejects(getBrandApplicantDetail(client, campaignId, "bad"), /Invalid/);
+  assert.equal(calls.length, 1);
+  client.rpc = async () => ({ data: [row(secondId, detail.submitted_at)], error: null });
+  await assert.rejects(getBrandApplicantDetail(client, campaignId, firstId), /not confirmed/);
+  client.rpc = async () => ({ data: [], error: null });
+  assert.equal(await getBrandApplicantDetail(client, campaignId, firstId), null);
 });

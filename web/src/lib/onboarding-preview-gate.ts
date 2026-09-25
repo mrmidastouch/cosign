@@ -40,6 +40,12 @@ export function brandCampaignPreviewReady(): boolean {
   }
 }
 
+// Exact Brand applicant links use a later local-only single-record RPC.
+export function brandApplicantDeepLinkPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW === "true"
+    && brandCampaignPreviewReady();
+}
+
 // Creator Deals depends on local-only migration twenty-six. Its route stays
 // closed until that read is hosted and exercised with a real Creator account.
 export function creatorDealsPreviewReady(): boolean {

@@ -46,13 +46,14 @@ function AccountEvidence({ applicant }: { applicant: BrandApplicant }) {
 }
 
 export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
-  campaignTitle, campaignKind, brandName }: {
+  campaignTitle, campaignKind, brandName, initialSelected }: {
     campaignId: string;
     workspaceId: string;
     campaignVersion: number;
     campaignTitle: string;
     campaignKind: keyof typeof kinds;
     brandName: string;
+    initialSelected?: BrandApplicant;
   }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [query, setQuery] = useState("");
@@ -73,6 +74,7 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
   const [acceptUncertain, setAcceptUncertain] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const openedDeepLink = useRef<string | null>(null);
   const generation = useRef(0);
   const passSessions = useRef(new Map<string, ApplicationPassSession>());
   const acceptSessions = useRef(new Map<string, ApplicationAcceptSession>());
@@ -106,6 +108,12 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
     });
     return () => { active = false; };
   }, [client, selected]);
+
+  useEffect(() => {
+    if (!initialSelected || openedDeepLink.current === initialSelected.application_id) return;
+    openedDeepLink.current = initialSelected.application_id;
+    openApplicant(initialSelected);
+  }, [initialSelected]);
 
   async function loadMore() {
     if (!cursor || status === "more") return;

@@ -37,6 +37,10 @@ export type ApplicantPage = { applicants: BrandApplicant[]; nextCursor: Applican
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
     Functions: Database["public"]["Functions"] & {
+      get_brand_applicant: {
+        Args: { p_application_id: string; p_campaign_id: string };
+        Returns: BrandApplicant[];
+      };
       list_brand_applicants: {
         Args: {
           p_campaign_id: string;
@@ -85,6 +89,21 @@ const connectionStates = new Set<SocialConnectionState>([
   "permission_limited", "disconnected", "revoked", "provider_unavailable",
 ]);
 
+function validApplicant(
+  row: BrandApplicant, campaignId: string, version: number | null,
+): boolean {
+  return uuid.test(row.application_id) && row.campaign_id === campaignId
+    && uuid.test(row.creator_profile_id)
+    && Number.isInteger(row.campaign_version) && row.campaign_version > 0
+    && (version === null || row.campaign_version === version)
+    && applicationStates.has(row.application_state)
+    && Number.isFinite(Date.parse(row.submitted_at))
+    && Array.isArray(row.selected_accounts) && row.selected_accounts.length <= 10
+    && row.selected_accounts.every((account) =>
+      Number.isInteger(account.position) && account.position > 0
+      && platforms.has(account.platform) && connectionStates.has(account.state));
+}
+
 // Migration twenty-two is local-only. The server checks active Brand
 // membership before returning any row, including selected account evidence.
 export async function listBrandApplicantPage(
@@ -124,16 +143,7 @@ export async function listBrandApplicantPage(
   });
   if (error) throw error;
   if (!Array.isArray(data) || data.length > limit + 1 || data.some((row) =>
-    !uuid.test(row.application_id) || row.campaign_id !== normalizedId
-    || !uuid.test(row.creator_profile_id)
-    || !Number.isInteger(row.campaign_version) || row.campaign_version < 1
-    || (version !== null && row.campaign_version !== version)
-    || !applicationStates.has(row.application_state)
-    || !Number.isFinite(Date.parse(row.submitted_at))
-    || !Array.isArray(row.selected_accounts) || row.selected_accounts.length > 10
-    || row.selected_accounts.some((account) =>
-      !Number.isInteger(account.position) || account.position < 1
-      || !platforms.has(account.platform) || !connectionStates.has(account.state)))) {
+    !validApplicant(row, normalizedId, version))) {
     throw new Error("Brand applicant page was not confirmed by the server.");
   }
   const applicants = data.slice(0, limit);
@@ -144,6 +154,30 @@ export async function listBrandApplicantPage(
       ? { submittedAt: last.submitted_at, applicationId: last.application_id }
       : null,
   };
+}
+
+// Migration thirty-four is local-only. An active Brand member can resolve one
+// exact application without walking an arbitrarily long applicant queue.
+export async function getBrandApplicantDetail(
+  client: SupabaseClient<Database>, campaignId: string, applicationId: string,
+): Promise<BrandApplicant | null> {
+  if (!uuid.test(campaignId) || !uuid.test(applicationId)) {
+    throw new Error("Invalid Brand applicant detail request.");
+  }
+  const normalizedCampaign = campaignId.toLowerCase();
+  const normalizedApplication = applicationId.toLowerCase();
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("get_brand_applicant", {
+    p_application_id: normalizedApplication,
+    p_campaign_id: normalizedCampaign,
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length > 1 || data.some((row) =>
+    row.application_id !== normalizedApplication
+    || !validApplicant(row, normalizedCampaign, null))) {
+    throw new Error("Brand applicant detail was not confirmed by the server.");
+  }
+  return data[0] ?? null;
 }
 
 export async function signApplicantAvatar(
