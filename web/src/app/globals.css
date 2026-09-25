@@ -577,6 +577,13 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-applicants__accounts small { color: var(--muted); }
 .brand-applicants__work a { color: #5e44b8; font-size: 13px; }
 .brand-applicants__unavailable { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.brand-applicants__decision { display: grid; gap: 10px; margin-top: 20px; padding-top: 17px; border-top: 1px solid #efedf3; }
+.brand-applicants__decision > p { margin: 0; color: #8c3448; font-size: 13px; line-height: 1.45; }
+.brand-applicants__decision button { min-height: 46px; padding: 9px 16px; border: 1px solid #d6cde7; border-radius: 999px; background: #f7f3ff; color: #5e44b8; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+.brand-applicants__decision button:disabled { opacity: .6; cursor: wait; }
+.brand-applicants__confirm { display: grid; gap: 9px; }
+.brand-applicants__confirm p { margin: 0; color: #453e52; font-size: 13px; line-height: 1.45; }
+.brand-applicants__confirm button:last-child { border-color: #7354d8; background: #7354d8; color: #fff; }
 .brand-applicants a:focus-visible, .brand-applicants button:focus-visible, .brand-applicants input:focus-visible, .brand-applicants__sheet button:focus-visible, .brand-applicants__sheet a:focus-visible { outline: 3px solid #987be7; outline-offset: 2px; }
 @media (min-width: 700px) { .brand-applicants__sheet { inset: 0; border-radius: 28px; } }
 

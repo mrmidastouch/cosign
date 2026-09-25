@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ApplicationPassSession } from "@/lib/application-pass-session";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
-  listBrandApplicantPage, signApplicantAvatar,
+  listBrandApplicantPage, loadBrandApplicationState, passBrandApplication,
+  signApplicantAvatar,
   type ApplicantCursor, type ApplicantFilter, type ApplicantPage, type BrandApplicant,
 } from "@/lib/supabase/brand-applicants";
 
@@ -61,8 +63,13 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<BrandApplicant | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [passConfirm, setPassConfirm] = useState(false);
+  const [passBusy, setPassBusy] = useState(false);
+  const [passUncertain, setPassUncertain] = useState(false);
+  const [passError, setPassError] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const generation = useRef(0);
+  const passSessions = useRef(new Map<string, ApplicationPassSession>());
 
   useEffect(() => {
     let active = true;
@@ -114,6 +121,55 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
     }
   }
 
+  function openApplicant(applicant: BrandApplicant) {
+    setSelected(applicant);
+    setPassConfirm(false);
+    setPassError(null);
+    setPassUncertain(passSessions.current.get(applicant.application_id)?.hasPendingResult ?? false);
+  }
+
+  function passSessionFor(applicationId: string): ApplicationPassSession {
+    let session = passSessions.current.get(applicationId);
+    if (!session) {
+      session = new ApplicationPassSession(
+        (attempt) => passBrandApplication(client, attempt),
+        () => loadBrandApplicationState(client, applicationId, campaignId, campaignVersion),
+      );
+      passSessions.current.set(applicationId, session);
+    }
+    return session;
+  }
+
+  async function sendPass(retryPending: boolean) {
+    const applicant = selected;
+    if (!applicant || passBusy) return;
+    const session = passSessionFor(applicant.application_id);
+    if (!retryPending && !["submitted", "under_review"].includes(applicant.application_state)) return;
+    setPassBusy(true);
+    setPassError(null);
+    try {
+      if (retryPending) await session.retryPending();
+      else await session.pass(applicant.application_id,
+        applicant.application_state as "submitted" | "under_review");
+      setApplicants((rows) => rows.map((row) => row.application_id === applicant.application_id
+        ? { ...row, application_state: "passed" } : row));
+      setSelected((current) => current?.application_id === applicant.application_id
+        ? { ...current, application_state: "passed" } : current);
+      setPassConfirm(false);
+      setPassUncertain(false);
+      setRetry((value) => value + 1);
+    } catch (cause) {
+      const uncertain = session.hasPendingResult;
+      setPassUncertain(uncertain);
+      setPassError(uncertain
+        ? "The decision may have saved. Retry the original decision to confirm it."
+        : typeof cause === "object" && cause !== null && "code" in cause
+          && cause.code === "P0001"
+          ? "This application changed while you were reviewing it. Reload to see its current state."
+          : "The decision could not be saved. Reload and try again.");
+    } finally { setPassBusy(false); }
+  }
+
   const returnUrl = `/brand/campaigns?workspace=${encodeURIComponent(workspaceId)}`;
   return <div className="brand-applicants">
     <header className="brand-applicants__header">
@@ -163,7 +219,7 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
           {applicant.pitch && <p className="brand-applicants__pitch">“{applicant.pitch}”</p>}
           <div className="brand-applicants__card-foot">
             <small>Applied {new Date(applicant.submitted_at).toLocaleDateString()}</small>
-            <button type="button" onClick={() => setSelected(applicant)}>View application</button>
+            <button type="button" onClick={() => openApplicant(applicant)}>View application</button>
           </div>
         </article>)}</div>
       {cursor && status !== "loading" && status !== "error" && <button
@@ -208,6 +264,22 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
             })}</ul></section> : null}
         <AccountEvidence applicant={selected} />
         <p className="brand-applicants__unavailable">Performance data and selected reels are unavailable for this application.</p>
+        <div className="brand-applicants__decision">
+          {passError && <p role="alert">{passError}</p>}
+          {passUncertain ? <button type="button" disabled={passBusy}
+            onClick={() => void sendPass(true)}>
+            {passBusy ? "Checking…" : "Retry original Pass decision"}
+          </button> : ["submitted", "under_review"].includes(selected.application_state) && (
+            passConfirm ? <div className="brand-applicants__confirm">
+              <p>Pass on this application? It will leave your review queue.</p>
+              <button type="button" disabled={passBusy} onClick={() => setPassConfirm(false)}>
+                Keep reviewing</button>
+              <button type="button" disabled={passBusy} onClick={() => void sendPass(false)}>
+                {passBusy ? "Saving…" : "Confirm Pass"}</button>
+            </div> : <button type="button" onClick={() => setPassConfirm(true)}>
+              Pass on application</button>
+          )}
+        </div>
       </>}
     </dialog>
   </div>;

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import type { ApplicationState, SocialConnectionState, SocialPlatform } from "./applications";
+import type { ApplicationPassAttempt } from "../application-pass-session";
 
 export type ApplicantFilter = "all" | "to_review" | ApplicationState;
 export type ApplicantAccountEvidence = {
@@ -46,6 +47,14 @@ type PendingDatabase = Omit<Database, "public"> & {
           p_limit?: number;
         };
         Returns: BrandApplicant[];
+      };
+      pass_campaign_application: {
+        Args: {
+          p_application_id: string;
+          p_expected_state: ApplicationPassAttempt["expectedState"];
+          p_request_id: string;
+        };
+        Returns: ApplicationState;
       };
     };
   };
@@ -141,4 +150,44 @@ export async function signApplicantAvatar(
       .createSignedUrl(name, 300);
     return error ? null : data?.signedUrl ?? null;
   } catch { return null; }
+}
+
+// Migration twenty-four is local-only. The server verifies current Brand
+// membership and the expected state before it records an audited private Pass.
+export async function passBrandApplication(
+  client: SupabaseClient<Database>, attempt: ApplicationPassAttempt,
+): Promise<"passed"> {
+  if (!uuid.test(attempt.applicationId) || !uuid.test(attempt.requestId)
+      || !["submitted", "under_review"].includes(attempt.expectedState)) {
+    throw new Error("Invalid application decision request.");
+  }
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("pass_campaign_application", {
+    p_application_id: attempt.applicationId.toLowerCase(),
+    p_expected_state: attempt.expectedState,
+    p_request_id: attempt.requestId.toLowerCase(),
+  });
+  if (error) throw error;
+  if (data !== "passed") throw new Error("The Pass decision was not confirmed by the server.");
+  return "passed";
+}
+
+export async function loadBrandApplicationState(
+  client: SupabaseClient<Database>, applicationId: string,
+  campaignId: string, version: number,
+): Promise<ApplicationState | null> {
+  if (!uuid.test(applicationId) || !uuid.test(campaignId) ||
+      !Number.isInteger(version) || version < 1) {
+    throw new Error("Invalid application status request.");
+  }
+  const { data, error } = await client.from("campaign_applications")
+    .select("campaign_id,campaign_version,state")
+    .eq("id", applicationId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  if (data.campaign_id !== campaignId.toLowerCase()
+      || data.campaign_version !== version || !applicationStates.has(data.state)) {
+    throw new Error("Application status was not confirmed by the server.");
+  }
+  return data.state;
 }

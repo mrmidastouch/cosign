@@ -24,7 +24,7 @@
     "test:campaign-publish": "node --experimental-strip-types --test tests/campaign-publish.test.mjs",
     "test:campaign-application": "node --experimental-strip-types --test tests/campaign-application.test.mjs",
     "test:campaign-intake-session": "node --experimental-strip-types --test tests/campaign-intake-session.test.mjs",
-    "test:brand-applicants": "node --experimental-strip-types --test tests/brand-applicants.test.mjs",
+    "test:brand-applicants": "node --experimental-strip-types --test tests/brand-applicants.test.mjs tests/application-pass-session.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

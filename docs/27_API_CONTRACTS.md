@@ -344,7 +344,7 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Purpose:** Brand records private pass.
 
-**Prepared operation:** Local migration twenty-four adds `pass_campaign_application(application_id, expected_state, request_id)` for an active Brand member. It accepts only `submitted` or `under_review`, locks the row, checks the exact expected state, and records one audit event plus a private request-key receipt. An identical retry returns `passed`; another decision or changed input conflicts. There is no Creator-facing Passed item or notification. This operation is not hosted, and no client control is connected yet.
+**Prepared operation:** Local migration twenty-four adds `pass_campaign_application(application_id, expected_state, request_id)` for an active Brand member. It accepts only `submitted` or `under_review`, locks the row, checks the exact expected state, and records one audit event plus a private request-key receipt. An identical retry returns `passed`; another decision or changed input conflicts. There is no Creator-facing Passed item or notification. The default-off web applicant profile sheet confirms the decision and keeps its original request key after an uncertain response; its retry reads authoritative state, then calls the same mutation to prove the result. The operation is not hosted or live-tested with a Brand account.
 
 **Required properties:**
 - Authenticated/authorized actor where applicable.
