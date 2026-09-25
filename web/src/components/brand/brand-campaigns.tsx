@@ -62,8 +62,10 @@ function stateLabel(summary: BrandCampaignSummary): string {
   return labels[summary.campaign_state];
 }
 
-export function ConnectedBrandCampaigns({ workspaceId, brandName, inboxReady = false }: {
+export function ConnectedBrandCampaigns({ workspaceId, brandName, inboxReady = false,
+  creatorsReady = false }: {
   workspaceId: string; brandName: string; inboxReady?: boolean;
+  creatorsReady?: boolean;
 }) {
   const services = useMemo<BrandCampaignServices>(() => {
     const client = createBrowserSupabaseClient();
@@ -75,14 +77,16 @@ export function ConnectedBrandCampaigns({ workspaceId, brandName, inboxReady = f
     };
   }, []);
   return <BrandCampaigns workspaceId={workspaceId} brandName={brandName}
-    services={services} inboxReady={inboxReady} />;
+    services={services} inboxReady={inboxReady} creatorsReady={creatorsReady} />;
 }
 
-export function BrandCampaigns({ workspaceId, brandName, services, inboxReady = false }: {
+export function BrandCampaigns({ workspaceId, brandName, services, inboxReady = false,
+  creatorsReady = false }: {
   workspaceId: string;
   brandName: string;
   services: BrandCampaignServices;
   inboxReady?: boolean;
+  creatorsReady?: boolean;
 }) {
   const [campaigns, setCampaigns] = useState<BrandCampaignSummary[]>([]);
   const [cursor, setCursor] = useState<BrandCampaignCursor | null>(null);
@@ -230,6 +234,10 @@ export function BrandCampaigns({ workspaceId, brandName, services, inboxReady = 
       {["Desk", "Campaigns", "Creators", "Contracts", "Inbox"].map((name) =>
         name === "Inbox" && inboxReady
           ? <Link key={name} href={`/brand/inbox?workspace=${encodeURIComponent(workspaceId)}`}>
+              <BrandNavIcon name={name}/><span>{name}</span>
+            </Link>
+          : name === "Creators" && creatorsReady
+          ? <Link key={name} href={`/brand/creators?workspace=${encodeURIComponent(workspaceId)}`}>
               <BrandNavIcon name={name}/><span>{name}</span>
             </Link>
           : <span key={name} className={name === "Campaigns" ? "is-current" : "is-unavailable"}

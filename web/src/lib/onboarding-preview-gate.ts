@@ -54,6 +54,18 @@ export function brandCampaignPreviewReady(): boolean {
   }
 }
 
+// Creator discovery uses local-only migration thirty-six. Keep this Brand
+// route closed until its scoped read is hosted and tested with real accounts.
+export function brandCreatorDiscoveryPreviewReady(): boolean {
+  if (process.env.COSIGN_ENABLE_BRAND_CREATORS_PREVIEW !== "true") return false;
+  try {
+    getSupabaseConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Exact Brand applicant links use a later local-only single-record RPC.
 export function brandApplicantDeepLinkPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW === "true"

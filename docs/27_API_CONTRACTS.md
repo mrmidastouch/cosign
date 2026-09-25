@@ -375,6 +375,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Purpose:** Start campaign-scoped outreach.
 
+**Discovery prerequisite:** Local migration thirty-six adds `list_brand_discoverable_creators(workspace_id, search?, campaign_type?, before_at?, before_id?, limit?)`. It requires current membership in a published Brand workspace, returns only published and completed Creator profile fields, caps each page at 50, and orders by `(published_at, profile_id)` for stable cursor pagination. Search checks name, handle, and niche; category filtering uses saved Creator campaign interests. It does not expose social connection IDs, selected deal-tracking accounts, work-example URLs, or metrics. Web and iOS readers plus default-off Brand Creator lists are prepared. This read is not hosted, and it does not create an outreach offer, deal, or capacity reservation.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.

@@ -36,6 +36,10 @@ struct BrandCampaignsView: View {
         let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_INBOX_PREVIEW")
         return flag as? String == "YES" || flag as? Bool == true
     }
+    private var creatorDiscoveryReady: Bool {
+        let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_CREATORS_PREVIEW")
+        return flag as? String == "YES" || flag as? Bool == true
+    }
 
     var body: some View {
         NavigationStack {
@@ -420,7 +424,18 @@ struct BrandCampaignsView: View {
         HStack(spacing: 2) {
             navItem("Desk", icon: "house")
             navItem("Campaigns", icon: "rectangle.stack", selected: true)
-            navItem("Creators", icon: "person.2")
+            if creatorDiscoveryReady {
+                NavigationLink {
+                    BrandCreatorDiscoveryView(
+                        workspaceID: workspaceID, brandName: brandName
+                    )
+                } label: {
+                    navItem("Creators", icon: "person.2")
+                }
+                .buttonStyle(.plain)
+            } else {
+                navItem("Creators", icon: "person.2")
+            }
             navItem("Contracts", icon: "doc.text")
             if inboxReady {
                 NavigationLink {

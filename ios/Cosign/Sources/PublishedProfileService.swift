@@ -89,13 +89,23 @@ enum PublishedProfileService {
     }
 
     static func avatarURL(for profile: PublishedProfile) async -> URL? {
-        guard let path = profile.identity.avatar_path else { return nil }
-        let bucket = profile.identity.kind == .creator
+        await avatarURL(
+            profileID: profile.identity.id,
+            kind: profile.identity.kind,
+            path: profile.identity.avatar_path
+        )
+    }
+
+    static func avatarURL(
+        profileID: UUID, kind: PublishedProfileKind, path: String?
+    ) async -> URL? {
+        guard let path else { return nil }
+        let bucket = kind == .creator
             ? "public-profile-media" : "brand-public-media"
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 3,
               parts[0] == bucket,
-              UUID(uuidString: String(parts[1])) == profile.identity.id else {
+              UUID(uuidString: String(parts[1])) == profileID else {
             return nil
         }
         let filename = parts[2].split(separator: ".", omittingEmptySubsequences: false)
