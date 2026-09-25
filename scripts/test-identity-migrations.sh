@@ -13,7 +13,7 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260924141413_begin_signup.sql \
   -f supabase/migrations/20260924145802_restrict_signup_rpc.sql \
   -f supabase/tests/begin_signup.sql \
-  -f supabase/migrations/20260924161800_onboarding_drafts.sql \
+  -f supabase/migrations/20260925063659_onboarding_drafts.sql \
   -f supabase/tests/onboarding_drafts.sql \
-  -f supabase/migrations/20260924200600_identity_access_performance.sql \
+  -f supabase/migrations/20260925063715_identity_access_performance.sql \
   -f supabase/tests/identity_access_performance.sql

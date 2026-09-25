@@ -4,7 +4,7 @@ Native iOS app and shared website for creator and brand work. Product decisions 
 
 ## Repository status
 
-This repository is in the foundation phase. Three versioned identity and signup migrations have been applied to Supabase project `hecmarjdbxnconcipnxp` and verified against its migration history. The client signup flows, payments, and provider integrations are not live.
+This repository is in the foundation phase. All twelve versioned migrations are applied to Supabase project `hecmarjdbxnconcipnxp` and verified against its migration history. The client signup flows, payments, and provider integrations are not live.
 
 ## iOS
 
@@ -42,25 +42,11 @@ Browser/server Supabase client utilities and role-specific signup calls are pres
 
 ## Database
 
-The Supabase CLI is pinned in the root `package.json`; migrations live in `supabase/migrations/`. The first two migrations define private creator and brand identity, access rules, and authenticated signup entry points. A third migration removes the hosted project's default anonymous `EXECUTE` grant from both signup functions. All three are applied to the connected project; their filenames match the live migration versions.
+The Supabase CLI is pinned in the root `package.json`; migrations live in `supabase/migrations/`. All twelve migrations are applied to the connected project. Their filenames now match the live versions assigned by Supabase. The first three establish private creator and brand identity and authenticated signup RPCs. The next two add private onboarding drafts and tighten profile access.
 
-A fourth migration prepares separate, typed creator and brand onboarding drafts with owner-only RLS, revision numbers, and unpublished-only writes. It is **local only** pending authorization to apply another production migration. Web and iOS draft services compile against its contract but are not exposed by the current screens.
+The campaign migrations define versioned Shop, UGC, and Meta Ads briefs, owner draft creation and saves, application intake controls, provider-owned social connection records, and version-pinned applications with a private notification outbox. The final two migrations add role-specific onboarding completion and private profile-media Storage buckets with owner upload and published-profile read policies. The disposable PostgreSQL suites cover authorization, retries, revisions, and public visibility; they can be run with `COSIGN_TEST_DATABASE_URL='...' npm run db:test:identity` and `COSIGN_TEST_DATABASE_URL='...' npm run db:test:campaign` against an empty test database.
 
-A fifth local-only migration adds a covering index for owned brand workspace lookup and keeps anonymous published-profile reads separate from the authenticated public-or-owner rule. The full disposable PostgreSQL suite checks the resulting RLS behavior. Neither migration is applied to the connected project.
-
-A sixth local-only migration prepares canonical versioned campaign records, type-specific Shop/UGC/Meta Ads details, a retry-safe owner draft RPC, and public-versus-private RLS. Published versions cannot be edited in place. Typed web and iOS calls compile but no screen invokes them. It is not applied to the connected project. The campaign test suite runs after the identity suite on an empty disposable database with `COSIGN_TEST_DATABASE_URL='...' npm run db:test:campaign`.
-
-A seventh local-only migration adds owner-authorized, retry-safe saves for complete Shop, UGC, and Meta Ads draft snapshots. Each save advances the version and writes category details and one audit event atomically; stale versions and changed retries fail. Public readers still see only the published version. Web and iOS services compile against the contract, but no editor screen invokes them and the migration is not applied to the connected project. The same campaign test suite covers all three save operations.
-
-Web and iOS also have category-specific snapshot loaders that use one selected campaign version throughout the brief, example, and detail reads. They can request the latest draft or the public published version under the campaign RLS rules. The hosted API path awaits the local-only migrations.
-
-An eighth local-only migration adds audited, retry-safe pause/resume controls for new campaign applications. Pausing intake does not hide the published listing or alter active campaign work. Web and iOS callers compile; no screen invokes the control yet. The campaign test suite verifies its state and access rules in a disposable database.
-
-Ninth and tenth local-only migrations prepare server-owned social connection records and version-pinned public campaign applications. A creator can submit once per published campaign version using eligible provider-verified account records, and reconcile an unknown result through a narrow receipt lookup. Active brand members can inspect the applicant queue and only the accounts selected for it. A private outbox records one new-applicant notification intent without claiming delivery. No provider connection, publication flow, notification worker, or application screen is live; web and iOS service calls compile and the disposable database suite covers the authorization and retry rules.
-
-An eleventh local-only migration prepares role-specific onboarding completion. It validates the current draft revision, requires a provider-verified connection for creators and verified media records for required brand logos or optional creator avatars, writes finalized public profile details and one audit event, and makes completion retries safe. Brand work email is stored as unverified contact data. Web and iOS service calls compile; provider linking, user-facing completion screens, and production migration approval are still pending.
-
-A twelfth local-only migration prepares private creator and brand image buckets, owner-scoped uploads, published-profile reads, and a retry-safe server check that registers only a Storage object owned by the caller. Web and iOS image upload clients compile. The disposable database suite verifies SQL access rules; real Storage API uploads and signed previews remain untested until the migration is approved and applied.
+Live verification confirmed all twelve migration history entries, RLS on every Cosign table, two private 5 MB image buckets, five Storage object policies, and authenticated-only access to the public mutation RPCs. The hosted Auth/signup, campaign, and Storage upload paths have not been exercised with a real account. The web and iOS services compile, but no product screen yet invokes these operations. Provider linking, campaign publication, notification delivery, and complete onboarding UI remain to be built.
 
 The creator signup RPC returns a profile ID. The brand signup RPC returns a workspace ID; both client identity services also resolve its associated profile ID for brand draft persistence. This relationship is covered by the disposable database test, but has not been exercised with a real Supabase Auth account.
 Both clients can load the signed-in owner's creator identity and owned brand workspaces to choose the right role-specific draft after a device or session change. The query relies on the existing RLS rules and is not yet connected to a public screen.
