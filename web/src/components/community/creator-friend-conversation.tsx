@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CreatorFriendMessageSession, type CreatorFriendMessageAttempt } from "@/lib/creator-friend-message-session";
+import { mergeFriendMessageHistory } from "@/lib/creator-friend-message-history";
 import {
   listCreatorFriendMessagePage, sendCreatorFriendMessage,
   type CreatorFriendMessage, type CreatorFriendMessageCursor,
@@ -54,17 +55,45 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
   const [stale, setStale] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const messagesRef = useRef<CreatorFriendMessage[]>([]);
+  const loadStateRef = useRef<LoadState>("loading");
+  const hasLoadedOlderRef = useRef(false);
+  const receivedDuringVisitRef = useRef(0);
+  const updateLoadState = useCallback((next: LoadState) => {
+    loadStateRef.current = next;
+    setLoadState(next);
+  }, []);
 
   const refresh = useCallback(async () => {
     const page = await listCreatorFriendMessagePage(client, threadId, { limit: 30 });
-    setMessages(page.messages);
-    setCursor(page.nextCursor);
+    const previous = messagesRef.current;
+    const known = new Set(previous.map((message) => message.message_id));
+    const incoming = page.messages.filter((message) =>
+      !message.sent_by_me && !known.has(message.message_id));
+    if (loadStateRef.current === "ready" && incoming.length > 0) {
+      receivedDuringVisitRef.current += incoming.length;
+      setAnnouncement(
+        `${incoming.length} new message${incoming.length === 1 ? "" : "s"} from ${friend.displayName}. ` +
+        `${receivedDuringVisitRef.current} received since opening this chat.`,
+      );
+    }
+    const merged = mergeFriendMessageHistory(page.messages, previous);
+    messagesRef.current = merged;
+    setMessages(merged);
+    if (!hasLoadedOlderRef.current) setCursor(page.nextCursor);
     setStale(false);
     return page;
-  }, [client, threadId]);
+  }, [client, friend.displayName, threadId]);
 
   useEffect(() => {
     let active = true;
+    messagesRef.current = [];
+    updateLoadState("loading");
+    hasLoadedOlderRef.current = false;
+    receivedDuringVisitRef.current = 0;
+    setMessages([]);
+    setAnnouncement("");
     try {
       const saved = window.sessionStorage.getItem(storageKey);
       if (saved) {
@@ -84,10 +113,10 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
       try { window.sessionStorage.removeItem(storageKey); } catch { /* Storage may be unavailable. */ }
     }
     void refresh().then(() => {
-      if (active) setLoadState("ready");
-    }, () => { if (active) setLoadState("error"); });
+      if (active) updateLoadState("ready");
+    }, () => { if (active) updateLoadState("error"); });
     return () => { active = false; };
-  }, [draftKey, friend.profileId, refresh, session, storageKey, threadId]);
+  }, [draftKey, friend.profileId, refresh, session, storageKey, threadId, updateLoadState]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -113,10 +142,10 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
       const page = await listCreatorFriendMessagePage(client, threadId, {
         before: cursor, limit: 30,
       });
-      setMessages((previous) => {
-        const seen = new Set(previous.map((message) => message.message_id));
-        return [...previous, ...page.messages.filter((message) => !seen.has(message.message_id))];
-      });
+      const merged = mergeFriendMessageHistory(messagesRef.current, page.messages);
+      messagesRef.current = merged;
+      setMessages(merged);
+      hasLoadedOlderRef.current = true;
       setCursor(page.nextCursor);
       setNotice("");
     } catch (cause) {
@@ -161,6 +190,7 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
             .finally(() => setRefreshing(false));
         }}>{refreshing ? "Updating…" : "Refresh"}</button>
     </header>
+    <p className="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</p>
     <main className="friend-chat__main">
       <p className="friend-chat__privacy">Private between you and {friend.displayName}. Deal information and analytics are not shared here.</p>
       {stale && <p className="friend-chat__stale" role="status">Showing the last loaded messages. Reconnect to refresh.</p>}
@@ -168,8 +198,8 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
       {loadState === "error" && <div className="friend-chat__status" role="alert">
         <p>This friend conversation could not load.</p>
         <button type="button" onClick={() => {
-          setLoadState("loading");
-          void refresh().then(() => setLoadState("ready"), () => setLoadState("error"));
+          updateLoadState("loading");
+          void refresh().then(() => updateLoadState("ready"), () => updateLoadState("error"));
         }}>Try again</button>
       </div>}
       {loadState === "ready" && <>
@@ -181,7 +211,7 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
           This is the start of your conversation. Say hello when you’re ready.
         </p>}
         <ol className="friend-chat__messages" aria-label={`Messages with ${friend.displayName}`}
-          aria-live="polite" aria-relevant="additions">
+          aria-live="off">
           {[...messages].reverse().map((message) => <li key={message.message_id}
             className={message.sent_by_me ? "friend-chat__message is-mine" : "friend-chat__message"}>
             <span>{message.sent_by_me ? "You" : friend.displayName}</span>
@@ -210,7 +240,7 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
               else window.sessionStorage.removeItem(draftKey);
             } catch { /* Draft persistence is best effort. */ }
           }} />
-        <span className="friend-chat__count" id="friend-chat-count" aria-live="polite">{Array.from(body).length}/4,000</span>
+        <span className="friend-chat__count" id="friend-chat-count" aria-live="off">{Array.from(body).length}/4,000</span>
         <button type="submit" disabled={busy || (!pending && !body.trim())}>
           {busy ? "Sending…" : pending ? "Retry same message" : "Send"}
         </button>

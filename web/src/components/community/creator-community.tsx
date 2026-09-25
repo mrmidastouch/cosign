@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { nextFriendBucket, type FriendBucket } from "@/lib/community-tab-navigation";
 import {
   CreatorFriendActionSession, listBlockedCreators, listCreatorFriendPage,
   searchCreatorsForFriends, signedCreatorFriendPortraitUrl,
@@ -12,7 +13,7 @@ import {
   type CreatorFriendProfileDetail, type CreatorFriendSearchResult,
 } from "@/lib/supabase/creator-friends";
 
-type Bucket = "incoming" | "sent" | "friends";
+type Bucket = FriendBucket;
 type LoadingState = "loading" | "ready" | "error" | "more" | "more_error";
 type CommunityServices = {
   list: typeof listCreatorFriendPage;
@@ -205,14 +206,12 @@ export function CreatorCommunity({ deskReady, boardReady, dealsReady }: {
     <main className="role-desk__main community-main">
       <p className="role-desk__eyebrow">Your people, your pace</p>
       <h1 className="community-title">Community</h1>
-      <div className="community-segments" role="tablist" aria-label="Community sections">
-        <button id="community-tab-friends" type="button" role="tab" aria-controls="community-friends-panel"
-          aria-selected="true">Friends</button>
-        <button type="button" role="tab" aria-selected="false" aria-disabled="true"
-          title="Circles are not available yet">Circles <span>Coming later</span></button>
+      <div className="community-segments" role="group" aria-label="Community sections">
+        <span aria-current="page">Friends</span>
+        <button type="button" disabled title="Circles are not available yet">
+          Circles <span>Coming later</span></button>
       </div>
-      <section id="community-friends-panel" className="community-section" role="tabpanel"
-        aria-labelledby="community-tab-friends">
+      <section className="community-section" aria-labelledby="community-friends-heading">
         <div className="role-desk__section-title">
           <div><p className="role-desk__eyebrow">Creator to Creator</p>
             <h2 id="community-friends-heading">Friends</h2></div>
@@ -238,10 +237,18 @@ export function CreatorCommunity({ deskReady, boardReady, dealsReady }: {
       </section>
 
       <section className="community-section" aria-labelledby="community-list-heading">
-        <div className="community-list-tabs" role="tablist" aria-label="Friend lists">
+        <div className="community-list-tabs" role="tablist" aria-label="Friend lists"
+          aria-orientation="horizontal">
           {buckets.map((item) => <button key={item.key} type="button" role="tab"
             id={"community-subtab-" + item.key} aria-controls="community-connection-list"
-            aria-selected={bucket === item.key} onClick={() => setBucket(item.key)}>
+            aria-selected={bucket === item.key} tabIndex={bucket === item.key ? 0 : -1}
+            onClick={() => setBucket(item.key)} onKeyDown={(event) => {
+              const next = nextFriendBucket(item.key, event.key);
+              if (!next) return;
+              event.preventDefault();
+              setBucket(next);
+              document.getElementById("community-subtab-" + next)?.focus();
+            }}>
             {item.label}</button>)}
         </div>
         <div id="community-connection-list" role="tabpanel"
