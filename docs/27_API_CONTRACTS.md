@@ -184,6 +184,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Prepared detail read:** The eighteenth local migration adds `get_public_campaign_detail(campaign_id)`, returning `null` for any absent, private, non-published, or unpublished-Brand campaign. The JSON result contains the fixed published brief and category-specific fields, examples, and registered Shop gallery paths, with Brand public identity but no Brand workspace or owner identifiers. Gated web and unrouted native iOS detail sheets call it through separate anonymous clients and keep Apply unavailable. It is local-only pending production migration approval and a real published-campaign test.
 
+**Direct-read alignment:** The nineteenth local migration changes campaign and version RLS so a direct table read also requires a published Brand for anonymous or unrelated authenticated readers. Active Brand members retain their own workspace reads. This repair is local-only pending production migration approval.
+
 ## Campaigns.saveCampaignDraft
 
 **Purpose:** Create/update campaign draft.

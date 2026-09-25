@@ -50,6 +50,7 @@ The sixteenth migration, local only pending production approval, selects `campai
 
 - Creator can read/update own profile/private records according to policy.
 - Brand workspace members can read only their brand’s private campaigns/applicants/deals according to membership capabilities.
+- Public campaign table/version reads require a published public campaign under a published Brand profile; the nineteenth local migration aligns direct RLS with Board and detail RPC visibility. Active Brand members retain own workspace reads. This repair has not been applied to the hosted project.
 - Deal parties can read the shared deal record; unrelated users cannot.
 - Private circle content requires membership.
 - Friend analytics requires explicit share relationship/scope.
