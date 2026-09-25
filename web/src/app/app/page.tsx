@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { brandDeskPreviewReady, creatorDeskPreviewReady } from "@/lib/onboarding-preview-gate";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -5,6 +6,7 @@ import { loadOwnedSignupIdentities } from "@/lib/supabase/onboarding";
 import { loadBrandOnboardingResume, loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function WorkspaceEntryPage() {
   const client = await createServerSupabaseClient();
