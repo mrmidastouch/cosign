@@ -146,7 +146,7 @@ struct CreatorBoardView: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(selectedKind == kind ? .white : muted)
                 .padding(.horizontal, 15)
-                .frame(minHeight: 40)
+                .frame(minHeight: 44)
                 .background(selectedKind == kind ? ink : surface, in: Capsule())
                 .overlay(Capsule().strokeBorder(
                     selectedKind == kind ? Color.clear : CosignTheme.lavenderWash,

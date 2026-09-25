@@ -123,7 +123,7 @@ struct BrandCreatorDiscoveryView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(selectedKind == category.kind ? CosignTheme.purple : muted)
                     .padding(.horizontal, 15)
-                    .frame(minHeight: 42)
+                    .frame(minHeight: 44)
                     .background(selectedKind == category.kind
                                 ? CosignTheme.lavenderWash : surface, in: Capsule())
                     .accessibilityAddTraits(selectedKind == category.kind ? .isSelected : [])
@@ -197,7 +197,7 @@ struct BrandCreatorDiscoveryView: View {
                     Text("Reach out")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(CosignTheme.purple)
-                        .frame(maxWidth: .infinity, minHeight: 43)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(CosignTheme.lavenderWash,
                                     in: RoundedRectangle(cornerRadius: 12))
                 }
