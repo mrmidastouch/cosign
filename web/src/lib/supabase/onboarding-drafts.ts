@@ -46,11 +46,60 @@ export type BrandDraft = BrandDraftFields & {
   updated_at: string;
 };
 
+export function initialCreatorDraftFields(): CreatorDraftFields {
+  return {
+    current_screen: "CON-ONB-001",
+    avatar_path: null,
+    experience: null,
+    campaign_types: [],
+    bio: null,
+    niches: [],
+    creative_signature: [],
+    work_example_urls: [],
+  };
+}
+
+export function initialBrandDraftFields(): BrandDraftFields {
+  return {
+    current_screen: "BR-ONB-001",
+    logo_path: null,
+    work_email: null,
+    website: null,
+    phone: null,
+    years_in_business: null,
+    industry: null,
+    about: null,
+    campaign_types: [],
+    partnership_goal: null,
+  };
+}
+
 export class DraftConflictError extends Error {
   constructor() {
     super("This draft changed or is unavailable. Reload it before saving again.");
     this.name = "DraftConflictError";
   }
+}
+
+export class DraftConfirmationError extends Error {
+  constructor() {
+    super("The onboarding draft save could not be confirmed. Reload before continuing.");
+    this.name = "DraftConfirmationError";
+  }
+}
+
+function confirmDraft<T extends { profile_id: string; current_screen: string; revision: number }>(
+  data: unknown,
+  profileId: string,
+  expectedRevision: number,
+  screen: string,
+): T {
+  const draft = data as { profile_id?: unknown; current_screen?: unknown; revision?: unknown } | null;
+  if (
+    !draft || draft.profile_id !== profileId ||
+    draft.current_screen !== screen || draft.revision !== expectedRevision + 1
+  ) throw new DraftConfirmationError();
+  return data as T;
 }
 
 async function loadDraft<T>(
@@ -67,14 +116,14 @@ async function loadDraft<T>(
   return data as T | null;
 }
 
-async function saveDraft<T>(
+async function saveDraft<T extends { profile_id: string; current_screen: string; revision: number }>(
   client: SupabaseClient<Database>,
   table: "creator_onboarding_drafts" | "brand_onboarding_drafts",
   profileId: string,
   expectedRevision: number,
   fields: CreatorDraftFields | BrandDraftFields,
 ): Promise<T> {
-  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+  if (!Number.isSafeInteger(expectedRevision + 1) || expectedRevision < 0) {
     throw new Error("Invalid draft revision.");
   }
 
@@ -89,7 +138,7 @@ async function saveDraft<T>(
       .single();
     if (error?.code === "23505") throw new DraftConflictError();
     if (error) throw error;
-    return data as T;
+    return confirmDraft<T>(data, profileId, expectedRevision, fields.current_screen);
   }
 
   // A stale client gets zero rows instead of silently replacing a newer draft.
@@ -102,7 +151,7 @@ async function saveDraft<T>(
     .maybeSingle();
   if (error) throw error;
   if (!data) throw new DraftConflictError();
-  return data as T;
+  return confirmDraft<T>(data, profileId, expectedRevision, fields.current_screen);
 }
 
 export function loadCreatorDraft(client: SupabaseClient<Database>, profileId: string) {
@@ -133,6 +182,38 @@ export function saveBrandDraft(
   return saveDraft<BrandDraft>(
     client, "brand_onboarding_drafts", profileId, expectedRevision, fields,
   );
+}
+
+export async function ensureCreatorDraft(
+  client: SupabaseClient<Database>,
+  profileId: string,
+): Promise<CreatorDraft> {
+  const existing = await loadCreatorDraft(client, profileId);
+  if (existing) return existing;
+  try {
+    return await saveCreatorDraft(client, profileId, 0, initialCreatorDraftFields());
+  } catch (error) {
+    if (!(error instanceof DraftConflictError)) throw error;
+    const raced = await loadCreatorDraft(client, profileId);
+    if (!raced) throw error;
+    return raced;
+  }
+}
+
+export async function ensureBrandDraft(
+  client: SupabaseClient<Database>,
+  profileId: string,
+): Promise<BrandDraft> {
+  const existing = await loadBrandDraft(client, profileId);
+  if (existing) return existing;
+  try {
+    return await saveBrandDraft(client, profileId, 0, initialBrandDraftFields());
+  } catch (error) {
+    if (!(error instanceof DraftConflictError)) throw error;
+    const raced = await loadBrandDraft(client, profileId);
+    if (!raced) throw error;
+    return raced;
+  }
 }
 
 async function completeOnboarding(

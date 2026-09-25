@@ -19,6 +19,7 @@ import {
   type CreatorOnboardingResume,
 } from "@/lib/supabase/onboarding-resume";
 import type { IdentityInput } from "@/lib/onboarding-validation";
+import { ensureBrandDraft, ensureCreatorDraft } from "@/lib/supabase/onboarding-drafts";
 
 export type OnboardingStartServices = {
   loadAppearance: () => Promise<Appearance | null>;
@@ -47,8 +48,16 @@ export function ConnectedOnboardingStart() {
       saveAppearance: (appearance) => saveAppearance(client, appearance),
       loadCreatorResume: () => loadCreatorOnboardingResume(client),
       loadBrandResume: () => loadBrandOnboardingResume(client),
-      beginCreator: (input) => beginCreatorSignup(client, input),
-      beginBrand: (input) => beginBrandSignup(client, input),
+      beginCreator: async (input) => {
+        const identity = await beginCreatorSignup(client, input);
+        await ensureCreatorDraft(client, identity.profileId);
+        return identity;
+      },
+      beginBrand: async (input) => {
+        const identity = await beginBrandSignup(client, input);
+        await ensureBrandDraft(client, identity.profileId);
+        return identity;
+      },
     };
   }, []);
   return <OnboardingStart services={services} />;

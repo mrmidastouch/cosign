@@ -3,15 +3,14 @@ import Supabase
 
 struct CreatorIdentityStepView: View {
     let appearance: CosignAppearance
+    let onCreate: (String, String) async throws -> CreatorSignupIdentity
     let onCreated: (CreatorSignupIdentity) -> Void
 
     var body: some View {
         IdentityStepView(
             role: .creator,
             appearance: appearance,
-            onCreate: { name, handle in
-                try await IdentityService.beginCreatorSignup(handle: handle, displayName: name)
-            },
+            onCreate: onCreate,
             onCreated: onCreated
         )
     }
@@ -19,15 +18,14 @@ struct CreatorIdentityStepView: View {
 
 struct BrandIdentityStepView: View {
     let appearance: CosignAppearance
+    let onCreate: (String, String) async throws -> BrandSignupIdentity
     let onCreated: (BrandSignupIdentity) -> Void
 
     var body: some View {
         IdentityStepView(
             role: .brand,
             appearance: appearance,
-            onCreate: { name, handle in
-                try await IdentityService.beginBrandSignup(handle: handle, displayName: name)
-            },
+            onCreate: onCreate,
             onCreated: onCreated
         )
     }

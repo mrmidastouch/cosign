@@ -4,6 +4,13 @@ import Supabase
 enum OnboardingDraftError: Error {
     case invalidRevision
     case changedOrUnavailable
+    case unconfirmed
+}
+
+private protocol OnboardingDraftRecord {
+    var profile_id: UUID { get }
+    var current_screen: String { get }
+    var revision: Int64 { get }
 }
 
 private func draftValue(_ value: String?) -> AnyJSON {
@@ -79,6 +86,8 @@ struct CreatorOnboardingDraft: Decodable {
     let revision: Int64
 }
 
+extension CreatorOnboardingDraft: OnboardingDraftRecord {}
+
 struct BrandOnboardingDraft: Decodable {
     let profile_id: UUID
     let current_screen: String
@@ -94,6 +103,8 @@ struct BrandOnboardingDraft: Decodable {
     let revision: Int64
 }
 
+extension BrandOnboardingDraft: OnboardingDraftRecord {}
+
 private struct CompleteOnboardingParameters: Encodable {
     let p_profile_id: UUID
     let p_expected_revision: Int64
@@ -101,6 +112,39 @@ private struct CompleteOnboardingParameters: Encodable {
 }
 
 enum OnboardingDraftService {
+    static func ensureCreator(profileID: UUID) async throws -> CreatorOnboardingDraft {
+        if let existing = try await loadCreator(profileID: profileID) { return existing }
+        let fields = CreatorOnboardingDraftFields(
+            currentScreen: "CON-ONB-001", avatarPath: nil, experience: nil,
+            campaignTypes: [], bio: nil, niches: [], creativeSignature: [], workExampleURLs: []
+        )
+        do {
+            return try await saveCreator(profileID: profileID, expectedRevision: 0, fields: fields)
+        } catch OnboardingDraftError.changedOrUnavailable {
+            guard let raced = try await loadCreator(profileID: profileID) else {
+                throw OnboardingDraftError.changedOrUnavailable
+            }
+            return raced
+        }
+    }
+
+    static func ensureBrand(profileID: UUID) async throws -> BrandOnboardingDraft {
+        if let existing = try await loadBrand(profileID: profileID) { return existing }
+        let fields = BrandOnboardingDraftFields(
+            currentScreen: "BR-ONB-001", logoPath: nil, workEmail: nil,
+            website: nil, phone: nil, yearsInBusiness: nil, industry: nil,
+            about: nil, campaignTypes: [], partnershipGoal: nil
+        )
+        do {
+            return try await saveBrand(profileID: profileID, expectedRevision: 0, fields: fields)
+        } catch OnboardingDraftError.changedOrUnavailable {
+            guard let raced = try await loadBrand(profileID: profileID) else {
+                throw OnboardingDraftError.changedOrUnavailable
+            }
+            return raced
+        }
+    }
+
     // The caller retains requestID for an exact retry after an unknown result.
     static func completeCreator(
         profileID: UUID,
@@ -145,6 +189,7 @@ enum OnboardingDraftService {
             table: "creator_onboarding_drafts",
             profileID: profileID,
             expectedRevision: expectedRevision,
+            currentScreen: fields.currentScreen,
             payload: fields.payload
         )
     }
@@ -158,6 +203,7 @@ enum OnboardingDraftService {
             table: "brand_onboarding_drafts",
             profileID: profileID,
             expectedRevision: expectedRevision,
+            currentScreen: fields.currentScreen,
             payload: fields.payload
         )
     }
@@ -191,13 +237,14 @@ enum OnboardingDraftService {
         return result
     }
 
-    private static func save<T: Decodable>(
+    private static func save<T: Decodable & OnboardingDraftRecord>(
         table: String,
         profileID: UUID,
         expectedRevision: Int64,
+        currentScreen: String,
         payload: JSONObject
     ) async throws -> T {
-        guard expectedRevision >= 0 else {
+        guard expectedRevision >= 0, expectedRevision < Int64.max else {
             throw OnboardingDraftError.invalidRevision
         }
 
@@ -214,6 +261,11 @@ enum OnboardingDraftService {
                     .single()
                     .execute()
                     .value
+                guard result.profile_id == profileID,
+                      result.current_screen == currentScreen,
+                      result.revision == 1 else {
+                    throw OnboardingDraftError.unconfirmed
+                }
                 return result
             } catch let error as PostgrestError where error.code == "23505" {
                 throw OnboardingDraftError.changedOrUnavailable
@@ -231,6 +283,11 @@ enum OnboardingDraftService {
             .value
         guard let result else {
             throw OnboardingDraftError.changedOrUnavailable
+        }
+        guard result.profile_id == profileID,
+              result.current_screen == currentScreen,
+              result.revision == expectedRevision + 1 else {
+            throw OnboardingDraftError.unconfirmed
         }
         return result
     }

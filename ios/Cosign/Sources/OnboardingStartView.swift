@@ -16,10 +16,18 @@ struct OnboardingStartActions {
             loadCreatorResume: { try await OnboardingResumeService.creator() },
             loadBrandResume: { try await OnboardingResumeService.brand() },
             beginCreator: { name, handle in
-                try await IdentityService.beginCreatorSignup(handle: handle, displayName: name)
+                let identity = try await IdentityService.beginCreatorSignup(
+                    handle: handle, displayName: name
+                )
+                _ = try await OnboardingDraftService.ensureCreator(profileID: identity.profileID)
+                return identity
             },
             beginBrand: { name, handle in
-                try await IdentityService.beginBrandSignup(handle: handle, displayName: name)
+                let identity = try await IdentityService.beginBrandSignup(
+                    handle: handle, displayName: name
+                )
+                _ = try await OnboardingDraftService.ensureBrand(profileID: identity.profileID)
+                return identity
             }
         )
     }
@@ -85,11 +93,11 @@ struct OnboardingStartView: View {
             case .identity(let role):
                 Group {
                     if role == .creator {
-                        CreatorIdentityStepView(appearance: appearance ?? .light) { _ in
+                        CreatorIdentityStepView(appearance: appearance ?? .light, onCreate: actions.beginCreator) { _ in
                             stage = .saved(role, .inProgress)
                         }
                     } else {
-                        BrandIdentityStepView(appearance: appearance ?? .light) { _ in
+                        BrandIdentityStepView(appearance: appearance ?? .light, onCreate: actions.beginBrand) { _ in
                             stage = .saved(role, .inProgress)
                         }
                     }
