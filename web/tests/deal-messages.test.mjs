@@ -71,14 +71,15 @@ test("stage reader uses the deal RLS view and rejects missing rows", async () =>
         return { eq: (column, value) => {
           calls.push([column, value]);
           return { single: async () => ({
-            data: { stage: "read_only_archive" }, error: null,
+            data: { stage: "read_only_archive", brand_workspace_id: olderId }, error: null,
           }) };
         } };
       },
     };
   } };
   assert.equal(await loadDealStage(client, dealId), "read_only_archive");
-  assert.deepEqual(calls, ["deals", "stage", ["id", dealId]]);
+  assert.deepEqual(calls, ["deals", "stage,brand_workspace_id", ["id", dealId]]);
+  await assert.rejects(loadDealStage(client, dealId, messageId), /not confirmed/);
   await assert.rejects(loadDealStage({ from: () => ({
     select: () => ({ eq: () => ({ single: async () => ({
       data: null, error: null,

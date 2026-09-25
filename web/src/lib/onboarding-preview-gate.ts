@@ -58,3 +58,14 @@ export function dealChatPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_DEAL_CHAT_PREVIEW === "true"
     && creatorDealsPreviewReady();
 }
+
+// Brand Inbox needs both local-only private message and Inbox read RPCs.
+export function brandInboxPreviewReady(): boolean {
+  if (process.env.COSIGN_ENABLE_BRAND_INBOX_PREVIEW !== "true") return false;
+  try {
+    getSupabaseConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}

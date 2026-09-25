@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { CampaignDraftCreateSession } from "@/lib/campaign-draft-save";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
@@ -17,7 +18,7 @@ const kinds: { key: CampaignType; label: string }[] = [
   { key: "meta_ads", label: "Meta Ads" },
 ];
 
-function BrandNavIcon({ name }: { name: string }) {
+export function BrandNavIcon({ name }: { name: string }) {
   const paths: Record<string, React.ReactNode> = {
     Desk: <><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></>,
     Campaigns: <><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7M7 17h5"/></>,
@@ -61,8 +62,8 @@ function stateLabel(summary: BrandCampaignSummary): string {
   return labels[summary.campaign_state];
 }
 
-export function ConnectedBrandCampaigns({ workspaceId, brandName }: {
-  workspaceId: string; brandName: string;
+export function ConnectedBrandCampaigns({ workspaceId, brandName, inboxReady = false }: {
+  workspaceId: string; brandName: string; inboxReady?: boolean;
 }) {
   const services = useMemo<BrandCampaignServices>(() => {
     const client = createBrowserSupabaseClient();
@@ -73,13 +74,15 @@ export function ConnectedBrandCampaigns({ workspaceId, brandName }: {
       }),
     };
   }, []);
-  return <BrandCampaigns workspaceId={workspaceId} brandName={brandName} services={services} />;
+  return <BrandCampaigns workspaceId={workspaceId} brandName={brandName}
+    services={services} inboxReady={inboxReady} />;
 }
 
-export function BrandCampaigns({ workspaceId, brandName, services }: {
+export function BrandCampaigns({ workspaceId, brandName, services, inboxReady = false }: {
   workspaceId: string;
   brandName: string;
   services: BrandCampaignServices;
+  inboxReady?: boolean;
 }) {
   const [campaigns, setCampaigns] = useState<BrandCampaignSummary[]>([]);
   const [cursor, setCursor] = useState<BrandCampaignCursor | null>(null);
@@ -225,10 +228,14 @@ export function BrandCampaigns({ workspaceId, brandName, services }: {
     </main>
     <nav className="brand-campaigns__nav" aria-label="Brand navigation">
       {["Desk", "Campaigns", "Creators", "Contracts", "Inbox"].map((name) =>
-        <span key={name} className={name === "Campaigns" ? "is-current" : "is-unavailable"}
-          aria-current={name === "Campaigns" ? "page" : undefined}>
-          <BrandNavIcon name={name}/><span>{name}</span>
-        </span>)}
+        name === "Inbox" && inboxReady
+          ? <Link key={name} href={`/brand/inbox?workspace=${encodeURIComponent(workspaceId)}`}>
+              <BrandNavIcon name={name}/><span>{name}</span>
+            </Link>
+          : <span key={name} className={name === "Campaigns" ? "is-current" : "is-unavailable"}
+              aria-current={name === "Campaigns" ? "page" : undefined}>
+              <BrandNavIcon name={name}/><span>{name}</span>
+            </span>)}
     </nav>
     {selected && <dialog ref={dialogRef} className="brand-campaigns__sheet"
       aria-labelledby="brand-campaign-sheet-title" onClose={() => setSelected(null)}>

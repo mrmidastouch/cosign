@@ -19,7 +19,7 @@ type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions" | "Tables"> & {
     Tables: Database["public"]["Tables"] & {
       deals: {
-        Row: { id: string; stage: CreatorDealStage };
+        Row: { id: string; stage: CreatorDealStage; brand_workspace_id: string };
         Insert: never;
         Update: never;
         Relationships: [];
@@ -48,13 +48,19 @@ export function validDealId(id: string): boolean { return uuid.test(id); }
 
 export async function loadDealStage(
   client: SupabaseClient<Database>, dealId: string,
+  expectedWorkspaceId?: string,
 ): Promise<CreatorDealStage> {
-  if (!validDealId(dealId)) throw new Error("Invalid deal ID.");
+  if (!validDealId(dealId)
+      || (expectedWorkspaceId && !validDealId(expectedWorkspaceId))) {
+    throw new Error("Invalid deal ID.");
+  }
   const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
   const { data, error } = await pendingClient.from("deals")
-    .select("stage").eq("id", dealId.toLowerCase()).single();
+    .select("stage,brand_workspace_id").eq("id", dealId.toLowerCase()).single();
   if (error) throw error;
-  if (!data || typeof data.stage !== "string"
+  if (!data || (expectedWorkspaceId
+      && data.brand_workspace_id !== expectedWorkspaceId.toLowerCase())
+      || typeof data.stage !== "string"
       || ![
         "accepted_or_outreach", "contract_pending", "signed_pre_start",
         "in_progress", "creator_marked_complete", "brand_dispute",

@@ -24,7 +24,11 @@ function sendError(cause: unknown, uncertain: boolean): string {
     : "The message could not be sent.";
 }
 
-export function DealConversation({ dealId, userId }: { dealId: string; userId: string }) {
+export function DealConversation({ dealId, userId, backHref = "/deals",
+  expectedWorkspaceId, heading = "Deal conversation", subheading = "Private to this deal" }: {
+  dealId: string; userId: string; backHref?: string; expectedWorkspaceId?: string;
+  heading?: string; subheading?: string;
+}) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const storageKey = `cosign:deal-message:${userId}:${dealId}`;
   const session = useMemo(() => new DealMessageSendSession(
@@ -48,12 +52,13 @@ export function DealConversation({ dealId, userId }: { dealId: string; userId: s
 
   const refresh = useCallback(async () => {
     const [page, currentStage] = await Promise.all([
-      listDealMessagePage(client, dealId), loadDealStage(client, dealId),
+      listDealMessagePage(client, dealId),
+      loadDealStage(client, dealId, expectedWorkspaceId),
     ]);
     setMessages(page.messages);
     setCursor(page.nextCursor);
     setStage(currentStage);
-  }, [client, dealId]);
+  }, [client, dealId, expectedWorkspaceId]);
 
   useEffect(() => {
     let active = true;
@@ -71,7 +76,8 @@ export function DealConversation({ dealId, userId }: { dealId: string; userId: s
       try { window.sessionStorage.removeItem(storageKey); } catch { /* Storage unavailable. */ }
     }
     Promise.all([
-      listDealMessagePage(client, dealId), loadDealStage(client, dealId),
+      listDealMessagePage(client, dealId),
+      loadDealStage(client, dealId, expectedWorkspaceId),
     ]).then(([page, currentStage]) => {
       if (!active) return;
       setMessages(page.messages);
@@ -80,7 +86,7 @@ export function DealConversation({ dealId, userId }: { dealId: string; userId: s
       setLoadState("ready");
     }, () => { if (active) setLoadState("error"); });
     return () => { active = false; };
-  }, [client, dealId, session, storageKey]);
+  }, [client, dealId, expectedWorkspaceId, session, storageKey]);
 
   async function loadMore() {
     if (!cursor || loadingMore) return;
@@ -121,8 +127,8 @@ export function DealConversation({ dealId, userId }: { dealId: string; userId: s
   const readOnly = stage === "completed" || stage === "read_only_archive";
   return <div className="deal-chat">
     <header className="deal-chat__header">
-      <Link href="/deals" aria-label="Back to deals">‹</Link>
-      <div><strong>Deal conversation</strong><span>Private to this deal</span></div>
+      <Link href={backHref} aria-label="Back to conversations">‹</Link>
+      <div><strong>{heading}</strong><span>{subheading}</span></div>
     </header>
     <main className="deal-chat__main">
       {loadState === "loading" && <p className="deal-chat__status">Loading conversation…</p>}
