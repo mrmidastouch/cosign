@@ -22,8 +22,8 @@ private struct RegisterShopMediaParameters: Encodable {
     let p_request_id: UUID
 }
 
-// This service is prepared for local migration sixteen. No product screen
-// invokes it until that migration and hosted Storage behavior are verified.
+// This service belongs to local migration sixteen. The unrouted Brand editor
+// invokes it; hosted Storage behavior still needs verification.
 enum ShopMediaService {
     private static let bucketID = "campaign-shop-media"
     private static let maxImageBytes = 5 * 1024 * 1024

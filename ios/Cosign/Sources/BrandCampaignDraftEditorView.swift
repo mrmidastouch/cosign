@@ -1,6 +1,8 @@
 import Foundation
+import PhotosUI
 import Supabase
 import SwiftUI
+import UIKit
 
 private struct CampaignEditorExample: Equatable {
     var url = ""
@@ -130,6 +132,29 @@ private struct CampaignEditorMembership: Decodable {
     let revoked_at: String?
 }
 
+private struct PendingShopPhoto {
+    let data: Data
+    let plan: ShopMediaUploadPlan
+    let replaceIndex: Int?
+}
+
+private struct ShopPhotoPicker: View {
+    let label: String
+    let onSelect: (PhotosPickerItem) -> Void
+    @State private var selected: PhotosPickerItem?
+
+    var body: some View {
+        PhotosPicker(selection: $selected, matching: .images) {
+            Text(label)
+        }
+        .onChange(of: selected) { _, value in
+            guard let value else { return }
+            selected = nil
+            onSelect(value)
+        }
+    }
+}
+
 // REF-055–062 preview. Brand Campaigns itself remains unrouted until its
 // summary RPC, Auth, and the hosted draft path are verified.
 struct BrandCampaignDraftEditorView: View {
@@ -148,6 +173,10 @@ struct BrandCampaignDraftEditorView: View {
     @State private var saveMessage: String?
     @State private var saving = false
     @State private var pending: CampaignEditorSaveAttempt?
+    @State private var photoPreviews: [String: URL] = [:]
+    @State private var pendingPhoto: PendingShopPhoto?
+    @State private var uploadingPhoto = false
+    @State private var photoError: String?
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -218,6 +247,7 @@ struct BrandCampaignDraftEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task(id: campaignID) { await load() }
+        .task(id: form.productImagePaths) { await loadPhotoPreviews() }
     }
 
     private var typeChips: some View {
@@ -293,17 +323,73 @@ struct BrandCampaignDraftEditorView: View {
                 .font(.footnote).foregroundStyle(muted)
             ScrollView(.horizontal) {
                 HStack(spacing: 9) {
-                    ForEach(0..<max(3, form.productImagePaths.count), id: \.self) { index in
-                        Text(form.productImagePaths.indices.contains(index) ?
-                             "Photo \(index + 1)" : "+")
-                            .font(.caption).foregroundStyle(muted)
-                            .frame(width: 86, height: 105)
+                    ForEach(form.productImagePaths.indices, id: \.self) { index in
+                        VStack(spacing: 5) {
+                            let path = form.productImagePaths[index]
+                            ZStack {
+                                if let url = photoPreviews[path] {
+                                    AsyncImage(url: url) { image in
+                                        image.resizable().scaledToFill()
+                                    } placeholder: {
+                                        ProgressView()
+                                    }
+                                } else {
+                                    Text("Photo \(index + 1)")
+                                        .font(.caption).foregroundStyle(muted)
+                                }
+                            }
+                            .frame(width: 108, height: 105)
+                            .clipped()
                             .background(CosignTheme.lavenderWash,
                                         in: RoundedRectangle(cornerRadius: 11))
+                            HStack(spacing: 4) {
+                                Button("←") { movePhoto(index, by: -1) }
+                                    .disabled(pendingPhoto != nil || index == 0)
+                                    .accessibilityLabel("Move photo \(index + 1) left")
+                                Button("→") { movePhoto(index, by: 1) }
+                                    .disabled(pendingPhoto != nil || index == form.productImagePaths.count - 1)
+                                    .accessibilityLabel("Move photo \(index + 1) right")
+                                Button("×") { form.productImagePaths.remove(at: index) }
+                                    .disabled(pendingPhoto != nil)
+                                    .accessibilityLabel("Remove photo \(index + 1)")
+                            }
+                            ShopPhotoPicker(label: "Replace") { item in
+                                Task { await selectPhoto(item, replaceIndex: index) }
+                            }
+                            .disabled(pendingPhoto != nil)
+                            .font(.caption2)
+                            .accessibilityLabel("Replace photo \(index + 1)")
+                        }
+                        .frame(width: 110)
+                    }
+                    if form.productImagePaths.count < 10 {
+                        ShopPhotoPicker(label: "+ Add photo") { item in
+                            Task { await selectPhoto(item, replaceIndex: nil) }
+                        }
+                        .disabled(pendingPhoto != nil)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(CosignTheme.purple)
+                        .frame(width: 94, height: 105)
+                        .background(CosignTheme.lavenderWash,
+                                    in: RoundedRectangle(cornerRadius: 11))
                     }
                 }
             }
-            Text("Photo upload is being connected. Existing references are preserved on save.")
+            if uploadingPhoto { ProgressView("Uploading photo…") }
+            if let photoError {
+                Text(photoError).font(.caption).foregroundStyle(.red)
+            }
+            if pendingPhoto != nil, !uploadingPhoto {
+                HStack {
+                    Button("Retry same photo") { Task { await sendPhoto() } }
+                    Button("Discard pending upload") {
+                        pendingPhoto = nil
+                        photoError = nil
+                    }
+                }
+                .font(.caption)
+            }
+            Text("Selected photos are saved as JPEG, up to 5 MB. Gallery changes save with this draft.")
                 .font(.caption2).foregroundStyle(muted)
         }
         .padding(15)
@@ -384,6 +470,8 @@ struct BrandCampaignDraftEditorView: View {
             confirmedForm = form
             version = snapshot.version.version
             pending = nil
+            pendingPhoto = nil
+            photoError = nil
             saveError = nil
             saveMessage = nil
             loading = false
@@ -391,6 +479,69 @@ struct BrandCampaignDraftEditorView: View {
             loading = false
             loadError = error.localizedDescription
         }
+    }
+
+    @MainActor private func loadPhotoPreviews() async {
+        let paths = form.productImagePaths
+        var next: [String: URL] = [:]
+        for path in paths {
+            if let url = try? await ShopMediaService.previewURL(
+                campaignID: campaignID, storagePath: path
+            ) {
+                next[path] = url
+            }
+        }
+        guard !Task.isCancelled, form.productImagePaths == paths else { return }
+        photoPreviews = next
+    }
+
+    private func movePhoto(_ index: Int, by direction: Int) {
+        let target = index + direction
+        guard form.productImagePaths.indices.contains(index),
+              form.productImagePaths.indices.contains(target) else { return }
+        form.productImagePaths.swapAt(index, target)
+    }
+
+    @MainActor private func selectPhoto(
+        _ item: PhotosPickerItem, replaceIndex: Int?
+    ) async {
+        guard pendingPhoto == nil, !uploadingPhoto else { return }
+        photoError = nil
+        do {
+            guard let original = try await item.loadTransferable(type: Data.self),
+                  let image = UIImage(data: original),
+                  let jpeg = image.jpegData(compressionQuality: 0.85) else {
+                throw CampaignEditorError.invalid("Choose a readable product photo.")
+            }
+            let plan = try ShopMediaService.makePlan(
+                campaignID: campaignID, contentType: "image/jpeg", byteCount: jpeg.count
+            )
+            pendingPhoto = PendingShopPhoto(data: jpeg, plan: plan, replaceIndex: replaceIndex)
+            await sendPhoto()
+        } catch {
+            photoError = "Choose a readable product photo smaller than 5 MB."
+        }
+    }
+
+    @MainActor private func sendPhoto() async {
+        guard let attempt = pendingPhoto, !uploadingPhoto else { return }
+        uploadingPhoto = true
+        photoError = nil
+        do {
+            let path = try await ShopMediaService.uploadAndRegister(
+                data: attempt.data, plan: attempt.plan
+            )
+            if let index = attempt.replaceIndex,
+               form.productImagePaths.indices.contains(index) {
+                form.productImagePaths[index] = path
+            } else {
+                form.productImagePaths.append(path)
+            }
+            pendingPhoto = nil
+        } catch {
+            photoError = "Upload could not be confirmed. Retry this exact photo or discard the pending upload."
+        }
+        uploadingPhoto = false
     }
 
     @MainActor private func beginSave() async {
