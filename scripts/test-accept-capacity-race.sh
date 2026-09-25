@@ -133,11 +133,12 @@ rg -q 'campaign_acceptance_capacity_reached' "$race_dir/second.log"
 result="$(psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
 select count(*)::text || ':' ||
   (select state::text from public.campaign_applications
-    where id = '96000000-0000-0000-0000-000000000009')
+    where id = '96000000-0000-0000-0000-000000000009') || ':' ||
+  (select count(*)::text from public.deal_private_threads)
 from public.deals deal
 join public.campaigns campaign on campaign.id = deal.campaign_id
 where campaign.kind = 'tiktok_shop' and campaign.capacity = 3;
 SQL
 )"
-[[ "$result" == '3:submitted' ]]
+[[ "$result" == '3:submitted:3' ]]
 echo 'accept_application_capacity_race PASS'
