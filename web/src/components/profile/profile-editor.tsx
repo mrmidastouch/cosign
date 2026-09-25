@@ -368,6 +368,16 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, appearance = "
           onRemove={(index) => set("work_example_urls", fields.work_example_urls.filter((_, item) => item !== index))}/>
       </section>
 
+      <section className="profile-editor__section" aria-labelledby="creator-accounts-heading">
+        <h2 id="creator-accounts-heading">Connected accounts</h2>
+        <p className="profile-editor__hint">
+          Manage provider connections and choose which verified accounts appear on your public profile.
+        </p>
+        <Link className="profile-editor__secondary" href="/app/creator/profile/accounts">
+          Manage connected accounts
+        </Link>
+      </section>
+
       <SaveControls phase={phase} feedback={feedback} dirty={dirty} onReload={() => window.location.reload()}/>
     </form>
   </ProfileShell>;

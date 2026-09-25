@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import { getSupabaseConfig } from "./config";
+import { listPublicCreatorFeaturedAccounts, type PublicFeaturedAccount } from "./creator-profile-accounts";
 
 type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
 type CreatorDetails = Database["public"]["Tables"]["creator_profile_details"]["Row"];
@@ -13,7 +14,7 @@ type PublicIdentity = Pick<ProfileRow,
 export type PublishedProfile =
   | (PublicIdentity & { kind: "creator"; details: Pick<CreatorDetails,
     "experience" | "campaign_types" | "niches" | "creative_signature" | "work_example_urls"
-  > })
+  > & { featured_accounts: PublicFeaturedAccount[] } })
   | (PublicIdentity & { kind: "brand"; details: Pick<BrandDetails,
     "website" | "years_in_business" | "industry" | "about" | "campaign_types" | "partnership_goal"
   > });
@@ -57,7 +58,8 @@ export async function getPublishedProfile(
       .maybeSingle();
     if (detailError) throw detailError;
     if (!details) throw new Error("Published Creator profile is missing its finalized details.");
-    return { ...publicIdentity, kind: "creator", details };
+    const featured_accounts = await listPublicCreatorFeaturedAccounts(client, handle);
+    return { ...publicIdentity, kind: "creator", details: { ...details, featured_accounts } };
   }
 
   const { data: details, error: detailError } = await client.from("brand_profile_details")

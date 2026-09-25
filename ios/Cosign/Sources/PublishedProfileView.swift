@@ -100,7 +100,11 @@ struct PublishedProfileView: View {
             .background(surface, in: RoundedRectangle(cornerRadius: 24))
 
             switch profile.details {
-            case .creator(let details): creatorSections(details)
+            case .creator(let details):
+                creatorSections(details)
+                if !profile.featuredAccounts.isEmpty {
+                    featuredAccounts(profile.featuredAccounts)
+                }
             case .brand(let details): brandSections(details)
             }
         }
@@ -188,6 +192,25 @@ struct PublishedProfileView: View {
                 if let goal = details.partnership_goal, !goal.isEmpty {
                     Text(goal).foregroundStyle(muted).padding(.top, 12)
                 }
+            }
+        }
+    }
+
+    private func featuredAccounts(_ accounts: [PublishedFeaturedSocialAccount]) -> some View {
+        panel("Featured social accounts") {
+            ForEach(Array(accounts.enumerated()), id: \.offset) { _, account in
+                HStack(spacing: 12) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .foregroundStyle(CosignTheme.purple)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(account.platformName).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                        Text(account.display_handle ?? "Verified account")
+                            .font(.footnote).foregroundStyle(muted).textSelection(.enabled)
+                    }
+                    Spacer()
+                }
+                .frame(minHeight: 48)
             }
         }
     }

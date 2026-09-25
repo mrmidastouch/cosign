@@ -41,6 +41,32 @@ enum PublishedProfileDetails {
 struct PublishedProfile {
     let identity: PublishedProfileIdentity
     let details: PublishedProfileDetails
+    let featuredAccounts: [PublishedFeaturedSocialAccount]
+
+    init(
+        identity: PublishedProfileIdentity,
+        details: PublishedProfileDetails,
+        featuredAccounts: [PublishedFeaturedSocialAccount] = []
+    ) {
+        self.identity = identity
+        self.details = details
+        self.featuredAccounts = featuredAccounts
+    }
+}
+
+struct PublishedFeaturedSocialAccount: Decodable, Hashable {
+    let platform: CosignSocialPlatform
+    let display_handle: String?
+
+    var platformName: String {
+        switch platform {
+        case .tiktok: "TikTok"
+        case .tiktokShop: "TikTok Shop"
+        case .instagram: "Instagram"
+        case .facebook: "Facebook"
+        case .youtube: "YouTube"
+        }
+    }
 }
 
 enum PublishedProfileError: Error {
@@ -74,7 +100,8 @@ enum PublishedProfileService {
                 .execute()
                 .value
             guard let details else { throw PublishedProfileError.missingFinalDetails }
-            return PublishedProfile(identity: identity, details: .creator(details))
+            let featured = try await CreatorAccountSettingsService.listPublic(handle: handle)
+            return PublishedProfile(identity: identity, details: .creator(details), featuredAccounts: featured)
         case .brand:
             let details: PublishedBrandDetails? = try await client
                 .from("brand_profile_details")

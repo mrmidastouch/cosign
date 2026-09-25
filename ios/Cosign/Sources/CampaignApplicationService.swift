@@ -1,7 +1,7 @@
 import Foundation
 import Supabase
 
-enum CosignSocialPlatform: String, Codable {
+enum CosignSocialPlatform: String, Codable, Hashable {
     case tiktok
     case tiktokShop = "tiktok_shop"
     case instagram

@@ -283,6 +283,7 @@ struct CreatorProfileEditorView: View {
                         failurePanel
                     } else {
                         identitySection
+                        accountsSection
                         creativeSection
                         saveControls
                     }
@@ -372,6 +373,21 @@ struct CreatorProfileEditorView: View {
                     .frame(minHeight: 44).disabled(locked)
                 }
             }
+        }
+    }
+
+    private var accountsSection: some View {
+        editorSection("Connected accounts") {
+            Text("Choose which provider-verified accounts appear on your public profile. Accounts selected for a campaign or deal stay private to that work.")
+                .font(.subheadline).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+            NavigationLink {
+                CreatorProfileAccountsView(appearance: appearance)
+            } label: {
+                Label("Manage connected accounts", systemImage: "arrow.right")
+                    .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 46)
+            }
+            .buttonStyle(.bordered).tint(CosignTheme.purple)
+            .accessibilityHint("Choose which verified accounts appear on your public profile")
         }
     }
 

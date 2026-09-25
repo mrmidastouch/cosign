@@ -1217,3 +1217,29 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
   .profile-editor__section { padding: 16px; }
   .profile-editor__avatar { width: 72px; height: 72px; }
 }
+
+.creator-accounts__section { margin-bottom: 15px; }
+.creator-accounts__section > .profile-editor__hint { max-width: 58ch; }
+.creator-accounts__connectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.creator-accounts__connectors button { min-height: 44px; padding: 7px 10px; border: 1px solid var(--editor-border); border-radius: 12px; background: var(--editor-surface); color: var(--editor-ink); font: inherit; font-size: 12px; font-weight: 700; opacity: .62; cursor: not-allowed; }
+.creator-accounts__empty { margin: 0; padding: 18px; border: 1px dashed var(--editor-border); border-radius: 14px; color: var(--editor-muted); font-size: 13px; line-height: 1.5; }
+.creator-accounts__list { display: grid; }
+.creator-accounts__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, auto); align-items: center; gap: 18px; padding: 16px 0; border-top: 1px solid var(--editor-border); }
+.creator-accounts__identity { min-width: 0; display: grid; gap: 4px; }
+.creator-accounts__identity h3 { margin: 0; color: var(--editor-ink); font-size: 14px; }
+.creator-accounts__identity p { margin: 0; color: var(--editor-muted); font-size: 13px; overflow-wrap: anywhere; }
+.creator-accounts__state { color: var(--editor-muted); font-size: 11px; line-height: 1.45; }
+.creator-accounts__verified { color: var(--editor-ink); font-weight: 650; }
+.creator-accounts__identity small { color: var(--editor-muted); font-size: 11px; }
+.creator-accounts__toggle { min-height: 44px; display: flex; align-items: center; gap: 9px; color: var(--editor-ink); font-size: 12px; font-weight: 650; cursor: pointer; }
+.creator-accounts__toggle input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: #7052cb; }
+.creator-accounts__toggle input:focus-visible, .creator-accounts__connectors button:focus-visible { outline: 3px solid #9c80e9; outline-offset: 2px; }
+.creator-accounts__toggle input:disabled { cursor: default; }
+.creator-accounts .profile-editor__save { margin-top: 5px; }
+.public-profile__social-accounts li { display: grid; justify-items: start; gap: 4px; }
+.public-profile__social-accounts li strong { font-size: 11px; }
+.public-profile__social-accounts li span { font-size: 14px; }
+@media (max-width: 540px) {
+  .creator-accounts__row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .creator-accounts__toggle { padding-left: 1px; }
+}

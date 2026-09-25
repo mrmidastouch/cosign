@@ -15,6 +15,10 @@ type PageProps = { params: Promise<{ handle: string }> };
 const campaignLabels: Record<string, string> = {
   tiktok_shop: "TikTok Shop", ugc: "UGC", meta_ads: "Meta Ads",
 };
+const socialPlatformLabels: Record<string, string> = {
+  tiktok: "TikTok", tiktok_shop: "TikTok Shop", instagram: "Instagram",
+  facebook: "Facebook", youtube: "YouTube",
+};
 
 function safeExternalUrl(value: string | null): string | null {
   if (!value) return null;
@@ -49,6 +53,17 @@ function CreatorSections({ profile }: { profile: Extract<PublishedProfile, { kin
       )}</ul> : <p className="public-profile__muted">No public work links yet.</p>}
     </section>
     <div className="public-profile__stack">
+      {profile.details.featured_accounts.length > 0 && <section className="public-profile__panel"
+        aria-labelledby="profile-featured-accounts-title">
+        <p className="eyebrow">Verified accounts</p>
+        <h2 id="profile-featured-accounts-title">Featured accounts</h2>
+        <ul className="public-profile__chips public-profile__social-accounts">
+          {profile.details.featured_accounts.map((account, index) => <li key={`${account.platform}-${account.display_handle ?? "verified"}-${index}`}>
+            <strong>{socialPlatformLabels[account.platform] ?? account.platform}</strong>
+            {account.display_handle && <span>{account.display_handle}</span>}
+          </li>)}
+        </ul>
+      </section>}
       <section className="public-profile__panel" aria-labelledby="profile-signature-title">
         <p className="eyebrow">Creative Signature</p>
         <h2 id="profile-signature-title">How they create</h2>
