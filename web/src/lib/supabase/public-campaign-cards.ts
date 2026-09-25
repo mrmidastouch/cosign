@@ -40,7 +40,7 @@ export type PublicCampaignCardMedia = {
   shopImageUrl: string | null;
 };
 
-function safeStorageName(path: string | null, bucket: string, ownerId: string): string | null {
+function publicMediaStorageName(path: string | null, bucket: string, ownerId: string): string | null {
   if (!path?.startsWith(`${bucket}/${ownerId}/`)) return null;
   const name = path.slice(bucket.length + 1);
   return /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpg|jpeg|png|webp)$/i.test(name)
@@ -61,11 +61,11 @@ export async function getPublicCampaignCardMedia(
     }
   }
   const [brandAvatarUrl, shopImageUrl] = await Promise.all([
-    sign("brand-public-media", safeStorageName(
+    sign("brand-public-media", publicMediaStorageName(
       card.brand_avatar_path, "brand-public-media", card.brand_profile_id,
     )),
     sign("campaign-shop-media", card.campaign_type === "tiktok_shop"
-      ? safeStorageName(card.shop_image_path, "campaign-shop-media", card.campaign_id)
+      ? publicMediaStorageName(card.shop_image_path, "campaign-shop-media", card.campaign_id)
       : null),
   ]);
   return { brandAvatarUrl, shopImageUrl };

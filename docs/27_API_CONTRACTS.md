@@ -182,6 +182,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Prepared operation:** The seventeenth local migration adds `list_public_campaign_cards(kind?, search?, before_at?, before_id?, limit?)`. It caps pages at 50 and returns a cursor-friendly `(published_at, campaign_id)` order. It reads only public campaigns in `published` state under a published Brand profile and joins the fixed `published_version`; a newer draft never changes the card. It includes the public Brand identity and, for Shop only, the first registered image path from the published version. Application intake can be paused while the card remains visible. Ratings and verified metrics are absent until real records exist. Web and iOS readers are prepared; a gated web Board preview calls the reader only when explicitly enabled and a completed Creator is signed in. The matching native view is compiled but unrouted. This is a local-only contract pending production migration approval.
 
+**Prepared detail read:** The eighteenth local migration adds `get_public_campaign_detail(campaign_id)`, returning `null` for any absent, private, non-published, or unpublished-Brand campaign. The JSON result contains the fixed published brief and category-specific fields, examples, and registered Shop gallery paths, with Brand public identity but no Brand workspace or owner identifiers. The gated web detail sheet calls it through a separate anonymous client and keeps Apply unavailable. It is local-only pending production migration approval and a real published-campaign test.
+
 ## Campaigns.saveCampaignDraft
 
 **Purpose:** Create/update campaign draft.

@@ -84,7 +84,10 @@ function CampaignCard({ card }: { card: CardWithMedia }) {
     </div>
     {card.shopImageUrl && <img className="creator-board__product" src={card.shopImageUrl}
       alt={`${card.title || "Campaign"} product`} />}
-    <h2>{card.title || "Campaign"}</h2>
+    <h2><a className="creator-board__campaign-link"
+      href={`/board/campaigns/${encodeURIComponent(card.campaign_id)}`}>
+      {card.title || "Campaign"}
+    </a></h2>
     <p className="creator-board__pay">{paySummary(card)}</p>
     {card.deliverables_summary && <p className="creator-board__summary">{card.deliverables_summary}</p>}
     <div className="creator-board__card-footer">

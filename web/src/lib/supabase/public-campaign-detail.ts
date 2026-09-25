@@ -1,0 +1,104 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
+import type { CampaignApplicationIntake, CampaignType } from "./campaigns";
+
+export type PublicCampaignDetail = {
+  campaign_id: string;
+  published_version: number;
+  published_at: string;
+  campaign_type: CampaignType;
+  application_intake: CampaignApplicationIntake;
+  applications_close_at: string | null;
+  brand_profile_id: string;
+  brand_handle: string;
+  brand_display_name: string;
+  brand_avatar_path: string | null;
+  title: string | null;
+  brief: string | null;
+  requirements: string | null;
+  deliverables_summary: string | null;
+  rights_summary: string | null;
+  account_requirements: string | null;
+  flat_pay_minor: number | null;
+  currency_code: string | null;
+  commission_terms: string | null;
+  product_terms: string | null;
+  reimbursement_terms: string | null;
+  due_at: string | null;
+  examples: { position: number; reference_url: string | null; note: string | null }[];
+  shop: { product_name: string | null; shop_product_url: string | null;
+    product_video_url: string | null; images: { position: number; storage_path: string }[] } | null;
+  ugc: { posting_model: string | null; required_platform: string | null;
+    usage_terms: string | null; revision_rounds: number | null } | null;
+  meta_ads: { creative_scope: string | null; planned_ad_budget_minor: number | null;
+    ad_budget_currency_code: string | null; usage_terms: string | null } | null;
+};
+
+export type PublicCampaignDetailMedia = {
+  brandAvatarUrl: string | null;
+  shopImageUrls: string[];
+};
+
+type DetailDatabase = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Functions"> & {
+    Functions: Database["public"]["Functions"] & {
+      get_public_campaign_detail: {
+        Args: { p_campaign_id: string };
+        Returns: PublicCampaignDetail | null;
+      };
+    };
+  };
+};
+
+const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function publicMediaStorageName(path: string | null, bucket: string, ownerId: string): string | null {
+  if (!path?.startsWith(`${bucket}/${ownerId}/`)) return null;
+  const name = path.slice(bucket.length + 1);
+  return /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpg|jpeg|png|webp)$/i.test(name)
+    ? name : null;
+}
+
+export async function getPublicCampaignDetail(
+  client: SupabaseClient<Database>,
+  campaignId: string,
+): Promise<PublicCampaignDetail | null> {
+  if (!uuidPattern.test(campaignId)) return null;
+  const normalizedId = campaignId.toLowerCase();
+  const pendingClient = client as unknown as SupabaseClient<DetailDatabase>;
+  const { data, error } = await pendingClient.rpc("get_public_campaign_detail", {
+    p_campaign_id: normalizedId,
+  });
+  if (error) throw error;
+  if (data === null) return null;
+  if (typeof data !== "object" || data.campaign_id !== normalizedId
+      || !Number.isInteger(data.published_version)
+      || !["tiktok_shop", "ugc", "meta_ads"].includes(data.campaign_type)) {
+    throw new Error("Published campaign detail was not confirmed by the server.");
+  }
+  return data;
+}
+
+export async function getPublicCampaignDetailMedia(
+  client: SupabaseClient<Database>,
+  detail: PublicCampaignDetail,
+): Promise<PublicCampaignDetailMedia> {
+  async function sign(bucket: string, name: string | null): Promise<string | null> {
+    if (!name) return null;
+    try {
+      const { data, error } = await client.storage.from(bucket).createSignedUrl(name, 300);
+      return error ? null : data?.signedUrl ?? null;
+    } catch {
+      return null;
+    }
+  }
+  const brandAvatarUrl = await sign("brand-public-media", publicMediaStorageName(
+    detail.brand_avatar_path, "brand-public-media", detail.brand_profile_id,
+  ));
+  const imageUrls = detail.campaign_type === "tiktok_shop" ? detail.shop?.images ?? [] : [];
+  const signed = await Promise.all(imageUrls.map((image) => sign(
+    "campaign-shop-media",
+    publicMediaStorageName(image.storage_path, "campaign-shop-media", detail.campaign_id),
+  )));
+  return { brandAvatarUrl, shopImageUrls: signed.filter((url): url is string => url !== null) };
+}

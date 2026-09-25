@@ -16,6 +16,7 @@
     "test:public-profiles": "bash scripts/test-public-profiles.sh",
     "test:shop-media": "node --experimental-strip-types --test tests/shop-media.test.mjs",
     "test:public-campaigns": "node --experimental-strip-types --test tests/public-campaign-cards.test.mjs",
+    "test:public-campaign-detail": "node --experimental-strip-types --test tests/public-campaign-detail.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
