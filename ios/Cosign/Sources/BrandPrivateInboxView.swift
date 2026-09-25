@@ -27,6 +27,12 @@ struct BrandPrivateInboxView: View {
         let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW")
         return flag as? String == "YES" || flag as? Bool == true
     }
+    private var notificationsReady: Bool {
+        let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_NOTIFICATIONS_PREVIEW")
+        let inbox = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_INBOX_PREVIEW")
+        return (flag as? String == "YES" || flag as? Bool == true) &&
+            (inbox as? String == "YES" || inbox as? Bool == true) && roomReady
+    }
 
     var body: some View {
         ZStack {
@@ -40,6 +46,17 @@ struct BrandPrivateInboxView: View {
                             .foregroundStyle(ink)
                             .accessibilityLabel("Cosign")
                         Spacer()
+                        if notificationsReady {
+                            NavigationLink {
+                                InAppNotificationsView(role: .brand)
+                            } label: {
+                                Image(systemName: "bell")
+                                    .font(.system(size: 20))
+                                    .foregroundStyle(ink)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel("Brand notifications")
+                        }
                         Text(brandName).font(.caption.weight(.semibold))
                             .foregroundStyle(muted).lineLimit(1)
                     }

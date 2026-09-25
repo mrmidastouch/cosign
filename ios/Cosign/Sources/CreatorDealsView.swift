@@ -32,6 +32,11 @@ struct CreatorDealsView: View {
         let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_CREATOR_ROOM_PREVIEW")
         return flag as? String == "YES" || flag as? Bool == true
     }
+    private var notificationsReady: Bool {
+        let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_NOTIFICATIONS_PREVIEW")
+        return (flag as? String == "YES" || flag as? Bool == true) &&
+            chatReady && roomReady
+    }
 
     var body: some View {
         NavigationStack {
@@ -69,6 +74,17 @@ struct CreatorDealsView: View {
                 .foregroundStyle(ink)
                 .accessibilityLabel("Cosign")
             Spacer()
+            if notificationsReady {
+                NavigationLink {
+                    InAppNotificationsView(role: .creator)
+                } label: {
+                    Image(systemName: "bell")
+                        .font(.system(size: 20))
+                        .foregroundStyle(ink)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Creator notifications")
+            }
             Text("Creator")
                 .font(.caption.weight(.semibold)).foregroundStyle(muted)
         }
