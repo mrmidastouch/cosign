@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 import {
   OnboardingValidationError,
   validateIdentity,
@@ -12,8 +13,13 @@ export type OwnedSignupIdentities = {
   brands: BrandSignupIdentity[];
 };
 
+function creatorOnboardingState(value: string): "in_progress" | "complete" {
+  if (value === "in_progress" || value === "complete") return value;
+  throw new Error("Creator onboarding state is not recognized.");
+}
+
 export async function loadOwnedSignupIdentities(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
 ): Promise<OwnedSignupIdentities> {
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError) throw authError;
@@ -34,7 +40,10 @@ export async function loadOwnedSignupIdentities(
 
   return {
     creator: creator
-      ? { profileId: creator.profile_id, onboardingState: creator.onboarding_state }
+      ? {
+          profileId: creator.profile_id,
+          onboardingState: creatorOnboardingState(creator.onboarding_state),
+        }
       : null,
     brands: (brands ?? []).map((brand) => ({
       workspaceId: brand.id,
@@ -44,7 +53,7 @@ export async function loadOwnedSignupIdentities(
 }
 
 async function beginSignup(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   operation: "begin_creator_signup" | "begin_brand_signup",
   input: IdentityInput,
 ) {
@@ -62,7 +71,7 @@ async function beginSignup(
 }
 
 export async function beginCreatorSignup(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   input: IdentityInput,
 ): Promise<CreatorSignupIdentity> {
   const profileId = await beginSignup(client, "begin_creator_signup", input);
@@ -70,7 +79,7 @@ export async function beginCreatorSignup(
 }
 
 export async function beginBrandSignup(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   input: IdentityInput,
 ): Promise<BrandSignupIdentity> {
   const workspaceId = await beginSignup(client, "begin_brand_signup", input);

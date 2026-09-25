@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 
 export type SocialPlatform =
   | "tiktok"
@@ -29,7 +30,7 @@ export type CreatorSocialConnection = {
 };
 
 export async function listCreatorConnections(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   creatorUserId: string,
 ): Promise<CreatorSocialConnection[]> {
   const { data, error } = await client
@@ -53,14 +54,16 @@ export type SubmitCampaignApplicationInput = {
 // account records where the published campaign requires them. Keep requestId
 // and all inputs unchanged after an unknown result.
 export async function submitCampaignApplication(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   input: SubmitCampaignApplicationInput,
 ): Promise<string> {
   const { data, error } = await client.rpc("submit_campaign_application", {
     p_campaign_id: input.campaignId,
     p_expected_published_version: input.expectedPublishedVersion,
     p_selected_connection_ids: input.selectedConnectionIds,
-    p_pitch: input.pitch,
+    // The RPC normalizes an empty pitch to NULL. Send a string because the
+    // generated PostgREST signature requires this argument to be present.
+    p_pitch: input.pitch ?? "",
     p_request_id: input.requestId,
   });
   if (error) throw error;
@@ -73,7 +76,7 @@ export async function submitCampaignApplication(
 // A creator can check only their own receipt for one campaign/version. Brand
 // review state remains in the brand queue and never becomes a Deals tracker.
 export async function getApplicationReceipt(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   campaignId: string,
   campaignVersion: number,
 ): Promise<string | null> {
@@ -113,7 +116,7 @@ export type SelectedApplicationAccount = {
 
 // RLS exposes the applicant queue only to active members of its brand.
 export async function listBrandApplications(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   campaignId: string,
 ): Promise<BrandApplication[]> {
   const { data, error } = await client
@@ -126,7 +129,7 @@ export async function listBrandApplications(
 }
 
 export async function loadSelectedApplicationAccounts(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   applicationId: string,
 ): Promise<SelectedApplicationAccount[]> {
   const selections = await client

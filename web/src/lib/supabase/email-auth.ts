@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 
 export type EmailSignupOutcome =
   | { kind: "confirmation_required" }
@@ -7,7 +8,7 @@ export type EmailSignupOutcome =
 // The caller must supply a redirect URL registered with Supabase Auth. The
 // website does not expose this operation until its callback route is ready.
 export async function signUpWithEmail(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   email: string,
   password: string,
   redirectTo: string,
@@ -23,7 +24,7 @@ export async function signUpWithEmail(
 }
 
 export async function signInWithEmail(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   email: string,
   password: string,
 ) {
@@ -35,7 +36,7 @@ export async function signInWithEmail(
   return data.user.id;
 }
 
-export async function signOut(client: SupabaseClient) {
+export async function signOut(client: SupabaseClient<Database>) {
   const { error } = await client.auth.signOut();
   if (error) throw error;
 }

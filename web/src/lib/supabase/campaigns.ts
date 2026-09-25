@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 
 export type CampaignType = "tiktok_shop" | "ugc" | "meta_ads";
 export type CampaignVisibility = "public" | "invite_only";
@@ -14,7 +15,7 @@ export type CreateCampaignDraftInput = {
 // Keep requestId stable across retries when the first response is lost. The
 // server returns the original campaign ID and emits only one audit event.
 export async function createCampaignDraft(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   input: CreateCampaignDraftInput,
 ): Promise<string> {
   const { data, error } = await client.rpc("create_campaign_draft", {
@@ -58,6 +59,10 @@ type CampaignDraftSaveBase = {
   content: CampaignDraftContent;
 };
 
+function optionalRpcArg<T>(value: T | null | undefined): T | undefined {
+  return value ?? undefined;
+}
+
 export type SaveCampaignDraftInput = CampaignDraftSaveBase & (
   | {
       kind: "tiktok_shop";
@@ -85,25 +90,25 @@ export type SaveCampaignDraftInput = CampaignDraftSaveBase & (
 // Each call sends a complete draft snapshot. The caller keeps requestId and
 // the same input for unknown-result retries; a changed edit gets a new key.
 export async function saveCampaignDraft(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   input: SaveCampaignDraftInput,
 ): Promise<number> {
   const common = {
     p_campaign_id: input.campaignId,
     p_expected_version: input.expectedVersion,
     p_request_id: input.requestId,
-    p_title: input.content.title,
-    p_brief: input.content.brief,
-    p_requirements: input.content.requirements,
-    p_deliverables_summary: input.content.deliverablesSummary,
-    p_rights_summary: input.content.rightsSummary,
-    p_account_requirements: input.content.accountRequirements,
-    p_flat_pay_minor: input.content.flatPayMinor,
-    p_currency_code: input.content.currencyCode,
-    p_commission_terms: input.content.commissionTerms,
-    p_product_terms: input.content.productTerms,
-    p_reimbursement_terms: input.content.reimbursementTerms,
-    p_due_at: input.content.dueAt,
+    p_title: optionalRpcArg(input.content.title),
+    p_brief: optionalRpcArg(input.content.brief),
+    p_requirements: optionalRpcArg(input.content.requirements),
+    p_deliverables_summary: optionalRpcArg(input.content.deliverablesSummary),
+    p_rights_summary: optionalRpcArg(input.content.rightsSummary),
+    p_account_requirements: optionalRpcArg(input.content.accountRequirements),
+    p_flat_pay_minor: optionalRpcArg(input.content.flatPayMinor),
+    p_currency_code: optionalRpcArg(input.content.currencyCode),
+    p_commission_terms: optionalRpcArg(input.content.commissionTerms),
+    p_product_terms: optionalRpcArg(input.content.productTerms),
+    p_reimbursement_terms: optionalRpcArg(input.content.reimbursementTerms),
+    p_due_at: optionalRpcArg(input.content.dueAt),
     p_example_urls: input.content.examples?.map((example) => example.url) ?? [],
     p_example_notes: input.content.examples?.map((example) => example.note ?? "") ?? [],
   };
@@ -113,28 +118,28 @@ export async function saveCampaignDraft(
     case "tiktok_shop":
       result = await client.rpc("save_shop_campaign_draft", {
         ...common,
-        p_product_name: input.productName,
-        p_shop_product_url: input.shopProductUrl,
-        p_product_video_url: input.productVideoUrl,
+        p_product_name: optionalRpcArg(input.productName),
+        p_shop_product_url: optionalRpcArg(input.shopProductUrl),
+        p_product_video_url: optionalRpcArg(input.productVideoUrl),
         p_product_image_paths: input.productImagePaths ?? [],
       });
       break;
     case "ugc":
       result = await client.rpc("save_ugc_campaign_draft", {
         ...common,
-        p_posting_model: input.postingModel,
-        p_required_platform: input.requiredPlatform,
-        p_usage_terms: input.usageTerms,
-        p_revision_rounds: input.revisionRounds,
+        p_posting_model: optionalRpcArg(input.postingModel),
+        p_required_platform: optionalRpcArg(input.requiredPlatform),
+        p_usage_terms: optionalRpcArg(input.usageTerms),
+        p_revision_rounds: optionalRpcArg(input.revisionRounds),
       });
       break;
     case "meta_ads":
       result = await client.rpc("save_meta_ads_campaign_draft", {
         ...common,
-        p_creative_scope: input.creativeScope,
-        p_planned_ad_budget_minor: input.plannedAdBudgetMinor,
-        p_ad_budget_currency_code: input.adBudgetCurrencyCode,
-        p_usage_terms: input.usageTerms,
+        p_creative_scope: optionalRpcArg(input.creativeScope),
+        p_planned_ad_budget_minor: optionalRpcArg(input.plannedAdBudgetMinor),
+        p_ad_budget_currency_code: optionalRpcArg(input.adBudgetCurrencyCode),
+        p_usage_terms: optionalRpcArg(input.usageTerms),
       });
       break;
   }
@@ -222,7 +227,7 @@ export type CampaignSnapshot = {
 // RLS includes private drafts for active brand members and only published
 // public listings for unrelated callers.
 export async function listWorkspaceCampaigns(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   workspaceId: string,
 ): Promise<CampaignRecord[]> {
   const { data, error } = await client
@@ -238,7 +243,7 @@ export async function listWorkspaceCampaigns(
 // that a public Board reader is allowed to see. The selected version is held
 // fixed across the detail queries, even if another device saves afterward.
 export async function loadCampaignSnapshot(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   campaignId: string,
   selection: "latest" | "published",
 ): Promise<CampaignSnapshot | null> {
@@ -331,7 +336,7 @@ export type SetCampaignIntakeInput = {
 // Intake affects new applications only. Campaign state, published brief, and
 // active deals stay separate. Keep the request key stable for exact retries.
 export async function setCampaignApplicationIntake(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   input: SetCampaignIntakeInput,
 ): Promise<"open" | "paused"> {
   const { data, error } = await client.rpc("set_campaign_application_intake", {

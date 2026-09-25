@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 
 export type Appearance = "light" | "dark" | "system";
 
-async function currentUserId(client: SupabaseClient): Promise<string> {
+async function currentUserId(client: SupabaseClient<Database>): Promise<string> {
   const { data, error } = await client.auth.getUser();
   if (error) throw error;
   if (!data.user) throw new Error("Authentication is required for appearance settings.");
@@ -10,7 +11,7 @@ async function currentUserId(client: SupabaseClient): Promise<string> {
 }
 
 export async function loadAppearance(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
 ): Promise<Appearance | null> {
   const userId = await currentUserId(client);
   const { data, error } = await client
@@ -23,7 +24,7 @@ export async function loadAppearance(
 }
 
 export async function saveAppearance(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   appearance: Appearance,
 ): Promise<Appearance> {
   if (!["light", "dark", "system"].includes(appearance)) {

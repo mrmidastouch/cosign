@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 
 type CampaignType = "tiktok_shop" | "ugc" | "meta_ads";
 type CreatorScreen =
@@ -53,7 +54,7 @@ export class DraftConflictError extends Error {
 }
 
 async function loadDraft<T>(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   table: "creator_onboarding_drafts" | "brand_onboarding_drafts",
   profileId: string,
 ): Promise<T | null> {
@@ -67,7 +68,7 @@ async function loadDraft<T>(
 }
 
 async function saveDraft<T>(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   table: "creator_onboarding_drafts" | "brand_onboarding_drafts",
   profileId: string,
   expectedRevision: number,
@@ -104,12 +105,12 @@ async function saveDraft<T>(
   return data as T;
 }
 
-export function loadCreatorDraft(client: SupabaseClient, profileId: string) {
+export function loadCreatorDraft(client: SupabaseClient<Database>, profileId: string) {
   return loadDraft<CreatorDraft>(client, "creator_onboarding_drafts", profileId);
 }
 
 export function saveCreatorDraft(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   profileId: string,
   expectedRevision: number,
   fields: CreatorDraftFields,
@@ -119,12 +120,12 @@ export function saveCreatorDraft(
   );
 }
 
-export function loadBrandDraft(client: SupabaseClient, profileId: string) {
+export function loadBrandDraft(client: SupabaseClient<Database>, profileId: string) {
   return loadDraft<BrandDraft>(client, "brand_onboarding_drafts", profileId);
 }
 
 export function saveBrandDraft(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   profileId: string,
   expectedRevision: number,
   fields: BrandDraftFields,
@@ -135,7 +136,7 @@ export function saveBrandDraft(
 }
 
 async function completeOnboarding(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   operation: "complete_creator_onboarding" | "complete_brand_onboarding",
   profileId: string,
   expectedRevision: number,
@@ -156,7 +157,7 @@ async function completeOnboarding(
 }
 
 export function completeCreatorOnboarding(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   profileId: string,
   expectedRevision: number,
   requestId: string,
@@ -167,7 +168,7 @@ export function completeCreatorOnboarding(
 }
 
 export function completeBrandOnboarding(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   profileId: string,
   expectedRevision: number,
   requestId: string,

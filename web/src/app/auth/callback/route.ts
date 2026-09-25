@@ -1,3 +1,4 @@
+import type { Database } from "../../../lib/supabase/database.types";
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { getSupabaseConfig } from "../../../lib/supabase/config";
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(new URL("/", request.url), 303);
   response.headers.set("Cache-Control", "private, no-store");
   const { url, publishableKey } = getSupabaseConfig();
-  const supabase = createServerClient(url, publishableKey, {
+  const supabase = createServerClient<Database>(url, publishableKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();

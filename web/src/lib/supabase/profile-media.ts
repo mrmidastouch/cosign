@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 
 export type ProfileMediaKind = "creator" | "brand";
 export type ProfileMediaUploadPlan = {
@@ -36,7 +37,7 @@ export function createProfileMediaUploadPlan(
 }
 
 export async function uploadProfileMedia(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   plan: ProfileMediaUploadPlan,
   file: File,
 ): Promise<void> {
@@ -54,7 +55,7 @@ export async function uploadProfileMedia(
 
 // The draft should store this full path only after the server confirms it.
 export async function registerProfileMedia(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   plan: ProfileMediaUploadPlan,
 ): Promise<string> {
   const { data, error } = await client.rpc("register_profile_media", {
@@ -70,7 +71,7 @@ export async function registerProfileMedia(
 }
 
 export async function uploadAndRegisterProfileMedia(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   plan: ProfileMediaUploadPlan,
   file: File,
 ): Promise<string> {
@@ -89,7 +90,7 @@ export async function uploadAndRegisterProfileMedia(
 }
 
 export async function createProfileMediaPreviewUrl(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   storagePath: string,
 ): Promise<string> {
   const [bucketId, ...nameParts] = storagePath.split("/");

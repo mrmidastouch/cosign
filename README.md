@@ -48,6 +48,8 @@ The campaign migrations define versioned Shop, UGC, and Meta Ads briefs, owner d
 
 Live verification confirmed all twelve migration history entries, RLS on every Cosign table, two private 5 MB image buckets, five Storage object policies, and authenticated-only access to the public mutation RPCs. The hosted Auth/signup, campaign, and Storage upload paths have not been exercised with a real account. The web and iOS services compile, but no product screen yet invokes these operations. Provider linking, campaign publication, notification delivery, and complete onboarding UI remain to be built.
 
+The web Supabase clients use `web/src/lib/supabase/database.types.ts`, generated from the connected project's public schema. Regenerate it after applying database migrations and check the web build to catch changed table and RPC signatures.
+
 The creator signup RPC returns a profile ID. The brand signup RPC returns a workspace ID; both client identity services also resolve its associated profile ID for brand draft persistence. This relationship is covered by the disposable database test, but has not been exercised with a real Supabase Auth account.
 Both clients can load the signed-in owner's creator identity and owned brand workspaces to choose the right role-specific draft after a device or session change. The query relies on the existing RLS rules and is not yet connected to a public screen.
 Both clients also have owner-scoped appearance preference services backed by the already-applied `user_preferences` table. Appearance selection is not yet exposed to users.
