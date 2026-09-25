@@ -7,7 +7,7 @@ private struct BrandCampaignCreateAttempt {
 }
 
 // REF-039/040/057/060 Brand Campaigns preview. Release routing waits for
-// migration twenty, hosted Auth testing, and applicant review.
+// the local-only read migrations and hosted Auth testing.
 struct BrandCampaignsView: View {
     let workspaceID: UUID
     let brandName: String
@@ -22,6 +22,7 @@ struct BrandCampaignsView: View {
     @State private var generation = 0
     @State private var selected: BrandCampaignSummary?
     @State private var editingCampaignID: UUID?
+    @State private var reviewingCampaignID: UUID?
     @State private var createdCampaignID: UUID?
     @State private var pendingCreate: BrandCampaignCreateAttempt?
     @State private var creating = false
@@ -286,11 +287,16 @@ struct BrandCampaignsView: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
                             CosignTheme.lavenderWash, lineWidth: 1
                         ))
-                        Text("Draft edits are available. Applicant review is still being connected.")
-                            .font(.footnote).foregroundStyle(muted)
+                        if summary.published_version == nil {
+                            Text("Applicants will appear after this campaign is published.")
+                                .font(.footnote).foregroundStyle(muted)
+                        }
                         HStack(spacing: 10) {
                             Button("Edit listing") { editingCampaignID = summary.campaign_id }
-                            Button("See applicants") {}.disabled(true)
+                            Button("See applicants") {
+                                reviewingCampaignID = summary.campaign_id
+                            }
+                            .disabled(summary.published_version == nil)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(CosignTheme.purple)
@@ -308,6 +314,14 @@ struct BrandCampaignsView: View {
                 BrandCampaignDraftEditorView(campaignID: id, workspaceID: workspaceID) {
                     Task { await refresh() }
                 }
+            }
+            .navigationDestination(item: $reviewingCampaignID) { id in
+                BrandApplicantsView(
+                    campaignID: id,
+                    version: summary.published_version ?? 0,
+                    title: summary.title ?? "Untitled campaign",
+                    kind: summary.campaign_type
+                )
             }
         }
     }
