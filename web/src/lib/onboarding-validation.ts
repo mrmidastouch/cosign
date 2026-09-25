@@ -110,7 +110,6 @@ export function validateBrandStep(
         ...requireText(fields.logo_path, "logo_path", "a brand logo"),
         ...requireText(fields.work_email, "work_email", "a work email"),
         ...requireText(fields.industry, "industry", "an industry or focus"),
-        ...requireText(fields.about, "about", "an about description"),
       ];
       if (fields.work_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.work_email.trim())) {
         issues.push({ field: "work_email", message: "Enter a valid work email address." });

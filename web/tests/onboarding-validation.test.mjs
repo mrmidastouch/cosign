@@ -74,6 +74,8 @@ test("a sixth Creative Signature choice stays unselected", () => {
 
 test("brand review keeps required company context and permits a new business", () => {
   assert.deepEqual(validateBrandStep(brand, "BR-ONB-003"), []);
+  assert.deepEqual(validateBrandStep({ ...brand, about: null }, "BR-ONB-003"), []);
+  assert.deepEqual(validateBrandStep({ ...brand, about: "  " }, "BR-ONB-003"), []);
   const invalid = {
     ...brand,
     logo_path: null,

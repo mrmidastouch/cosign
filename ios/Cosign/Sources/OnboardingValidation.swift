@@ -79,7 +79,6 @@ enum OnboardingValidation {
             var issues = required(fields.logoPath, field: "logo_path", label: "a brand logo")
                 + required(fields.workEmail, field: "work_email", label: "a work email")
                 + required(fields.industry, field: "industry", label: "an industry or focus")
-                + required(fields.about, field: "about", label: "an about description")
             if let email = fields.workEmail, !email.trimmed.isEmpty,
                email.trimmed.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) == nil {
                 issues.append(.init(field: "work_email", message: "Enter a valid work email address."))
