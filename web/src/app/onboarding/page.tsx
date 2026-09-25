@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { ConnectedOnboardingStart } from "@/components/onboarding/onboarding-start";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { onboardingPreviewReady } from "@/lib/onboarding-preview-gate";
+import { emailAuthPreviewReady, onboardingPreviewReady } from "@/lib/onboarding-preview-gate";
+import { SignOutControl } from "@/components/auth/sign-out-control";
 
 export const dynamic = "force-dynamic";
 
@@ -14,5 +15,8 @@ export default async function OnboardingPage() {
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/");
 
-  return <ConnectedOnboardingStart />;
+  return <>
+    <SignOutControl destination={emailAuthPreviewReady() ? "/auth" : "/"} />
+    <ConnectedOnboardingStart />
+  </>;
 }

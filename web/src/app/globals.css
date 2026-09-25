@@ -499,6 +499,11 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .onboarding-start__status p { margin: 0; color: var(--muted); line-height: 1.5; }
 .onboarding-start__status button { min-height: 44px; margin-top: 8px; padding: 10px 22px; border: 0; border-radius: 999px; background: var(--lilac); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .onboarding-start__status .onboarding-start__secondary { background: #fff; color: #5946ae; border: 1px solid #dcd5ef; }
+.onboarding-sign-out { position: fixed; z-index: 20; top: 20px; right: max(24px, calc((100vw - 1120px) / 2)); display: flex; align-items: center; gap: 10px; }
+.onboarding-sign-out p { max-width: 220px; margin: 0; color: #a5214c; font-size: 12px; line-height: 1.3; }
+.onboarding-sign-out button { min-height: 44px; padding: 0 15px; border: 1px solid #dcd5ef; border-radius: 999px; background: #ffffffee; color: #453867; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.onboarding-sign-out button:disabled { opacity: .65; cursor: wait; }
+.onboarding-sign-out button:focus-visible { outline: 3px solid #725ddf; outline-offset: 3px; }
 
 .email-auth { min-height: 100svh; display: grid; place-items: center; padding: 54px 24px; background: radial-gradient(circle at 50% 34%, #e8defa 0, #eee8f8 22%, transparent 48%), #f8f7fb; }
 .email-auth__inner { width: min(100%, 420px); }
@@ -556,6 +561,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
   .brand-business { padding-top: 58px; }
   .brand-business__wordmark { margin-bottom: 50px; }
   .onboarding-start__back { top: 8px; left: 12px; }
+  .onboarding-sign-out { top: 8px; right: 12px; }
   .onboarding-start__status { justify-content: flex-start; padding: 150px 24px 40px; }
   .email-auth { place-items: start center; padding: 58px 24px 36px; }
   .email-auth__mark { width: 145px; height: 145px; margin-bottom: 40px; }

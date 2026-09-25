@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   requestPasswordRecovery, signInWithEmail, signUpWithEmail,
-  updateRecoveredPassword,
+  signOut, updateRecoveredPassword,
 } from "../src/lib/supabase/email-auth.ts";
 
 test("email signup preserves callback and waits for required confirmation", async () => {
@@ -68,4 +68,11 @@ test("password update requires a confirmed recovery session and matching user", 
   await assert.rejects(updateRecoveredPassword(client, "new-private-password"), /not confirmed/);
   client.auth.getUser = async () => ({ data: { user: null }, error: null });
   await assert.rejects(updateRecoveredPassword(client, "new-private-password"), /expired/);
+});
+
+test("sign out waits for the Auth service and surfaces failure", async () => {
+  const client = { auth: { signOut: async () => ({ error: null }) } };
+  await signOut(client);
+  client.auth.signOut = async () => ({ error: new Error("network failed") });
+  await assert.rejects(signOut(client), /network failed/);
 });
