@@ -40,6 +40,18 @@ function ExampleLink({ href, label }: { href: string; label: string }) {
   return safe ? <a href={safe} target="_blank" rel="noopener noreferrer">{label}</a> : null;
 }
 
+function ProductImage({ url, index, onRetry }: {
+  url: string; index: number; onRetry: () => void;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <div className="creator-workspace__product-fallback" role="status">
+    <p>Product image {index + 1} couldn’t load.</p>
+    <button type="button" onClick={onRetry}>Retry image</button>
+  </div>;
+  return <img className="creator-workspace__product" src={url}
+    alt={`Campaign product ${index + 1}`} onError={() => setFailed(true)} />;
+}
+
 export function CreatorDealWorkspaceView({ dealId, chatReady, roomReady }: {
   dealId: string; chatReady: boolean; roomReady: boolean;
 }) {
@@ -125,8 +137,8 @@ export function CreatorDealWorkspaceView({ dealId, chatReady, roomReady }: {
             <p>{new Date(workspace.due_at).toLocaleDateString(undefined,
               { year: "numeric", month: "long", day: "numeric" })}</p>
           </div>}
-          {media?.shopImageUrls.map((url, index) => <img key={`${url}-${index}`}
-            className="creator-workspace__product" src={url} alt={`Campaign product ${index + 1}`} />)}
+          {media?.shopImageUrls.map((url, index) => <ProductImage key={`${url}-${index}-${retry}`}
+            url={url} index={index} onRetry={() => setRetry((current) => current + 1)} />)}
           {workspace.examples.length > 0 && <div className="creator-workspace__field">
             <h3>Examples</h3>
             <ul>{workspace.examples.map((example) => <li key={example.position}>

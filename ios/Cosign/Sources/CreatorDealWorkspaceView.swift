@@ -144,12 +144,32 @@ struct CreatorDealWorkspaceView: View {
                 labeled("Campaign due date", value: date)
             }
             ForEach(Array(media.shopImageURLs.enumerated()), id: \.offset) { index, url in
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFit()
-                } placeholder: { ProgressView() }
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().scaledToFit()
+                            .accessibilityLabel("Campaign product \(index + 1)")
+                    case .failure:
+                        VStack(alignment: .leading, spacing: 9) {
+                            Label("Product image \(index + 1) couldn’t load", systemImage: "photo")
+                                .font(.footnote).foregroundStyle(muted)
+                            Button("Retry image") { Task { await load() } }
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(CosignTheme.purple)
+                                .frame(minHeight: 40)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+                        .padding(14)
+                    case .empty:
+                        ProgressView().frame(maxWidth: .infinity, minHeight: 112)
+                    @unknown default:
+                        Text("Product image unavailable")
+                            .font(.footnote).foregroundStyle(muted)
+                            .frame(maxWidth: .infinity, minHeight: 112)
+                    }
+                }
                     .frame(maxWidth: .infinity, maxHeight: 240)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityLabel("Campaign product \(index + 1)")
             }
             if !workspace.examples.isEmpty {
                 VStack(alignment: .leading, spacing: 9) {
