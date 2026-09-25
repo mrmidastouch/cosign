@@ -4,6 +4,7 @@ import { boardPreviewReady } from "@/lib/onboarding-preview-gate";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createAnonymousSupabaseClient } from "@/lib/supabase/public-profiles";
+import { campaignIntakeLabel, futureApplicationDeadline } from "@/lib/campaign-intake";
 import {
   getPublicCampaignDetail, getPublicCampaignDetailMedia,
   type PublicCampaignDetail,
@@ -74,6 +75,7 @@ export default async function CampaignDetailPage({ params }: PageProps) {
   const media = await getPublicCampaignDetailMedia(publicClient, detail);
   const productURL = safeExternalUrl(detail.shop?.shop_product_url ?? null);
   const videoURL = safeExternalUrl(detail.shop?.product_video_url ?? null);
+  const applicationDeadline = futureApplicationDeadline(detail.applications_close_at);
   const examples = detail.examples.map((example) => ({
     ...example, url: safeExternalUrl(example.reference_url),
   })).filter((example) => example.url !== null);
@@ -95,9 +97,10 @@ export default async function CampaignDetailPage({ params }: PageProps) {
           </span>
         </div>
         <h1 id="campaign-title">{detail.title || "Campaign"}</h1>
-        <p className="campaign-detail__status">{detail.application_intake === "open"
-          ? "Accepting applications" : detail.application_intake === "paused"
-            ? "Applications paused" : "Applications closed"}</p>
+        <p className="campaign-detail__status">
+          {campaignIntakeLabel(detail.application_intake, detail.applications_close_at)}
+          {applicationDeadline && <> · Closes {applicationDeadline.toLocaleDateString()}</>}
+        </p>
       </header>
 
       {detail.campaign_type === "tiktok_shop" && <DetailSection title="The product">

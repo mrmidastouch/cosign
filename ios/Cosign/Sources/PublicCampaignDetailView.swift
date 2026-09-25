@@ -122,8 +122,14 @@ struct PublicCampaignDetailView: View {
                 .tracking(-0.8)
                 .foregroundStyle(ink)
                 .accessibilityAddTraits(.isHeader)
-            Text(intakeLabel(detail.application_intake))
+            Text(CampaignIntakePresentation.label(
+                detail.application_intake, closesAt: detail.applications_close_at
+            ))
                 .font(.footnote).foregroundStyle(muted)
+            if let close = CampaignIntakePresentation.futureDeadline(detail.applications_close_at) {
+                Text("Applications close \(close.formatted(date: .abbreviated, time: .omitted))")
+                    .font(.footnote).foregroundStyle(muted)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -348,14 +354,6 @@ struct PublicCampaignDetailView: View {
         case .tiktokShop: CosignTheme.purple
         case .ugc: Color(red: 0.61, green: 0.28, blue: 0.49)
         case .metaAds: Color(red: 0.21, green: 0.42, blue: 0.53)
-        }
-    }
-
-    private func intakeLabel(_ intake: CosignApplicationIntake) -> String {
-        switch intake {
-        case .open: "Accepting applications"
-        case .paused: "Applications paused"
-        case .closed: "Applications closed"
         }
     }
 

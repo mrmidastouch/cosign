@@ -251,11 +251,12 @@ struct CreatorBoardView: View {
             }
             Divider().padding(.top, 15)
             HStack {
-                Text(intakeLabel(card.application_intake))
+                Text(CampaignIntakePresentation.label(
+                    card.application_intake, closesAt: card.applications_close_at
+                ))
                 Spacer()
-                if let close = card.applications_close_at,
-                   let day = close.split(separator: "T").first, day.count == 10 {
-                    Text("Closes \(day)")
+                if let close = CampaignIntakePresentation.futureDeadline(card.applications_close_at) {
+                    Text("Closes \(close.formatted(date: .abbreviated, time: .omitted))")
                 }
             }
             .font(.caption).foregroundStyle(muted)
@@ -401,14 +402,6 @@ struct CreatorBoardView: View {
         case .tiktokShop: CosignTheme.purple
         case .ugc: Color(red: 0.61, green: 0.28, blue: 0.49)
         case .metaAds: Color(red: 0.21, green: 0.42, blue: 0.53)
-        }
-    }
-
-    private func intakeLabel(_ intake: CosignApplicationIntake) -> String {
-        switch intake {
-        case .open: "Accepting applications"
-        case .paused: "Applications paused"
-        case .closed: "Applications closed"
         }
     }
 

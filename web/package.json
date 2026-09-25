@@ -17,6 +17,7 @@
     "test:shop-media": "node --experimental-strip-types --test tests/shop-media.test.mjs",
     "test:public-campaigns": "node --experimental-strip-types --test tests/public-campaign-cards.test.mjs",
     "test:public-campaign-detail": "node --experimental-strip-types --test tests/public-campaign-detail.test.mjs",
+    "test:campaign-intake": "node --experimental-strip-types --test tests/campaign-intake.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

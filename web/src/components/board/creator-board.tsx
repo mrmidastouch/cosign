@@ -11,6 +11,7 @@ import {
   type PublicCampaignQuery,
 } from "@/lib/supabase/public-campaign-cards";
 import type { CampaignType } from "@/lib/supabase/campaigns";
+import { campaignIntakeLabel, futureApplicationDeadline } from "@/lib/campaign-intake";
 
 type CardWithMedia = PublicCampaignCard & PublicCampaignCardMedia;
 type BoardPage = { cards: PublicCampaignCard[]; nextCursor: PublicCampaignCursor | null };
@@ -68,6 +69,7 @@ function Icon({ name }: { name: string }) {
 }
 
 function CampaignCard({ card }: { card: CardWithMedia }) {
+  const deadline = futureApplicationDeadline(card.applications_close_at);
   return <article className="creator-board__card">
     <div className="creator-board__brand-row">
       <a className="creator-board__brand" href={`/profiles/${encodeURIComponent(card.brand_handle)}`}>
@@ -91,9 +93,8 @@ function CampaignCard({ card }: { card: CardWithMedia }) {
     <p className="creator-board__pay">{paySummary(card)}</p>
     {card.deliverables_summary && <p className="creator-board__summary">{card.deliverables_summary}</p>}
     <div className="creator-board__card-footer">
-      <span>{card.application_intake === "open" ? "Accepting applications"
-        : card.application_intake === "paused" ? "Applications paused" : "Applications closed"}</span>
-      {card.applications_close_at && <span>Closes {new Date(card.applications_close_at).toLocaleDateString()}</span>}
+      <span>{campaignIntakeLabel(card.application_intake, card.applications_close_at)}</span>
+      {deadline && <span>Closes {deadline.toLocaleDateString()}</span>}
     </div>
   </article>;
 }
