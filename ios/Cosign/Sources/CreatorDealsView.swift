@@ -158,6 +158,19 @@ struct CreatorDealsView: View {
                     .font(.footnote).foregroundStyle(muted)
                     .padding(.top, 7)
             }
+            NavigationLink {
+                CreatorDealConversationView(
+                    dealID: card.deal_id,
+                    brandName: card.brand_display_name,
+                    campaignTitle: card.title ?? "Campaign"
+                )
+            } label: {
+                Text("Open conversation")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(CosignTheme.purple)
+                    .frame(minHeight: 44)
+            }
+            .padding(.top, 7)
             Divider().padding(.top, 15)
             Text("Accepted \(dateLabel(card.accepted_at))")
                 .font(.caption).foregroundStyle(muted)
