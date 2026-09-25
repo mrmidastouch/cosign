@@ -27,3 +27,15 @@ export function boardPreviewReady(): boolean {
     return false;
   }
 }
+
+// Brand summaries depend on a newer local-only RPC. Keep this route separate
+// from onboarding and Creator Board preview controls until it is hosted.
+export function brandCampaignPreviewReady(): boolean {
+  if (process.env.COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW !== "true") return false;
+  try {
+    getSupabaseConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}

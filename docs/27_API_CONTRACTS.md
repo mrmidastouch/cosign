@@ -188,6 +188,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Direct-read alignment:** The nineteenth local migration changes campaign and version RLS so a direct table read also requires a published Brand for anonymous or unrelated authenticated readers. Active Brand members retain their own workspace reads. This repair is local-only pending production migration approval.
 
+**Brand Campaigns list:** The twentieth local migration prepares `list_brand_campaign_summaries(workspace_id, before_at?, before_id?, limit?)`. It requires a current active Brand membership before reading any rows, caps pages at 50, orders by `(updated_at, campaign_id)`, and returns the display version (published when present, otherwise latest draft), the latest draft title, and applicant counts for the current published version. Web and iOS readers and gated read-only previews are prepared. It is local-only pending production migration approval and hosted authenticated testing.
+
 ## Campaigns.saveCampaignDraft
 
 **Purpose:** Create/update campaign draft.

@@ -1,13 +1,19 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { refreshSupabaseSession } from "@/lib/supabase/session";
-import { emailAuthPreviewReady, onboardingPreviewReady } from "@/lib/onboarding-preview-gate";
+import {
+  brandCampaignPreviewReady, emailAuthPreviewReady, onboardingPreviewReady,
+} from "@/lib/onboarding-preview-gate";
 
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/onboarding") && !onboardingPreviewReady()) {
     return NextResponse.next();
   }
   if (request.nextUrl.pathname === "/auth" && !emailAuthPreviewReady()) {
+    return NextResponse.next();
+  }
+  if (request.nextUrl.pathname.startsWith("/brand/campaigns")
+      && !brandCampaignPreviewReady()) {
     return NextResponse.next();
   }
   return refreshSupabaseSession(request);
