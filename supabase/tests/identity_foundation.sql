@@ -82,7 +82,17 @@ end;
 $$;
 insert into public.user_preferences (user_id, appearance)
   values ('00000000-0000-0000-0000-000000000001', 'dark');
-update public.user_preferences set appearance = 'light';
+insert into public.user_preferences (user_id, appearance)
+  values ('00000000-0000-0000-0000-000000000001', 'light')
+  on conflict (user_id) do update set appearance = excluded.appearance;
+do $$
+begin
+  if (select appearance from public.user_preferences
+      where user_id = auth.uid()) <> 'light' then
+    raise exception 'owner appearance upsert did not persist';
+  end if;
+end;
+$$;
 reset role;
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
@@ -142,6 +152,10 @@ begin
   end if;
   if (select count(*) from public.user_preferences) <> 0 then
     raise exception 'outsider saw user preference';
+  end if;
+  update public.user_preferences set appearance = 'dark';
+  if found then
+    raise exception 'outsider changed user preference';
   end if;
   if has_table_privilege(current_user, 'public.audit_events', 'insert') then
     raise exception 'authenticated client can insert audit events';

@@ -1,0 +1,43 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+export type Appearance = "light" | "dark" | "system";
+
+async function currentUserId(client: SupabaseClient): Promise<string> {
+  const { data, error } = await client.auth.getUser();
+  if (error) throw error;
+  if (!data.user) throw new Error("Authentication is required for appearance settings.");
+  return data.user.id;
+}
+
+export async function loadAppearance(
+  client: SupabaseClient,
+): Promise<Appearance | null> {
+  const userId = await currentUserId(client);
+  const { data, error } = await client
+    .from("user_preferences")
+    .select("appearance")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.appearance as Appearance | null | undefined) ?? null;
+}
+
+export async function saveAppearance(
+  client: SupabaseClient,
+  appearance: Appearance,
+): Promise<Appearance> {
+  if (!["light", "dark", "system"].includes(appearance)) {
+    throw new Error("Invalid appearance choice.");
+  }
+  const userId = await currentUserId(client);
+  const { data, error } = await client
+    .from("user_preferences")
+    .upsert({ user_id: userId, appearance }, { onConflict: "user_id" })
+    .select("appearance")
+    .single();
+  if (error) throw error;
+  if (!data || data.appearance !== appearance) {
+    throw new Error("Appearance preference was not confirmed by the server.");
+  }
+  return data.appearance;
+}
