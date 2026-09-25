@@ -115,7 +115,7 @@ struct CreatorReviewStepView: View {
                 Spacer()
                 Button("Edit", action: edit)
                     .font(.subheadline.weight(.bold)).foregroundStyle(CosignTheme.purple)
-                    .frame(minHeight: 40)
+                    .frame(minHeight: 44)
             }
             .padding(.bottom, 14)
             content()

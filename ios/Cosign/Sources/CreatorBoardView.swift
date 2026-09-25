@@ -95,7 +95,7 @@ struct CreatorBoardView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(muted)
         }
-        .frame(height: 42)
+        .frame(height: 44)
     }
 
     private var searchField: some View {

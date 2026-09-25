@@ -163,7 +163,7 @@ struct BrandApplicantsView: View {
         .font(.caption.weight(.semibold))
         .foregroundStyle(filter == value ? CosignTheme.purple : muted)
         .padding(.horizontal, 13)
-        .frame(minHeight: 38)
+        .frame(minHeight: 44)
         .background(filter == value ? CosignTheme.lavenderWash : surface, in: Capsule())
         .accessibilityAddTraits(filter == value ? .isSelected : [])
     }

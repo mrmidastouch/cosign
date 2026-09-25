@@ -58,7 +58,7 @@ struct BrandPrivateInboxView: View {
                         Text(brandName).font(.caption.weight(.semibold))
                             .foregroundStyle(muted).lineLimit(1)
                     }
-                    .frame(height: 42)
+                    .frame(height: 44)
                     Text("Inbox")
                         .font(.system(size: 30, weight: .bold))
                         .foregroundStyle(ink)

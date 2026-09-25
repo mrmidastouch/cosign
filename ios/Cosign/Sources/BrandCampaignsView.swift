@@ -114,7 +114,7 @@ struct BrandCampaignsView: View {
                 .font(.caption.weight(.semibold)).foregroundStyle(muted)
                 .lineLimit(1)
         }
-        .frame(height: 42)
+        .frame(height: 44)
     }
 
     private var createControls: some View {

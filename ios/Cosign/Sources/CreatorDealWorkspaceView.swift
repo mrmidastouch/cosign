@@ -172,7 +172,7 @@ struct CreatorDealWorkspaceView: View {
                             Button("Retry image") { Task { await load() } }
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(CosignTheme.purple)
-                                .frame(minHeight: 40)
+                                .frame(minHeight: 44)
                         }
                         .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
                         .padding(14)

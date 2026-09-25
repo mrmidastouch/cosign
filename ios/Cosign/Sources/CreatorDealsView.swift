@@ -95,7 +95,7 @@ struct CreatorDealsView: View {
             Text("Creator")
                 .font(.caption.weight(.semibold)).foregroundStyle(muted)
         }
-        .frame(height: 42)
+        .frame(height: 44)
     }
 
     @ViewBuilder private var results: some View {

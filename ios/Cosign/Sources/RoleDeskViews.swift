@@ -399,7 +399,7 @@ struct CreatorDeskView: View {
             }
             Text("Creator").font(.caption.weight(.semibold)).foregroundStyle(muted)
         }
-        .frame(height: 42)
+        .frame(height: 44)
     }
 
     private var earningsCard: some View {
@@ -453,13 +453,13 @@ struct CreatorDeskView: View {
                         .preferredColorScheme(colorScheme(for: appearance))
                 } label: {
                     Image(systemName: "chevron.right").foregroundStyle(CosignTheme.purple)
-                        .frame(width: 38, height: 44)
+                        .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Open \(deal.title ?? "campaign")")
             } else if deal == nil && boardReady {
                 Button { path = [.board] } label: {
                     Image(systemName: "chevron.right").foregroundStyle(CosignTheme.purple)
-                        .frame(width: 38, height: 44)
+                        .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Browse campaigns")
@@ -910,7 +910,7 @@ struct BrandDeskView: View {
             }
             Text(brandName).font(.caption.weight(.semibold)).foregroundStyle(muted).lineLimit(1)
         }
-        .frame(height: 42)
+        .frame(height: 44)
     }
 
     private var performanceCard: some View {
@@ -1021,7 +1021,7 @@ struct BrandDeskView: View {
                 NavigationLink(value: Destination.campaigns) {
                     Label(priority ? "Open campaign" : "Manage campaign", systemImage: "arrow.right")
                         .font(.footnote.weight(.semibold)).foregroundStyle(CosignTheme.purple)
-                        .frame(minHeight: 42)
+                        .frame(minHeight: 44)
                 }
             }
         }
