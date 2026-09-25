@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { NotificationEntryLink } from "@/components/notification-entry-link";
 import { BrandNavIcon } from "@/components/brand/brand-campaigns";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
@@ -111,10 +112,8 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
     </header>
     <main className="brand-campaigns__main brand-inbox__main">
       <h1>Inbox</h1>
-      {notificationsReady && <Link className="notification-feed__entry"
-        href={`/brand/notifications?workspace=${encodeURIComponent(workspaceId)}`}>
-        Notifications
-      </Link>}
+      {notificationsReady && <NotificationEntryLink role="brand"
+        href={`/brand/notifications?workspace=${encodeURIComponent(workspaceId)}`} />}
       <p className="brand-campaigns__lede">Campaign rooms and private conversations from accepted deals.</p>
       {state === "loading" && <p className="brand-campaigns__message">Loading conversations…</p>}
       {state === "error" && <div className="brand-campaigns__message" role="alert">

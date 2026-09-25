@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { NotificationEntryLink } from "@/components/notification-entry-link";
 import { CreatorNavIcon } from "@/components/board/creator-board";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
@@ -91,8 +92,8 @@ export function CreatorDeals({ chatReady = false, roomReady = false,
     </header>
     <main className="creator-board__main creator-deals__main">
       <h1>My deals</h1>
-      {notificationsReady && <Link className="notification-feed__entry"
-        href="/notifications">Notifications</Link>}
+      {notificationsReady && <NotificationEntryLink role="creator"
+        href="/notifications" />}
       <section className="creator-deals__results" aria-label="Accepted deals" aria-live="polite">
         {state === "loading" && <p className="creator-board__message">Loading your deals…</p>}
         {state === "error" && <div className="creator-board__message" role="alert">

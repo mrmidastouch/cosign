@@ -52,15 +52,8 @@ struct BrandPrivateInboxView: View {
                             .accessibilityLabel("Cosign")
                         Spacer()
                         if notificationsReady {
-                            NavigationLink {
-                                InAppNotificationsView(role: .brand)
-                            } label: {
-                                Image(systemName: "bell")
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(ink)
-                                    .frame(width: 44, height: 44)
-                            }
-                            .accessibilityLabel("Brand notifications")
+                            InAppNotificationBellLink(role: .brand)
+                                .foregroundStyle(ink)
                         }
                         Text(brandName).font(.caption.weight(.semibold))
                             .foregroundStyle(muted).lineLimit(1)

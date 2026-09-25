@@ -75,15 +75,8 @@ struct CreatorDealsView: View {
                 .accessibilityLabel("Cosign")
             Spacer()
             if notificationsReady {
-                NavigationLink {
-                    InAppNotificationsView(role: .creator)
-                } label: {
-                    Image(systemName: "bell")
-                        .font(.system(size: 20))
-                        .foregroundStyle(ink)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Creator notifications")
+                InAppNotificationBellLink(role: .creator)
+                    .foregroundStyle(ink)
             }
             Text("Creator")
                 .font(.caption.weight(.semibold)).foregroundStyle(muted)

@@ -223,7 +223,8 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-room__retry p { margin: 0; color: #514a5d; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .brand-room__retry button { justify-self: end; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--lilac); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .brand-room__retry button:disabled { opacity: .5; }
-.notification-feed__entry { min-height: 42px; display: inline-flex; align-items: center; margin: 0 0 14px; color: #5e44b8; font-size: 13px; font-weight: 700; text-decoration: none; }
+.notification-feed__entry { min-height: 42px; display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; color: #5e44b8; font-size: 13px; font-weight: 700; text-decoration: none; }
+.notification-feed__entry-count { display: inline-flex; align-items: center; justify-content: center; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px; background: #5e44b8; color: #fff; font-size: 11px; line-height: 1; }
 .notification-feed__entry:hover { text-decoration: underline; }
 .notification-feed { min-height: 100svh; background: #f8f6fc; }
 .notification-feed__header { display: flex; align-items: center; gap: 14px; padding: 18px max(18px, calc((100vw - 720px) / 2)); border-bottom: 1px solid var(--border); background: #fff; }

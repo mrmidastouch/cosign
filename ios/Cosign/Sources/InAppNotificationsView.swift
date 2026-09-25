@@ -1,4 +1,47 @@
 import SwiftUI
+import UIKit
+
+struct InAppNotificationBellLink: View {
+    let role: CosignNotificationRole
+
+    @State private var unreadCount: Int?
+    @State private var countGeneration = 0
+
+    var body: some View {
+        NavigationLink {
+            InAppNotificationsView(role: role)
+        } label: {
+            Image(systemName: "bell")
+                .font(.system(size: 20))
+                .frame(width: 44, height: 44)
+                .overlay(alignment: .topTrailing) {
+                    if let unreadCount, unreadCount > 0 {
+                        Text(unreadCount > 99 ? "99+" : "\(unreadCount)")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 5)
+                            .frame(minWidth: 19, minHeight: 19)
+                            .background(CosignTheme.purple, in: Capsule())
+                            .offset(x: 4, y: 1)
+                    }
+                }
+        }
+        .accessibilityLabel(unreadCount.map {
+            "\(role == .creator ? "Creator" : "Brand") notifications, \($0) unread"
+        } ?? "\(role == .creator ? "Creator" : "Brand") notifications")
+        .onAppear { Task { await refreshCount() } }
+        .onReceive(NotificationCenter.default.publisher(
+            for: UIApplication.didBecomeActiveNotification
+        )) { _ in Task { await refreshCount() } }
+    }
+
+    @MainActor private func refreshCount() async {
+        countGeneration += 1
+        let request = countGeneration
+        let count = try? await InAppNotificationsService.unreadCount(role: role)
+        if request == countGeneration { unreadCount = count }
+    }
+}
 
 // Role-specific preview. The notification reader and exact target routes
 // remain gated until the local RPC migrations are hosted and checked.
