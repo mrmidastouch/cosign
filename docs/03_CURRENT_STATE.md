@@ -35,6 +35,7 @@ Foundation projects created; all twelve migrations are applied to the connected 
 - Web and iOS now share the documented onboarding validation limits for identity, campaign types, creator niches/signature/work links, and brand details. Server completion is available in the connected project, but no public onboarding screen is wired yet.
 - Signup clients now distinguish creator profile IDs from brand workspace IDs and resolve the brand profile ID through the owner-readable workspace record before draft use. The local migration test verifies that relationship; no live Auth account has exercised it end to end.
 - Web and iOS can now load the signed-in owner's creator onboarding identity and brand workspaces from the shared RLS-protected tables for future draft resume. The live schema was checked for the required columns; no real signed-in account has tested this path yet.
+- Web and iOS now resolve role-specific onboarding resume from the owner's live identity, profile publication state, and saved draft. Multiple brand workspaces require an explicit choice; inconsistent completion state is surfaced rather than silently entering a Desk. Six web tests cover the resolver's signed-out, draft, completion, and workspace-boundary paths, and the unsigned generic iOS Simulator build passes. Neither product UI invokes it yet, and no hosted Auth account has exercised it.
 - The web client and service functions now use TypeScript types generated from the hosted public schema. The production build passes with typed table and RPC calls. This checked signatures and null handling at compile time; it does not replace hosted Auth or API behavior tests.
 - Web and iOS now compile against the existing `user_preferences` table for owner-scoped appearance load/save. The server confirms saves, but no user-facing setting invokes the service yet and no live signed-in account has exercised it.
 - Client backend configuration now requires an explicit `development`, `staging`, or `production` environment and matching Supabase project. The iOS app has no default URL/key in its built Info.plist; web's example env file no longer supplies the connected project. The configuration checks pass locally, but a separate development/staging project has not been set up.
@@ -47,6 +48,7 @@ Foundation projects created; all twelve migrations are applied to the connected 
 - iOS project generation and unsigned compilation.
 - Website production build and truthful prelaunch landing, creators, brands, and how-it-works pages.
 - Web onboarding validation tests and unsigned iOS Simulator compilation.
+- Web onboarding resume tests against mocked server results.
 
 ## Partial only
 - The iOS launch view is a design-derived prelaunch placeholder, not approved onboarding or a completed screen.

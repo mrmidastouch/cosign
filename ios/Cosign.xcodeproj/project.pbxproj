@@ -17,6 +17,7 @@
 		84278B6BB95CCFFA5B4AC989 /* OnboardingDraftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */; };
 		84547BB39709E5D25C1CC8DD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9735B183010D838F2C47ECB7 /* Assets.xcassets */; };
 		A97F9D8DA1510F70D056E1B3 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 88355EB54589CB77F2DECA94 /* Supabase */; };
+		AA8EB7BBFB71DBC998E5C50F /* OnboardingResumeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82DE5F6619D40F075DD249A4 /* OnboardingResumeService.swift */; };
 		C9F3EFA3B4591D35980F3D9B /* CampaignIntakeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5416FEFD734D8BC2C4C5053 /* CampaignIntakeService.swift */; };
 		E51B4F9E69DC5A56728E9C1A /* CosignBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */; };
 		F381D6A4734EF7EBB4007654 /* CosignTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8700A372850B9D939613F8C /* CosignTheme.swift */; };
@@ -31,6 +32,7 @@
 		6C15FB0F0FDC4833E828170F /* CosignApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignApp.swift; sourceTree = "<group>"; };
 		703364F922B39E0EFE47B365 /* ProfileMediaService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileMediaService.swift; sourceTree = "<group>"; };
 		8225036FF227460C30C2FD64 /* AppearancePreferenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearancePreferenceService.swift; sourceTree = "<group>"; };
+		82DE5F6619D40F075DD249A4 /* OnboardingResumeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingResumeService.swift; sourceTree = "<group>"; };
 		9735B183010D838F2C47ECB7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C3CCCAEB6B85F900B0D6A7CA /* CampaignDraftService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignDraftService.swift; sourceTree = "<group>"; };
 		C8700A372850B9D939613F8C /* CosignTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignTheme.swift; sourceTree = "<group>"; };
@@ -62,6 +64,7 @@
 				54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */,
 				C8700A372850B9D939613F8C /* CosignTheme.swift */,
 				D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */,
+				82DE5F6619D40F075DD249A4 /* OnboardingResumeService.swift */,
 				2DABE4CF33AC34236291259D /* OnboardingValidation.swift */,
 				703364F922B39E0EFE47B365 /* ProfileMediaService.swift */,
 			);
@@ -175,6 +178,7 @@
 				E51B4F9E69DC5A56728E9C1A /* CosignBackend.swift in Sources */,
 				F381D6A4734EF7EBB4007654 /* CosignTheme.swift in Sources */,
 				84278B6BB95CCFFA5B4AC989 /* OnboardingDraftService.swift in Sources */,
+				AA8EB7BBFB71DBC998E5C50F /* OnboardingResumeService.swift in Sources */,
 				1D3DF9B9DCC4734451E1F353 /* OnboardingValidation.swift in Sources */,
 				4EC34149DF06B6EABDFFAAFD /* ProfileMediaService.swift in Sources */,
 			);

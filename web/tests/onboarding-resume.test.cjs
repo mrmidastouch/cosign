@@ -1,0 +1,129 @@
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const test = require("node:test");
+
+const {
+  loadCreatorOnboardingResume,
+  loadBrandOnboardingResume,
+} = require(path.join(
+  process.env.COSIGN_RESUME_TEST_BUILD_DIR,
+  "lib/supabase/onboarding-resume.js",
+));
+
+function fakeClient({
+  userId = "owner-1",
+  creator = null,
+  brands = [],
+  profiles = {},
+  creatorDrafts = {},
+  brandDrafts = {},
+} = {}) {
+  const calls = [];
+  const client = {
+    auth: {
+      getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: null }),
+    },
+    from(table) {
+      const filters = {};
+      const query = {
+        select(columns) {
+          calls.push({ table, columns });
+          return query;
+        },
+        eq(column, value) {
+          filters[column] = value;
+          return query;
+        },
+        async maybeSingle() {
+          let data = null;
+          if (table === "creator_accounts") data = creator;
+          if (table === "creator_onboarding_drafts") data = creatorDrafts[filters.profile_id] ?? null;
+          if (table === "brand_onboarding_drafts") data = brandDrafts[filters.profile_id] ?? null;
+          return { data, error: null };
+        },
+        async single() {
+          return { data: profiles[filters.id] ?? null, error: null };
+        },
+        then(resolve, reject) {
+          return Promise.resolve({ data: brands, error: null }).then(resolve, reject);
+        },
+      };
+      return query;
+    },
+  };
+  return { client, calls };
+}
+
+test("signed-out users cannot resolve onboarding state", async () => {
+  const { client, calls } = fakeClient({ userId: null });
+  await assert.rejects(loadCreatorOnboardingResume(client), /Authentication is required/);
+  assert.equal(calls.length, 0);
+});
+
+test("creator resumes the saved server draft and exact screen", async () => {
+  const draft = { profile_id: "creator-1", current_screen: "CON-ONB-003", revision: 4, niches: ["beauty"] };
+  const { client } = fakeClient({
+    creator: { profile_id: "creator-1", onboarding_state: "in_progress" },
+    profiles: { "creator-1": { id: "creator-1", published_at: null } },
+    creatorDrafts: { "creator-1": draft },
+  });
+  assert.deepEqual(await loadCreatorOnboardingResume(client), {
+    kind: "creator_draft", profileId: "creator-1", screen: "CON-ONB-003", draft,
+  });
+});
+
+test("creator without an identity starts the creator flow", async () => {
+  const { client } = fakeClient();
+  assert.deepEqual(await loadCreatorOnboardingResume(client), {
+    kind: "identity_required", role: "creator",
+  });
+});
+
+test("completed creator must also have a published profile", async () => {
+  const { client } = fakeClient({
+    creator: { profile_id: "creator-1", onboarding_state: "complete" },
+    profiles: { "creator-1": { id: "creator-1", published_at: null } },
+  });
+  await assert.rejects(loadCreatorOnboardingResume(client), /reconciliation/);
+});
+
+test("multiple brand workspaces require an explicit choice before loading a profile", async () => {
+  const brands = [
+    { id: "workspace-1", profile_id: "brand-1" },
+    { id: "workspace-2", profile_id: "brand-2" },
+  ];
+  const { client, calls } = fakeClient({ brands });
+  assert.deepEqual(await loadBrandOnboardingResume(client), {
+    kind: "choose_brand_workspace",
+    workspaces: [
+      { workspaceId: "workspace-1", profileId: "brand-1" },
+      { workspaceId: "workspace-2", profileId: "brand-2" },
+    ],
+  });
+  assert.equal(calls.some(({ table }) => table === "profiles"), false);
+  await assert.rejects(loadBrandOnboardingResume(client, "foreign-workspace"), /unavailable/);
+  assert.equal(calls.some(({ table }) => table === "profiles"), false);
+});
+
+test("brand resumes its own saved draft or opens its completed workspace", async () => {
+  const brands = [{ id: "workspace-1", profile_id: "brand-1" }];
+  const draft = { profile_id: "brand-1", current_screen: "BR-ONB-002", revision: 3 };
+  const incomplete = fakeClient({
+    brands,
+    profiles: { "brand-1": { id: "brand-1", published_at: null } },
+    brandDrafts: { "brand-1": draft },
+  });
+  assert.deepEqual(await loadBrandOnboardingResume(incomplete.client), {
+    kind: "brand_draft", workspaceId: "workspace-1", profileId: "brand-1",
+    screen: "BR-ONB-002", draft,
+  });
+
+  const complete = fakeClient({
+    brands,
+    profiles: { "brand-1": { id: "brand-1", published_at: "2026-09-25T00:00:00Z" } },
+  });
+  assert.deepEqual(await loadBrandOnboardingResume(complete.client), {
+    kind: "brand_ready", workspaceId: "workspace-1", profileId: "brand-1",
+  });
+  assert.equal(complete.calls.some(({ table }) => table === "brand_onboarding_drafts"), false);
+});

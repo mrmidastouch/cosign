@@ -33,6 +33,7 @@ cd web
 npm ci
 npm run build
 npm run test:onboarding
+npm run test:resume
 npm run dev
 ```
 
@@ -52,6 +53,7 @@ The web Supabase clients use `web/src/lib/supabase/database.types.ts`, generated
 
 The creator signup RPC returns a profile ID. The brand signup RPC returns a workspace ID; both client identity services also resolve its associated profile ID for brand draft persistence. This relationship is covered by the disposable database test, but has not been exercised with a real Supabase Auth account.
 Both clients can load the signed-in owner's creator identity and owned brand workspaces to choose the right role-specific draft after a device or session change. The query relies on the existing RLS rules and is not yet connected to a public screen.
+Both clients now resolve onboarding resume from those server records: an incomplete identity returns its saved draft and screen, a completed identity opens the matching role, and multiple brand workspaces require an explicit choice. The web resume tests cover signed-out, saved-draft, completion, and workspace-boundary cases. No public UI invokes the resolver yet, and it has not been exercised with a real hosted Auth account.
 Both clients also have owner-scoped appearance preference services backed by the already-applied `user_preferences` table. Appearance selection is not yet exposed to users.
 
 The foundation tests run against an **empty, disposable** PostgreSQL database. They create a local stand-in for Supabase Auth, then test handle collisions, signup retries, audit events, draft revision and role boundaries, and access for visitors, owners, members, revoked members, and outsiders. They do not replace a full Supabase integration test.
