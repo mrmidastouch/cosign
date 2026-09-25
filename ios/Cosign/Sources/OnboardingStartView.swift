@@ -88,7 +88,9 @@ struct OnboardingStartView: View {
         case identity(SignupRole)
         case creatorAccounts(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
         case creatorExperience(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
-        case creatorPending(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
+        case creatorNiches(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
+        case creatorWork(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
+        case creatorReview(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
         case brandBusiness(name: String, draft: BrandOnboardingDraft)
         case brandIntent(name: String, draft: BrandOnboardingDraft)
         case brandReview(name: String, draft: BrandOnboardingDraft)
@@ -175,20 +177,52 @@ struct OnboardingStartView: View {
                     appearance: appearance ?? .light,
                     draft: draft, onSave: actions.saveCreatorDraft,
                     onSaved: { saved in
-                        stage = .creatorPending(name: name, handle: handle, connections: connections, draft: saved)
+                        stage = .creatorNiches(name: name, handle: handle, connections: connections, draft: saved)
                     },
                     onBack: { saved in
                         stage = .creatorAccounts(name: name, handle: handle, connections: connections, draft: saved)
                     }
                 )
-            case .creatorPending(let name, let handle, let connections, let draft):
-                statusView(
-                    title: "Creator setup is saved",
-                    message: "Your experience is on your account. The remaining profile steps and social connections are being prepared.",
-                    actionTitle: "Edit your details"
-                ) {
-                    stage = .creatorAccounts(name: name, handle: handle, connections: connections, draft: draft)
-                }
+            case .creatorNiches(let name, let handle, let connections, let draft):
+                CreatorNichesStepView(
+                    appearance: appearance ?? .light,
+                    draft: draft, onSave: actions.saveCreatorDraft,
+                    onSaved: { saved in
+                        stage = .creatorWork(name: name, handle: handle, connections: connections, draft: saved)
+                    },
+                    onBack: { saved in
+                        stage = .creatorExperience(name: name, handle: handle, connections: connections, draft: saved)
+                    }
+                )
+            case .creatorWork(let name, let handle, let connections, let draft):
+                CreatorWorkStepView(
+                    appearance: appearance ?? .light,
+                    draft: draft, onSave: actions.saveCreatorDraft,
+                    onSaved: { saved in
+                        stage = .creatorReview(name: name, handle: handle, connections: connections, draft: saved)
+                    },
+                    onBack: { saved in
+                        stage = .creatorNiches(name: name, handle: handle, connections: connections, draft: saved)
+                    }
+                )
+            case .creatorReview(let name, let handle, let connections, let draft):
+                CreatorReviewStepView(
+                    appearance: appearance ?? .light,
+                    displayName: name, handle: handle, connections: connections,
+                    draft: draft,
+                    onEditAccounts: {
+                        stage = .creatorAccounts(name: name, handle: handle, connections: connections, draft: draft)
+                    },
+                    onEditExperience: {
+                        stage = .creatorExperience(name: name, handle: handle, connections: connections, draft: draft)
+                    },
+                    onEditNiches: {
+                        stage = .creatorNiches(name: name, handle: handle, connections: connections, draft: draft)
+                    },
+                    onEditWork: {
+                        stage = .creatorWork(name: name, handle: handle, connections: connections, draft: draft)
+                    }
+                )
             case .brandBusiness(let name, let draft):
                 BrandBusinessStepView(
                     appearance: appearance ?? .light,
@@ -267,8 +301,14 @@ struct OnboardingStartView: View {
                     stage = .creatorAccounts(name: name, handle: handle, connections: connections, draft: draft)
                 case "CON-ONB-002":
                     stage = .creatorExperience(name: name, handle: handle, connections: connections, draft: draft)
+                case "CON-ONB-003":
+                    stage = .creatorNiches(name: name, handle: handle, connections: connections, draft: draft)
+                case "CON-ONB-004":
+                    stage = .creatorWork(name: name, handle: handle, connections: connections, draft: draft)
+                case "CON-ONB-005":
+                    stage = .creatorReview(name: name, handle: handle, connections: connections, draft: draft)
                 default:
-                    stage = .creatorPending(name: name, handle: handle, connections: connections, draft: draft)
+                    throw OnboardingResumeError.inconsistentState
                 }
             case .ready: stage = .saved(role, .complete)
             }
