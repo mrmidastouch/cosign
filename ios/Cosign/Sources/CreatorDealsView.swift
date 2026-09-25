@@ -1,0 +1,310 @@
+import SwiftUI
+
+// Reusable REF-015 Creator Deals preview. Release routing waits for the
+// hosted reader migration, real Auth testing, and missing reference imagery.
+struct CreatorDealsView: View {
+    private struct DealItem: Identifiable {
+        let card: CreatorDealCard
+        var avatarURL: URL?
+        var id: UUID { card.deal_id }
+    }
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var items: [DealItem] = []
+    @State private var cursor: CreatorDealCursor?
+    @State private var loading = true
+    @State private var failed = false
+    @State private var loadingMore = false
+    @State private var moreFailed = false
+    @State private var generation = 0
+    @State private var contractsExpanded = false
+    @State private var pastExpanded = false
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        Text("My deals")
+                            .font(.system(size: 32, weight: .bold))
+                            .tracking(-0.8).foregroundStyle(ink)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.top, 27)
+                        results.padding(.top, 17)
+                    }
+                    .frame(maxWidth: 620, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 20)
+                    .padding(.bottom, 30)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .task { await refresh() }
+    }
+
+    private var header: some View {
+        HStack {
+            Image("CosignWordmark")
+                .renderingMode(dark ? .template : .original)
+                .resizable().scaledToFit().frame(width: 126)
+                .foregroundStyle(ink)
+                .accessibilityLabel("Cosign")
+            Spacer()
+            Text("Creator")
+                .font(.caption.weight(.semibold)).foregroundStyle(muted)
+        }
+        .frame(height: 42)
+    }
+
+    @ViewBuilder private var results: some View {
+        if loading {
+            statePanel("Loading your deals…")
+        } else if failed {
+            VStack(spacing: 14) {
+                statePanel("Your deals couldn't load.")
+                Button("Try again") { Task { await refresh() } }
+                    .buttonStyle(.borderedProminent)
+                    .tint(CosignTheme.purple)
+                    .frame(minHeight: 44)
+            }
+        } else if items.isEmpty {
+            emptyState
+        } else {
+            LazyVStack(spacing: 12) {
+                ForEach(items) { item in dealCard(item) }
+                if cursor != nil {
+                    Button(loadingMore ? "Loading more…" :
+                           moreFailed ? "Retry loading more" : "Load more") {
+                        Task { await loadMore() }
+                    }
+                    .disabled(loadingMore)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(CosignTheme.purple)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(surface, in: Capsule())
+                }
+            }
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            DisclosureGroup("Contracts", isExpanded: $contractsExpanded) {
+                Text("No contracts to review yet.")
+                    .font(.footnote).foregroundStyle(muted)
+                    .padding(.top, 7)
+            }
+            .padding(15)
+            .background(surface, in: RoundedRectangle(cornerRadius: 12))
+            DisclosureGroup("Past deals", isExpanded: $pastExpanded) {
+                Text("No completed deals yet.")
+                    .font(.footnote).foregroundStyle(muted)
+                    .padding(.top, 7)
+            }
+            .padding(15)
+            .background(surface, in: RoundedRectangle(cornerRadius: 12))
+            VStack(spacing: 8) {
+                Text("No campaigns yet")
+                    .font(.headline).foregroundStyle(ink)
+                Text("Accepted campaigns will appear here.")
+                    .font(.footnote).foregroundStyle(muted)
+            }
+            .frame(maxWidth: .infinity, minHeight: 310)
+            .multilineTextAlignment(.center)
+        }
+    }
+
+    private func statePanel(_ message: String) -> some View {
+        Text(message).font(.subheadline).foregroundStyle(muted)
+            .frame(maxWidth: .infinity, minHeight: 145)
+            .background(surface, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func dealCard(_ item: DealItem) -> some View {
+        let card = item.card
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                avatar(item)
+                Text(card.brand_display_name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(ink).lineLimit(1)
+                Spacer(minLength: 5)
+                Text(kindLabel(card.campaign_type))
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(CosignTheme.purple)
+                    .padding(.horizontal, 9).padding(.vertical, 6)
+                    .background(CosignTheme.lavenderWash, in: Capsule())
+            }
+            Text(card.title ?? "Campaign")
+                .font(.title3.weight(.bold)).foregroundStyle(ink)
+                .padding(.top, 15)
+            Text(stageLabel(card.deal_stage))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(CosignTheme.purple)
+                .padding(.top, 7)
+            if card.deal_stage == .contractPending {
+                Text("Commercial terms are being prepared. No contract has been sent.")
+                    .font(.footnote).foregroundStyle(muted)
+                    .padding(.top, 7)
+            }
+            Divider().padding(.top, 15)
+            Text("Accepted \(dateLabel(card.accepted_at))")
+                .font(.caption).foregroundStyle(muted)
+                .padding(.top, 11)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(17)
+        .background(surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash,
+            lineWidth: 1
+        ))
+    }
+
+    private func avatar(_ item: DealItem) -> some View {
+        ZStack {
+            Circle().fill(CosignTheme.lavenderWash)
+            if let url = item.avatarURL {
+                AsyncImage(url: url) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Text(String(item.card.brand_display_name.prefix(1)).uppercased())
+                }
+            } else {
+                Text(String(item.card.brand_display_name.prefix(1)).uppercased())
+            }
+        }
+        .frame(width: 36, height: 36).clipShape(Circle())
+        .foregroundStyle(CosignTheme.purple)
+        .accessibilityHidden(true)
+    }
+
+    private var navigationBar: some View {
+        HStack(spacing: 0) {
+            navItem("Desk", icon: "house")
+            navItem("Board", icon: "rectangle.stack")
+            navItem("Community", icon: "person.2")
+            navItem("Deals", icon: "briefcase", selected: true)
+            navItem("Training", icon: "book.closed")
+            navItem("Office", icon: "person.crop.circle")
+        }
+        .padding(6)
+        .background(surface, in: RoundedRectangle(cornerRadius: 21))
+        .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash,
+            lineWidth: 1
+        ))
+        .padding(.horizontal, 10).padding(.bottom, 5)
+    }
+
+    private func navItem(_ title: String, icon: String, selected: Bool = false) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 20))
+            Text(title).font(.system(size: 10, weight: .semibold)).lineLimit(1)
+        }
+        .foregroundStyle(selected ? CosignTheme.purple : muted)
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(selected ? CosignTheme.lavenderWash : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 15))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @MainActor private func refresh() async {
+        generation += 1
+        let request = generation
+        loading = true
+        failed = false
+        items = []
+        cursor = nil
+        do {
+            let page = try await CreatorDealsService.list()
+            guard request == generation else { return }
+            items = page.deals.map { DealItem(card: $0) }
+            cursor = page.nextCursor
+            loading = false
+            await loadAvatars(for: page.deals, generation: request)
+        } catch {
+            guard request == generation else { return }
+            failed = true
+            loading = false
+        }
+    }
+
+    @MainActor private func loadMore() async {
+        guard let cursor, !loadingMore else { return }
+        let request = generation
+        loadingMore = true
+        moreFailed = false
+        do {
+            let page = try await CreatorDealsService.list(before: cursor)
+            guard request == generation else { return }
+            let seen = Set(items.map(\.id))
+            let fresh = page.deals.filter { !seen.contains($0.id) }
+            items += fresh.map { DealItem(card: $0) }
+            self.cursor = page.nextCursor
+            loadingMore = false
+            await loadAvatars(for: fresh, generation: request)
+        } catch {
+            if request == generation {
+                moreFailed = true
+                loadingMore = false
+            }
+        }
+    }
+
+    @MainActor private func loadAvatars(
+        for cards: [CreatorDealCard], generation request: Int
+    ) async {
+        for card in cards {
+            let url = await CreatorDealsService.brandAvatarURL(for: card)
+            guard request == generation else { return }
+            if let index = items.firstIndex(where: { $0.id == card.id }) {
+                items[index].avatarURL = url
+            }
+        }
+    }
+
+    private func kindLabel(_ kind: CosignCampaignType) -> String {
+        switch kind {
+        case .tiktokShop: "TikTok Shop"
+        case .ugc: "UGC"
+        case .metaAds: "Meta Ads"
+        }
+    }
+
+    private func stageLabel(_ stage: CosignDealStage) -> String {
+        switch stage {
+        case .acceptedOrOutreach: "Accepted"
+        case .contractPending: "Contract being prepared"
+        case .signedPreStart: "Signed · Before start"
+        case .inProgress: "In progress"
+        case .creatorMarkedComplete: "Awaiting Brand review"
+        case .brandDispute: "Completion under review"
+        case .approved: "Approved"
+        case .paymentDue: "Payment due"
+        case .paymentInProgress: "Payment in progress"
+        case .completed: "Completed"
+        case .readOnlyArchive: "Archived"
+        }
+    }
+
+    private func dateLabel(_ value: String) -> String {
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let date = fractional.date(from: value) ??
+            ISO8601DateFormatter().date(from: value)
+        return date?.formatted(date: .abbreviated, time: .omitted) ?? value
+    }
+}
