@@ -4,8 +4,42 @@ import SwiftUI
 struct CosignApp: App {
     var body: some Scene {
         WindowGroup {
-            FoundationView()
-                .preferredColorScheme(.light)
+            if Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_ONBOARDING_PREVIEW") as? String == "YES" {
+                OnboardingPreviewGateView()
+            } else {
+                FoundationView()
+                    .preferredColorScheme(.light)
+            }
+        }
+    }
+}
+
+private struct OnboardingPreviewGateView: View {
+    @State private var checked = false
+    @State private var authenticated = false
+
+    var body: some View {
+        Group {
+            if !checked {
+                ProgressView("Checking your account…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(CosignTheme.canvas)
+            } else if authenticated {
+                OnboardingStartView(actions: .live)
+            } else {
+                FoundationView()
+                    .preferredColorScheme(.light)
+            }
+        }
+        .task {
+            guard !checked else { return }
+            do {
+                _ = try await CosignBackend.client.auth.user()
+                authenticated = true
+            } catch {
+                authenticated = false
+            }
+            checked = true
         }
     }
 }
