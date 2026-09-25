@@ -138,6 +138,11 @@ private struct PendingShopPhoto {
     let replaceIndex: Int?
 }
 
+private struct CampaignPublicationAttempt {
+    let expectedVersion: Int
+    let requestID: UUID
+}
+
 private struct ShopPhotoPicker: View {
     let label: String
     let onSelect: (PhotosPickerItem) -> Void
@@ -177,11 +182,22 @@ struct BrandCampaignDraftEditorView: View {
     @State private var pendingPhoto: PendingShopPhoto?
     @State private var uploadingPhoto = false
     @State private var photoError: String?
+    @State private var firstPublicDraft = false
+    @State private var published = false
+    @State private var confirmPublication = false
+    @State private var publishing = false
+    @State private var pendingPublication: CampaignPublicationAttempt?
+    @State private var publicationError: String?
+    @State private var publicationMessage: String?
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var canPublish: Bool {
+        firstPublicDraft && !published && form == confirmedForm && version > 1 &&
+        pending == nil && pendingPublication == nil && !saving && !publishing
+    }
 
     var body: some View {
         ZStack {
@@ -229,10 +245,17 @@ struct BrandCampaignDraftEditorView: View {
                         Button(saving ? "Saving…" : "Save campaign changes") {
                             Task { await beginSave() }
                         }
-                        .disabled(saving || pending != nil || form == confirmedForm)
+                        .disabled(saving || pending != nil || publishing ||
+                                  pendingPublication != nil || form == confirmedForm)
                         .buttonStyle(.borderedProminent)
                         .tint(CosignTheme.purple)
                         .frame(maxWidth: .infinity, minHeight: 52)
+                        publicationControls
+                        if let publicationMessage {
+                            Text(publicationMessage + (form != confirmedForm ?
+                                " Newer edits remain an unpublished draft." : ""))
+                                .font(.footnote).foregroundStyle(CosignTheme.purple)
+                        }
                     }
                     .frame(maxWidth: 620, alignment: .leading)
                     .frame(maxWidth: .infinity)
@@ -258,6 +281,55 @@ struct BrandCampaignDraftEditorView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Campaign type")
+    }
+
+    @ViewBuilder private var publicationControls: some View {
+        if firstPublicDraft && !published {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Publish listing")
+                    .font(.headline).foregroundStyle(ink)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Publish the saved version to the Creator Board and open applications. Shop listings need 3–10 verified product photos.")
+                    .font(.footnote).foregroundStyle(muted)
+                if let publicationError {
+                    Text(publicationError).font(.footnote).foregroundStyle(.red)
+                }
+                if pendingPublication != nil {
+                    Button(publishing ? "Checking publication…" : "Check original publication") {
+                        Task { await sendPublication(retry: true) }
+                    }
+                    .disabled(publishing)
+                    .buttonStyle(.bordered)
+                } else if confirmPublication {
+                    Text("Make saved version \(version) public and open applications?")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                    HStack {
+                        Button(publishing ? "Publishing…" : "Publish public listing") {
+                            Task { await beginPublication() }
+                        }
+                        .disabled(!canPublish)
+                        .buttonStyle(.borderedProminent)
+                        .tint(CosignTheme.purple)
+                        Button("Cancel") { confirmPublication = false }
+                            .buttonStyle(.bordered)
+                    }
+                } else {
+                    Button("Review publication") { confirmPublication = true }
+                        .disabled(!canPublish)
+                        .buttonStyle(.bordered)
+                }
+                if !canPublish, pendingPublication == nil {
+                    Text("Save a complete draft before publication is available.")
+                        .font(.caption2).foregroundStyle(muted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(surface, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
+                CosignTheme.lavenderWash, lineWidth: 1
+            ))
+        }
     }
 
     private func chip(_ title: String, selected: Bool) -> some View {
@@ -469,6 +541,13 @@ struct BrandCampaignDraftEditorView: View {
             form = CampaignEditorForm(snapshot: snapshot)
             confirmedForm = form
             version = snapshot.version.version
+            firstPublicDraft = snapshot.campaign.state == "draft" &&
+                snapshot.campaign.visibility == .public
+            published = snapshot.campaign.state == "published"
+            confirmPublication = false
+            pendingPublication = nil
+            publicationError = nil
+            publicationMessage = nil
             pending = nil
             pendingPhoto = nil
             photoError = nil
@@ -545,7 +624,7 @@ struct BrandCampaignDraftEditorView: View {
     }
 
     @MainActor private func beginSave() async {
-        guard !saving, pending == nil else { return }
+        guard !saving, pending == nil, !publishing, pendingPublication == nil else { return }
         saveError = nil
         saveMessage = nil
         do {
@@ -557,6 +636,59 @@ struct BrandCampaignDraftEditorView: View {
         } catch {
             saveError = error.localizedDescription
         }
+    }
+
+    @MainActor private func beginPublication() async {
+        guard canPublish else { return }
+        pendingPublication = CampaignPublicationAttempt(
+            expectedVersion: version, requestID: UUID()
+        )
+        await sendPublication(retry: false)
+    }
+
+    @MainActor private func sendPublication(retry: Bool) async {
+        guard let attempt = pendingPublication, !publishing else { return }
+        publishing = true
+        publicationError = nil
+        publicationMessage = nil
+        do {
+            if retry {
+                // A read can reveal current state, but only the exact-key RPC
+                // confirms that this publication attempt committed.
+                _ = try await CampaignPublicationService.read(campaignID: campaignID)
+            }
+            let result = try await CampaignPublicationService.publish(
+                campaignID: campaignID, expectedVersion: attempt.expectedVersion,
+                requestID: attempt.requestID
+            )
+            published = true
+            pendingPublication = nil
+            confirmPublication = false
+            publicationMessage = "Version \(result) is published. Applications are open."
+            onSaved()
+        } catch let error as PostgrestError {
+            if ["22023", "23505", "23514", "42501", "55000", "P0001", "28000"]
+                .contains(error.code) {
+                pendingPublication = nil
+                switch error.code {
+                case "22023":
+                    publicationError = "Complete the saved brief, compensation, and category details. Shop listings need 3–10 distinct photos."
+                case "42501":
+                    publicationError = "This Brand is not verified for publication, or owner access changed."
+                case "23505":
+                    publicationError = "A public listing of this type may already be active."
+                case "P0001":
+                    publicationError = "The campaign changed elsewhere. Copy unsaved edits before reloading."
+                default:
+                    publicationError = "This draft cannot be published in its current state."
+                }
+            } else {
+                publicationError = "Publication is uncertain. Check the original request before publishing again."
+            }
+        } catch {
+            publicationError = "Publication is uncertain. Check the original request before publishing again."
+        }
+        publishing = false
     }
 
     @MainActor private func sendPending() async {
