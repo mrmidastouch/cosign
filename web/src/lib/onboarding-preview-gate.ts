@@ -30,6 +30,13 @@ export function passwordRecoveryPreviewReady(): boolean {
     && emailAuthPreviewReady();
 }
 
+// The preference table is hosted, but the settings surface still needs an
+// authenticated account and an end-to-end UI check before release routing.
+export function appearanceSettingsPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_APPEARANCE_SETTINGS_PREVIEW === "true"
+    && onboardingPreviewReady();
+}
+
 // The Board RPC is prepared locally but not deployed. Keep the route closed
 // until that migration and a real published campaign have been verified.
 export function boardPreviewReady(): boolean {

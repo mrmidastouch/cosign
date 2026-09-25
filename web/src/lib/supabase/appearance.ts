@@ -20,7 +20,12 @@ export async function loadAppearance(
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
-  return (data?.appearance as Appearance | null | undefined) ?? null;
+  const appearance = data?.appearance;
+  if (appearance == null) return null;
+  if (!["light", "dark", "system"].includes(appearance)) {
+    throw new Error("Appearance preference was not confirmed by the server.");
+  }
+  return appearance as Appearance;
 }
 
 export async function saveAppearance(
