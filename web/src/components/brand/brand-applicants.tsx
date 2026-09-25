@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApplicationPassSession } from "@/lib/application-pass-session";
+import { ApplicationAcceptSession } from "@/lib/application-accept-session";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
-  listBrandApplicantPage, loadBrandApplicationState, passBrandApplication,
+  acceptBrandApplication, listBrandApplicantPage, loadBrandApplicationState, passBrandApplication,
   signApplicantAvatar,
   type ApplicantCursor, type ApplicantFilter, type ApplicantPage, type BrandApplicant,
 } from "@/lib/supabase/brand-applicants";
@@ -67,9 +68,14 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
   const [passBusy, setPassBusy] = useState(false);
   const [passUncertain, setPassUncertain] = useState(false);
   const [passError, setPassError] = useState<string | null>(null);
+  const [acceptConfirm, setAcceptConfirm] = useState(false);
+  const [acceptBusy, setAcceptBusy] = useState(false);
+  const [acceptUncertain, setAcceptUncertain] = useState(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const generation = useRef(0);
   const passSessions = useRef(new Map<string, ApplicationPassSession>());
+  const acceptSessions = useRef(new Map<string, ApplicationAcceptSession>());
 
   useEffect(() => {
     let active = true;
@@ -126,6 +132,9 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
     setPassConfirm(false);
     setPassError(null);
     setPassUncertain(passSessions.current.get(applicant.application_id)?.hasPendingResult ?? false);
+    setAcceptConfirm(false);
+    setAcceptError(null);
+    setAcceptUncertain(acceptSessions.current.get(applicant.application_id)?.hasPendingResult ?? false);
   }
 
   function passSessionFor(applicationId: string): ApplicationPassSession {
@@ -140,9 +149,21 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
     return session;
   }
 
+  function acceptSessionFor(applicationId: string): ApplicationAcceptSession {
+    let session = acceptSessions.current.get(applicationId);
+    if (!session) {
+      session = new ApplicationAcceptSession(
+        (attempt) => acceptBrandApplication(client, attempt),
+        () => loadBrandApplicationState(client, applicationId, campaignId, campaignVersion),
+      );
+      acceptSessions.current.set(applicationId, session);
+    }
+    return session;
+  }
+
   async function sendPass(retryPending: boolean) {
     const applicant = selected;
-    if (!applicant || passBusy) return;
+    if (!applicant || passBusy || acceptBusy || acceptUncertain) return;
     const session = passSessionFor(applicant.application_id);
     if (!retryPending && !["submitted", "under_review"].includes(applicant.application_state)) return;
     setPassBusy(true);
@@ -168,6 +189,39 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
           ? "This application changed while you were reviewing it. Reload to see its current state."
           : "The decision could not be saved. Reload and try again.");
     } finally { setPassBusy(false); }
+  }
+
+  async function sendAccept(retryPending: boolean) {
+    const applicant = selected;
+    if (!applicant || acceptBusy || passBusy || passUncertain) return;
+    const session = acceptSessionFor(applicant.application_id);
+    if (!retryPending && !["submitted", "under_review"].includes(applicant.application_state)) return;
+    setAcceptBusy(true);
+    setAcceptError(null);
+    try {
+      if (retryPending) await session.retryPending();
+      else await session.accept(applicant.application_id,
+        applicant.application_state as "submitted" | "under_review");
+      setApplicants((rows) => rows.map((row) => row.application_id === applicant.application_id
+        ? { ...row, application_state: "accepted" } : row));
+      setSelected((current) => current?.application_id === applicant.application_id
+        ? { ...current, application_state: "accepted" } : current);
+      setAcceptConfirm(false);
+      setAcceptUncertain(false);
+      setRetry((value) => value + 1);
+    } catch (cause) {
+      const uncertain = session.hasPendingResult;
+      setAcceptUncertain(uncertain);
+      setAcceptError(uncertain
+        ? "The decision may have saved. Retry the original decision to confirm its deal."
+        : typeof cause === "object" && cause !== null && "code" in cause
+          && cause.code === "55000"
+          ? "This campaign is closed or has reached its accepted Creator limit. Reload to check it."
+          : typeof cause === "object" && cause !== null && "code" in cause
+            && cause.code === "P0001"
+            ? "This application changed while you were reviewing it. Reload to see its current state."
+            : "The decision could not be saved. Reload and try again.");
+    } finally { setAcceptBusy(false); }
   }
 
   const returnUrl = `/brand/campaigns?workspace=${encodeURIComponent(workspaceId)}`;
@@ -265,18 +319,37 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
         <AccountEvidence applicant={selected} />
         <p className="brand-applicants__unavailable">Performance data and selected reels are unavailable for this application.</p>
         <div className="brand-applicants__decision">
+          {selected.application_state === "accepted" && <p className="brand-applicants__draft-note">
+            Accepted. A shared deal exists, and its commercial terms are an unsent draft.
+          </p>}
+          {acceptError && <p role="alert">{acceptError}</p>}
+          {acceptUncertain ? <button type="button" disabled={acceptBusy}
+            onClick={() => void sendAccept(true)}>
+            {acceptBusy ? "Checking…" : "Retry original Accept decision"}
+          </button> : !passUncertain && ["submitted", "under_review"].includes(selected.application_state) && (
+            acceptConfirm ? <div className="brand-applicants__confirm">
+              <p>Accept this Creator? This creates a deal and an unsent draft of the commercial terms. It does not send a contract.</p>
+              <button type="button" disabled={acceptBusy} onClick={() => setAcceptConfirm(false)}>
+                Keep reviewing</button>
+              <button type="button" disabled={acceptBusy} onClick={() => void sendAccept(false)}>
+                {acceptBusy ? "Saving…" : "Confirm Accept"}</button>
+            </div> : <button type="button" disabled={acceptBusy || passBusy}
+              onClick={() => { setPassConfirm(false); setAcceptConfirm(true); }}>
+              Accept application</button>
+          )}
           {passError && <p role="alert">{passError}</p>}
           {passUncertain ? <button type="button" disabled={passBusy}
             onClick={() => void sendPass(true)}>
             {passBusy ? "Checking…" : "Retry original Pass decision"}
-          </button> : ["submitted", "under_review"].includes(selected.application_state) && (
+          </button> : !acceptUncertain && ["submitted", "under_review"].includes(selected.application_state) && (
             passConfirm ? <div className="brand-applicants__confirm">
               <p>Pass on this application? It will leave your review queue.</p>
               <button type="button" disabled={passBusy} onClick={() => setPassConfirm(false)}>
                 Keep reviewing</button>
               <button type="button" disabled={passBusy} onClick={() => void sendPass(false)}>
                 {passBusy ? "Saving…" : "Confirm Pass"}</button>
-            </div> : <button type="button" onClick={() => setPassConfirm(true)}>
+            </div> : <button type="button" disabled={passBusy || acceptBusy}
+              onClick={() => { setAcceptConfirm(false); setPassConfirm(true); }}>
               Pass on application</button>
           )}
         </div>

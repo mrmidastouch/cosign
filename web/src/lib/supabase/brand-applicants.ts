@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import type { ApplicationState, SocialConnectionState, SocialPlatform } from "./applications";
 import type { ApplicationPassAttempt } from "../application-pass-session";
+import type { ApplicationAcceptAttempt } from "../application-accept-session";
 
 export type ApplicantFilter = "all" | "to_review" | ApplicationState;
 export type ApplicantAccountEvidence = {
@@ -55,6 +56,14 @@ type PendingDatabase = Omit<Database, "public"> & {
           p_request_id: string;
         };
         Returns: ApplicationState;
+      };
+      accept_campaign_application: {
+        Args: {
+          p_application_id: string;
+          p_expected_state: ApplicationAcceptAttempt["expectedState"];
+          p_request_id: string;
+        };
+        Returns: string;
       };
     };
   };
@@ -170,6 +179,28 @@ export async function passBrandApplication(
   if (error) throw error;
   if (data !== "passed") throw new Error("The Pass decision was not confirmed by the server.");
   return "passed";
+}
+
+// Migration twenty-five is local-only. Acceptance creates one shared deal and
+// an unsent Brand commercial draft; this return value is the canonical deal ID.
+export async function acceptBrandApplication(
+  client: SupabaseClient<Database>, attempt: ApplicationAcceptAttempt,
+): Promise<string> {
+  if (!uuid.test(attempt.applicationId) || !uuid.test(attempt.requestId)
+      || !["submitted", "under_review"].includes(attempt.expectedState)) {
+    throw new Error("Invalid application decision request.");
+  }
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("accept_campaign_application", {
+    p_application_id: attempt.applicationId.toLowerCase(),
+    p_expected_state: attempt.expectedState,
+    p_request_id: attempt.requestId.toLowerCase(),
+  });
+  if (error) throw error;
+  if (typeof data !== "string" || !uuid.test(data)) {
+    throw new Error("The Accept decision was not confirmed by the server.");
+  }
+  return data.toLowerCase();
 }
 
 export async function loadBrandApplicationState(
