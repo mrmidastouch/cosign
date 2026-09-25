@@ -3,6 +3,17 @@ import Foundation
 // Application submission rejects a timestamp at or beyond applications_close_at.
 // Present the same effective state even when a Brand has not manually closed intake.
 enum CampaignIntakePresentation {
+    static func isOpen(
+        _ intake: CosignApplicationIntake,
+        closesAt: String?,
+        now: Date = Date()
+    ) -> Bool {
+        guard intake == .open else { return false }
+        guard let closesAt else { return true }
+        guard let deadline = date(closesAt) else { return false }
+        return deadline > now
+    }
+
     static func label(
         _ intake: CosignApplicationIntake,
         closesAt: String?,

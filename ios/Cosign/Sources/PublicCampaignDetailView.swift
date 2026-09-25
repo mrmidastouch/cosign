@@ -1,7 +1,6 @@
 import SwiftUI
 
-// REF-007/011/013/069 read-only brief sheet. Application submission stays
-// unavailable until linked-account eligibility and publication are live.
+// REF-007/011/013/069 published brief and gated Creator application sheet.
 struct PublicCampaignDetailView: View {
     let campaignID: UUID
 
@@ -14,6 +13,8 @@ struct PublicCampaignDetailView: View {
     @State private var loading = true
     @State private var failed = false
     @State private var requestGeneration = 0
+    @State private var showingApplication = false
+    @State private var applicationReceipt: UUID?
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -58,6 +59,16 @@ struct PublicCampaignDetailView: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .task(id: campaignID) { await refresh() }
+        .sheet(isPresented: $showingApplication) {
+            if let detail {
+                CampaignApplicationView(detail: detail) { confirmed in
+                    applicationReceipt = confirmed
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(26)
+            }
+        }
     }
 
     private var sheetHeader: some View {
@@ -297,13 +308,25 @@ struct PublicCampaignDetailView: View {
 
     private var applyFooter: some View {
         VStack(spacing: 6) {
-            Button("Apply to partnership") {}
-                .disabled(true)
-                .font(.headline).foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(CosignTheme.purple.opacity(0.55), in: Capsule())
-            Text("Applications are not available yet.")
-                .font(.caption).foregroundStyle(muted)
+            if applicationReceipt != nil {
+                Text("Application received")
+                    .font(.headline).foregroundStyle(ink)
+                Text("The Brand will review your application.")
+                    .font(.caption).foregroundStyle(muted)
+            } else if let detail {
+                let open = CampaignIntakePresentation.isOpen(
+                    detail.application_intake, closesAt: detail.applications_close_at
+                )
+                Button("Apply to partnership") { showingApplication = true }
+                    .disabled(!open)
+                    .font(.headline).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(CosignTheme.purple.opacity(open ? 1 : 0.55), in: Capsule())
+                if !open {
+                    Text("Applications are closed or paused for this campaign.")
+                        .font(.caption).foregroundStyle(muted)
+                }
+            }
         }
         .padding(.horizontal, 18)
         .padding(.top, 10)
@@ -363,6 +386,7 @@ struct PublicCampaignDetailView: View {
         loading = true
         failed = false
         detail = nil
+        applicationReceipt = nil
         media = PublicCampaignDetailMedia(brandAvatarURL: nil, shopImageURLs: [])
         do {
             let loaded = try await PublicCampaignDetailService.load(campaignID: campaignID)
@@ -370,6 +394,11 @@ struct PublicCampaignDetailView: View {
             detail = loaded
             loading = false
             if let loaded {
+                applicationReceipt = try? await CampaignApplicationService.receipt(
+                    campaignID: loaded.campaign_id,
+                    campaignVersion: loaded.published_version
+                )
+                guard !Task.isCancelled, request == requestGeneration else { return }
                 let signed = await PublicCampaignDetailService.media(for: loaded)
                 guard !Task.isCancelled, request == requestGeneration else { return }
                 media = signed
