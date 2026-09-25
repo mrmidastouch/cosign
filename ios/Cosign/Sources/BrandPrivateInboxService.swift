@@ -11,6 +11,7 @@ struct BrandPrivateInboxRow: Decodable, Identifiable {
     let creator_handle: String
     let creator_display_name: String
     let deal_stage: CosignDealStage
+    let deal_origin: CosignDealOrigin
     let accepted_at: String
     let activity_at: String
     let last_message_at: String?

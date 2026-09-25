@@ -114,7 +114,7 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
       <h1>Inbox</h1>
       {notificationsReady && <NotificationEntryLink role="brand"
         href={`/brand/notifications?workspace=${encodeURIComponent(workspaceId)}`} />}
-      <p className="brand-campaigns__lede">Campaign rooms and private conversations from accepted deals.</p>
+      <p className="brand-campaigns__lede">Campaign rooms and private conversations for your deals.</p>
       {state === "loading" && <p className="brand-campaigns__message">Loading conversations…</p>}
       {state === "error" && <div className="brand-campaigns__message" role="alert">
         <p>Your conversations could not load.</p>
@@ -135,7 +135,7 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
       {state === "ready" && rows.length === 0
         && (!roomReady || (rooms.length === 0 && roomState === "ready")) &&
         <p className="brand-campaigns__message">
-          No conversations yet. Private conversations appear after an application is accepted.
+          No conversations yet. Private conversations appear after an application is accepted or your team reaches out.
         </p>}
       {kinds.map(({ key, label }) => {
         const entries = rows.filter((row) => row.campaign_type === key);
@@ -170,7 +170,10 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
                 {row.creator_display_name.slice(0, 1).toUpperCase()}
               </span>
               <span className="brand-inbox__body">
-                <span className="brand-inbox__context">{row.campaign_title || "Campaign"}</span>
+                <span className="brand-inbox__context">
+                  {row.campaign_title || "Campaign"} · {row.deal_origin === "brand_outreach"
+                    ? "Outreach sent" : "Application accepted"}
+                </span>
                 <strong>{row.creator_display_name}</strong>
                 <span className="brand-inbox__preview">
                   {row.last_message_preview

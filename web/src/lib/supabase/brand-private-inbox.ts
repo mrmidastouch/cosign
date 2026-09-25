@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import type { CampaignType } from "./campaigns";
-import type { CreatorDealStage } from "./creator-deals";
+import type { CreatorDealOrigin, CreatorDealStage } from "./creator-deals";
 
 export type BrandPrivateInboxRow = {
   deal_id: string;
@@ -13,6 +13,7 @@ export type BrandPrivateInboxRow = {
   creator_handle: string;
   creator_display_name: string;
   deal_stage: CreatorDealStage;
+  deal_origin: CreatorDealOrigin;
   accepted_at: string;
   activity_at: string;
   last_message_at: string | null;
@@ -64,6 +65,7 @@ const stages = new Set<CreatorDealStage>([
   "approved", "payment_due", "payment_in_progress", "completed",
   "read_only_archive",
 ]);
+const origins = new Set<CreatorDealOrigin>(["campaign_application", "brand_outreach"]);
 
 // The local-only RPC rechecks active membership and only returns accepted
 // private deal threads. It never includes campaign rooms or announcements.
@@ -92,6 +94,7 @@ export async function listBrandPrivateInbox(
     || !uuid.test(row.creator_profile_id)
     || !Number.isInteger(row.campaign_version) || row.campaign_version < 1
     || !kinds.has(row.campaign_type) || !stages.has(row.deal_stage)
+    || !origins.has(row.deal_origin)
     || typeof row.creator_handle !== "string"
     || typeof row.creator_display_name !== "string"
     || !Number.isFinite(Date.parse(row.accepted_at))

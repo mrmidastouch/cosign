@@ -17,6 +17,7 @@ const row = {
   campaign_type: "tiktok_shop", campaign_title: "Real Shop",
   creator_profile_id: profileId, creator_handle: "creator_one",
   creator_display_name: "Creator One", deal_stage: "contract_pending",
+  deal_origin: "campaign_application",
   accepted_at: "2026-09-25T11:00:00Z", activity_at: activityAt,
   last_message_at: activityAt, last_message_preview: "A real reply",
   last_message_sender_role: "brand",
@@ -55,6 +56,17 @@ test("Brand Inbox reader rejects invalid page requests and malformed rows", asyn
   assert.equal(calls, 0);
   await assert.rejects(listBrandPrivateInbox(client, workspaceId), /not confirmed/);
   assert.equal(calls, 1);
+});
+
+test("Brand Inbox preserves the server-confirmed outreach origin", async () => {
+  const client = { rpc: async () => ({
+    data: [{ ...row, deal_origin: "brand_outreach" }], error: null,
+  }) };
+  const page = await listBrandPrivateInbox(client, workspaceId);
+  assert.equal(page.conversations[0].deal_origin, "brand_outreach");
+  await assert.rejects(listBrandPrivateInbox({ rpc: async () => ({
+    data: [{ ...row, deal_origin: "unknown" }], error: null,
+  }) }, workspaceId), /not confirmed/);
 });
 
 test("Brand Inbox workspace choices use only current membership and readable profiles", async () => {

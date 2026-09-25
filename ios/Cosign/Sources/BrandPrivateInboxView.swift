@@ -64,8 +64,8 @@ struct BrandPrivateInboxView: View {
                         .foregroundStyle(ink)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.top, 26)
-                    Text(roomReady ? "Campaign rooms and private conversations from accepted deals." :
-                         "Private conversations from accepted campaign deals.")
+                    Text(roomReady ? "Campaign rooms and private conversations for your deals." :
+                         "Private conversations for your campaign deals.")
                         .font(.subheadline).foregroundStyle(muted)
                         .padding(.top, 7)
                     content.padding(.top, 22)
@@ -97,7 +97,7 @@ struct BrandPrivateInboxView: View {
         } else {
             VStack(alignment: .leading, spacing: 24) {
                 if rows.isEmpty && rooms.isEmpty {
-                    statePanel("No conversations yet. Private conversations appear after an application is accepted.")
+                    statePanel("No conversations yet. Private conversations appear after an application is accepted or your team reaches out.")
                 }
                 categorySection(.tiktokShop, "TikTok Shop")
                 categorySection(.ugc, "UGC")
@@ -210,6 +210,10 @@ struct BrandPrivateInboxView: View {
                     Text(row.creator_display_name)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(ink).lineLimit(1)
+                    Text(row.deal_origin == .brandOutreach
+                         ? "Outreach sent" : "Application accepted")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(accent(kind))
                     Text(row.last_message_preview.map {
                         (row.last_message_sender_role == .brand ? "Brand: " : "") + $0
                     } ?? "Start your private conversation")
