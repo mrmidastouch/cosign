@@ -381,7 +381,7 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Prepared operations and reads:** The local fortieth migration adds `save_shop_campaign_draft_with_deliverables`, `save_ugc_campaign_draft_with_deliverables`, and `save_meta_ads_campaign_draft_with_deliverables`. Each item has a client-generated UUID, required title (1–120 characters), and optional instructions (up to 2,000 characters). At most 50 items are accepted. `get_public_campaign_detail` returns items from the published version, and `get_creator_deal_workspace` returns items from the deal's pinned version. The existing free-text `deliverables_summary` remains unchanged and is never converted into checklist items. Campaign due date and signed payment schedule remain campaign-level values; checklist entries do not create individual payment obligations.
 
-**Authorization and retry:** Only the active Brand owner may save. The checklist and base campaign draft share one database transaction and the same request UUID; exact retries return the original version, while changed items under a reused key conflict. Checklist data is stored on that immutable campaign version. The web/iOS editors and published/deal-pinned brief readers are wired against this local-only migration; per-deliverable link submission and review transitions remain future work.
+**Authorization and retry:** Only the active Brand owner may save. The checklist and base campaign draft share one database transaction and the same request UUID; exact retries return the original version, while changed items under a reused key conflict. Checklist data is stored on that immutable campaign version. The web/iOS editors and published/deal-pinned brief readers are wired against this local-only migration. Deal-level submission and review transitions are defined by migration 41 below.
 
 ## Applications.directOutreach
 
@@ -583,6 +583,36 @@ Migration thirty-eight adds the same `deal_origin` to `list_brand_private_inbox`
 - Preserve draft/input on recoverable failure.
 - On timeout/unknown result, query authoritative object state before retrying mutation.
 - Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
+
+**Migration 41 operations:**
+- `list_deal_deliverables(p_deal_id)` returns the explicit checklist snapshotted
+  from the deal's pinned campaign version, current state, current submission,
+  reviewed version, and review history. Submission URLs and revision feedback
+  are visible only to the deal's Creator and active Brand workspace members.
+- `submit_deal_deliverable_link(p_deal_id, p_deliverable_id,
+  p_expected_version, p_request_id, p_url)` lets the deal's Creator submit or
+  replace an HTTPS link. Replacements are allowed before review and after a
+  revision request; beginning review locks the exact submitted version.
+- `begin_deal_deliverable_review(p_deal_id, p_deliverable_id,
+  p_expected_version, p_request_id)` starts review for an active Brand member.
+- `request_deal_deliverable_revision(p_deal_id, p_deliverable_id,
+  p_expected_version, p_request_id, p_feedback)` requests a revision with
+  required bounded feedback. The Creator can then submit a new version while
+  retaining the reviewed version and feedback in history.
+- `approve_deal_deliverable(p_deal_id, p_deliverable_id,
+  p_expected_version, p_request_id)` approves the reviewed version. This
+  approves that item only; it does not complete the deal or change payment.
+- Mutations require an in-progress deal with a signed current contract, an
+  authorized deal participant, an expected version, and a request UUID. Exact
+  retries return the prior result; reusing a UUID with a different payload
+  fails. Concurrent replacement and review are serialized on the deal row.
+- Migration 41 snapshots explicit checklist items into each deal at creation
+  and backfills existing deals from their pinned version. It never infers
+  deliverables from the free-text campaign summary. Client writes to the
+  underlying tables are revoked; callers use authenticated RPCs.
+- The Creator deal workspace and Brand inbox panel are behind the existing
+  default-off preview gates. Hosted migration and runtime verification remain
+  separate release gates.
 
 ## Deals.markComplete
 

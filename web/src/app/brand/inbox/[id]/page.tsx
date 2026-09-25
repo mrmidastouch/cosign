@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DealConversation } from "@/components/deals/deal-conversation";
+import { DealDeliverablesPanel } from "@/components/deals/deal-deliverables-panel";
 import { brandInboxPreviewReady } from "@/lib/onboarding-preview-gate";
 import {
   listActiveBrandInboxWorkspaces, loadBrandDealConversationContext,
@@ -29,8 +30,11 @@ export default async function BrandConversationPage({
   let context: { creatorName: string; campaignTitle: string };
   try { context = await loadBrandDealConversationContext(client, selected.id, id); }
   catch { notFound(); }
-  return <DealConversation dealId={id.toLowerCase()} userId={data.user.id}
-    expectedWorkspaceId={selected.id}
-    heading={context.creatorName} subheading={context.campaignTitle}
-    backHref={`/brand/inbox?workspace=${encodeURIComponent(selected.id)}`} />;
+  return <>
+    <DealDeliverablesPanel dealId={id.toLowerCase()} userId={data.user.id} role="brand" />
+    <DealConversation dealId={id.toLowerCase()} userId={data.user.id}
+      expectedWorkspaceId={selected.id}
+      heading={context.creatorName} subheading={context.campaignTitle}
+      backHref={`/brand/inbox?workspace=${encodeURIComponent(selected.id)}`} />
+  </>;
 }

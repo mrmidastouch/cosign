@@ -30,6 +30,7 @@
     "test:brand-applicants": "node --experimental-strip-types --test tests/brand-applicants.test.mjs tests/application-pass-session.test.mjs tests/application-accept-session.test.mjs",
     "test:creator-deals": "node --experimental-strip-types --test tests/creator-deals.test.mjs",
     "test:deal-workspace": "node --experimental-strip-types --test tests/creator-deal-workspace.test.mjs",
+    "test:deal-deliverables": "node --experimental-strip-types --test tests/deal-deliverables.test.mjs",
     "test:deal-messages": "node --experimental-strip-types --test tests/deal-messages.test.mjs",
     "test:brand-private-inbox": "node --experimental-strip-types --test tests/brand-private-inbox.test.mjs",
     "test:campaign-room": "node --experimental-strip-types --test tests/campaign-room.test.mjs",

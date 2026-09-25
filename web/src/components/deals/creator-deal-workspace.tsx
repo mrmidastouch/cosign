@@ -7,6 +7,7 @@ import {
   getCreatorDealWorkspace, getCreatorDealWorkspaceMedia,
   type CreatorDealWorkspace, type CreatorDealWorkspaceMedia,
 } from "@/lib/supabase/creator-deal-workspace";
+import { DealDeliverablesPanel } from "@/components/deals/deal-deliverables-panel";
 
 const typeLabels = { tiktok_shop: "TikTok Shop", ugc: "UGC", meta_ads: "Meta Ads" };
 
@@ -52,8 +53,8 @@ function ProductImage({ url, index, onRetry }: {
     alt={`Campaign product ${index + 1}`} onError={() => setFailed(true)} />;
 }
 
-export function CreatorDealWorkspaceView({ dealId, chatReady, roomReady }: {
-  dealId: string; chatReady: boolean; roomReady: boolean;
+export function CreatorDealWorkspaceView({ dealId, userId, chatReady, roomReady }: {
+  dealId: string; userId: string; chatReady: boolean; roomReady: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [workspace, setWorkspace] = useState<CreatorDealWorkspace | null>(null);
@@ -161,6 +162,8 @@ export function CreatorDealWorkspaceView({ dealId, chatReady, roomReady }: {
               No campaign brief details are available.
             </p>}
         </section>
+
+        <DealDeliverablesPanel dealId={workspace.deal_id} userId={userId} role="creator" />
 
         <section className="creator-workspace__section" aria-labelledby="deal-next-heading">
           <h2 id="deal-next-heading">Stay connected</h2>

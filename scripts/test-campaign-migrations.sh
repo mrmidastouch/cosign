@@ -77,6 +77,8 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260926020000_creator_deal_workspace.sql \
   -f supabase/tests/creator_deal_workspace.sql \
   -f supabase/migrations/20260926030000_campaign_deliverable_definitions.sql \
-  -f supabase/tests/campaign_deliverable_definitions.sql
+  -f supabase/tests/campaign_deliverable_definitions.sql \
+  -f supabase/migrations/20260926040000_deal_deliverable_submissions.sql \
+  -f supabase/tests/deal_deliverable_submissions.sql
 
 bash scripts/test-accept-capacity-race.sh

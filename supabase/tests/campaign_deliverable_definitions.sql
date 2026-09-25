@@ -118,6 +118,8 @@ begin
   update public.campaigns set state = 'published', published_version = v_version,
       published_at = now(), capacity = 1
     where id = v_campaign;
+  perform set_config('cosign.test.deliverable_campaign', v_campaign::text, false);
+  perform set_config('cosign.test.deliverable_workspace', v_workspace::text, false);
   v_detail := public.get_public_campaign_detail(v_campaign);
   if v_detail->'deliverable_items' <> v_items then
     raise exception 'public detail did not return published checklist items';
@@ -125,6 +127,24 @@ begin
 
 end;
 $$;
+
+-- Prepare a real pinned deal before migration forty-one so its backfill can
+-- snapshot the checklist without changing the published campaign version.
+select set_config('request.jwt.claim.sub',
+  '00000000-0000-0000-0000-000000000006', false);
+set role authenticated;
+select set_config('cosign.test.deliverable_deal',
+  public.send_campaign_outreach_offer(
+    current_setting('cosign.test.deliverable_workspace')::uuid,
+    current_setting('cosign.test.deliverable_campaign')::uuid,
+    (select published_version from public.campaigns
+      where id = current_setting('cosign.test.deliverable_campaign')::uuid),
+    '10000000-0000-0000-0000-000000000091',
+    'b0000000-0000-0000-0000-000000000026',
+    'b0000000-0000-0000-0000-000000000027',
+    'Test link-based deliverables.'
+  )::text, false);
+reset role;
 
 select set_config('request.jwt.claim.sub',
   '00000000-0000-0000-0000-000000000090', false);

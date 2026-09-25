@@ -21,6 +21,6 @@ export default async function CreatorDealWorkspacePage({
   if (error || !data.user) redirect("/");
   const resume = await loadCreatorOnboardingResume(client);
   if (resume.kind !== "creator_ready") notFound();
-  return <CreatorDealWorkspaceView dealId={id.toLowerCase()}
+  return <CreatorDealWorkspaceView dealId={id.toLowerCase()} userId={data.user.id}
     chatReady={dealChatPreviewReady()} roomReady={creatorRoomPreviewReady()} />;
 }
