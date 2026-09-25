@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { emailAuthPreviewReady } from "@/lib/onboarding-preview-gate";
 
 const links = [
   { href: "/creators", label: "Creators" },
@@ -8,6 +9,8 @@ const links = [
 ];
 
 export function SiteHeader() {
+  const canSignIn = emailAuthPreviewReady();
+
   return (
     <header className="site-header">
       <Link href="/" aria-label="Cosign home" className="wordmark-link">
@@ -24,6 +27,7 @@ export function SiteHeader() {
         {links.map(({ href, label }) => (
           <Link key={href} href={href}>{label}</Link>
         ))}
+        {canSignIn && <Link className="site-nav__auth" href="/auth">Sign in</Link>}
       </nav>
     </header>
   );
