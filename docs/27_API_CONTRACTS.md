@@ -176,6 +176,12 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 - On timeout/unknown result, query authoritative object state before retrying mutation.
 - Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
 
+## Campaigns.listPublicBoardCards
+
+**Purpose:** Return real discoverable campaign cards without exposing Brand workspace records or unpublished brief versions.
+
+**Prepared operation:** The seventeenth local migration adds `list_public_campaign_cards(kind?, search?, before_at?, before_id?, limit?)`. It caps pages at 50 and returns a cursor-friendly `(published_at, campaign_id)` order. It reads only public campaigns in `published` state under a published Brand profile and joins the fixed `published_version`; a newer draft never changes the card. It includes the public Brand identity and, for Shop only, the first registered image path from the published version. Application intake can be paused while the card remains visible. Ratings and verified metrics are absent until real records exist. This is a local-only contract pending production migration approval; the website and iOS do not call it yet.
+
 ## Campaigns.saveCampaignDraft
 
 **Purpose:** Create/update campaign draft.
