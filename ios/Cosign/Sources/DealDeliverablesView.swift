@@ -8,6 +8,8 @@ struct DealDeliverablesView: View {
     var initialDeliverableID: UUID? = nil
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState(for: .voiceOver) private var focusedDeliverableID: UUID?
     @State private var items: [DealDeliverable] = []
     @State private var drafts: [UUID: String] = [:]
     @State private var feedback: [UUID: String] = [:]
@@ -48,11 +50,18 @@ struct DealDeliverablesView: View {
                         ScrollView { panel }
                             .scrollIndicators(.hidden)
                             .onChange(of: items.map(\.id), initial: true) { _, _ in
-                                guard let initialDeliverableID else { return }
+                                guard let initialDeliverableID,
+                                      items.contains(where: { $0.deliverable_id == initialDeliverableID })
+                                else { return }
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                                    withAnimation {
+                                    if reduceMotion {
                                         proxy.scrollTo(initialDeliverableID, anchor: .center)
+                                    } else {
+                                        withAnimation {
+                                            proxy.scrollTo(initialDeliverableID, anchor: .center)
+                                        }
                                     }
+                                    focusedDeliverableID = initialDeliverableID
                                 }
                             }
                     }
@@ -146,6 +155,8 @@ struct DealDeliverablesView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($focusedDeliverableID, equals: item.deliverable_id)
                     Text(stateLabel(item))
                         .font(.caption.weight(.medium)).foregroundStyle(muted)
                 }

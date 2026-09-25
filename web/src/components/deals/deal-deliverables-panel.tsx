@@ -94,8 +94,11 @@ export function DealDeliverablesPanel({ dealId, userId, role }: {
   useEffect(() => {
     if (!items.length || !window.location.hash.startsWith("#deliverable-")) return;
     const frame = window.requestAnimationFrame(() => {
-      document.getElementById(window.location.hash.slice(1))
-        ?.scrollIntoView({ block: "start", behavior: "smooth" });
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (!target) return;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+      target.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [items]);
@@ -209,7 +212,7 @@ export function DealDeliverablesPanel({ dealId, userId, role }: {
           <div className="deal-deliverable__top">
             <span className="deal-deliverable__number">{item.item_position}</span>
             <div className="deal-deliverable__title">
-              <h3>{item.title}</h3><span className="deal-deliverable__state">{label(item)}</span>
+              <h3 tabIndex={-1}>{item.title}</h3><span className="deal-deliverable__state">{label(item)}</span>
             </div>
           </div>
           {item.instructions && <p className="deal-deliverable__instructions">{item.instructions}</p>}
