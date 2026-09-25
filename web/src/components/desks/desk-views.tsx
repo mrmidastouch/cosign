@@ -53,6 +53,18 @@ function UnavailablePanel({ title, detail }: { title: string; detail: string }) 
   return <div className="desk-unavailable"><strong>{title}</strong><p>{detail}</p></div>;
 }
 
+function ProfileEditLink({ role, name, href, avatarUrl }: {
+  role: "creator" | "brand"; name: string; href: string; avatarUrl: string | null;
+}) {
+  return <Link className="role-desk__profile-action" href={href}
+    aria-label={`Edit your ${role === "creator" ? "Creator" : "Brand"} profile`}>
+    <span className="role-desk__profile-avatar" aria-hidden="true">
+      {avatarUrl ? <img src={avatarUrl} alt=""/> : (name.trim()[0]?.toUpperCase() || (role === "creator" ? "C" : "B"))}
+    </span>
+    <span>Edit profile</span>
+  </Link>;
+}
+
 export function DeskEntryFailure({ role }: { role: "creator" | "brand" }) {
   const label = role === "creator" ? "Creator" : "Brand";
   return <main className="desk-workspace-chooser" role="alert">
@@ -65,7 +77,7 @@ export function DeskEntryFailure({ role }: { role: "creator" | "brand" }) {
 
 export function CreatorDeskView({ name, deals, campaigns, unreadCount,
   dealLoadFailed, campaignLoadFailed, profileLoadFailed, notificationLoadFailed,
-  ready }: {
+  ready, avatarUrl = null }: {
   name: string;
   deals: CreatorDealCard[];
   campaigns: PublicCampaignCard[];
@@ -74,6 +86,7 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
   campaignLoadFailed: boolean;
   profileLoadFailed: boolean;
   notificationLoadFailed: boolean;
+  avatarUrl?: string | null;
   ready: { board: boolean; deals: boolean; workspace: boolean; notifications: boolean; community: boolean };
 }) {
   const next = creatorDeskNextStep(deals, {
@@ -84,6 +97,7 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator</span>
+      <ProfileEditLink role="creator" name={name} href="/app/creator/profile/edit" avatarUrl={avatarUrl}/>
       {ready.notifications && (notificationLoadFailed
         ? <span className="role-desk__notice" role="status">Notifications unavailable</span>
         : <Link className="role-desk__bell" href="/notifications" aria-label={unreadCount
@@ -157,13 +171,14 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
 }
 
 export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
-  campaignLoadFailed, notificationLoadFailed, ready }: {
+  campaignLoadFailed, notificationLoadFailed, ready, avatarUrl = null }: {
   brandName: string;
   workspaceId: string;
   campaigns: BrandCampaignSummary[];
   unreadCount: number | null;
   campaignLoadFailed: boolean;
   notificationLoadFailed: boolean;
+  avatarUrl?: string | null;
   ready: { campaigns: boolean; creators: boolean; inbox: boolean; notifications: boolean; applicantLinks: boolean };
 }) {
   const priorities = brandDeskPriorities(campaigns);
@@ -178,6 +193,8 @@ export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">{brandName}</span>
+      <ProfileEditLink role="brand" name={brandName}
+        href={`/app/brand/profile/edit?workspace=${encodeURIComponent(workspaceId)}`} avatarUrl={avatarUrl}/>
       {ready.notifications && (notificationLoadFailed
         ? <span className="role-desk__notice" role="status">Notifications unavailable</span>
         : <Link className="role-desk__bell" href={`/brand/notifications?${workspaceQuery}`} aria-label={unreadCount

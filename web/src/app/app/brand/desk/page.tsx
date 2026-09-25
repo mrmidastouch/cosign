@@ -8,6 +8,7 @@ import {
 } from "@/lib/onboarding-preview-gate";
 import { listBrandCampaignSummaries } from "@/lib/supabase/brand-campaign-summaries";
 import { countMyUnreadNotifications } from "@/lib/supabase/in-app-notifications";
+import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -43,7 +44,9 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
   }
   if (resume.kind !== "brand_ready") notFound();
 
-  const [campaignResult, notificationResult] = await Promise.all([
+  const [profileResult, campaignResult, notificationResult] = await Promise.all([
+    client.from("profiles").select("avatar_path")
+      .eq("id", resume.profileId).maybeSingle(),
     listBrandCampaignSummaries(client, resume.workspaceId, null, 20)
       .then((page) => page.campaigns).catch(() => null),
     brandNotificationsPreviewReady()
@@ -52,9 +55,13 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
   ]);
   const campaignsReady = brandCampaignPreviewReady();
   const notificationsReady = brandNotificationsPreviewReady();
+  const avatarUrl = profileResult.data?.avatar_path
+    ? await createProfileMediaPreviewUrl(client, profileResult.data.avatar_path).catch(() => null)
+    : null;
   return <BrandDeskView
     brandName={resume.brandName}
     workspaceId={resume.workspaceId}
+    avatarUrl={avatarUrl}
     campaigns={campaignResult ?? []}
     unreadCount={notificationResult}
     campaignLoadFailed={campaignResult === null}

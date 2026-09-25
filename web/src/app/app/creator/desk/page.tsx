@@ -8,6 +8,7 @@ import {
 import { listCreatorDealPage } from "@/lib/supabase/creator-deals";
 import { listPublicCampaignCards } from "@/lib/supabase/public-campaign-cards";
 import { countMyUnreadNotifications } from "@/lib/supabase/in-app-notifications";
+import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -25,7 +26,7 @@ export default async function CreatorDeskPage() {
   if (resume.kind !== "creator_ready") notFound();
 
   const [profileResult, dealResult, campaignResult, notificationResult] = await Promise.all([
-    client.from("profiles").select("id,display_name")
+    client.from("profiles").select("id,display_name,avatar_path")
       .eq("id", resume.profileId).maybeSingle(),
     listCreatorDealPage(client, { limit: 20 }).then((page) => page.deals).catch(() => null),
     listPublicCampaignCards(client, { limit: 20 }).then((page) => page.cards).catch(() => null),
@@ -40,8 +41,12 @@ export default async function CreatorDeskPage() {
   const dealReady = creatorDealsPreviewReady();
   const boardReady = boardPreviewReady();
   const notificationsReady = creatorNotificationsPreviewReady();
+  const avatarUrl = profileResult.data?.avatar_path
+    ? await createProfileMediaPreviewUrl(client, profileResult.data.avatar_path).catch(() => null)
+    : null;
   return <CreatorDeskView
     name={profileResult.data?.display_name || "Creator"}
+    avatarUrl={avatarUrl}
     deals={dealResult ?? []}
     campaigns={campaignResult ?? []}
     unreadCount={notificationResult}

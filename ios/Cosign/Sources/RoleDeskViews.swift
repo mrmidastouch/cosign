@@ -278,6 +278,7 @@ struct CreatorDeskView: View {
         case board
         case community
         case deals
+        case profile
     }
 
     @Environment(\.colorScheme) private var colorScheme
@@ -367,6 +368,9 @@ struct CreatorDeskView: View {
                         onOpenDesk: { path.removeAll() },
                         onOpenBoard: boardReady ? { path = [.board] } : nil
                     ).preferredColorScheme(colorScheme(for: appearance))
+                case .profile:
+                    CreatorProfileEditorView(appearance: appearance)
+                        .preferredColorScheme(colorScheme(for: appearance))
                 }
             }
         }
@@ -398,6 +402,13 @@ struct CreatorDeskView: View {
                 }
             }
             Text("Creator").font(.caption.weight(.semibold)).foregroundStyle(muted)
+            NavigationLink(value: Destination.profile) {
+                Image(systemName: "person.crop.circle")
+                    .font(.system(size: 22)).frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Edit Creator profile")
         }
         .frame(height: 44)
     }
@@ -800,6 +811,7 @@ struct BrandDeskView: View {
         case campaigns
         case creators
         case inbox
+        case profile
     }
 
     @Environment(\.colorScheme) private var colorScheme
@@ -879,6 +891,9 @@ struct BrandDeskView: View {
                 case .inbox:
                     BrandPrivateInboxView(workspaceID: workspaceID, brandName: brandName)
                         .preferredColorScheme(colorScheme(for: appearance))
+                case .profile:
+                    BrandProfileEditorView(workspaceID: workspaceID, appearance: appearance)
+                        .preferredColorScheme(colorScheme(for: appearance))
                 }
             }
         }
@@ -909,6 +924,13 @@ struct BrandDeskView: View {
                 }
             }
             Text(brandName).font(.caption.weight(.semibold)).foregroundStyle(muted).lineLimit(1)
+            NavigationLink(value: Destination.profile) {
+                Image(systemName: "person.crop.circle")
+                    .font(.system(size: 22)).frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Edit Brand profile")
         }
         .frame(height: 44)
     }
