@@ -2,12 +2,53 @@ import Foundation
 import Supabase
 
 enum CosignBackend {
-    // The publishable key is public client configuration. Never use a secret
-    // or service-role key in an app binary.
-    static let client = SupabaseClient(
-        supabaseURL: URL(string: "https://hecmarjdbxnconcipnxp.supabase.co")!,
-        supabaseKey: "sb_publishable_zGQMsWIAh4ZABZix3zbuEA_gCCqETbl"
-    )
+    enum ConfigurationError: Error {
+        case missing
+        case invalidEnvironment
+        case invalidURL
+        case environmentMismatch
+        case invalidPublishableKey
+    }
+
+    private static let configuredClient: Result<SupabaseClient, Error> = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        guard let environment = info["COSIGN_BACKEND_ENVIRONMENT"] as? String,
+              let urlString = info["COSIGN_SUPABASE_URL"] as? String,
+              let key = info["COSIGN_SUPABASE_PUBLISHABLE_KEY"] as? String,
+              !urlString.isEmpty, !key.isEmpty else {
+            return .failure(ConfigurationError.missing)
+        }
+        guard ["development", "staging", "production"].contains(environment) else {
+            return .failure(ConfigurationError.invalidEnvironment)
+        }
+        guard let url = URL(string: urlString),
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let host = components.host else {
+            return .failure(ConfigurationError.invalidURL)
+        }
+        let isLocal = host == "localhost" || host == "127.0.0.1"
+        guard !isLocal || environment == "development" else {
+            return .failure(ConfigurationError.environmentMismatch)
+        }
+        guard (isLocal || components.scheme == "https"),
+              (environment != "production" || components.scheme == "https") else {
+            return .failure(ConfigurationError.invalidURL)
+        }
+        let productionHost = "hecmarjdbxnconcipnxp.supabase.co"
+        guard (host == productionHost) == (environment == "production") else {
+            return .failure(ConfigurationError.environmentMismatch)
+        }
+        // A publishable key may be embedded in a client binary. A secret or
+        // service-role key must never be supplied here.
+        guard key.hasPrefix("sb_publishable_") else {
+            return .failure(ConfigurationError.invalidPublishableKey)
+        }
+        return .success(SupabaseClient(supabaseURL: url, supabaseKey: key))
+    }()
+
+    static var client: SupabaseClient {
+        get throws { try configuredClient.get() }
+    }
 }
 
 private struct BeginSignupParameters: Encodable {

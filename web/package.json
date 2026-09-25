@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "test:onboarding": "node --experimental-strip-types --test tests/onboarding-validation.test.mjs",
+    "test:config": "node --experimental-strip-types --test tests/supabase-config.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

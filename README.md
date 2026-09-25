@@ -18,7 +18,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Cos
 
 The bundle identifier in the project is provisional. Signing, the release identifier, and the final app icon require the Apple and asset setup gates in the documentation.
 
-The native project pins the official Supabase Swift SDK and builds an identity service for the same signup operations as web. `CosignBackend.swift` contains only the project URL and a public publishable key; no privileged key belongs in the app. The design-derived prelaunch view uses the available Cosign mark but does not expose unfinished authentication or onboarding actions.
+The native project pins the official Supabase Swift SDK and builds an identity service for the same signup operations as web. The generated app has **no default Supabase URL or key**. Supply `COSIGN_BACKEND_ENVIRONMENT` (`development`, `staging`, or `production`), `COSIGN_SUPABASE_URL`, and `COSIGN_SUPABASE_PUBLISHABLE_KEY` as Xcode build settings for a configured build. A client service throws a configuration error if these are missing or the project does not match the named environment. Only the connected project `hecmarjdbxnconcipnxp` may be labeled `production`; local and staging builds require their own backend. The design-derived prelaunch view uses the available Cosign mark but does not expose unfinished authentication or onboarding actions.
 
 Both clients have email signup, sign-in, and sign-out service calls. Signup distinguishes a confirmed session from a pending email confirmation. The calls are not wired to public screens yet; redirect URLs, callback handling, and the full onboarding flow must be completed before they are exposed.
 The web app includes a PKCE code callback at `/auth/callback`. Its email template and redirect allowlist still need configuration, and the callback has not been exercised with a real confirmation email.
@@ -38,7 +38,7 @@ npm run dev
 
 The current public landing, creators, brands, and how-it-works pages are foundation previews. They do not offer signup or claim that campaigns, analytics, payments, or provider integrations are live. Authenticated routes will use the same Supabase project as iOS.
 
-Browser/server Supabase client utilities and role-specific signup calls are present in `web/src/lib/supabase/`. Set the project URL and **publishable** key using `web/.env.example`; keep actual local configuration in ignored `web/.env.local`. Never use a secret or service-role key in a browser variable. The public site intentionally does not expose signup until the complete onboarding flow is verified.
+Browser/server Supabase client utilities and role-specific signup calls are present in `web/src/lib/supabase/`. Copy `web/.env.example` to ignored `web/.env.local` and set the backend environment, URL, and **publishable** key explicitly. Development/staging cannot point to the connected production project, and production must point to it. Never use a secret or service-role key in a browser variable. The public site intentionally does not expose signup until the complete onboarding flow is verified.
 
 ## Database
 
