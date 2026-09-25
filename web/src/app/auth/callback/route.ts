@@ -2,6 +2,7 @@ import type { Database } from "../../../lib/supabase/database.types";
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { getSupabaseConfig } from "../../../lib/supabase/config";
+import { emailAuthPreviewReady } from "@/lib/onboarding-preview-gate";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
 
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const response = NextResponse.redirect(new URL("/", request.url), 303);
+  const response = NextResponse.redirect(new URL(emailAuthPreviewReady() ? "/onboarding" : "/", request.url), 303);
   response.headers.set("Cache-Control", "private, no-store");
   const { url, publishableKey } = getSupabaseConfig();
   const supabase = createServerClient<Database>(url, publishableKey, {

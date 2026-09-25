@@ -246,6 +246,32 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .onboarding-start__status button { min-height: 44px; margin-top: 8px; padding: 10px 22px; border: 0; border-radius: 999px; background: var(--lilac); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .onboarding-start__status .onboarding-start__secondary { background: #fff; color: #5946ae; border: 1px solid #dcd5ef; }
 
+.email-auth { min-height: 100svh; display: grid; place-items: center; padding: 54px 24px; background: radial-gradient(circle at 50% 34%, #e8defa 0, #eee8f8 22%, transparent 48%), #f8f7fb; }
+.email-auth__inner { width: min(100%, 420px); }
+.email-auth__mark { display: grid; place-items: center; width: 162px; height: 162px; margin: 0 0 35px; border-radius: 34px; background: #fff; box-shadow: 0 22px 72px #7358b725, 0 3px 12px #7358b718; }
+.email-auth__mark img { width: 128px; height: 128px; object-fit: contain; }
+.email-auth h1 { margin: 0; font-size: clamp(38px, 6vw, 51px); line-height: 1.08; letter-spacing: -.055em; }
+.email-auth__intro { margin: 15px 0 30px; color: #655f70; font-size: 16px; line-height: 1.5; }
+.email-auth__actions, .email-auth__form { display: grid; gap: 12px; }
+.email-auth__pill { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 12px 20px; border: 1px solid #e3deeb; border-radius: 999px; background: #fff; color: #24202e; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px #4d3c7110; }
+.email-auth__pill--apple { border-color: #17151c; background: #17151c; color: #fff; }
+.email-auth__pill span { font-size: 12px; font-weight: 400; }
+.email-auth__pill:disabled { cursor: not-allowed; }
+.email-auth__pill--google:disabled { color: #5d5868; }
+.email-auth__pill--email:hover:not(:disabled) { border-color: #ab99e7; background: #f8f4ff; }
+.email-auth__pill:focus-visible, .email-auth__text-action:focus-visible, .email-auth__back:focus-visible { outline: 3px solid var(--lilac); outline-offset: 3px; }
+.email-auth__text-action { display: block; min-height: 44px; margin: 14px auto 0; padding: 8px 12px; border: 0; background: transparent; color: #5d49bd; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.email-auth__text-action:disabled { opacity: .6; cursor: wait; }
+.email-auth__back { min-height: 42px; margin: 0 0 25px; padding: 8px 13px; border: 1px solid #ddd5ed; border-radius: 999px; background: #fff; color: #453867; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.email-auth__form label { margin-top: 4px; font-size: 14px; font-weight: 700; }
+.email-auth__form input { width: 100%; min-height: 54px; padding: 13px 17px; border: 1px solid #ddd5e9; border-radius: 15px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
+.email-auth__form input:focus-visible { outline: 3px solid #725ddf66; outline-offset: 2px; }
+.email-auth__form .email-auth__pill { margin-top: 9px; background: var(--lilac); border-color: var(--lilac); color: #fff; }
+.email-auth__form .email-auth__pill:hover:not(:disabled) { background: #624bce; }
+.email-auth__form .email-auth__pill:disabled { background: #9586d1; }
+.email-auth__error { margin: 0; color: #a5214c; font-size: 14px; line-height: 1.4; }
+.email-auth__legal { margin: 23px 0 0; color: #777180; font-size: 12px; line-height: 1.5; text-align: center; }
+
 @media (max-width: 760px) {
   .site-header { padding: 20px 24px; align-items: flex-start; flex-direction: column; gap: 10px; }
   .site-nav { gap: 18px; }
@@ -277,6 +303,9 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
   .brand-business__wordmark { margin-bottom: 50px; }
   .onboarding-start__back { top: 8px; left: 12px; }
   .onboarding-start__status { justify-content: flex-start; padding: 150px 24px 40px; }
+  .email-auth { place-items: start center; padding: 58px 24px 36px; }
+  .email-auth__mark { width: 145px; height: 145px; margin-bottom: 40px; }
+  .email-auth__mark img { width: 116px; height: 116px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -11,6 +11,7 @@
     "test:signup": "bash scripts/test-signup-identity.sh",
     "test:drafts": "bash scripts/test-onboarding-drafts.sh",
     "test:autosave": "node --experimental-strip-types --test tests/draft-autosave.test.mjs",
+    "test:email-auth": "node --experimental-strip-types --test tests/email-auth.test.mjs",
     "test:config": "node --experimental-strip-types --test tests/supabase-config.test.mjs",
     "typecheck": "tsc --noEmit"
   },

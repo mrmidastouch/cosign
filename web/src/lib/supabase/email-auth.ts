@@ -33,6 +33,9 @@ export async function signInWithEmail(
     password,
   });
   if (error) throw error;
+  if (!data.session || !data.user || data.session.user.id !== data.user.id) {
+    throw new Error("Email sign in was not confirmed by the server.");
+  }
   return data.user.id;
 }
 
