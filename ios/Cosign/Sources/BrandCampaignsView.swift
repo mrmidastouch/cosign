@@ -32,6 +32,10 @@ struct BrandCampaignsView: View {
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var inboxReady: Bool {
+        let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_INBOX_PREVIEW")
+        return flag as? String == "YES" || flag as? Bool == true
+    }
 
     var body: some View {
         NavigationStack {
@@ -418,7 +422,18 @@ struct BrandCampaignsView: View {
             navItem("Campaigns", icon: "rectangle.stack", selected: true)
             navItem("Creators", icon: "person.2")
             navItem("Contracts", icon: "doc.text")
-            navItem("Inbox", icon: "tray")
+            if inboxReady {
+                NavigationLink {
+                    BrandPrivateInboxView(
+                        workspaceID: workspaceID, brandName: brandName
+                    )
+                } label: {
+                    navItem("Inbox", icon: "tray")
+                }
+                .buttonStyle(.plain)
+            } else {
+                navItem("Inbox", icon: "tray")
+            }
         }
         .padding(6)
         .background(surface, in: RoundedRectangle(cornerRadius: 21))

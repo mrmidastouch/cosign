@@ -1,11 +1,11 @@
 import SwiftUI
 import Supabase
 
-// Unrouted Creator preview until migration twenty-seven and a real account
-// test are hosted. The same deal-scoped RPCs can also serve Brand Inbox later.
-struct CreatorDealConversationView: View {
+// Unrouted Creator and Brand preview until migration twenty-seven and real
+// account tests are hosted. Both parties use the same canonical deal thread.
+struct DealConversationView: View {
     let dealID: UUID
-    let brandName: String
+    let counterpartyName: String
     let campaignTitle: String
 
     @Environment(\.colorScheme) private var colorScheme
@@ -34,7 +34,7 @@ struct CreatorDealConversationView: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(brandName).font(.headline).foregroundStyle(ink)
+                Text(counterpartyName).font(.headline).foregroundStyle(ink)
                 Text(campaignTitle)
                     .font(.caption).foregroundStyle(muted).lineLimit(1)
             }

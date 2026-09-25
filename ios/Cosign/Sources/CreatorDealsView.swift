@@ -24,6 +24,10 @@ struct CreatorDealsView: View {
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var chatReady: Bool {
+        let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_DEAL_CHAT_PREVIEW")
+        return flag as? String == "YES" || flag as? Bool == true
+    }
 
     var body: some View {
         NavigationStack {
@@ -158,19 +162,21 @@ struct CreatorDealsView: View {
                     .font(.footnote).foregroundStyle(muted)
                     .padding(.top, 7)
             }
-            NavigationLink {
-                CreatorDealConversationView(
+            if chatReady {
+                NavigationLink {
+                DealConversationView(
                     dealID: card.deal_id,
-                    brandName: card.brand_display_name,
+                    counterpartyName: card.brand_display_name,
                     campaignTitle: card.title ?? "Campaign"
                 )
-            } label: {
-                Text("Open conversation")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(CosignTheme.purple)
-                    .frame(minHeight: 44)
+                } label: {
+                    Text("Open conversation")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(CosignTheme.purple)
+                        .frame(minHeight: 44)
+                }
+                .padding(.top, 7)
             }
-            .padding(.top, 7)
             Divider().padding(.top, 15)
             Text("Accepted \(dateLabel(card.accepted_at))")
                 .font(.caption).foregroundStyle(muted)
