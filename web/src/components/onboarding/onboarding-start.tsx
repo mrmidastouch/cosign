@@ -5,6 +5,7 @@ import { AppearanceChoice, type OnboardingAppearance } from "./appearance-choice
 import { BrandBusinessStep } from "./brand-business-step";
 import { BrandIntentStep } from "./brand-intent-step";
 import { BrandReviewStep } from "./brand-review-step";
+import { BrandWorkspaceChoice } from "./brand-workspace-choice";
 import { BrandIdentityStep, CreatorIdentityStep } from "./identity-step";
 import { RoleChoice, type SignupRole } from "./role-choice";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -19,6 +20,7 @@ import {
   loadBrandOnboardingResume,
   loadCreatorOnboardingResume,
   type BrandOnboardingResume,
+  type BrandWorkspaceOption,
   type CreatorOnboardingResume,
 } from "@/lib/supabase/onboarding-resume";
 import type { IdentityInput } from "@/lib/onboarding-validation";
@@ -51,7 +53,8 @@ type Stage =
   | { kind: "brand_business"; draft: BrandDraft; brandName: string }
   | { kind: "brand_intent"; draft: BrandDraft; brandName: string }
   | { kind: "brand_review"; draft: BrandDraft; brandName: string }
-  | { kind: "saved"; role: SignupRole; state: "in_progress" | "complete" | "choose_workspace" };
+  | { kind: "choose_workspace"; workspaces: BrandWorkspaceOption[] }
+  | { kind: "saved"; role: SignupRole; state: "in_progress" | "complete" };
 
 export function ConnectedOnboardingStart() {
   const services = useMemo<OnboardingStartServices>(() => {
@@ -103,7 +106,7 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
     if (resume.kind === "identity_required") {
       setStage({ kind: "appearance", role: "brand" });
     } else if (resume.kind === "choose_brand_workspace") {
-      setStage({ kind: "saved", role: "brand", state: "choose_workspace" });
+      setStage({ kind: "choose_workspace", workspaces: resume.workspaces });
     } else if (resume.kind === "brand_ready") {
       setStage({ kind: "saved", role: "brand", state: "complete" });
     } else if (resume.screen === "BR-ONB-001" || resume.screen === "BR-ONB-002") {
@@ -138,6 +141,17 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
     }
   }
 
+  async function chooseWorkspace(workspaceId: string) {
+    const token = ++checkToken.current;
+    setStage({ kind: "checking", role: "brand" });
+    try {
+      const resume = await services.loadBrandResume(workspaceId);
+      await presentBrandResume(resume, token);
+    } catch {
+      if (token === checkToken.current) setStage({ kind: "check_error", role: "brand" });
+    }
+  }
+
   if (stage.kind === "loading") {
     return <main className="onboarding-start__status" role="status">Loading your setup…</main>;
   }
@@ -163,6 +177,13 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
     );
   }
   if (stage.kind === "role") return <RoleChoice onContinue={(role) => { void chooseRole(role); }} />;
+
+  if (stage.kind === "choose_workspace") return <BrandWorkspaceChoice
+    appearance={appearance ?? "light"}
+    workspaces={stage.workspaces}
+    onChoose={(workspaceId) => { void chooseWorkspace(workspaceId); }}
+    onBack={() => setStage({ kind: "role" })}
+  />;
 
   if (stage.kind === "appearance") {
     return (
@@ -242,9 +263,7 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
 
   const message = stage.state === "complete"
     ? "Your profile is ready. The Desk is being prepared."
-    : stage.state === "choose_workspace"
-      ? "You have more than one Brand workspace. Workspace selection is being prepared."
-      : "Your identity is saved. The remaining setup steps are being prepared.";
+    : "Your identity is saved. The remaining setup steps are being prepared.";
   return (
     <main className="onboarding-start__status">
       <h1>{stage.role === "creator" ? "Creator setup" : "Brand setup"}</h1>

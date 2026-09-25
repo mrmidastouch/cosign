@@ -53,7 +53,6 @@ struct OnboardingStartView: View {
     private enum SavedState {
         case inProgress
         case complete
-        case chooseWorkspace
     }
 
     private enum Stage {
@@ -67,6 +66,7 @@ struct OnboardingStartView: View {
         case brandBusiness(name: String, draft: BrandOnboardingDraft)
         case brandIntent(name: String, draft: BrandOnboardingDraft)
         case brandReview(name: String, draft: BrandOnboardingDraft)
+        case chooseWorkspace([BrandWorkspaceOption])
         case saved(SignupRole, SavedState)
     }
 
@@ -87,6 +87,13 @@ struct OnboardingStartView: View {
                 OnboardingRoleChoiceView { role in
                     Task { await chooseRole(role) }
                 }
+            case .chooseWorkspace(let workspaces):
+                BrandWorkspaceChoiceView(
+                    appearance: appearance ?? .light,
+                    workspaces: workspaces,
+                    onChoose: { workspaceID in Task { await resumeBrand(workspaceID: workspaceID) } },
+                    onBack: { stage = .role }
+                )
             case .checking:
                 statusView(title: "Loading your setup…", message: nil, actionTitle: "Back") {
                     checkGeneration += 1
@@ -155,7 +162,6 @@ struct OnboardingStartView: View {
                 let message: String = switch savedState {
                 case .inProgress: "Your identity is saved. The remaining setup steps are being prepared."
                 case .complete: "Your profile is ready. The Desk is being prepared."
-                case .chooseWorkspace: "You have more than one Brand workspace. Workspace selection is being prepared."
                 }
                 statusView(title: role == .creator ? "Creator setup" : "Brand setup", message: message, actionTitle: "Choose another path") {
                     stage = .role
@@ -211,8 +217,8 @@ struct OnboardingStartView: View {
             switch resume {
             case .identityRequired:
                 stage = .appearance(.brand)
-            case .chooseWorkspace:
-                stage = .saved(.brand, .chooseWorkspace)
+            case .chooseWorkspace(let workspaces):
+                stage = .chooseWorkspace(workspaces)
             case .ready:
                 stage = .saved(.brand, .complete)
             case .draft(_, let profileID, let brandName, let screen, let existing):

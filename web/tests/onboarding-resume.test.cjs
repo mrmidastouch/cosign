@@ -34,6 +34,10 @@ function fakeClient({
           filters[column] = value;
           return query;
         },
+        in(column, values) {
+          filters[column] = values;
+          return query;
+        },
         async maybeSingle() {
           let data = null;
           if (table === "creator_accounts") data = creator;
@@ -45,7 +49,10 @@ function fakeClient({
           return { data: profiles[filters.id] ?? null, error: null };
         },
         then(resolve, reject) {
-          return Promise.resolve({ data: brands, error: null }).then(resolve, reject);
+          const data = table === "profiles"
+            ? (filters.id ?? []).map((id) => profiles[id]).filter(Boolean)
+            : brands;
+          return Promise.resolve({ data, error: null }).then(resolve, reject);
         },
       };
       return query;
@@ -92,17 +99,24 @@ test("multiple brand workspaces require an explicit choice before loading a prof
     { id: "workspace-1", profile_id: "brand-1" },
     { id: "workspace-2", profile_id: "brand-2" },
   ];
-  const { client, calls } = fakeClient({ brands });
+  const { client, calls } = fakeClient({
+    brands,
+    profiles: {
+      "brand-1": { id: "brand-1", display_name: "Lumen Skin", handle: "lumen_skin" },
+      "brand-2": { id: "brand-2", display_name: "North Studio", handle: "north_studio" },
+    },
+  });
   assert.deepEqual(await loadBrandOnboardingResume(client), {
     kind: "choose_brand_workspace",
     workspaces: [
-      { workspaceId: "workspace-1", profileId: "brand-1" },
-      { workspaceId: "workspace-2", profileId: "brand-2" },
+      { workspaceId: "workspace-1", profileId: "brand-1", brandName: "Lumen Skin", handle: "lumen_skin" },
+      { workspaceId: "workspace-2", profileId: "brand-2", brandName: "North Studio", handle: "north_studio" },
     ],
   });
-  assert.equal(calls.some(({ table }) => table === "profiles"), false);
+  assert.equal(calls.some(({ table }) => table === "profiles"), true);
+  const profileReads = calls.filter(({ table }) => table === "profiles").length;
   await assert.rejects(loadBrandOnboardingResume(client, "foreign-workspace"), /unavailable/);
-  assert.equal(calls.some(({ table }) => table === "profiles"), false);
+  assert.equal(calls.filter(({ table }) => table === "profiles").length, profileReads);
 });
 
 test("brand resumes its own saved draft or opens its completed workspace", async () => {

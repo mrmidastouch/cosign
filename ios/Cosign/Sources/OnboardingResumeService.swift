@@ -15,15 +15,23 @@ enum CreatorOnboardingResume {
 
 enum BrandOnboardingResume {
     case identityRequired
-    case chooseWorkspace([BrandSignupIdentity])
+    case chooseWorkspace([BrandWorkspaceOption])
     case draft(workspaceID: UUID, profileID: UUID, brandName: String, screen: String, draft: BrandOnboardingDraft?)
     case ready(workspaceID: UUID, profileID: UUID, brandName: String)
+}
+
+struct BrandWorkspaceOption {
+    let workspaceID: UUID
+    let profileID: UUID
+    let brandName: String
+    let handle: String
 }
 
 private struct ProfilePublication: Decodable {
     let id: UUID
     let published_at: String?
     let display_name: String
+    let handle: String
 }
 
 enum OnboardingResumeService {
@@ -53,7 +61,17 @@ enum OnboardingResumeService {
         let identities = try await IdentityService.loadOwnedSignupIdentities()
         guard !identities.brands.isEmpty else { return .identityRequired }
         if selectedWorkspaceID == nil && identities.brands.count > 1 {
-            return .chooseWorkspace(identities.brands)
+            var options: [BrandWorkspaceOption] = []
+            for brand in identities.brands {
+                let profile = try await profileState(profileID: brand.profileID)
+                options.append(.init(
+                    workspaceID: brand.workspaceID,
+                    profileID: brand.profileID,
+                    brandName: profile.display_name,
+                    handle: profile.handle
+                ))
+            }
+            return .chooseWorkspace(options)
         }
 
         let workspace: BrandSignupIdentity?
@@ -85,7 +103,7 @@ enum OnboardingResumeService {
     private static func profileState(profileID: UUID) async throws -> ProfilePublication {
         let profile: ProfilePublication = try await CosignBackend.client
             .from("profiles")
-            .select("id, published_at, display_name")
+            .select("id, published_at, display_name, handle")
             .eq("id", value: profileID.uuidString)
             .single()
             .execute()

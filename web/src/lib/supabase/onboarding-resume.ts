@@ -18,9 +18,11 @@ export type CreatorOnboardingResume =
 
 export type BrandOnboardingResume =
   | { kind: "identity_required"; role: "brand" }
-  | { kind: "choose_brand_workspace"; workspaces: BrandSignupIdentity[] }
+  | { kind: "choose_brand_workspace"; workspaces: BrandWorkspaceOption[] }
   | { kind: "brand_draft"; workspaceId: string; profileId: string; brandName: string; screen: BrandDraft["current_screen"]; draft: BrandDraft | null }
   | { kind: "brand_ready"; workspaceId: string; profileId: string; brandName: string };
+
+export type BrandWorkspaceOption = BrandSignupIdentity & { brandName: string; handle: string };
 
 async function loadProfileState(
   client: SupabaseClient<Database>,
@@ -70,7 +72,18 @@ export async function loadBrandOnboardingResume(
     return { kind: "identity_required", role: "brand" };
   }
   if (!selectedWorkspaceId && identities.brands.length > 1) {
-    return { kind: "choose_brand_workspace", workspaces: identities.brands };
+    const { data: profiles, error } = await client
+      .from("profiles")
+      .select("id,display_name,handle")
+      .in("id", identities.brands.map(({ profileId }) => profileId));
+    if (error) throw error;
+    const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+    const workspaces = identities.brands.map((brand) => {
+      const profile = byId.get(brand.profileId);
+      if (!profile) throw new Error("Brand workspace profile is unavailable.");
+      return { ...brand, brandName: profile.display_name, handle: profile.handle };
+    });
+    return { kind: "choose_brand_workspace", workspaces };
   }
 
   const workspace = selectedWorkspaceId
