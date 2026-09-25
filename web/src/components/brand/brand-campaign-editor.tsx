@@ -1,10 +1,14 @@
 "use client";
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { CampaignPublishSession } from "@/lib/campaign-publish-session";
 import { CampaignDraftSaveSession } from "@/lib/campaign-draft-save";
 import { formFromSnapshot, saveInputFromForm, type CampaignDraftForm } from "@/lib/campaign-draft-form";
 import { saveCampaignDraft, type CampaignSnapshot, type CampaignType } from "@/lib/supabase/campaigns";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import {
+  loadOwnCampaignPublication, publishPublicCampaign,
+} from "@/lib/supabase/publish-public-campaign";
 import { ShopProductGallery } from "./shop-product-gallery";
 
 const kinds: { kind: CampaignType; label: string }[] = [
@@ -23,6 +27,19 @@ function errorMessage(cause: unknown): string {
     }
   }
   return cause instanceof Error ? cause.message : "The save could not be confirmed.";
+}
+
+function publicationErrorMessage(cause: unknown): string {
+  if (typeof cause === "object" && cause !== null && "code" in cause) {
+    switch (cause.code) {
+      case "22023": return "Complete the saved brief, deliverables, compensation, and category details. Shop campaigns also need 3–10 distinct product photos.";
+      case "42501": return "This Brand is not verified for publication, or your owner access changed.";
+      case "23505": return "A public listing of this type may already be active for this Brand.";
+      case "55000": return "This draft can no longer use the first-publication action.";
+      case "P0001": return "The campaign changed elsewhere. Copy any unsaved edits before reloading its latest version.";
+    }
+  }
+  return cause instanceof Error ? cause.message : "Publication could not be confirmed.";
 }
 
 function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -46,6 +63,12 @@ export function BrandCampaignEditor({ snapshot, workspaceId, brandName }: {
   const [uncertain, setUncertain] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [published, setPublished] = useState(snapshot.campaign.state === "published");
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishUncertain, setPublishUncertain] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [publishMessage, setPublishMessage] = useState<string | null>(null);
   const saveSession = useMemo(() => {
     const client = createBrowserSupabaseClient();
     return new CampaignDraftSaveSession<CampaignDraftForm>(snapshot.version.version,
@@ -53,7 +76,22 @@ export function BrandCampaignEditor({ snapshot, workspaceId, brandName }: {
         snapshot.campaign.id, attempt.expectedVersion, attempt.requestId, attempt.input,
       )));
   }, [snapshot.campaign.id, snapshot.version.version]);
+  const publishSession = useMemo(() => {
+    const client = createBrowserSupabaseClient();
+    return new CampaignPublishSession(
+      (attempt) => publishPublicCampaign(client, {
+        campaignId: snapshot.campaign.id,
+        expectedVersion: attempt.expectedVersion,
+        requestId: attempt.requestId,
+      }),
+      () => loadOwnCampaignPublication(client, snapshot.campaign.id),
+    );
+  }, [snapshot.campaign.id]);
   const dirty = JSON.stringify(form) !== JSON.stringify(lastSaved);
+  const firstPublicDraft = snapshot.campaign.state === "draft" &&
+    snapshot.campaign.visibility === "public";
+  const canPublish = firstPublicDraft && !published && !dirty && version > 1 &&
+    !busy && !uncertain && !publishing && !publishUncertain;
   const backHref = `/brand/campaigns?workspace=${encodeURIComponent(workspaceId)}`;
 
   function set<K extends keyof CampaignDraftForm>(key: K, value: CampaignDraftForm[K]) {
@@ -95,6 +133,28 @@ export function BrandCampaignEditor({ snapshot, workspaceId, brandName }: {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void send(false);
+  }
+
+  async function sendPublication(retry: boolean) {
+    if (publishing || (!retry && !canPublish)) return;
+    setPublishing(true);
+    setPublishError(null);
+    setPublishMessage(null);
+    try {
+      const confirmedVersion = retry
+        ? await publishSession.retryPending()
+        : await publishSession.publish(version);
+      setPublished(true);
+      setPublishUncertain(false);
+      setConfirmPublish(false);
+      setPublishMessage(`Version ${confirmedVersion} is published. Applications are open.`);
+    } catch (cause) {
+      const pending = publishSession.hasPendingResult;
+      setPublishUncertain(pending);
+      setPublishError(pending
+        ? "The publication result is uncertain. Check the original request before publishing again."
+        : publicationErrorMessage(cause));
+    } finally { setPublishing(false); }
   }
 
   const text = (key: keyof CampaignDraftForm, label: string, hint?: string) =>
@@ -204,9 +264,33 @@ export function BrandCampaignEditor({ snapshot, workspaceId, brandName }: {
           {busy ? "Checking save…" : "Retry original save"}
         </button>}
         <button className="campaign-editor__save" type="submit"
-          disabled={busy || uncertain || !dirty}>
+          disabled={busy || uncertain || publishing || publishUncertain || !dirty}>
           {busy ? "Saving…" : "Save campaign changes"}
         </button>
+        {firstPublicDraft && !published && <section className="campaign-editor__publish">
+          <h2>Publish listing</h2>
+          <p>Publish the saved version to the Creator Board and open applications. Shop listings need 3–10 verified product photos.</p>
+          {publishError && <p className="campaign-editor__notice is-error" role="alert">{publishError}</p>}
+          {publishUncertain ? <button type="button" className="campaign-editor__retry"
+            disabled={publishing} onClick={() => void sendPublication(true)}>
+            {publishing ? "Checking publication…" : "Check original publication"}
+          </button> : confirmPublish ? <div className="campaign-editor__publish-confirm">
+            <p>Make saved version {version} public and open applications?</p>
+            <button type="button" disabled={!canPublish}
+              onClick={() => void sendPublication(false)}>
+              {publishing ? "Publishing…" : "Publish public listing"}
+            </button>
+            <button type="button" onClick={() => setConfirmPublish(false)}>Cancel</button>
+          </div> : <button type="button" className="campaign-editor__publish-open"
+            disabled={!canPublish} onClick={() => setConfirmPublish(true)}>
+            Review publication
+          </button>}
+          {!canPublish && !publishUncertain &&
+            <small>Save a complete draft before publication is available.</small>}
+        </section>}
+        {publishMessage && <p className="campaign-editor__notice" role="status">
+          {publishMessage}{dirty ? " Newer edits remain an unpublished draft." : ""}
+        </p>}
       </form>
     </main>
   </div>;
