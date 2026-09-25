@@ -21,7 +21,7 @@ private func draftArray(_ values: [String]) -> AnyJSON {
     .array(values.map(AnyJSON.string))
 }
 
-struct CreatorOnboardingDraftFields {
+struct CreatorOnboardingDraftFields: Equatable {
     let currentScreen: String
     let avatarPath: String?
     let experience: String?

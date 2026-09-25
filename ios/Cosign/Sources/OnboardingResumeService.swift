@@ -9,7 +9,7 @@ enum OnboardingResumeError: Error {
 
 enum CreatorOnboardingResume {
     case identityRequired
-    case draft(profileID: UUID, screen: String, draft: CreatorOnboardingDraft?)
+    case draft(profileID: UUID, displayName: String, handle: String, screen: String, draft: CreatorOnboardingDraft?)
     case ready(profileID: UUID)
 }
 
@@ -39,7 +39,8 @@ enum OnboardingResumeService {
         let identities = try await IdentityService.loadOwnedSignupIdentities()
         guard let creator = identities.creator else { return .identityRequired }
 
-        let published = try await profileState(profileID: creator.profileID).published_at != nil
+        let profile = try await profileState(profileID: creator.profileID)
+        let published = profile.published_at != nil
         switch creator.onboardingState {
         case "complete":
             guard published else { throw OnboardingResumeError.inconsistentState }
@@ -49,6 +50,8 @@ enum OnboardingResumeService {
             let draft = try await OnboardingDraftService.loadCreator(profileID: creator.profileID)
             return .draft(
                 profileID: creator.profileID,
+                displayName: profile.display_name,
+                handle: profile.handle,
                 screen: draft?.current_screen ?? "CON-ONB-001",
                 draft: draft
             )

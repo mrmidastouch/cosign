@@ -4,7 +4,11 @@ struct OnboardingStartActions {
     let loadAppearance: () async throws -> CosignAppearance?
     let saveAppearance: (CosignAppearance) async throws -> CosignAppearance
     let loadCreatorResume: () async throws -> CreatorOnboardingResume
+    let loadCreatorConnections: () async throws -> [CreatorSocialConnection]
     let loadBrandResume: (UUID?) async throws -> BrandOnboardingResume
+    let ensureCreatorDraft: (UUID) async throws -> CreatorOnboardingDraft
+    let saveCreatorDraft: (CreatorOnboardingDraft, CreatorOnboardingDraftFields) async throws -> CreatorOnboardingDraft
+    let uploadCreatorPhoto: (Data, ProfileMediaUploadPlan) async throws -> String
     let ensureBrandDraft: (UUID) async throws -> BrandOnboardingDraft
     let saveBrandDraft: (BrandOnboardingDraft, BrandOnboardingDraftFields) async throws -> BrandOnboardingDraft
     let uploadBrandLogo: (Data, ProfileMediaUploadPlan) async throws -> String
@@ -17,7 +21,26 @@ struct OnboardingStartActions {
             loadAppearance: { try await AppearancePreferenceService.load() },
             saveAppearance: { try await AppearancePreferenceService.save($0) },
             loadCreatorResume: { try await OnboardingResumeService.creator() },
+            loadCreatorConnections: {
+                let user = try await CosignBackend.client.auth.user()
+                let connections = try await CampaignApplicationService.listCreatorConnections(creatorUserID: user.id)
+                guard connections.allSatisfy({ $0.creator_user_id == user.id }) else {
+                    throw OnboardingResumeError.inconsistentState
+                }
+                return connections
+            },
             loadBrandResume: { try await OnboardingResumeService.brand(selectedWorkspaceID: $0) },
+            ensureCreatorDraft: { try await OnboardingDraftService.ensureCreator(profileID: $0) },
+            saveCreatorDraft: { draft, fields in
+                try await OnboardingDraftService.saveCreator(
+                    profileID: draft.profile_id,
+                    expectedRevision: draft.revision,
+                    fields: fields
+                )
+            },
+            uploadCreatorPhoto: { data, plan in
+                try await ProfileMediaService.uploadAndRegister(data: data, plan: plan)
+            },
             ensureBrandDraft: { try await OnboardingDraftService.ensureBrand(profileID: $0) },
             saveBrandDraft: { draft, fields in
                 try await OnboardingDraftService.saveBrand(
@@ -63,6 +86,9 @@ struct OnboardingStartView: View {
         case checkError(SignupRole, UUID?)
         case appearance(SignupRole)
         case identity(SignupRole)
+        case creatorAccounts(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
+        case creatorExperience(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
+        case creatorPending(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
         case brandBusiness(name: String, draft: BrandOnboardingDraft)
         case brandIntent(name: String, draft: BrandOnboardingDraft)
         case brandReview(name: String, draft: BrandOnboardingDraft)
@@ -121,7 +147,7 @@ struct OnboardingStartView: View {
                 Group {
                     if role == .creator {
                         CreatorIdentityStepView(appearance: appearance ?? .light, onCreate: actions.beginCreator) { _ in
-                            stage = .saved(role, .inProgress)
+                            Task { await chooseRole(.creator) }
                         }
                     } else {
                         BrandIdentityStepView(appearance: appearance ?? .light, onCreate: actions.beginBrand) { identity in
@@ -132,6 +158,37 @@ struct OnboardingStartView: View {
                     }
                 }
                 .overlay(alignment: .topLeading) { backButton { stage = .appearance(role) } }
+            case .creatorAccounts(let name, let handle, let connections, let draft):
+                CreatorAccountsStepView(
+                    appearance: appearance ?? .light,
+                    displayName: name, handle: handle, connections: connections,
+                    draft: draft,
+                    onUploadPhoto: actions.uploadCreatorPhoto,
+                    onSave: actions.saveCreatorDraft,
+                    onSaved: { saved in
+                        stage = .creatorExperience(name: name, handle: handle, connections: connections, draft: saved)
+                    },
+                    onBack: { stage = .role }
+                )
+            case .creatorExperience(let name, let handle, let connections, let draft):
+                CreatorExperienceStepView(
+                    appearance: appearance ?? .light,
+                    draft: draft, onSave: actions.saveCreatorDraft,
+                    onSaved: { saved in
+                        stage = .creatorPending(name: name, handle: handle, connections: connections, draft: saved)
+                    },
+                    onBack: { saved in
+                        stage = .creatorAccounts(name: name, handle: handle, connections: connections, draft: saved)
+                    }
+                )
+            case .creatorPending(let name, let handle, let connections, let draft):
+                statusView(
+                    title: "Creator setup is saved",
+                    message: "Your experience is on your account. The remaining profile steps and social connections are being prepared.",
+                    actionTitle: "Edit your details"
+                ) {
+                    stage = .creatorAccounts(name: name, handle: handle, connections: connections, draft: draft)
+                }
             case .brandBusiness(let name, let draft):
                 BrandBusinessStepView(
                     appearance: appearance ?? .light,
@@ -198,7 +255,21 @@ struct OnboardingStartView: View {
             guard generation == checkGeneration else { return }
             switch resume {
             case .identityRequired: stage = .appearance(role)
-            case .draft: stage = .saved(role, .inProgress)
+            case .draft(let profileID, let name, let handle, let screen, let existing):
+                let draft: CreatorOnboardingDraft
+                if let existing { draft = existing }
+                else { draft = try await actions.ensureCreatorDraft(profileID) }
+                guard generation == checkGeneration else { return }
+                let connections = try await actions.loadCreatorConnections()
+                guard generation == checkGeneration else { return }
+                switch screen {
+                case "CON-ONB-001":
+                    stage = .creatorAccounts(name: name, handle: handle, connections: connections, draft: draft)
+                case "CON-ONB-002":
+                    stage = .creatorExperience(name: name, handle: handle, connections: connections, draft: draft)
+                default:
+                    stage = .creatorPending(name: name, handle: handle, connections: connections, draft: draft)
+                }
             case .ready: stage = .saved(role, .complete)
             }
         } catch {
