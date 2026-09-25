@@ -19,6 +19,8 @@
     "test:public-campaign-detail": "node --experimental-strip-types --test tests/public-campaign-detail.test.mjs",
     "test:campaign-intake": "node --experimental-strip-types --test tests/campaign-intake.test.mjs",
     "test:brand-campaigns": "node --experimental-strip-types --test tests/brand-campaign-summaries.test.mjs",
+    "test:campaign-draft-save": "node --experimental-strip-types --test tests/campaign-draft-save.test.mjs",
+    "test:campaign-draft-form": "node --experimental-strip-types --test tests/campaign-draft-form.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

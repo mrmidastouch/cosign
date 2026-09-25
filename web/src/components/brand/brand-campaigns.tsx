@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CampaignDraftCreateSession } from "@/lib/campaign-draft-save";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   listBrandCampaignSummaries,
@@ -8,7 +9,7 @@ import {
   type BrandCampaignPage,
   type BrandCampaignSummary,
 } from "@/lib/supabase/brand-campaign-summaries";
-import type { CampaignType } from "@/lib/supabase/campaigns";
+import { createCampaignDraft, type CampaignType } from "@/lib/supabase/campaigns";
 
 const kinds: { key: CampaignType; label: string }[] = [
   { key: "tiktok_shop", label: "TikTok Shop" },
@@ -32,6 +33,7 @@ function BrandNavIcon({ name }: { name: string }) {
 
 export type BrandCampaignServices = {
   list: (workspaceId: string, before: BrandCampaignCursor | null) => Promise<BrandCampaignPage>;
+  create: (workspaceId: string, kind: CampaignType, requestId: string) => Promise<string>;
 };
 
 function money(minor: number | null, currency: string | null): string | null {
@@ -64,7 +66,12 @@ export function ConnectedBrandCampaigns({ workspaceId, brandName }: {
 }) {
   const services = useMemo<BrandCampaignServices>(() => {
     const client = createBrowserSupabaseClient();
-    return { list: (id, before) => listBrandCampaignSummaries(client, id, before) };
+    return {
+      list: (id, before) => listBrandCampaignSummaries(client, id, before),
+      create: (id, kind, requestId) => createCampaignDraft(client, {
+        workspaceId: id, kind, visibility: "public", requestId,
+      }),
+    };
   }, []);
   return <BrandCampaigns workspaceId={workspaceId} brandName={brandName} services={services} />;
 }
@@ -79,8 +86,14 @@ export function BrandCampaigns({ workspaceId, brandName, services }: {
   const [state, setState] = useState<"loading" | "ready" | "error" | "more" | "more_error">("loading");
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<BrandCampaignSummary | null>(null);
+  const [creating, setCreating] = useState<CampaignType | "retry" | null>(null);
+  const [createUncertain, setCreateUncertain] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const generation = useRef(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const createSession = useMemo(() => new CampaignDraftCreateSession<CampaignType>(
+    ({ input, requestId }) => services.create(workspaceId, input, requestId),
+  ), [services, workspaceId]);
 
   useEffect(() => {
     if (selected && dialogRef.current && !dialogRef.current.open) {
@@ -120,6 +133,22 @@ export function BrandCampaigns({ workspaceId, brandName, services }: {
     }
   }
 
+  async function createDraft(kind: CampaignType | null) {
+    if (creating) return;
+    setCreating(kind ?? "retry");
+    setCreateError(null);
+    try {
+      const id = kind ? await createSession.create(kind) : await createSession.retryPending();
+      window.location.assign(`/brand/campaigns/${encodeURIComponent(id)}/edit?workspace=${encodeURIComponent(workspaceId)}`);
+    } catch (cause) {
+      const pending = createSession.hasPendingResult;
+      setCreateUncertain(pending);
+      setCreateError(pending
+        ? "Creation may have succeeded. Retry the same request to find the draft before creating another."
+        : cause instanceof Error ? cause.message : "Campaign draft could not be created.");
+    } finally { setCreating(null); }
+  }
+
   const activePublicKinds = new Set(campaigns.filter((campaign) =>
     campaign.visibility === "public" &&
     ["published", "paused"].includes(campaign.campaign_state),
@@ -133,6 +162,18 @@ export function BrandCampaigns({ workspaceId, brandName, services }: {
     <main className="brand-campaigns__main">
       <h1>Campaigns</h1>
       <p className="brand-campaigns__lede">Manage your TikTok Shop, UGC, and Meta Ads listings.</p>
+      <div className="brand-campaigns__create" aria-label="Create campaign draft">
+        {kinds.map(({ key, label }) => <button key={key} type="button"
+          disabled={!!creating || createUncertain}
+          onClick={() => void createDraft(key)}>
+          {creating === key ? "Creating…" : `New ${label} draft`}
+        </button>)}
+      </div>
+      {createError && <p className="brand-campaigns__create-error" role="alert">{createError}</p>}
+      {createUncertain && <button className="brand-campaigns__create-retry" type="button"
+        disabled={!!creating} onClick={() => void createDraft(null)}>
+        {creating ? "Checking…" : "Retry original creation"}
+      </button>}
       {state === "ready" && !cursor && <p className="brand-campaigns__fill">
         {activePublicKinds.size === 3 ? "All categories filled"
           : `${activePublicKinds.size} of 3 public categories active`}
@@ -208,10 +249,10 @@ export function BrandCampaigns({ workspaceId, brandName, services }: {
           <p>{selected.deliverables_summary || "Not set in this draft."}</p>
         </div>
         <p className="brand-campaigns__unavailable">
-          Listing edits and applicant review are not available in this preview yet.
+          Draft edits are available. Applicant review is still being connected.
         </p>
         <div className="brand-campaigns__actions">
-          <button type="button" disabled>Edit listing</button>
+          <a href={`/brand/campaigns/${encodeURIComponent(selected.campaign_id)}/edit?workspace=${encodeURIComponent(workspaceId)}`}>Edit listing</a>
           <button type="button" disabled>See applicants</button>
         </div>
     </dialog>}

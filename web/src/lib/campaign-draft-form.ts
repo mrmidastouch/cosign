@@ -1,0 +1,180 @@
+import type {
+  CampaignDraftExample, CampaignSnapshot, CampaignType, SaveCampaignDraftInput,
+} from "./supabase/campaigns";
+
+export type CampaignDraftForm = {
+  kind: CampaignType;
+  title: string;
+  brief: string;
+  requirements: string;
+  deliverablesSummary: string;
+  rightsSummary: string;
+  accountRequirements: string;
+  flatPay: string;
+  currencyCode: string;
+  commissionTerms: string;
+  productTerms: string;
+  reimbursementTerms: string;
+  dueAt: string;
+  examples: { url: string; note: string }[];
+  productName: string;
+  shopProductUrl: string;
+  productVideoUrl: string;
+  productImagePaths: string[];
+  postingModel: string;
+  requiredPlatform: string;
+  usageTerms: string;
+  revisionRounds: string;
+  creativeScope: string;
+  plannedAdBudget: string;
+  adBudgetCurrencyCode: string;
+};
+
+function localDateTime(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString().slice(0, 16);
+}
+
+function currencyDigits(currency: string): number {
+  try {
+    return new Intl.NumberFormat("en", { style: "currency", currency })
+      .resolvedOptions().maximumFractionDigits ?? 2;
+  } catch {
+    throw new Error("Currency needs a valid three-letter code.");
+  }
+}
+
+function majorAmount(minor: number | null, currency: string | null): string {
+  if (minor === null) return "";
+  const digits = currencyDigits(currency ?? "USD");
+  return (minor / 10 ** digits).toFixed(digits);
+}
+
+export function formFromSnapshot(snapshot: CampaignSnapshot): CampaignDraftForm {
+  const version = snapshot.version;
+  const form: CampaignDraftForm = {
+    kind: snapshot.kind,
+    title: version.title ?? "",
+    brief: version.brief ?? "",
+    requirements: version.requirements ?? "",
+    deliverablesSummary: version.deliverables_summary ?? "",
+    rightsSummary: version.rights_summary ?? "",
+    accountRequirements: version.account_requirements ?? "",
+    flatPay: majorAmount(version.flat_pay_minor, version.currency_code),
+    currencyCode: version.currency_code ?? "USD",
+    commissionTerms: version.commission_terms ?? "",
+    productTerms: version.product_terms ?? "",
+    reimbursementTerms: version.reimbursement_terms ?? "",
+    dueAt: localDateTime(version.due_at),
+    examples: Array.from({ length: 3 }, (_, index) => ({
+      url: snapshot.examples.find((example) => example.position === index + 1)?.reference_url ?? "",
+      note: snapshot.examples.find((example) => example.position === index + 1)?.note ?? "",
+    })),
+    productName: "", shopProductUrl: "", productVideoUrl: "", productImagePaths: [],
+    postingModel: "", requiredPlatform: "", usageTerms: "", revisionRounds: "",
+    creativeScope: "", plannedAdBudget: "", adBudgetCurrencyCode: "USD",
+  };
+  switch (snapshot.kind) {
+    case "tiktok_shop":
+      form.productName = snapshot.details?.product_name ?? "";
+      form.shopProductUrl = snapshot.details?.shop_product_url ?? "";
+      form.productVideoUrl = snapshot.details?.product_video_url ?? "";
+      form.productImagePaths = snapshot.productImages.map((image) => image.storage_path);
+      break;
+    case "ugc":
+      form.postingModel = snapshot.details?.posting_model ?? "";
+      form.requiredPlatform = snapshot.details?.required_platform ?? "";
+      form.usageTerms = snapshot.details?.usage_terms ?? "";
+      form.revisionRounds = snapshot.details?.revision_rounds?.toString() ?? "";
+      break;
+    case "meta_ads":
+      form.creativeScope = snapshot.details?.creative_scope ?? "";
+      form.plannedAdBudget = snapshot.details?.planned_ad_budget_minor === null ||
+        snapshot.details?.planned_ad_budget_minor === undefined ? "" :
+        majorAmount(snapshot.details.planned_ad_budget_minor,
+          snapshot.details.ad_budget_currency_code);
+      form.adBudgetCurrencyCode = snapshot.details?.ad_budget_currency_code ?? "USD";
+      form.usageTerms = snapshot.details?.usage_terms ?? "";
+      break;
+  }
+  return form;
+}
+
+function moneyMinor(value: string, label: string, currency: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const digits = currencyDigits(currency);
+  const valid = digits === 0 ? /^\d+$/ : new RegExp(`^\\d+(?:\\.\\d{1,${digits}})?$`);
+  if (!valid.test(trimmed)) {
+    throw new Error(`${label} must be a nonnegative amount with at most ${digits} decimal places.`);
+  }
+  const [whole, fraction = ""] = trimmed.split(".");
+  const minor = Number(whole) * 10 ** digits + Number(fraction.padEnd(digits, "0") || "0");
+  if (!Number.isSafeInteger(minor)) throw new Error(`${label} is too large.`);
+  return minor;
+}
+
+function optionalHttp(value: string, label: string): void {
+  if (!value.trim()) return;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "http:" || url.protocol === "https:") return;
+  } catch { /* handled below */ }
+  throw new Error(`${label} must be an HTTP or HTTPS link.`);
+}
+
+export function saveInputFromForm(
+  campaignId: string, expectedVersion: number, requestId: string, form: CampaignDraftForm,
+): SaveCampaignDraftInput {
+  const examples: CampaignDraftExample[] = form.examples.map((example) => ({
+    url: example.url.trim(), note: example.note.trim(),
+  }));
+  if (examples.length !== 3) throw new Error("Three video example fields are required.");
+  examples.forEach((example, index) => optionalHttp(example.url, `Video example ${index + 1}`));
+  const currency = form.currencyCode.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Payout currency needs a three-letter code.");
+  const dueAt = form.dueAt ? new Date(form.dueAt) : null;
+  if (dueAt && Number.isNaN(dueAt.getTime())) throw new Error("Campaign due date is invalid.");
+  const base = {
+    campaignId, expectedVersion, requestId,
+    content: {
+      title: form.title, brief: form.brief, requirements: form.requirements,
+      deliverablesSummary: form.deliverablesSummary, rightsSummary: form.rightsSummary,
+      accountRequirements: form.accountRequirements,
+      flatPayMinor: moneyMinor(form.flatPay, "Flat payout", currency),
+      currencyCode: currency,
+      commissionTerms: form.commissionTerms, productTerms: form.productTerms,
+      reimbursementTerms: form.reimbursementTerms,
+      dueAt: dueAt?.toISOString() ?? null, examples,
+    },
+  };
+  switch (form.kind) {
+    case "tiktok_shop":
+      optionalHttp(form.shopProductUrl, "Shop product URL");
+      optionalHttp(form.productVideoUrl, "Product video URL");
+      return { ...base, kind: form.kind, productName: form.productName,
+        shopProductUrl: form.shopProductUrl, productVideoUrl: form.productVideoUrl,
+        productImagePaths: [...form.productImagePaths] };
+    case "ugc": {
+      const revisionRounds = form.revisionRounds.trim();
+      if (revisionRounds && !/^\d+$/.test(revisionRounds)) {
+        throw new Error("Revision rounds must be a whole number.");
+      }
+      return { ...base, kind: form.kind, postingModel: form.postingModel,
+        requiredPlatform: form.requiredPlatform, usageTerms: form.usageTerms,
+        revisionRounds: revisionRounds ? Number(revisionRounds) : null };
+    }
+    case "meta_ads": {
+      const adCurrency = form.adBudgetCurrencyCode.trim().toUpperCase();
+      if (!/^[A-Z]{3}$/.test(adCurrency)) {
+        throw new Error("Ad budget currency needs a three-letter code.");
+      }
+      return { ...base, kind: form.kind, creativeScope: form.creativeScope,
+        plannedAdBudgetMinor: moneyMinor(form.plannedAdBudget, "Planned ad budget", adCurrency),
+        adBudgetCurrencyCode: adCurrency, usageTerms: form.usageTerms };
+    }
+  }
+}
