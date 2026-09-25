@@ -74,7 +74,7 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
   campaignLoadFailed: boolean;
   profileLoadFailed: boolean;
   notificationLoadFailed: boolean;
-  ready: { board: boolean; deals: boolean; workspace: boolean; notifications: boolean };
+  ready: { board: boolean; deals: boolean; workspace: boolean; notifications: boolean; community: boolean };
 }) {
   const next = creatorDeskNextStep(deals, {
     boardReady: ready.board, dealsReady: ready.deals, workspaceReady: ready.workspace,
@@ -152,7 +152,7 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
         <UnavailablePanel title="These services are not connected yet." detail="Cosign will show payment records and provider-verified performance once the processor and social platform integrations are approved and tested."/>
       </section>
     </main>
-    <DeskNavigation role="creator" current="Desk" ready={{ Desk: true, Board: ready.board, Deals: ready.deals }}/>
+    <DeskNavigation role="creator" current="Desk" ready={{ Desk: true, Board: ready.board, Deals: ready.deals, Community: ready.community }}/>
   </div>;
 }
 

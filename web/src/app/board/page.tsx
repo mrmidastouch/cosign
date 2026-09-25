@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ConnectedCreatorBoard } from "@/components/board/creator-board";
 import {
-  boardPreviewReady, creatorDealsPreviewReady, creatorDeskPreviewReady,
+  boardPreviewReady, creatorCommunityPreviewReady, creatorDealsPreviewReady,
+  creatorDeskPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
@@ -18,5 +19,6 @@ export default async function BoardPage() {
   const resume = await loadCreatorOnboardingResume(client);
   if (resume.kind !== "creator_ready") notFound();
   return <ConnectedCreatorBoard deskReady={creatorDeskPreviewReady()}
-    dealsReady={creatorDealsPreviewReady()}/>;
+    dealsReady={creatorDealsPreviewReady()}
+    communityReady={creatorCommunityPreviewReady()}/>;
 }

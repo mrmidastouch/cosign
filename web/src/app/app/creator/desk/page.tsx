@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { CreatorDeskView, DeskEntryFailure } from "@/components/desks/desk-views";
 import {
   boardPreviewReady, creatorDealWorkspacePreviewReady, creatorDealsPreviewReady,
-  creatorDeskPreviewReady, creatorNotificationsPreviewReady,
+  creatorCommunityPreviewReady, creatorDeskPreviewReady, creatorNotificationsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { listCreatorDealPage } from "@/lib/supabase/creator-deals";
 import { listPublicCampaignCards } from "@/lib/supabase/public-campaign-cards";
@@ -54,6 +54,7 @@ export default async function CreatorDeskPage() {
       deals: dealReady,
       workspace: creatorDealWorkspacePreviewReady(),
       notifications: notificationsReady,
+      community: creatorCommunityPreviewReady(),
     }}
   />;
 }

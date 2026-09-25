@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  CreatorFriendActionSession,
+  getCreatorFriendProfile,
+  searchCreatorsForFriends,
+  signedCreatorFriendPortraitUrl,
+} from "../src/lib/supabase/creator-friends.ts";
+
+const profileId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const connectionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const requestId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+function fakeClient(responses) {
+  const calls = [];
+  return {
+    calls,
+    rpc: async (...args) => {
+      calls.push(args);
+      return responses.shift() ?? { data: null, error: null };
+    },
+  };
+}
+
+test("friend request retries preserve the same idempotency key", async () => {
+  const client = fakeClient([
+    { data: null, error: new Error("connection reset") },
+    { data: [{ connection_id: connectionId, state: "pending", version: 1 }], error: null },
+  ]);
+  const session = new CreatorFriendActionSession(client, () => requestId);
+  await assert.rejects(session.run({ operation: "send", profileId }), /connection reset/);
+  assert.equal(session.hasPendingResult, true);
+  const result = await session.retryPending();
+  assert.deepEqual(result, { connectionId, state: "pending", version: 1 });
+  assert.equal(session.hasPendingResult, false);
+  assert.equal(client.calls.length, 2);
+  assert.equal(client.calls[0][1].p_request_id, requestId);
+  assert.equal(client.calls[1][1].p_request_id, requestId);
+});
+
+test("server authorization and stale-version failures clear the retry", async () => {
+  const client = fakeClient([{ data: null, error: { code: "P0001", message: "state changed" } }]);
+  const session = new CreatorFriendActionSession(client, () => requestId);
+  await assert.rejects(session.run({
+    operation: "transition", connectionId, action: "accept", expectedVersion: 4,
+  }));
+  assert.equal(session.hasPendingResult, false);
+  await assert.rejects(session.retryPending(), /no friend action/);
+});
+
+test("invalid local commands are rejected before they enter retry state", async () => {
+  const client = fakeClient([]);
+  const session = new CreatorFriendActionSession(client, () => requestId);
+  await assert.rejects(session.run({
+    operation: "report", profileId, category: "other", details: " padded ",
+  }), /report details/);
+  assert.equal(session.hasPendingResult, false);
+  assert.equal(client.calls.length, 0);
+});
+
+test("search returns only exact server-confirmed Creator rows", async () => {
+  const client = fakeClient([{
+    data: [{
+      profile_id: profileId, handle: "bea", display_name: "Bea", avatar_path: null,
+      friendship_state: "none", connection_id: null,
+    }],
+    error: null,
+  }]);
+  const result = await searchCreatorsForFriends(client, " @Bea ");
+  assert.equal(result[0].handle, "bea");
+  assert.equal(client.calls[0][1].p_handle, "Bea");
+  await assert.rejects(searchCreatorsForFriends(fakeClient([]), "bea\nother"), /complete Cosign username/);
+  await assert.rejects(searchCreatorsForFriends(fakeClient([{
+    data: [{ profile_id: profileId, handle: "bea", display_name: "Bea",
+      avatar_path: null, friendship_state: "none", connection_id: "not-an-id" }],
+    error: null,
+  }]), "bea"), /not confirmed/);
+});
+
+test("friend profile rejects inconsistent server relation state and malformed ids", async () => {
+  const client = fakeClient([{
+    data: [{
+      profile_id: profileId, handle: "bea", display_name: "Bea", avatar_path: null,
+      bio: null, friendship_state: "friends", connection_id: null,
+      connection_version: null, connection_direction: null,
+    }],
+    error: null,
+  }]);
+  await assert.rejects(getCreatorFriendProfile(client, profileId), /not confirmed/);
+  await assert.rejects(getCreatorFriendProfile(fakeClient([]), "bad"), /Invalid Creator profile/);
+});
+
+test("friend portrait signing is limited to its registered public profile path", async () => {
+  const calls = [];
+  const client = {
+    storage: { from(bucket) { return { createSignedUrl: async (name, expiresIn) => {
+      calls.push({ bucket, name, expiresIn });
+      return { data: { signedUrl: "https://storage.example/signed" }, error: null };
+    } }; } },
+  };
+  const path = "public-profile-media/" + profileId + "/" + connectionId + ".webp";
+  const signed = await signedCreatorFriendPortraitUrl(client, {
+    profile_id: profileId, avatar_path: path,
+  });
+  assert.equal(signed, "https://storage.example/signed");
+  assert.deepEqual(calls, [{
+    bucket: "public-profile-media", name: profileId + "/" + connectionId + ".webp", expiresIn: 300,
+  }]);
+  assert.equal(await signedCreatorFriendPortraitUrl(client, {
+    profile_id: profileId, avatar_path: "private-bucket/" + profileId + "/" + connectionId + ".png",
+  }), null);
+  assert.equal(calls.length, 1);
+});

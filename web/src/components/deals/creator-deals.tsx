@@ -32,9 +32,10 @@ const stageLabel: Record<CreatorDealStage, string> = {
 
 export function CreatorDeals({ chatReady = false, roomReady = false,
   notificationsReady = false, workspaceReady = false, deskReady = false,
-  boardReady = false }: {
+  boardReady = false, communityReady = false }: {
   chatReady?: boolean; roomReady?: boolean; notificationsReady?: boolean;
   workspaceReady?: boolean; deskReady?: boolean; boardReady?: boolean;
+  communityReady?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [deals, setDeals] = useState<DealWithAvatar[]>([]);
@@ -147,6 +148,6 @@ export function CreatorDeals({ chatReady = false, roomReady = false,
       </section>
     </main>
     <DeskNavigation role="creator" current="Deals"
-      ready={{ Desk: deskReady, Board: boardReady, Deals: true }}/>
+      ready={{ Desk: deskReady, Board: boardReady, Deals: true, Community: communityReady }}/>
   </div>;
 }

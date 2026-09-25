@@ -19,7 +19,7 @@ Initial pack generated 2026-09-23 from the founder handoff, 50-question build de
 | `00_GOAL.md` | 51 | 371 |
 | `01_AGENTS.md` | 70 | 614 |
 | `02_BUILD_DECISIONS.md` | 477 | 3,179 |
-| `03_CURRENT_STATE.md` | 64 | 1,073 |
+| `03_CURRENT_STATE.md` | 67 | 1,231 |
 | `04_PRODUCT_SCOPE.md` | 40 | 234 |
 | `05_DESIGN_PARITY.md` | 1,800 | 9,804 |
 | `06_IOS_APP_SPEC.md` | 924 | 5,747 |
@@ -51,7 +51,7 @@ Initial pack generated 2026-09-23 from the founder handoff, 50-question build de
 | `31_CHANGE_CONTROL.md` | 35 | 157 |
 | `32_OPEN_DECISIONS.md` | 24 | 167 |
 | `33_SOURCE_EVIDENCE_MAP.md` | 19 | 204 |
-| `COSIGN_MASTER_BIBLE.md` | 50,141 | 531,361 |
+| `COSIGN_MASTER_BIBLE.md` | 50,144 | 531,519 |
 
 ## Repository placement
 

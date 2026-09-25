@@ -87,9 +87,11 @@ function CampaignCard({ card }: { card: CardWithMedia }) {
   </article>;
 }
 
-export function ConnectedCreatorBoard({ deskReady = false, dealsReady = false }: {
+export function ConnectedCreatorBoard({ deskReady = false, dealsReady = false,
+  communityReady = false }: {
   deskReady?: boolean;
   dealsReady?: boolean;
+  communityReady?: boolean;
 }) {
   const services = useMemo<CreatorBoardServices>(() => {
     // An anonymous client keeps owner-readable drafts out of public discovery.
@@ -99,13 +101,16 @@ export function ConnectedCreatorBoard({ deskReady = false, dealsReady = false }:
       media: (card) => getPublicCampaignCardMedia(client, card),
     };
   }, []);
-  return <CreatorBoard services={services} deskReady={deskReady} dealsReady={dealsReady} />;
+  return <CreatorBoard services={services} deskReady={deskReady} dealsReady={dealsReady}
+    communityReady={communityReady} />;
 }
 
-export function CreatorBoard({ services, deskReady = false, dealsReady = false }: {
+export function CreatorBoard({ services, deskReady = false, dealsReady = false,
+  communityReady = false }: {
   services: CreatorBoardServices;
   deskReady?: boolean;
   dealsReady?: boolean;
+  communityReady?: boolean;
 }) {
   const [draftSearch, setDraftSearch] = useState("");
   const [search, setSearch] = useState("");
@@ -208,6 +213,6 @@ export function CreatorBoard({ services, deskReady = false, dealsReady = false }
       </section>
     </main>
     <DeskNavigation role="creator" current="Board"
-      ready={{ Desk: deskReady, Board: true, Deals: dealsReady }}/>
+      ready={{ Desk: deskReady, Board: true, Deals: dealsReady, Community: communityReady }}/>
   </div>;
 }

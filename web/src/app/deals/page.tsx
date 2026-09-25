@@ -4,7 +4,7 @@ import { CreatorDeals } from "@/components/deals/creator-deals";
 import {
   creatorDealsPreviewReady, creatorRoomPreviewReady, dealChatPreviewReady,
   creatorNotificationsPreviewReady, creatorDealWorkspacePreviewReady,
-  boardPreviewReady, creatorDeskPreviewReady,
+  boardPreviewReady, creatorCommunityPreviewReady, creatorDeskPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
@@ -23,5 +23,6 @@ export default async function CreatorDealsPage() {
     roomReady={creatorRoomPreviewReady()}
     notificationsReady={creatorNotificationsPreviewReady()}
     workspaceReady={creatorDealWorkspacePreviewReady()}
-    deskReady={creatorDeskPreviewReady()} boardReady={boardPreviewReady()} />;
+    deskReady={creatorDeskPreviewReady()} boardReady={boardPreviewReady()}
+    communityReady={creatorCommunityPreviewReady()} />;
 }

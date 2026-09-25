@@ -129,6 +129,18 @@ export function creatorDealWorkspacePreviewReady(): boolean {
     && creatorDealsPreviewReady();
 }
 
+// Creator Community needs the private relationship migration, real-account
+// authorization checks, and reviewed safety handling before the route opens.
+export function creatorCommunityPreviewReady(): boolean {
+  if (process.env.COSIGN_ENABLE_CREATOR_COMMUNITY_PREVIEW !== "true") return false;
+  try {
+    getSupabaseConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Private deal chat uses recipient-checked RPCs. Its switch stays separate
 // from the Creator Deals reader until both routes are verified.
 export function dealChatPreviewReady(): boolean {
