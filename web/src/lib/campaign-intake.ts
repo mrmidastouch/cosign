@@ -13,6 +13,17 @@ export function campaignIntakeLabel(
   return intake === "paused" ? "Applications paused" : "Applications closed";
 }
 
+export function applicationsOpen(
+  intake: CampaignApplicationIntake,
+  closesAt: string | null,
+  now = new Date(),
+): boolean {
+  if (intake !== "open") return false;
+  if (!closesAt) return true;
+  const deadline = Date.parse(closesAt);
+  return Number.isFinite(deadline) && deadline > now.getTime();
+}
+
 export function futureApplicationDeadline(
   closesAt: string | null,
   now = new Date(),

@@ -22,6 +22,7 @@
     "test:campaign-draft-save": "node --experimental-strip-types --test tests/campaign-draft-save.test.mjs",
     "test:campaign-draft-form": "node --experimental-strip-types --test tests/campaign-draft-form.test.mjs",
     "test:campaign-publish": "node --experimental-strip-types --test tests/campaign-publish.test.mjs",
+    "test:campaign-application": "node --experimental-strip-types --test tests/campaign-application.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

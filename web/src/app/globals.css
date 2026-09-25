@@ -168,8 +168,18 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .campaign-detail__examples a { min-height: 36px; display: inline-flex; align-items: center; color: var(--lilac); font-size: 14px; font-weight: 700; }
 .campaign-detail__examples p { margin: 0; }
 .campaign-detail__footer { margin-top: 24px; text-align: center; }
-.campaign-detail__footer button { width: 100%; min-height: 51px; border: 0; border-radius: 999px; background: #a99bdc; color: #fff; font: inherit; font-weight: 700; cursor: not-allowed; }
+.campaign-detail__footer button { width: 100%; min-height: 51px; border: 0; border-radius: 999px; background: #765cc7; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.campaign-detail__footer button:disabled { background: #a99bdc; cursor: not-allowed; }
 .campaign-detail__footer p { margin: 9px 0 0; color: #716b7d; font-size: 12px; }
+.campaign-application { padding: 20px; border: 1px solid #e5dfef; border-radius: 17px; background: #fff; text-align: left; }
+.campaign-application h2 { margin: 0; font-size: 19px; }
+.campaign-application fieldset { margin: 17px 0 0; padding: 0; border: 0; }
+.campaign-application legend, .campaign-application__pitch span { display: block; margin-bottom: 9px; color: #312a3c; font-size: 13px; font-weight: 700; }
+.campaign-application__account { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 10px; border: 1px solid #e5dfef; border-radius: 10px; margin-top: 7px; font-size: 14px; }
+.campaign-application__account input { width: 18px; height: 18px; accent-color: #765cc7; }
+.campaign-application__pitch { display: block; margin-top: 18px; }
+.campaign-application__pitch textarea { width: 100%; padding: 12px; border: 1px solid #dcd5e8; border-radius: 10px; font: inherit; resize: vertical; }
+.campaign-application button { margin-top: 18px; }
 @media (max-width: 700px) { .campaign-detail-backdrop { padding: 0; } .campaign-detail { min-height: 100svh; padding: 22px 18px 32px; border-radius: 26px 26px 0 0; } }
 @media (max-width: 700px) {
   .public-profile { padding: 12px 16px 64px; }

@@ -5,6 +5,9 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createAnonymousSupabaseClient } from "@/lib/supabase/public-profiles";
 import { campaignIntakeLabel, futureApplicationDeadline } from "@/lib/campaign-intake";
+import { applicationsOpen } from "@/lib/campaign-intake";
+import { CampaignApplication } from "@/components/board/campaign-application";
+import { getApplicationReceipt, listCreatorConnections } from "@/lib/supabase/applications";
 import {
   getPublicCampaignDetail, getPublicCampaignDetailMedia,
   type PublicCampaignDetail,
@@ -72,6 +75,11 @@ export default async function CampaignDetailPage({ params }: PageProps) {
   const publicClient = createAnonymousSupabaseClient();
   const detail = await getPublicCampaignDetail(publicClient, id);
   if (!detail) notFound();
+  const existingReceipt = await getApplicationReceipt(client, detail.campaign_id,
+    detail.published_version);
+  const connections = !existingReceipt && applicationsOpen(detail.application_intake,
+    detail.applications_close_at)
+    ? await listCreatorConnections(client, data.user.id) : [];
   const media = await getPublicCampaignDetailMedia(publicClient, detail);
   const productURL = safeExternalUrl(detail.shop?.shop_product_url ?? null);
   const videoURL = safeExternalUrl(detail.shop?.product_video_url ?? null);
@@ -141,10 +149,8 @@ export default async function CampaignDetailPage({ params }: PageProps) {
           {example.note && <p>{example.note}</p>}
         </li>)}</ul>
       </DetailSection>}
-      <footer className="campaign-detail__footer">
-        <button type="button" disabled>Apply to partnership</button>
-        <p>Applications are not available yet.</p>
-      </footer>
+      <CampaignApplication detail={detail} connections={connections}
+        existingReceipt={existingReceipt} />
     </article>
   </main>;
 }
