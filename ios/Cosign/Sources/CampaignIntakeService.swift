@@ -9,11 +9,27 @@ private struct SetCampaignIntakeParameters: Encodable {
     let p_request_id: UUID
 }
 
+struct CampaignIntakeStatus: Decodable {
+    let state: String
+    let published_version: Int?
+    let application_intake: CosignApplicationIntake
+}
+
 enum CampaignIntakeError: Error {
     case unexpectedServerState
 }
 
 enum CampaignIntakeService {
+    static func read(campaignID: UUID) async throws -> CampaignIntakeStatus? {
+        try await CosignBackend.client
+            .from("campaigns")
+            .select("state,published_version,application_intake")
+            .eq("id", value: campaignID.uuidString)
+            .maybeSingle()
+            .execute()
+            .value
+    }
+
     // The caller retains requestID for an exact retry after an unknown result.
     // The server checks the current published version and intake state.
     static func pause(

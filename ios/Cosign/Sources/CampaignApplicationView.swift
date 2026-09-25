@@ -114,11 +114,9 @@ struct CampaignApplicationView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Close") { dismiss() }
-                        .disabled(pending != nil || sending)
                 }
             }
         }
-        .interactiveDismissDisabled(pending != nil || sending)
         .task(id: detail.campaign_id) { await load() }
     }
 
@@ -173,6 +171,10 @@ struct CampaignApplicationView: View {
             if let errorMessage {
                 Text(errorMessage).font(.footnote).foregroundStyle(.red)
                     .accessibilityAddTraits(.updatesFrequently)
+                if pending != nil {
+                    Text("You can close this sheet and check the campaign again later. Your application may still finish submitting.")
+                        .font(.footnote).foregroundStyle(muted)
+                }
             }
             Button(pending != nil ? "Confirm original application"
                    : sending ? "Submitting…" : "Submit application") {

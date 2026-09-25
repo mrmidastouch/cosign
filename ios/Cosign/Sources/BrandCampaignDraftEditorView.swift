@@ -143,6 +143,12 @@ private struct CampaignPublicationAttempt {
     let requestID: UUID
 }
 
+private struct CampaignIntakeAttempt {
+    let expectedPublishedVersion: Int
+    let expectedIntake: CosignApplicationIntake
+    let requestID: UUID
+}
+
 private struct ShopPhotoPicker: View {
     let label: String
     let onSelect: (PhotosPickerItem) -> Void
@@ -189,6 +195,13 @@ struct BrandCampaignDraftEditorView: View {
     @State private var pendingPublication: CampaignPublicationAttempt?
     @State private var publicationError: String?
     @State private var publicationMessage: String?
+    @State private var intake: CosignApplicationIntake?
+    @State private var intakePublishedVersion: Int?
+    @State private var loadingIntake = false
+    @State private var changingIntake = false
+    @State private var pendingIntake: CampaignIntakeAttempt?
+    @State private var intakeError: String?
+    @State private var intakeMessage: String?
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -256,6 +269,7 @@ struct BrandCampaignDraftEditorView: View {
                                 " Newer edits remain an unpublished draft." : ""))
                                 .font(.footnote).foregroundStyle(CosignTheme.purple)
                         }
+                        if published { intakeControls }
                     }
                     .frame(maxWidth: 620, alignment: .leading)
                     .frame(maxWidth: .infinity)
@@ -330,6 +344,54 @@ struct BrandCampaignDraftEditorView: View {
                 CosignTheme.lavenderWash, lineWidth: 1
             ))
         }
+    }
+
+    private var intakeControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Applications")
+                .font(.headline).foregroundStyle(ink)
+                .accessibilityAddTraits(.isHeader)
+            if loadingIntake {
+                ProgressView("Checking current intake…")
+            } else if let intake {
+                Text("New applications: " + (intake == .open ? "Open"
+                     : intake == .paused ? "Paused" : "Closed"))
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                Text("Changing intake does not pause deals or active work.")
+                    .font(.footnote).foregroundStyle(muted)
+                if intake != .closed {
+                    Button(pendingIntake != nil
+                           ? "Check original change"
+                           : intake == .open ? "Pause new applications"
+                           : "Resume new applications") {
+                        Task { await changeIntake(retry: pendingIntake != nil) }
+                    }
+                    .disabled(changingIntake || loadingIntake ||
+                              (pendingIntake == nil && (intakePublishedVersion == nil || intakeError != nil)))
+                    .buttonStyle(.bordered)
+                    .tint(CosignTheme.purple)
+                    .frame(minHeight: 48)
+                }
+            }
+            if let intakeError {
+                Text(intakeError).font(.footnote).foregroundStyle(.red)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            if let intakeMessage {
+                Text(intakeMessage).font(.footnote).foregroundStyle(CosignTheme.purple)
+            }
+            if intakeError != nil && pendingIntake == nil && !loadingIntake {
+                Button("Reload intake") { Task { await refreshIntake() } }
+                    .disabled(changingIntake)
+                    .buttonStyle(.bordered)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(surface, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
+            CosignTheme.lavenderWash, lineWidth: 1
+        ))
     }
 
     private func chip(_ title: String, selected: Bool) -> some View {
@@ -544,6 +606,13 @@ struct BrandCampaignDraftEditorView: View {
             firstPublicDraft = snapshot.campaign.state == "draft" &&
                 snapshot.campaign.visibility == .public
             published = snapshot.campaign.state == "published"
+            intake = published ? snapshot.campaign.application_intake : nil
+            intakePublishedVersion = snapshot.campaign.published_version
+            loadingIntake = published
+            changingIntake = false
+            pendingIntake = nil
+            intakeError = nil
+            intakeMessage = nil
             confirmPublication = false
             pendingPublication = nil
             publicationError = nil
@@ -554,6 +623,7 @@ struct BrandCampaignDraftEditorView: View {
             saveError = nil
             saveMessage = nil
             loading = false
+            if published { await refreshIntake() }
         } catch {
             loading = false
             loadError = error.localizedDescription
@@ -662,6 +732,10 @@ struct BrandCampaignDraftEditorView: View {
                 requestID: attempt.requestID
             )
             published = true
+            intake = .open
+            intakePublishedVersion = result
+            loadingIntake = false
+            intakeError = nil
             pendingPublication = nil
             confirmPublication = false
             publicationMessage = "Version \(result) is published. Applications are open."
@@ -689,6 +763,101 @@ struct BrandCampaignDraftEditorView: View {
             publicationError = "Publication is uncertain. Check the original request before publishing again."
         }
         publishing = false
+    }
+
+    @MainActor private func refreshIntake() async {
+        loadingIntake = true
+        intakeError = nil
+        intakeMessage = nil
+        do {
+            guard let current = try await CampaignIntakeService.read(campaignID: campaignID),
+                  current.state == "published",
+                  let currentVersion = current.published_version,
+                  currentVersion > 0 else {
+                throw CampaignEditorError.invalid("Current application intake is unavailable.")
+            }
+            intake = current.application_intake
+            intakePublishedVersion = currentVersion
+        } catch {
+            intake = nil
+            intakePublishedVersion = nil
+            intakeError = "Current application intake could not load."
+        }
+        loadingIntake = false
+    }
+
+    @MainActor private func changeIntake(retry: Bool) async {
+        guard published, !changingIntake else { return }
+        if !retry {
+            guard pendingIntake == nil, intakeError == nil, let intake,
+                  intake == .open || intake == .paused,
+                  let intakePublishedVersion, intakePublishedVersion > 0,
+                  !loadingIntake else { return }
+            pendingIntake = CampaignIntakeAttempt(
+                expectedPublishedVersion: intakePublishedVersion,
+                expectedIntake: intake,
+                requestID: UUID()
+            )
+        }
+        guard let attempt = pendingIntake else { return }
+        changingIntake = true
+        intakeError = nil
+        intakeMessage = nil
+        do {
+            if retry {
+                // The read reconciles status, but only the same request ID
+                // confirms that this owner's original transition committed.
+                _ = try await CampaignIntakeService.read(campaignID: campaignID)
+            }
+            let confirmed: CosignApplicationIntake
+            switch attempt.expectedIntake {
+            case .open:
+                confirmed = try await CampaignIntakeService.pause(
+                    campaignID: campaignID,
+                    expectedPublishedVersion: attempt.expectedPublishedVersion,
+                    requestID: attempt.requestID
+                )
+            case .paused:
+                confirmed = try await CampaignIntakeService.resume(
+                    campaignID: campaignID,
+                    expectedPublishedVersion: attempt.expectedPublishedVersion,
+                    requestID: attempt.requestID
+                )
+            case .closed:
+                throw CampaignEditorError.invalid("Closed intake cannot be changed here.")
+            }
+            intake = confirmed
+            pendingIntake = nil
+            intakeMessage = confirmed == .paused
+                ? "New applications are paused. Active work continues."
+                : "New applications are open again."
+            onSaved()
+        } catch let error as PostgrestError {
+            if ["22023", "23505", "23514", "42501", "55000", "P0001", "28000"]
+                .contains(error.code) {
+                pendingIntake = nil
+                intakeError = switch error.code {
+                case "42501": "Owner access to this Brand campaign is no longer available."
+                case "55000": "This campaign is no longer accepting intake changes."
+                case "P0001": "The campaign changed elsewhere. Its current intake is shown below."
+                case "28000": "Your session expired. Sign in again before changing applications."
+                default: "The intake change was rejected. Reload current status before trying again."
+                }
+                if let current = try? await CampaignIntakeService.read(campaignID: campaignID),
+                   current.state == "published" {
+                    intake = current.application_intake
+                    intakePublishedVersion = current.published_version
+                } else {
+                    intake = nil
+                    intakePublishedVersion = nil
+                }
+            } else {
+                intakeError = "The result is uncertain. Check the original intake change first."
+            }
+        } catch {
+            intakeError = "The result is uncertain. Check the original intake change first."
+        }
+        changingIntake = false
     }
 
     @MainActor private func sendPending() async {

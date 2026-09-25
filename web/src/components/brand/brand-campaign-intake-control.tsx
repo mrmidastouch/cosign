@@ -50,7 +50,7 @@ export function BrandCampaignIntakeControl({ campaignId }: { campaignId: string 
   }, [session, reload]);
 
   async function change(retry: boolean) {
-    if (busy || (!retry && (loading || uncertain || status?.state !== "published" ||
+    if (busy || (!retry && (loading || uncertain || error || status?.state !== "published" ||
       !status.publishedVersion || !["open", "paused"].includes(status.intake)))) return;
     setBusy(true);
     setError(null);
@@ -86,7 +86,7 @@ export function BrandCampaignIntakeControl({ campaignId }: { campaignId: string 
         ? <button type="button" disabled={busy} onClick={() => void change(true)}>
           {busy ? "Checking…" : "Check original change"}
         </button>
-        : <button type="button" disabled={busy || loading || !status.publishedVersion}
+        : <button type="button" disabled={busy || loading || !!error || !status.publishedVersion}
           onClick={() => void change(false)}>
           {busy ? "Saving…" : status.intake === "open"
             ? "Pause new applications" : "Resume new applications"}
@@ -94,8 +94,9 @@ export function BrandCampaignIntakeControl({ campaignId }: { campaignId: string 
     </> : !error && <p>Intake controls are available for published campaigns.</p>}
     {error && <p role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
-    {!loading && !uncertain && error && <button type="button"
-      onClick={() => { setLoading(true); setError(null); setReload((value) => value + 1); }}>
+    {!loading && !uncertain && error && <button type="button" disabled={busy}
+      onClick={() => { setLoading(true); setError(null); setMessage(null);
+        setReload((value) => value + 1); }}>
       Reload intake
     </button>}
   </section>;
