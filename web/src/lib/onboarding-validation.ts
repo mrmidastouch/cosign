@@ -107,6 +107,7 @@ export function validateBrandStep(
   switch (screen) {
     case "BR-ONB-001": {
       const issues = [
+        ...requireText(fields.logo_path, "logo_path", "a brand logo"),
         ...requireText(fields.work_email, "work_email", "a work email"),
         ...requireText(fields.industry, "industry", "an industry or focus"),
         ...requireText(fields.about, "about", "an about description"),

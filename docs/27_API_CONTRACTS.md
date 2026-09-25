@@ -71,6 +71,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Purpose:** Finalize role-specific onboarding.
 
+**Prepared operations:** `complete_creator_onboarding(profile_id, expected_revision, request_id)` and `complete_brand_onboarding(profile_id, expected_revision, request_id)` are owner-only transitions in the eleventh local-only migration. They validate the latest role-specific draft, require its review screen, copy final fields into RLS-protected profile-detail records, publish the profile, and write one audit event. A retry with the same request ID returns the profile ID without another side effect; stale edits and a different completion request fail. Creator completion requires at least one provider-verified initial social connection, with at most two active connections per platform at completion. Brand completion checks a profile-scoped logo path and work email format; this does not verify the email or business. The operations are not live until the migration is approved and applied, and the provider/media upload flows are built.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.

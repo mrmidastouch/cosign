@@ -133,3 +133,46 @@ export function saveBrandDraft(
     client, "brand_onboarding_drafts", profileId, expectedRevision, fields,
   );
 }
+
+async function completeOnboarding(
+  client: SupabaseClient,
+  operation: "complete_creator_onboarding" | "complete_brand_onboarding",
+  profileId: string,
+  expectedRevision: number,
+  requestId: string,
+): Promise<string> {
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+    throw new Error("Save the latest onboarding draft before finishing.");
+  }
+  // Keep requestId stable across retries when a response is lost.
+  const { data, error } = await client.rpc(operation, {
+    p_profile_id: profileId,
+    p_expected_revision: expectedRevision,
+    p_request_id: requestId,
+  });
+  if (error) throw error;
+  if (data !== profileId) throw new Error("Onboarding completion returned an unexpected profile.");
+  return data;
+}
+
+export function completeCreatorOnboarding(
+  client: SupabaseClient,
+  profileId: string,
+  expectedRevision: number,
+  requestId: string,
+) {
+  return completeOnboarding(
+    client, "complete_creator_onboarding", profileId, expectedRevision, requestId,
+  );
+}
+
+export function completeBrandOnboarding(
+  client: SupabaseClient,
+  profileId: string,
+  expectedRevision: number,
+  requestId: string,
+) {
+  return completeOnboarding(
+    client, "complete_brand_onboarding", profileId, expectedRevision, requestId,
+  );
+}

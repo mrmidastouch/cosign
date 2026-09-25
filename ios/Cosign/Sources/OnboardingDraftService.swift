@@ -94,7 +94,40 @@ struct BrandOnboardingDraft: Decodable {
     let revision: Int64
 }
 
+private struct CompleteOnboardingParameters: Encodable {
+    let p_profile_id: UUID
+    let p_expected_revision: Int64
+    let p_request_id: UUID
+}
+
 enum OnboardingDraftService {
+    // The caller retains requestID for an exact retry after an unknown result.
+    static func completeCreator(
+        profileID: UUID,
+        expectedRevision: Int64,
+        requestID: UUID
+    ) async throws -> UUID {
+        try await complete(
+            "complete_creator_onboarding",
+            profileID: profileID,
+            expectedRevision: expectedRevision,
+            requestID: requestID
+        )
+    }
+
+    static func completeBrand(
+        profileID: UUID,
+        expectedRevision: Int64,
+        requestID: UUID
+    ) async throws -> UUID {
+        try await complete(
+            "complete_brand_onboarding",
+            profileID: profileID,
+            expectedRevision: expectedRevision,
+            requestID: requestID
+        )
+    }
+
     static func loadCreator(profileID: UUID) async throws -> CreatorOnboardingDraft? {
         try await load(table: "creator_onboarding_drafts", profileID: profileID)
     }
@@ -137,6 +170,25 @@ enum OnboardingDraftService {
             .maybeSingle()
             .execute()
             .value
+    }
+
+    private static func complete(
+        _ operation: String,
+        profileID: UUID,
+        expectedRevision: Int64,
+        requestID: UUID
+    ) async throws -> UUID {
+        guard expectedRevision > 0 else { throw OnboardingDraftError.invalidRevision }
+        let result: UUID = try await CosignBackend.client
+            .rpc(operation, params: CompleteOnboardingParameters(
+                p_profile_id: profileID,
+                p_expected_revision: expectedRevision,
+                p_request_id: requestID
+            ))
+            .execute()
+            .value
+        guard result == profileID else { throw OnboardingDraftError.changedOrUnavailable }
+        return result
     }
 
     private static func save<T: Decodable>(

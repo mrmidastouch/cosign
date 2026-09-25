@@ -17,4 +17,6 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260925060500_social_connection_records.sql \
   -f supabase/tests/social_connection_records.sql \
   -f supabase/migrations/20260925062500_campaign_applications.sql \
-  -f supabase/tests/campaign_applications.sql
+  -f supabase/tests/campaign_applications.sql \
+  -f supabase/migrations/20260925071500_complete_onboarding.sql \
+  -f supabase/tests/complete_onboarding.sql

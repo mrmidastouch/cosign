@@ -24,7 +24,7 @@ const creator = {
 
 const brand = {
   current_screen: "BR-ONB-003",
-  logo_path: null,
+  logo_path: "brand-public-media/profile-id/logo.png",
   work_email: "partnerships@example.com",
   website: "https://example.com",
   phone: null,
@@ -76,6 +76,7 @@ test("brand review keeps required company context and permits a new business", (
   assert.deepEqual(validateBrandStep(brand, "BR-ONB-003"), []);
   const invalid = {
     ...brand,
+    logo_path: null,
     work_email: "invalid",
     website: "javascript:alert(1)",
     years_in_business: -1,
@@ -84,6 +85,6 @@ test("brand review keeps required company context and permits a new business", (
   };
   assert.deepEqual(
     validateBrandStep(invalid, "BR-ONB-003").map((issue) => issue.field),
-    ["work_email", "years_in_business", "website", "campaign_types", "partnership_goal"],
+    ["logo_path", "work_email", "years_in_business", "website", "campaign_types", "partnership_goal"],
   );
 });
