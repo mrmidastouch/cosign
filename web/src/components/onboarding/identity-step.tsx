@@ -11,6 +11,7 @@ import type {
   BrandSignupIdentity,
   CreatorSignupIdentity,
 } from "@/lib/supabase/onboarding";
+import { SignupIdentityMismatchError } from "@/lib/supabase/onboarding";
 import type { OnboardingAppearance } from "./appearance-choice";
 
 type IdentityResult = { profileId: string };
@@ -52,6 +53,8 @@ function IdentityStep<T extends IdentityResult>({
     } catch (cause) {
       if (cause instanceof OnboardingValidationError) {
         setIssues(Object.fromEntries(cause.issues.map(({ field, message }) => [field, message])));
+      } else if (cause instanceof SignupIdentityMismatchError) {
+        setError(cause.message);
       } else if (typeof cause === "object" && cause !== null && "code" in cause && cause.code === "23505") {
         setIssues({ handle: "That handle is unavailable. Choose another." });
       } else {

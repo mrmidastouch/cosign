@@ -8,6 +8,13 @@ import {
 
 export type CreatorSignupIdentity = { profileId: string };
 export type BrandSignupIdentity = { workspaceId: string; profileId: string };
+
+export class SignupIdentityMismatchError extends Error {
+  constructor() {
+    super("This account already has different identity details. Reload to resume setup.");
+    this.name = "SignupIdentityMismatchError";
+  }
+}
 export type OwnedSignupIdentities = {
   creator: { profileId: string; onboardingState: "in_progress" | "complete" } | null;
   brands: BrandSignupIdentity[];
@@ -70,11 +77,33 @@ async function beginSignup(
   return data;
 }
 
+async function verifySignupProfile(
+  client: SupabaseClient<Database>,
+  profileId: string,
+  kind: "creator" | "brand",
+  input: IdentityInput,
+) {
+  const { data, error } = await client
+    .from("profiles")
+    .select("id,kind,handle,display_name")
+    .eq("id", profileId)
+    .single();
+  if (error) throw error;
+  if (
+    !data || data.id !== profileId || data.kind !== kind ||
+    data.handle !== input.handle.trim() ||
+    data.display_name !== input.displayName.trim()
+  ) {
+    throw new SignupIdentityMismatchError();
+  }
+}
+
 export async function beginCreatorSignup(
   client: SupabaseClient<Database>,
   input: IdentityInput,
 ): Promise<CreatorSignupIdentity> {
   const profileId = await beginSignup(client, "begin_creator_signup", input);
+  await verifySignupProfile(client, profileId, "creator", input);
   return { profileId };
 }
 
@@ -93,5 +122,6 @@ export async function beginBrandSignup(
   if (data?.id !== workspaceId || typeof data.profile_id !== "string") {
     throw new Error("Brand workspace identity could not be loaded.");
   }
+  await verifySignupProfile(client, data.profile_id, "brand", input);
   return { workspaceId, profileId: data.profile_id };
 }

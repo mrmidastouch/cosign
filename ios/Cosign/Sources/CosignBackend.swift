@@ -66,6 +66,17 @@ private struct CreatorAccountReference: Decodable {
     let onboarding_state: String
 }
 
+private struct SignupProfileReference: Decodable {
+    let id: UUID
+    let kind: String
+    let handle: String
+    let display_name: String
+}
+
+enum SignupIdentityMismatchError: Error {
+    case existingDetails
+}
+
 struct CreatorSignupIdentity {
     let profileID: UUID
 }
@@ -155,6 +166,12 @@ enum IdentityService {
             handle: handle,
             displayName: displayName
         )
+        try await verifySignupProfile(
+            profileID,
+            kind: "creator",
+            handle: handle,
+            displayName: displayName
+        )
         return CreatorSignupIdentity(profileID: profileID)
     }
 
@@ -175,7 +192,35 @@ enum IdentityService {
             .single()
             .execute()
             .value
+        try await verifySignupProfile(
+            workspace.profile_id,
+            kind: "brand",
+            handle: handle,
+            displayName: displayName
+        )
         return BrandSignupIdentity(workspaceID: workspace.id, profileID: workspace.profile_id)
+    }
+
+    private static func verifySignupProfile(
+        _ profileID: UUID,
+        kind: String,
+        handle: String,
+        displayName: String
+    ) async throws {
+        let profile: SignupProfileReference = try await CosignBackend.client
+            .from("profiles")
+            .select("id, kind, handle, display_name")
+            .eq("id", value: profileID.uuidString)
+            .single()
+            .execute()
+            .value
+        guard profile.id == profileID,
+              profile.kind == kind,
+              profile.handle == handle.trimmingCharacters(in: .whitespacesAndNewlines),
+              profile.display_name == displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        else {
+            throw SignupIdentityMismatchError.existingDetails
+        }
     }
 
     private static func beginSignup(

@@ -8,6 +8,7 @@
     "start": "next start",
     "test:onboarding": "node --experimental-strip-types --test tests/onboarding-validation.test.mjs",
     "test:resume": "bash scripts/test-onboarding-resume.sh",
+    "test:signup": "bash scripts/test-signup-identity.sh",
     "test:config": "node --experimental-strip-types --test tests/supabase-config.test.mjs",
     "typecheck": "tsc --noEmit"
   },

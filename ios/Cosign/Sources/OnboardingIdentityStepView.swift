@@ -165,6 +165,8 @@ private struct IdentityStepView<Result>: View {
             onCreated(identity)
         } catch let error as OnboardingValidationError {
             issues = Dictionary(uniqueKeysWithValues: error.issues.map { ($0.field, $0.message) })
+        } catch is SignupIdentityMismatchError {
+            errorMessage = "This account already has different identity details. Reload to resume setup."
         } catch let error as PostgrestError where error.code == "23505" {
             issues["handle"] = "That handle is unavailable. Choose another."
         } catch {
