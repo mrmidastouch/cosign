@@ -352,3 +352,22 @@ export async function setCampaignApplicationIntake(
   }
   return data;
 }
+
+export async function loadOwnCampaignIntake(
+  client: SupabaseClient<Database>, campaignId: string,
+): Promise<{ state: string; publishedVersion: number | null;
+  intake: "open" | "paused" | "closed" } | null> {
+  const { data, error } = await client.from("campaigns")
+    .select("state,published_version,application_intake")
+    .eq("id", campaignId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  if (!["open", "paused", "closed"].includes(data.application_intake)) {
+    throw new Error("Campaign intake was not confirmed by the server.");
+  }
+  return {
+    state: data.state, publishedVersion: data.published_version,
+    intake: data.application_intake,
+  };
+}

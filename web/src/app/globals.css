@@ -578,5 +578,11 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .campaign-editor__publish-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
 .campaign-editor__publish-confirm p { width: 100%; margin: 0; font-size: 13px; font-weight: 700; }
 .campaign-editor__publish-confirm button:first-of-type { background: #6d4dd1; color: #fff; }
+.campaign-editor__intake { margin-top: 23px; padding: 18px; border: 1px solid #ded9e6; border-radius: 15px; background: #fbfaff; }
+.campaign-editor__intake h2 { margin: 0 0 8px; font-size: 17px; }
+.campaign-editor__intake p { margin: 7px 0; color: #746e7b; font-size: 13px; line-height: 1.5; }
+.campaign-editor__intake p strong { color: #342951; }
+.campaign-editor__intake button { min-height: 45px; padding: 9px 15px; margin-top: 10px; border: 1px solid #7054ca; border-radius: 10px; background: #fff; color: #5e44b8; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+.campaign-editor__intake button:disabled { opacity: .5; cursor: default; }
 .campaign-editor a:focus-visible, .campaign-editor button:focus-visible, .campaign-editor input:focus-visible, .campaign-editor textarea:focus-visible, .brand-campaigns__actions a:focus-visible { outline: 3px solid #987be7; outline-offset: 2px; }
 @media (max-width: 520px) { .campaign-editor__pair { grid-template-columns: 1fr; gap: 0; } }

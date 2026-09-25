@@ -10,6 +10,7 @@ import {
   loadOwnCampaignPublication, publishPublicCampaign,
 } from "@/lib/supabase/publish-public-campaign";
 import { ShopProductGallery } from "./shop-product-gallery";
+import { BrandCampaignIntakeControl } from "./brand-campaign-intake-control";
 
 const kinds: { kind: CampaignType; label: string }[] = [
   { kind: "tiktok_shop", label: "TikTok Shop" },
@@ -292,6 +293,7 @@ export function BrandCampaignEditor({ snapshot, workspaceId, brandName }: {
           {publishMessage}{dirty ? " Newer edits remain an unpublished draft." : ""}
         </p>}
       </form>
+      {published && <BrandCampaignIntakeControl campaignId={snapshot.campaign.id} />}
     </main>
   </div>;
 }
