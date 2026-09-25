@@ -1,4 +1,5 @@
 import { getSupabaseConfig } from "./supabase/config";
+import { getSiteOrigin } from "./site-origin";
 
 export function onboardingPreviewReady(): boolean {
   if (process.env.COSIGN_ENABLE_ONBOARDING_PREVIEW !== "true") return false;
@@ -13,7 +14,14 @@ export function onboardingPreviewReady(): boolean {
 // Email signup needs a registered callback URL and confirmed mail template.
 // Keep its route closed until that separate configuration has been checked.
 export function emailAuthPreviewReady(): boolean {
-  return process.env.COSIGN_ENABLE_EMAIL_AUTH_PREVIEW === "true" && onboardingPreviewReady();
+  if (process.env.COSIGN_ENABLE_EMAIL_AUTH_PREVIEW !== "true"
+      || !onboardingPreviewReady()) return false;
+  try {
+    getSiteOrigin();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Recovery additionally needs the reset-email redirect URL in Supabase Auth.

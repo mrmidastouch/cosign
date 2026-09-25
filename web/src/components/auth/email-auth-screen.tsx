@@ -18,9 +18,11 @@ type Props = {
   services: EmailAuthServices;
   onAuthenticated: () => void;
   recoveryReady?: boolean;
+  siteOrigin: string;
 };
 
-export function ConnectedEmailAuth({ recoveryReady = false }: {
+export function ConnectedEmailAuth({ siteOrigin, recoveryReady = false }: {
+  siteOrigin: string;
   recoveryReady?: boolean;
 }) {
   const services = useMemo<EmailAuthServices>(() => {
@@ -31,11 +33,12 @@ export function ConnectedEmailAuth({ recoveryReady = false }: {
       recover: (email, redirectTo) => requestPasswordRecovery(client, email, redirectTo),
     };
   }, []);
-  return <EmailAuthScreen services={services} recoveryReady={recoveryReady}
+  return <EmailAuthScreen services={services} siteOrigin={siteOrigin}
+    recoveryReady={recoveryReady}
     onAuthenticated={() => window.location.assign("/onboarding")} />;
 }
 
-export function EmailAuthScreen({ services, onAuthenticated, recoveryReady = false }: Props) {
+export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recoveryReady = false }: Props) {
   const [mode, setMode] = useState<"welcome" | "signup" | "signin" | "recovery">("welcome");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -67,13 +70,13 @@ export function EmailAuthScreen({ services, onAuthenticated, recoveryReady = fal
       if (mode === "recovery") {
         if (!recoveryReady) throw new Error("Password recovery is unavailable.");
         const redirectTo = new URL(
-          "/auth/callback?flow=recovery", window.location.origin
+          "/auth/callback?flow=recovery", siteOrigin
         ).toString();
         await services.recover(address, redirectTo);
         setPassword("");
         setRecoveryRequested(true);
       } else if (mode === "signup") {
-        const redirectTo = new URL("/auth/callback", window.location.origin).toString();
+        const redirectTo = new URL("/auth/callback", siteOrigin).toString();
         const outcome = await services.signUp(address, password, redirectTo);
         setPassword("");
         if (outcome.kind === "confirmation_required") {

@@ -47,6 +47,8 @@ Creator signup and Brand signup are separate screens and separate onboarding flo
 
 Production should support Sign in with Apple, Google, and email once configured. Do not claim any provider is active until the provider is configured end-to-end on iOS, web, Supabase, callback URLs, and production domains.
 
+The private web email preview requires a canonical `COSIGN_SITE_ORIGIN` for signup and recovery callback links. Use an HTTPS origin with no path, query, or credentials; local HTTP is allowed only for development. Register exactly that origin's `/auth/callback` URL, including the `?flow=recovery` variant, in Supabase Auth before enabling the preview. Keep both email preview switches off until the matching mail templates and a real confirmation/recovery round trip are verified.
+
 ## Draft/resume behavior
 
 After authentication, onboarding progress should be server-backed. Closing the app/site and returning should resume the last incomplete step with values preserved. Back returns to the prior step. Network failure preserves input. A role flow cannot accidentally drop into Desk before required setup is complete.

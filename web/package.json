@@ -12,7 +12,7 @@
     "test:drafts": "bash scripts/test-onboarding-drafts.sh",
     "test:autosave": "node --experimental-strip-types --test tests/draft-autosave.test.mjs",
     "test:email-auth": "node --experimental-strip-types --test tests/email-auth.test.mjs",
-    "test:config": "node --experimental-strip-types --test tests/supabase-config.test.mjs",
+    "test:config": "node --experimental-strip-types --test tests/supabase-config.test.mjs tests/site-origin.test.mjs",
     "test:public-profiles": "bash scripts/test-public-profiles.sh",
     "test:shop-media": "node --experimental-strip-types --test tests/shop-media.test.mjs",
     "test:public-campaigns": "node --experimental-strip-types --test tests/public-campaign-cards.test.mjs",

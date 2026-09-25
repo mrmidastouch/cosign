@@ -2,6 +2,7 @@ import type { Database } from "../../../lib/supabase/database.types";
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { getSupabaseConfig } from "../../../lib/supabase/config";
+import { getSiteOrigin } from "../../../lib/site-origin";
 import {
   emailAuthPreviewReady, passwordRecoveryPreviewReady,
 } from "@/lib/onboarding-preview-gate";
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
 
   const destination = flow === "recovery"
     ? "/auth/recovery/new-password" : "/onboarding";
-  const response = NextResponse.redirect(new URL(destination, request.url), 303);
+  const response = NextResponse.redirect(new URL(destination, getSiteOrigin()), 303);
   response.headers.set("Cache-Control", "private, no-store");
   const { url, publishableKey } = getSupabaseConfig();
   const supabase = createServerClient<Database>(url, publishableKey, {
