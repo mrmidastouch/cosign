@@ -45,7 +45,7 @@ export type CreatorDealWorkspaceMedia = {
 
 type WorkspaceDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "get_creator_deal_workspace"> & {
       get_creator_deal_workspace: {
         Args: { p_deal_id: string };
         Returns: CreatorDealWorkspace[];

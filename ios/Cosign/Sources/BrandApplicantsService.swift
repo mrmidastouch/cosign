@@ -112,10 +112,10 @@ private struct BrandApplicationStatus: Decodable {
     let state: CosignApplicationState
 }
 
-// Migration twenty-two is local-only. The RPC checks active Brand membership
+// Migration twenty-two is hosted. The RPC checks active Brand membership
 // before returning a campaign's application or selected-account evidence.
 enum BrandApplicantsService {
-    // Migration thirty-four is local-only. Resolve one exact application and
+    // Migration thirty-four is hosted. Resolve one exact application and
     // its pinned campaign title after the server checks Brand membership.
     static func get(
         applicationID: UUID, campaignID: UUID, workspaceID: UUID

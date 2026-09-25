@@ -103,8 +103,8 @@ struct DealDeliverableMutationResult: Decodable {
     let current_version: Int
 }
 
-// Migration 41 is local-only until its separate production approval and
-// hosted verification gates are complete.
+// Migration 41 is hosted. Keep deliverable entry behind its preview gate
+// until real-account permissions and retry behavior are verified.
 enum DealDeliverablesService {
     static func list(dealID: UUID) async throws -> [DealDeliverable] {
         let rows: [DealDeliverable] = try await CosignBackend.client

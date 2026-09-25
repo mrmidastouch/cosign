@@ -55,7 +55,7 @@ private struct DealStageRow: Decodable {
     let stage: CosignDealStage
 }
 
-// Migration twenty-seven is local-only. Both RPCs recheck deal parties on
+// Migration twenty-seven is hosted. Both RPCs recheck deal parties on
 // every call and reveal no Brand staff ID in the message response.
 enum DealMessagesService {
     static func list(

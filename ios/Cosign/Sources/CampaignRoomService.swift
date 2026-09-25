@@ -79,7 +79,7 @@ private struct CreatorRoomDealRow: Decodable {
     let stage: CosignDealStage
 }
 
-// Migration twenty-nine is local-only. Both RPCs check current membership;
+// Migration twenty-nine is hosted. Both RPCs check current membership;
 // the client receives speaker role without another user's private ID.
 enum CampaignRoomService {
     static func brandContext(

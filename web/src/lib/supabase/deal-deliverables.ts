@@ -42,7 +42,7 @@ export type DealDeliverable = {
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "list_deal_deliverables" | "submit_deal_deliverable_link" | "begin_deal_deliverable_review" | "request_deal_deliverable_revision" | "approve_deal_deliverable"> & {
       list_deal_deliverables: {
         Args: { p_deal_id: string };
         Returns: DealDeliverable[];

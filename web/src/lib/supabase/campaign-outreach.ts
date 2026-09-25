@@ -13,7 +13,7 @@ export type CampaignOutreachRequest = {
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "send_campaign_outreach_offer"> & {
       send_campaign_outreach_offer: {
         Args: {
           p_workspace_id: string;
@@ -32,7 +32,7 @@ type PendingDatabase = Omit<Database, "public"> & {
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-// Migration thirty-seven is local-only. The server rechecks the workspace,
+// Migration thirty-seven is hosted. The server rechecks the workspace,
 // published campaign version, and Creator eligibility before creating a deal.
 export async function sendCampaignOutreachOffer(
   client: SupabaseClient<Database>, request: CampaignOutreachRequest,

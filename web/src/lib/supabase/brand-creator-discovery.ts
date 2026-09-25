@@ -23,7 +23,7 @@ export type CreatorDiscoveryPage = {
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "list_brand_discoverable_creators"> & {
       list_brand_discoverable_creators: {
         Args: {
           p_workspace_id: string;
@@ -42,7 +42,7 @@ type PendingDatabase = Omit<Database, "public"> & {
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const kinds: CampaignType[] = ["tiktok_shop", "ugc", "meta_ads"];
 
-// This local-only RPC enforces current Brand membership before reading public
+// This hosted RPC enforces current Brand membership before reading public
 // Creator rows. It never includes connected accounts or verified metrics.
 export async function listDiscoverableCreators(
   client: SupabaseClient<Database>,

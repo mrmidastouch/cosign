@@ -12,8 +12,8 @@ struct CampaignPublicationStatus: Decodable {
     let published_version: Int?
 }
 
-// Migration twenty-one is local-only. This service is called only from the
-// unrouted Brand preview until the hosted schema and Auth path are verified.
+// Migration twenty-one is hosted. This service remains in the unrouted Brand
+// preview until a real Brand account verifies the authenticated path.
 enum CampaignPublicationService {
     static func publish(
         campaignID: UUID, expectedVersion: Int, requestID: UUID

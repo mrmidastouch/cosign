@@ -49,8 +49,8 @@ export function boardPreviewReady(): boolean {
   }
 }
 
-// Brand summaries depend on a newer local-only RPC. Keep this route separate
-// from onboarding and Creator Board preview controls until it is hosted.
+// Keep Brand campaign management separately gated until a real member account
+// has exercised the hosted read path and the campaign/editor screens are ready.
 export function brandCampaignPreviewReady(): boolean {
   if (process.env.COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW !== "true") return false;
   try {
@@ -61,8 +61,8 @@ export function brandCampaignPreviewReady(): boolean {
   }
 }
 
-// Creator discovery uses local-only migration thirty-six. Keep this Brand
-// route closed until its scoped read is hosted and tested with real accounts.
+// Creator discovery is backed by migration thirty-six. Keep this Brand route
+// closed until real-account access and visual parity are checked.
 export function brandCreatorDiscoveryPreviewReady(): boolean {
   if (process.env.COSIGN_ENABLE_BRAND_CREATORS_PREVIEW !== "true") return false;
   try {
@@ -73,22 +73,22 @@ export function brandCreatorDiscoveryPreviewReady(): boolean {
   }
 }
 
-// Direct outreach requires local-only discovery, campaign summaries, and the
-// private Brand inbox. One default-off switch cannot expose missing routes.
+// Direct outreach composes over Creator discovery, campaign summaries, and the
+// private Brand inbox. Keep its preview switch separate from those routes.
 export function brandOutreachPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_BRAND_OUTREACH_PREVIEW === "true"
     && brandCreatorDiscoveryPreviewReady() && brandCampaignPreviewReady()
     && brandInboxPreviewReady();
 }
 
-// Exact Brand applicant links use a later local-only single-record RPC.
+// Exact Brand applicant links use a membership-checked single-record RPC.
 export function brandApplicantDeepLinkPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW === "true"
     && brandCampaignPreviewReady();
 }
 
-// Creator Deals depends on local-only migration twenty-six. Its route stays
-// closed until that read is hosted and exercised with a real Creator account.
+// Creator Deals uses a role-scoped server read. Keep its route closed until
+// that read is exercised with a real Creator account.
 export function creatorDealsPreviewReady(): boolean {
   if (process.env.COSIGN_ENABLE_CREATOR_DEALS_PREVIEW !== "true") return false;
   try {
@@ -99,20 +99,21 @@ export function creatorDealsPreviewReady(): boolean {
   }
 }
 
-// The exact-deal Creator workspace uses local-only migration thirty-nine.
+// The exact-deal Creator workspace stays separately gated until live access
+// and its detail route are verified.
 export function creatorDealWorkspacePreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW === "true"
     && creatorDealsPreviewReady();
 }
 
-// Private deal chat uses local-only migration twenty-seven. The separate
-// switch prevents a deployed Creator Deals reader from exposing a missing RPC.
+// Private deal chat uses recipient-checked RPCs. Its switch stays separate
+// from the Creator Deals reader until both routes are verified.
 export function dealChatPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_DEAL_CHAT_PREVIEW === "true"
     && creatorDealsPreviewReady();
 }
 
-// Brand Inbox needs both local-only private message and Inbox read RPCs.
+// Brand Inbox needs both the private-message and membership-scoped inbox RPCs.
 export function brandInboxPreviewReady(): boolean {
   if (process.env.COSIGN_ENABLE_BRAND_INBOX_PREVIEW !== "true") return false;
   try {
@@ -123,15 +124,15 @@ export function brandInboxPreviewReady(): boolean {
   }
 }
 
-// Campaign rooms require local-only migration twenty-nine in addition to
-// Brand Inbox. Keep the room link and route closed until both are hosted.
+// Campaign rooms depend on Brand Inbox plus room-specific membership checks.
+// Keep room entry separately gated until both surfaces are verified.
 export function campaignRoomPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW === "true"
     && brandInboxPreviewReady();
 }
 
-// Creator room entry also needs the member-checked brief read in local-only
-// migration thirty. It is separate from Brand room and private deal chat.
+// Creator room entry also needs the member-checked brief read. Keep it separate
+// from Brand rooms and private deal chat until its route is verified.
 export function creatorRoomPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_CREATOR_ROOM_PREVIEW === "true"
     && creatorDealsPreviewReady();

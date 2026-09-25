@@ -82,7 +82,7 @@ private struct PublicCampaignDetailParameters: Encodable {
     let p_campaign_id: UUID
 }
 
-// Migration eighteen is local-only. This reader is invoked only by the
+// Migration eighteen is hosted. This reader is invoked only by the
 // reusable Board sheet; the release app does not route into Board yet.
 enum PublicCampaignDetailService {
     static func load(campaignID: UUID) async throws -> PublicCampaignDetail? {

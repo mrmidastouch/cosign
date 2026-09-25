@@ -38,7 +38,7 @@ export type BrandCampaignPage = {
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "list_brand_campaign_summaries"> & {
       list_brand_campaign_summaries: {
         Args: {
           p_workspace_id: string;
@@ -55,7 +55,7 @@ type PendingDatabase = Omit<Database, "public"> & {
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 // This RPC enforces active Brand membership on the server before reading any
-// private draft or applicant counts. Its migration is local-only for now.
+// private draft or applicant counts. Its migration is hosted for now.
 export async function listBrandCampaignSummaries(
   client: SupabaseClient<Database>,
   workspaceId: string,

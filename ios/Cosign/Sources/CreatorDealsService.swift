@@ -58,7 +58,7 @@ private struct CreatorDealParameters: Encodable {
     let p_limit: Int
 }
 
-// Migration twenty-six is local-only. The server returns accepted deals for
+// Migration twenty-six is hosted. The server returns accepted deals for
 // auth.uid() without exposing Brand-only contract drafts or applications.
 enum CreatorDealsService {
     static func list(

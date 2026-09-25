@@ -40,7 +40,7 @@ private struct BrandCreatorDiscoveryParameters: Encodable {
     let p_limit: Int
 }
 
-// Migration thirty-six is local-only. The service never exposes linked account
+// Migration thirty-six is hosted. The service never exposes linked account
 // identifiers, private workspaces, or metrics in discovery cards.
 enum BrandCreatorDiscoveryService {
     static func list(

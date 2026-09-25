@@ -26,7 +26,7 @@ private struct SendCampaignOutreachParameters: Encodable {
     let p_message: String
 }
 
-// Migration thirty-seven is local-only. The server rechecks membership,
+// Migration thirty-seven is hosted. The server rechecks membership,
 // published campaign version, Creator status, idempotency, and deal origin.
 enum CampaignOutreachService {
     static func publicCampaigns(workspaceID: UUID) async throws -> [BrandCampaignSummary] {

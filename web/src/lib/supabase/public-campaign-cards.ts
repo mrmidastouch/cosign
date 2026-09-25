@@ -71,12 +71,11 @@ export async function getPublicCampaignCardMedia(
   return { brandAvatarUrl, shopImageUrl };
 }
 
-// Generated Database types describe the twelve hosted migrations. This narrow
-// local extension belongs to migration seventeen and is not called by a
-// product route until that migration is approved and applied.
+// Generated Database types cover the live 41-migration schema. This narrow
+// response shape keeps the public card RPC typed at the client boundary.
 type BoardDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "list_public_campaign_cards"> & {
       list_public_campaign_cards: {
         Args: {
           p_kind?: CampaignType | null;

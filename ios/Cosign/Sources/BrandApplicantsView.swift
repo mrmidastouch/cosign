@@ -1,8 +1,8 @@
 import SwiftUI
 import Supabase
 
-// REF-041/042 preview. Its read RPC remains local-only; release routing waits
-// for hosted migration, account testing, and missing reference screenshots.
+// REF-041/042 preview. Its read RPC is hosted; release routing waits for
+// real-account testing and the reference screenshots.
 struct BrandApplicantsView: View {
     let campaignID: UUID
     let version: Int

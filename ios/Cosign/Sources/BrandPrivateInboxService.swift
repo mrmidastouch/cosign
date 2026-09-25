@@ -43,7 +43,7 @@ private struct BrandInboxParameters: Encodable {
     let p_limit: Int
 }
 
-// Migration twenty-eight is local-only. The server verifies current active
+// Migration twenty-eight is hosted. The server verifies current active
 // Brand membership and returns accepted private deal threads, not rooms.
 enum BrandPrivateInboxService {
     static func list(

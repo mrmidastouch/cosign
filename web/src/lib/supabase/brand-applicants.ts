@@ -36,7 +36,7 @@ export type ApplicantPage = { applicants: BrandApplicant[]; nextCursor: Applican
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "get_brand_applicant" | "list_brand_applicants" | "pass_campaign_application" | "accept_campaign_application"> & {
       get_brand_applicant: {
         Args: { p_application_id: string; p_campaign_id: string };
         Returns: BrandApplicant[];
@@ -104,7 +104,7 @@ function validApplicant(
       && platforms.has(account.platform) && connectionStates.has(account.state));
 }
 
-// Migration twenty-two is local-only. The server checks active Brand
+// Migration twenty-two is hosted. The server checks active Brand
 // membership before returning any row, including selected account evidence.
 export async function listBrandApplicantPage(
   client: SupabaseClient<Database>,
@@ -156,7 +156,7 @@ export async function listBrandApplicantPage(
   };
 }
 
-// Migration thirty-four is local-only. An active Brand member can resolve one
+// Migration thirty-four is hosted. An active Brand member can resolve one
 // exact application without walking an arbitrarily long applicant queue.
 export async function getBrandApplicantDetail(
   client: SupabaseClient<Database>, campaignId: string, applicationId: string,
@@ -195,7 +195,7 @@ export async function signApplicantAvatar(
   } catch { return null; }
 }
 
-// Migration twenty-four is local-only. The server verifies current Brand
+// Migration twenty-four is hosted. The server verifies current Brand
 // membership and the expected state before it records an audited private Pass.
 export async function passBrandApplication(
   client: SupabaseClient<Database>, attempt: ApplicationPassAttempt,
@@ -215,7 +215,7 @@ export async function passBrandApplication(
   return "passed";
 }
 
-// Migration twenty-five is local-only. Acceptance creates one shared deal and
+// Migration twenty-five is hosted. Acceptance creates one shared deal and
 // an unsent Brand commercial draft; this return value is the canonical deal ID.
 export async function acceptBrandApplication(
   client: SupabaseClient<Database>, attempt: ApplicationAcceptAttempt,

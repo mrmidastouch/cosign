@@ -7,7 +7,7 @@ private struct BrandCampaignCreateAttempt {
 }
 
 // REF-039/040/057/060 Brand Campaigns preview. Release routing waits for
-// the local-only read migrations and hosted Auth testing.
+// real-account verification and screenshot parity review.
 struct BrandCampaignsView: View {
     let workspaceID: UUID
     let brandName: String

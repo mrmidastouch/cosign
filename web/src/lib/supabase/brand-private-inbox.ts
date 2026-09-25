@@ -29,7 +29,7 @@ export type BrandInboxWorkspace = { id: string; name: string };
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions" | "Tables"> & {
-    Tables: Database["public"]["Tables"] & {
+    Tables: Omit<Database["public"]["Tables"], "deals"> & {
       deals: {
         Row: {
           id: string;
@@ -43,7 +43,7 @@ type PendingDatabase = Omit<Database, "public"> & {
         Relationships: [];
       };
     };
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "list_brand_private_inbox"> & {
       list_brand_private_inbox: {
         Args: {
           p_workspace_id: string;
@@ -67,7 +67,7 @@ const stages = new Set<CreatorDealStage>([
 ]);
 const origins = new Set<CreatorDealOrigin>(["campaign_application", "brand_outreach"]);
 
-// The local-only RPC rechecks active membership and only returns accepted
+// The hosted RPC rechecks active membership and only returns accepted
 // private deal threads. It never includes campaign rooms or announcements.
 export async function listBrandPrivateInbox(
   client: SupabaseClient<Database>,

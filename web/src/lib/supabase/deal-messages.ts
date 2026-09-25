@@ -17,7 +17,7 @@ export type DealMessagePage = {
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions" | "Tables"> & {
-    Tables: Database["public"]["Tables"] & {
+    Tables: Omit<Database["public"]["Tables"], "deals"> & {
       deals: {
         Row: { id: string; stage: CreatorDealStage; brand_workspace_id: string };
         Insert: never;
@@ -25,7 +25,7 @@ type PendingDatabase = Omit<Database, "public"> & {
         Relationships: [];
       };
     };
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "send_deal_private_message" | "list_deal_private_messages"> & {
       send_deal_private_message: {
         Args: { p_deal_id: string; p_message_id: string; p_body: string };
         Returns: string;
@@ -72,7 +72,7 @@ export async function loadDealStage(
   return data.stage as CreatorDealStage;
 }
 
-// Both RPCs are in local-only migration twenty-seven.
+// Both RPCs are in hosted migration twenty-seven.
 export async function listDealMessagePage(
   client: SupabaseClient<Database>, dealId: string,
   options: { before?: DealMessageCursor | null; limit?: number } = {},

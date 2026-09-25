@@ -150,7 +150,7 @@ private struct NotificationReadParameters: Encodable {
     let p_notification_id: UUID
 }
 
-// Migrations thirty-one and thirty-two are local-only. The server rechecks
+// Migrations thirty-one and thirty-two are hosted. The server rechecks
 // the recipient's current deal party or active Brand membership on each read.
 enum InAppNotificationsService {
     static func list(

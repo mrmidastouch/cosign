@@ -65,14 +65,14 @@ type CampaignDeliverableFunctions = {
 type CampaignVersionTable = Database["public"]["Tables"]["campaign_versions"];
 type CampaignDeliverablesDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables" | "Functions"> & {
-    Tables: Database["public"]["Tables"] & {
+    Tables: Omit<Database["public"]["Tables"], "campaign_versions"> & {
       campaign_versions: Omit<CampaignVersionTable, "Row" | "Insert" | "Update"> & {
         Row: CampaignVersionTable["Row"] & { deliverable_items: Json };
         Insert: CampaignVersionTable["Insert"] & { deliverable_items?: Json };
         Update: CampaignVersionTable["Update"] & { deliverable_items?: Json };
       };
     };
-    Functions: Database["public"]["Functions"] & CampaignDeliverableFunctions;
+    Functions: Omit<Database["public"]["Functions"], keyof CampaignDeliverableFunctions> & CampaignDeliverableFunctions;
   };
 };
 

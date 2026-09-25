@@ -24,7 +24,7 @@ export type NotificationPage = {
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "list_my_in_app_notifications_for_role" | "count_my_unread_in_app_notifications_for_role" | "mark_my_in_app_notification_read"> & {
       list_my_in_app_notifications_for_role: {
         Args: {
           p_role: NotificationRole;
@@ -115,7 +115,7 @@ function matchesNotificationTarget(row: InAppNotification, role: NotificationRol
     : match[1].toLowerCase() === row.campaign_id.toLowerCase());
 }
 
-// Migrations thirty-one/two are local-only. The RPC hides revoked Brand rows and
+// Migrations thirty-one/two are hosted. The RPC hides revoked Brand rows and
 // rechecks each Creator's accepted deal before returning an exact target.
 export async function listMyNotificationPage(
   client: SupabaseClient<Database>, role: NotificationRole,

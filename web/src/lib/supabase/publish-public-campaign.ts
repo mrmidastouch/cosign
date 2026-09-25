@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
-// Migration twenty-one is local-only. Keep hosted generated types unchanged
-// until production migration approval and an authenticated API check.
+// Migration twenty-one is hosted. Keep publishing in the unrouted Brand
+// preview until work-email proof and Shop-media access pass live tests.
 type PublishDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "publish_public_campaign"> & {
       publish_public_campaign: {
         Args: { p_campaign_id: string; p_expected_version: number; p_request_id: string };
         Returns: number;

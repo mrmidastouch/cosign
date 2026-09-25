@@ -1,4 +1,4 @@
-// Generated from the connected Cosign Supabase project's public schema on 2026-09-25.
+// Generated from the connected Cosign Supabase project on 2026-09-25.
 // Regenerate after a migration; do not edit table or RPC signatures by hand.
 export type Json =
   | string
@@ -184,31 +184,31 @@ export type Database = {
       }
       brand_profile_details: {
         Row: {
-          about: string
+          about: string | null
           campaign_types: string[]
           created_at: string
           industry: string
-          partnership_goal: string
+          partnership_goal: string | null
           profile_id: string
           website: string | null
           years_in_business: number
         }
         Insert: {
-          about: string
+          about?: string | null
           campaign_types: string[]
           created_at?: string
           industry: string
-          partnership_goal: string
+          partnership_goal?: string | null
           profile_id: string
           website?: string | null
           years_in_business: number
         }
         Update: {
-          about?: string
+          about?: string | null
           campaign_types?: string[]
           created_at?: string
           industry?: string
-          partnership_goal?: string
+          partnership_goal?: string | null
           profile_id?: string
           website?: string | null
           years_in_business?: number
@@ -389,6 +389,165 @@ export type Database = {
           },
         ]
       }
+      campaign_outreach_offers: {
+        Row: {
+          brand_workspace_id: string
+          campaign_id: string
+          campaign_version: number
+          created_at: string
+          created_by_user_id: string
+          creator_profile_id: string
+          creator_user_id: string
+          id: string
+          initial_message_id: string
+          state: Database["public"]["Enums"]["cosign_outreach_offer_state"]
+          updated_at: string
+        }
+        Insert: {
+          brand_workspace_id: string
+          campaign_id: string
+          campaign_version: number
+          created_at?: string
+          created_by_user_id: string
+          creator_profile_id: string
+          creator_user_id: string
+          id?: string
+          initial_message_id: string
+          state?: Database["public"]["Enums"]["cosign_outreach_offer_state"]
+          updated_at?: string
+        }
+        Update: {
+          brand_workspace_id?: string
+          campaign_id?: string
+          campaign_version?: number
+          created_at?: string
+          created_by_user_id?: string
+          creator_profile_id?: string
+          creator_user_id?: string
+          id?: string
+          initial_message_id?: string
+          state?: Database["public"]["Enums"]["cosign_outreach_offer_state"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_outreach_offer_initial_message_fk"
+            columns: ["initial_message_id"]
+            isOneToOne: true
+            referencedRelation: "deal_private_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_outreach_offer_version_fk"
+            columns: ["campaign_id", "campaign_version"]
+            isOneToOne: false
+            referencedRelation: "campaign_versions"
+            referencedColumns: ["campaign_id", "version"]
+          },
+          {
+            foreignKeyName: "campaign_outreach_offers_brand_workspace_id_fkey"
+            columns: ["brand_workspace_id"]
+            isOneToOne: false
+            referencedRelation: "brand_workspaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_outreach_offers_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_outreach_offers_creator_profile_id_fkey"
+            columns: ["creator_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_outreach_offers_creator_user_id_fkey"
+            columns: ["creator_user_id"]
+            isOneToOne: false
+            referencedRelation: "creator_accounts"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      campaign_room_messages: {
+        Row: {
+          body: string
+          campaign_id: string
+          channel: string
+          id: string
+          room_id: string
+          sender_role: string
+          sender_user_id: string
+          sent_at: string
+        }
+        Insert: {
+          body: string
+          campaign_id: string
+          channel: string
+          id: string
+          room_id: string
+          sender_role: string
+          sender_user_id: string
+          sent_at?: string
+        }
+        Update: {
+          body?: string
+          campaign_id?: string
+          channel?: string
+          id?: string
+          room_id?: string
+          sender_role?: string
+          sender_user_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_room_messages_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_room_messages_room_fk"
+            columns: ["room_id", "campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaign_rooms"
+            referencedColumns: ["id", "campaign_id"]
+          },
+        ]
+      }
+      campaign_rooms: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_rooms_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: true
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campaign_shop_details: {
         Row: {
           campaign_id: string
@@ -453,6 +612,41 @@ export type Database = {
           },
         ]
       }
+      campaign_shop_media_records: {
+        Row: {
+          bucket_id: string
+          campaign_id: string
+          owner_user_id: string
+          registration_request_id: string
+          storage_path: string
+          verified_at: string
+        }
+        Insert: {
+          bucket_id?: string
+          campaign_id: string
+          owner_user_id: string
+          registration_request_id: string
+          storage_path: string
+          verified_at?: string
+        }
+        Update: {
+          bucket_id?: string
+          campaign_id?: string
+          owner_user_id?: string
+          registration_request_id?: string
+          storage_path?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_shop_media_records_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campaign_ugc_details: {
         Row: {
           campaign_id: string
@@ -499,6 +693,7 @@ export type Database = {
           commission_terms: string | null
           created_at: string
           currency_code: string | null
+          deliverable_items: Json
           deliverables_summary: string | null
           due_at: string | null
           flat_pay_minor: number | null
@@ -517,6 +712,7 @@ export type Database = {
           commission_terms?: string | null
           created_at?: string
           currency_code?: string | null
+          deliverable_items?: Json
           deliverables_summary?: string | null
           due_at?: string | null
           flat_pay_minor?: number | null
@@ -535,6 +731,7 @@ export type Database = {
           commission_terms?: string | null
           created_at?: string
           currency_code?: string | null
+          deliverable_items?: Json
           deliverables_summary?: string | null
           due_at?: string | null
           flat_pay_minor?: number | null
@@ -622,6 +819,50 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "campaign_versions"
             referencedColumns: ["campaign_id", "version"]
+          },
+        ]
+      }
+      contract_versions: {
+        Row: {
+          commercial_terms: Json
+          created_at: string
+          created_by_user_id: string
+          deal_id: string
+          legal_template_version: string | null
+          sent_at: string | null
+          signed_at: string | null
+          state: Database["public"]["Enums"]["cosign_contract_state"]
+          version: number
+        }
+        Insert: {
+          commercial_terms: Json
+          created_at?: string
+          created_by_user_id: string
+          deal_id: string
+          legal_template_version?: string | null
+          sent_at?: string | null
+          signed_at?: string | null
+          state?: Database["public"]["Enums"]["cosign_contract_state"]
+          version: number
+        }
+        Update: {
+          commercial_terms?: Json
+          created_at?: string
+          created_by_user_id?: string
+          deal_id?: string
+          legal_template_version?: string | null
+          sent_at?: string | null
+          signed_at?: string | null
+          state?: Database["public"]["Enums"]["cosign_contract_state"]
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_versions_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -807,6 +1048,380 @@ export type Database = {
           },
         ]
       }
+      deal_deliverable_review_events: {
+        Row: {
+          actor_user_id: string
+          deliverable_id: string
+          event_type: string
+          feedback: string | null
+          id: string
+          occurred_at: string
+          request_id: string
+          submission_version: number
+        }
+        Insert: {
+          actor_user_id: string
+          deliverable_id: string
+          event_type: string
+          feedback?: string | null
+          id?: string
+          occurred_at?: string
+          request_id: string
+          submission_version: number
+        }
+        Update: {
+          actor_user_id?: string
+          deliverable_id?: string
+          event_type?: string
+          feedback?: string | null
+          id?: string
+          occurred_at?: string
+          request_id?: string
+          submission_version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_deliverable_review_events_deliverable_id_fkey"
+            columns: ["deliverable_id"]
+            isOneToOne: false
+            referencedRelation: "deal_deliverables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_deliverable_submissions: {
+        Row: {
+          deliverable_id: string
+          request_id: string
+          submitted_at: string
+          submitted_by_user_id: string
+          url: string
+          version: number
+        }
+        Insert: {
+          deliverable_id: string
+          request_id: string
+          submitted_at?: string
+          submitted_by_user_id: string
+          url: string
+          version: number
+        }
+        Update: {
+          deliverable_id?: string
+          request_id?: string
+          submitted_at?: string
+          submitted_by_user_id?: string
+          url?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_deliverable_submissions_deliverable_id_fkey"
+            columns: ["deliverable_id"]
+            isOneToOne: false
+            referencedRelation: "deal_deliverables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_deliverables: {
+        Row: {
+          campaign_item_id: string
+          created_at: string
+          current_version: number
+          deal_id: string
+          id: string
+          instructions: string | null
+          position: number
+          review_started_at: string | null
+          reviewed_version: number | null
+          state: Database["public"]["Enums"]["cosign_deliverable_state"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          campaign_item_id: string
+          created_at?: string
+          current_version?: number
+          deal_id: string
+          id?: string
+          instructions?: string | null
+          position: number
+          review_started_at?: string | null
+          reviewed_version?: number | null
+          state?: Database["public"]["Enums"]["cosign_deliverable_state"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          campaign_item_id?: string
+          created_at?: string
+          current_version?: number
+          deal_id?: string
+          id?: string
+          instructions?: string | null
+          position?: number
+          review_started_at?: string | null
+          reviewed_version?: number | null
+          state?: Database["public"]["Enums"]["cosign_deliverable_state"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_deliverables_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_private_messages: {
+        Row: {
+          body: string
+          deal_id: string
+          id: string
+          sender_user_id: string
+          sent_at: string
+          thread_id: string
+        }
+        Insert: {
+          body: string
+          deal_id: string
+          id: string
+          sender_user_id: string
+          sent_at?: string
+          thread_id: string
+        }
+        Update: {
+          body?: string
+          deal_id?: string
+          id?: string
+          sender_user_id?: string
+          sent_at?: string
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_private_messages_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_private_messages_thread_fk"
+            columns: ["thread_id", "deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_private_threads"
+            referencedColumns: ["id", "deal_id"]
+          },
+        ]
+      }
+      deal_private_threads: {
+        Row: {
+          created_at: string
+          deal_id: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          deal_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          deal_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_private_threads_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: true
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deals: {
+        Row: {
+          accepted_at: string
+          accepted_by_user_id: string
+          application_id: string | null
+          brand_workspace_id: string
+          campaign_id: string
+          campaign_version: number
+          created_at: string
+          creator_profile_id: string
+          creator_user_id: string
+          current_contract_version: number
+          id: string
+          outreach_offer_id: string | null
+          stage: Database["public"]["Enums"]["cosign_deal_stage"]
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string
+          accepted_by_user_id: string
+          application_id?: string | null
+          brand_workspace_id: string
+          campaign_id: string
+          campaign_version: number
+          created_at?: string
+          creator_profile_id: string
+          creator_user_id: string
+          current_contract_version?: number
+          id?: string
+          outreach_offer_id?: string | null
+          stage?: Database["public"]["Enums"]["cosign_deal_stage"]
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string
+          accepted_by_user_id?: string
+          application_id?: string | null
+          brand_workspace_id?: string
+          campaign_id?: string
+          campaign_version?: number
+          created_at?: string
+          creator_profile_id?: string
+          creator_user_id?: string
+          current_contract_version?: number
+          id?: string
+          outreach_offer_id?: string | null
+          stage?: Database["public"]["Enums"]["cosign_deal_stage"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "campaign_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_brand_workspace_id_fkey"
+            columns: ["brand_workspace_id"]
+            isOneToOne: false
+            referencedRelation: "brand_workspaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_campaign_version_fk"
+            columns: ["campaign_id", "campaign_version"]
+            isOneToOne: false
+            referencedRelation: "campaign_versions"
+            referencedColumns: ["campaign_id", "version"]
+          },
+          {
+            foreignKeyName: "deals_creator_profile_id_fkey"
+            columns: ["creator_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_creator_user_id_fkey"
+            columns: ["creator_user_id"]
+            isOneToOne: false
+            referencedRelation: "creator_accounts"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "deals_current_contract_version_fk"
+            columns: ["id", "current_contract_version"]
+            isOneToOne: false
+            referencedRelation: "contract_versions"
+            referencedColumns: ["deal_id", "version"]
+          },
+          {
+            foreignKeyName: "deals_outreach_offer_id_fkey"
+            columns: ["outreach_offer_id"]
+            isOneToOne: true
+            referencedRelation: "campaign_outreach_offers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      in_app_notifications: {
+        Row: {
+          brand_workspace_id: string
+          campaign_id: string
+          created_at: string
+          deal_id: string | null
+          email_state: string
+          event_type: string
+          id: string
+          in_app_delivered_at: string
+          push_state: string
+          read_at: string | null
+          recipient_role: string
+          recipient_user_id: string
+          source_kind: string
+          source_message_id: string
+          target_path: string
+        }
+        Insert: {
+          brand_workspace_id: string
+          campaign_id: string
+          created_at: string
+          deal_id?: string | null
+          email_state?: string
+          event_type: string
+          id?: string
+          in_app_delivered_at?: string
+          push_state?: string
+          read_at?: string | null
+          recipient_role: string
+          recipient_user_id: string
+          source_kind: string
+          source_message_id: string
+          target_path: string
+        }
+        Update: {
+          brand_workspace_id?: string
+          campaign_id?: string
+          created_at?: string
+          deal_id?: string | null
+          email_state?: string
+          event_type?: string
+          id?: string
+          in_app_delivered_at?: string
+          push_state?: string
+          read_at?: string | null
+          recipient_role?: string
+          recipient_user_id?: string
+          source_kind?: string
+          source_message_id?: string
+          target_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "in_app_notifications_brand_workspace_id_fkey"
+            columns: ["brand_workspace_id"]
+            isOneToOne: false
+            referencedRelation: "brand_workspaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "in_app_notifications_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "in_app_notifications_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_media_records: {
         Row: {
           bucket_id: string
@@ -910,6 +1525,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_campaign_application: {
+        Args: {
+          p_application_id: string
+          p_expected_state: Database["public"]["Enums"]["cosign_application_state"]
+          p_request_id: string
+        }
+        Returns: string
+      }
+      approve_deal_deliverable: {
+        Args: {
+          p_deal_id: string
+          p_deliverable_id: string
+          p_expected_version: number
+          p_request_id: string
+        }
+        Returns: {
+          current_version: number
+          deliverable_id: string
+          state: Database["public"]["Enums"]["cosign_deliverable_state"]
+        }[]
+      }
       begin_brand_signup: {
         Args: { p_display_name: string; p_handle: string }
         Returns: string
@@ -917,6 +1553,23 @@ export type Database = {
       begin_creator_signup: {
         Args: { p_display_name: string; p_handle: string }
         Returns: string
+      }
+      begin_deal_deliverable_review: {
+        Args: {
+          p_deal_id: string
+          p_deliverable_id: string
+          p_expected_version: number
+          p_request_id: string
+        }
+        Returns: {
+          current_version: number
+          deliverable_id: string
+          state: Database["public"]["Enums"]["cosign_deliverable_state"]
+        }[]
+      }
+      brand_work_email_is_verified: {
+        Args: { p_profile_id: string }
+        Returns: boolean
       }
       complete_brand_onboarding: {
         Args: {
@@ -934,6 +1587,11 @@ export type Database = {
         }
         Returns: string
       }
+      count_my_unread_in_app_notifications: { Args: never; Returns: number }
+      count_my_unread_in_app_notifications_for_role: {
+        Args: { p_role: string }
+        Returns: number
+      }
       create_campaign_draft: {
         Args: {
           p_kind: Database["public"]["Enums"]["cosign_campaign_type"]
@@ -947,6 +1605,334 @@ export type Database = {
         Args: { p_campaign_id: string; p_campaign_version: number }
         Returns: string
       }
+      get_brand_applicant: {
+        Args: { p_application_id: string; p_campaign_id: string }
+        Returns: {
+          application_id: string
+          application_state: Database["public"]["Enums"]["cosign_application_state"]
+          campaign_id: string
+          campaign_version: number
+          creator_avatar_path: string
+          creator_bio: string
+          creator_display_name: string
+          creator_experience: string
+          creator_handle: string
+          creator_niches: string[]
+          creator_profile_id: string
+          creator_signature: string[]
+          creator_work_example_urls: string[]
+          pitch: string
+          selected_accounts: Json
+          submitted_at: string
+        }[]
+      }
+      get_campaign_room_context: {
+        Args: { p_campaign_id: string }
+        Returns: {
+          account_requirements: string
+          archived: boolean
+          brief: string
+          campaign_id: string
+          campaign_type: string
+          deliverables_summary: string
+          due_at: string
+          requirements: string
+          rights_summary: string
+          title: string
+        }[]
+      }
+      get_creator_deal_workspace: {
+        Args: { p_deal_id: string }
+        Returns: {
+          accepted_at: string
+          account_requirements: string
+          brand_avatar_path: string
+          brand_display_name: string
+          brand_handle: string
+          brand_profile_id: string
+          brief: string
+          campaign_id: string
+          campaign_type: Database["public"]["Enums"]["cosign_campaign_type"]
+          campaign_version: number
+          deal_id: string
+          deal_origin: string
+          deal_stage: Database["public"]["Enums"]["cosign_deal_stage"]
+          deliverable_items: Json
+          deliverables_summary: string
+          due_at: string
+          examples: Json
+          requirements: string
+          rights_summary: string
+          shop_images: Json
+          title: string
+        }[]
+      }
+      get_public_campaign_detail: {
+        Args: { p_campaign_id: string }
+        Returns: Json
+      }
+      list_brand_applicants: {
+        Args: {
+          p_before_at?: string
+          p_before_id?: string
+          p_campaign_id: string
+          p_campaign_version?: number
+          p_filter?: string
+          p_limit?: number
+          p_search?: string
+        }
+        Returns: {
+          application_id: string
+          application_state: Database["public"]["Enums"]["cosign_application_state"]
+          campaign_id: string
+          campaign_version: number
+          creator_avatar_path: string
+          creator_bio: string
+          creator_display_name: string
+          creator_experience: string
+          creator_handle: string
+          creator_niches: string[]
+          creator_profile_id: string
+          creator_signature: string[]
+          creator_work_example_urls: string[]
+          pitch: string
+          selected_accounts: Json
+          submitted_at: string
+        }[]
+      }
+      list_brand_campaign_summaries: {
+        Args: {
+          p_before_at?: string
+          p_before_id?: string
+          p_limit?: number
+          p_workspace_id: string
+        }
+        Returns: {
+          applicant_count: number
+          application_intake: Database["public"]["Enums"]["cosign_application_intake"]
+          applications_close_at: string
+          campaign_id: string
+          campaign_state: Database["public"]["Enums"]["cosign_campaign_state"]
+          campaign_type: Database["public"]["Enums"]["cosign_campaign_type"]
+          commission_terms: string
+          currency_code: string
+          deliverables_summary: string
+          flat_pay_minor: number
+          latest_draft_title: string
+          latest_version: number
+          pending_review_count: number
+          product_terms: string
+          published_version: number
+          reimbursement_terms: string
+          title: string
+          updated_at: string
+          visibility: Database["public"]["Enums"]["cosign_campaign_visibility"]
+        }[]
+      }
+      list_brand_discoverable_creators: {
+        Args: {
+          p_before_at?: string
+          p_before_id?: string
+          p_campaign_type?: string
+          p_limit?: number
+          p_search?: string
+          p_workspace_id: string
+        }
+        Returns: {
+          creator_avatar_path: string
+          creator_bio: string
+          creator_campaign_types: string[]
+          creator_display_name: string
+          creator_experience: string
+          creator_handle: string
+          creator_niches: string[]
+          creator_profile_id: string
+          creator_signature: string[]
+          published_at: string
+        }[]
+      }
+      list_brand_private_inbox: {
+        Args: {
+          p_before_at?: string
+          p_before_id?: string
+          p_limit?: number
+          p_workspace_id: string
+        }
+        Returns: {
+          accepted_at: string
+          activity_at: string
+          campaign_id: string
+          campaign_title: string
+          campaign_type: Database["public"]["Enums"]["cosign_campaign_type"]
+          campaign_version: number
+          creator_display_name: string
+          creator_handle: string
+          creator_profile_id: string
+          deal_id: string
+          deal_origin: string
+          deal_stage: Database["public"]["Enums"]["cosign_deal_stage"]
+          last_message_at: string
+          last_message_preview: string
+          last_message_sender_role: string
+        }[]
+      }
+      list_campaign_room_messages: {
+        Args: {
+          p_before_at?: string
+          p_before_id?: string
+          p_campaign_id: string
+          p_channel: string
+          p_limit?: number
+        }
+        Returns: {
+          body: string
+          message_id: string
+          sender_role: string
+          sent_at: string
+          sent_by_me: boolean
+        }[]
+      }
+      list_creator_deal_cards: {
+        Args: { p_before_at?: string; p_before_id?: string; p_limit?: number }
+        Returns: {
+          accepted_at: string
+          brand_avatar_path: string
+          brand_display_name: string
+          brand_handle: string
+          brand_profile_id: string
+          campaign_id: string
+          campaign_type: Database["public"]["Enums"]["cosign_campaign_type"]
+          campaign_version: number
+          deal_id: string
+          deal_origin: string
+          deal_stage: Database["public"]["Enums"]["cosign_deal_stage"]
+          title: string
+        }[]
+      }
+      list_deal_deliverables: {
+        Args: { p_deal_id: string }
+        Returns: {
+          campaign_item_id: string
+          current_request_id: string
+          current_submitted_at: string
+          current_submitted_by_me: boolean
+          current_url: string
+          current_version: number
+          deliverable_id: string
+          instructions: string
+          item_position: number
+          review_history: Json
+          review_started_at: string
+          reviewed_version: number
+          state: Database["public"]["Enums"]["cosign_deliverable_state"]
+          submission_history: Json
+          title: string
+          workflow_open: boolean
+        }[]
+      }
+      list_deal_private_messages: {
+        Args: {
+          p_before_at?: string
+          p_before_id?: string
+          p_deal_id: string
+          p_limit?: number
+        }
+        Returns: {
+          body: string
+          message_id: string
+          sender_role: string
+          sent_at: string
+          sent_by_me: boolean
+        }[]
+      }
+      list_my_in_app_notifications: {
+        Args: { p_before_at?: string; p_before_id?: string; p_limit?: number }
+        Returns: {
+          campaign_id: string
+          created_at: string
+          deal_id: string
+          event_type: string
+          notification_id: string
+          read_at: string
+          source_message_id: string
+          target_path: string
+        }[]
+      }
+      list_my_in_app_notifications_for_role: {
+        Args: {
+          p_before_at?: string
+          p_before_id?: string
+          p_limit?: number
+          p_role: string
+        }
+        Returns: {
+          campaign_id: string
+          created_at: string
+          deal_id: string
+          event_type: string
+          notification_id: string
+          read_at: string
+          source_message_id: string
+          target_path: string
+        }[]
+      }
+      list_public_campaign_cards: {
+        Args: {
+          p_before_at?: string
+          p_before_id?: string
+          p_kind?: Database["public"]["Enums"]["cosign_campaign_type"]
+          p_limit?: number
+          p_search?: string
+        }
+        Returns: {
+          application_intake: Database["public"]["Enums"]["cosign_application_intake"]
+          applications_close_at: string
+          brand_avatar_path: string
+          brand_display_name: string
+          brand_handle: string
+          brand_profile_id: string
+          campaign_id: string
+          campaign_type: Database["public"]["Enums"]["cosign_campaign_type"]
+          commission_terms: string
+          currency_code: string
+          deliverables_summary: string
+          flat_pay_minor: number
+          product_terms: string
+          published_at: string
+          published_version: number
+          reimbursement_terms: string
+          shop_image_path: string
+          title: string
+        }[]
+      }
+      mark_my_in_app_notification_read: {
+        Args: { p_notification_id: string }
+        Returns: string
+      }
+      pass_campaign_application: {
+        Args: {
+          p_application_id: string
+          p_expected_state: Database["public"]["Enums"]["cosign_application_state"]
+          p_request_id: string
+        }
+        Returns: Database["public"]["Enums"]["cosign_application_state"]
+      }
+      publish_public_campaign: {
+        Args: {
+          p_campaign_id: string
+          p_expected_version: number
+          p_request_id: string
+        }
+        Returns: number
+      }
+      record_brand_work_email_verification: {
+        Args: {
+          p_email: string
+          p_profile_id: string
+          p_verification_id: string
+        }
+        Returns: string
+      }
       register_profile_media: {
         Args: {
           p_bucket_id: string
@@ -955,6 +1941,28 @@ export type Database = {
           p_request_id: string
         }
         Returns: string
+      }
+      register_shop_campaign_media: {
+        Args: {
+          p_campaign_id: string
+          p_object_name: string
+          p_request_id: string
+        }
+        Returns: string
+      }
+      request_deal_deliverable_revision: {
+        Args: {
+          p_deal_id: string
+          p_deliverable_id: string
+          p_expected_version: number
+          p_feedback: string
+          p_request_id: string
+        }
+        Returns: {
+          current_version: number
+          deliverable_id: string
+          state: Database["public"]["Enums"]["cosign_deliverable_state"]
+        }[]
       }
       save_meta_ads_campaign_draft: {
         Args: {
@@ -982,6 +1990,33 @@ export type Database = {
         }
         Returns: number
       }
+      save_meta_ads_campaign_draft_with_deliverables: {
+        Args: {
+          p_account_requirements?: string
+          p_ad_budget_currency_code?: string
+          p_brief?: string
+          p_campaign_id: string
+          p_commission_terms?: string
+          p_creative_scope?: string
+          p_currency_code?: string
+          p_deliverable_items?: Json
+          p_deliverables_summary?: string
+          p_due_at?: string
+          p_example_notes?: string[]
+          p_example_urls?: string[]
+          p_expected_version: number
+          p_flat_pay_minor?: number
+          p_planned_ad_budget_minor?: number
+          p_product_terms?: string
+          p_reimbursement_terms?: string
+          p_request_id: string
+          p_requirements?: string
+          p_rights_summary?: string
+          p_title?: string
+          p_usage_terms?: string
+        }
+        Returns: number
+      }
       save_shop_campaign_draft: {
         Args: {
           p_account_requirements?: string
@@ -989,6 +2024,33 @@ export type Database = {
           p_campaign_id: string
           p_commission_terms?: string
           p_currency_code?: string
+          p_deliverables_summary?: string
+          p_due_at?: string
+          p_example_notes?: string[]
+          p_example_urls?: string[]
+          p_expected_version: number
+          p_flat_pay_minor?: number
+          p_product_image_paths?: string[]
+          p_product_name?: string
+          p_product_terms?: string
+          p_product_video_url?: string
+          p_reimbursement_terms?: string
+          p_request_id: string
+          p_requirements?: string
+          p_rights_summary?: string
+          p_shop_product_url?: string
+          p_title?: string
+        }
+        Returns: number
+      }
+      save_shop_campaign_draft_with_deliverables: {
+        Args: {
+          p_account_requirements?: string
+          p_brief?: string
+          p_campaign_id: string
+          p_commission_terms?: string
+          p_currency_code?: string
+          p_deliverable_items?: Json
           p_deliverables_summary?: string
           p_due_at?: string
           p_example_notes?: string[]
@@ -1034,6 +2096,58 @@ export type Database = {
         }
         Returns: number
       }
+      save_ugc_campaign_draft_with_deliverables: {
+        Args: {
+          p_account_requirements?: string
+          p_brief?: string
+          p_campaign_id: string
+          p_commission_terms?: string
+          p_currency_code?: string
+          p_deliverable_items?: Json
+          p_deliverables_summary?: string
+          p_due_at?: string
+          p_example_notes?: string[]
+          p_example_urls?: string[]
+          p_expected_version: number
+          p_flat_pay_minor?: number
+          p_posting_model?: string
+          p_product_terms?: string
+          p_reimbursement_terms?: string
+          p_request_id: string
+          p_required_platform?: string
+          p_requirements?: string
+          p_revision_rounds?: number
+          p_rights_summary?: string
+          p_title?: string
+          p_usage_terms?: string
+        }
+        Returns: number
+      }
+      send_campaign_outreach_offer: {
+        Args: {
+          p_campaign_id: string
+          p_creator_profile_id: string
+          p_expected_version: number
+          p_message: string
+          p_message_id: string
+          p_request_id: string
+          p_workspace_id: string
+        }
+        Returns: string
+      }
+      send_campaign_room_message: {
+        Args: {
+          p_body: string
+          p_campaign_id: string
+          p_channel: string
+          p_message_id: string
+        }
+        Returns: string
+      }
+      send_deal_private_message: {
+        Args: { p_body: string; p_deal_id: string; p_message_id: string }
+        Returns: string
+      }
       set_campaign_application_intake: {
         Args: {
           p_campaign_id: string
@@ -1053,6 +2167,20 @@ export type Database = {
           p_selected_connection_ids: string[]
         }
         Returns: string
+      }
+      submit_deal_deliverable_link: {
+        Args: {
+          p_deal_id: string
+          p_deliverable_id: string
+          p_expected_version: number
+          p_request_id: string
+          p_url: string
+        }
+        Returns: {
+          current_version: number
+          deliverable_id: string
+          state: Database["public"]["Enums"]["cosign_deliverable_state"]
+        }[]
       }
     }
     Enums: {
@@ -1074,6 +2202,45 @@ export type Database = {
         | "removed"
       cosign_campaign_type: "tiktok_shop" | "ugc" | "meta_ads"
       cosign_campaign_visibility: "public" | "invite_only"
+      cosign_contract_state:
+        | "draft_generated"
+        | "brand_review"
+        | "sent"
+        | "creator_review"
+        | "negotiating"
+        | "superseded"
+        | "signed"
+        | "withdrawn_pre_start"
+        | "voided"
+        | "completed_archive"
+      cosign_deal_stage:
+        | "accepted_or_outreach"
+        | "contract_pending"
+        | "signed_pre_start"
+        | "in_progress"
+        | "creator_marked_complete"
+        | "brand_dispute"
+        | "approved"
+        | "payment_due"
+        | "payment_in_progress"
+        | "completed"
+        | "read_only_archive"
+      cosign_deliverable_state:
+        | "not_started"
+        | "submitted"
+        | "replaced_pre_review"
+        | "in_review"
+        | "revision_requested"
+        | "resubmitted"
+        | "approved"
+      cosign_outreach_offer_state:
+        | "created"
+        | "sent"
+        | "opened"
+        | "negotiating"
+        | "contract_ready"
+        | "withdrawn_pre_start"
+        | "accepted_signed"
       cosign_profile_kind: "creator" | "brand"
       cosign_social_connection_state:
         | "authorization_pending"
@@ -1237,6 +2404,49 @@ export const Constants = {
       ],
       cosign_campaign_type: ["tiktok_shop", "ugc", "meta_ads"],
       cosign_campaign_visibility: ["public", "invite_only"],
+      cosign_contract_state: [
+        "draft_generated",
+        "brand_review",
+        "sent",
+        "creator_review",
+        "negotiating",
+        "superseded",
+        "signed",
+        "withdrawn_pre_start",
+        "voided",
+        "completed_archive",
+      ],
+      cosign_deal_stage: [
+        "accepted_or_outreach",
+        "contract_pending",
+        "signed_pre_start",
+        "in_progress",
+        "creator_marked_complete",
+        "brand_dispute",
+        "approved",
+        "payment_due",
+        "payment_in_progress",
+        "completed",
+        "read_only_archive",
+      ],
+      cosign_deliverable_state: [
+        "not_started",
+        "submitted",
+        "replaced_pre_review",
+        "in_review",
+        "revision_requested",
+        "resubmitted",
+        "approved",
+      ],
+      cosign_outreach_offer_state: [
+        "created",
+        "sent",
+        "opened",
+        "negotiating",
+        "contract_ready",
+        "withdrawn_pre_start",
+        "accepted_signed",
+      ],
       cosign_profile_kind: ["creator", "brand"],
       cosign_social_connection_state: [
         "authorization_pending",

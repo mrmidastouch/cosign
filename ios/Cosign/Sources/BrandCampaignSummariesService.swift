@@ -57,8 +57,8 @@ private struct BrandCampaignSummaryParameters: Encodable {
     let p_limit: Int
 }
 
-// Migration twenty is local-only. The Brand Campaigns preview remains unrouted
-// until its read contract and authenticated workspace are live.
+// Migration twenty is hosted. Keep this preview unrouted until a real Brand
+// account and the design references verify the complete flow.
 enum BrandCampaignSummariesService {
     static func list(
         workspaceID: UUID,

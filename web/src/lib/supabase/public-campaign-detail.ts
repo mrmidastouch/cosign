@@ -44,7 +44,7 @@ export type PublicCampaignDetailMedia = {
 
 type DetailDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "get_public_campaign_detail"> & {
       get_public_campaign_detail: {
         Args: { p_campaign_id: string };
         Returns: PublicCampaignDetail | null;

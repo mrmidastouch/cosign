@@ -33,7 +33,7 @@ export type CreatorDealPage = {
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "list_creator_deal_cards"> & {
       list_creator_deal_cards: {
         Args: {
           p_before_at?: string | null;
@@ -56,7 +56,7 @@ const stages = new Set<CreatorDealStage>([
 const kinds = new Set<CampaignType>(["tiktok_shop", "ugc", "meta_ads"]);
 const origins = new Set<CreatorDealOrigin>(["campaign_application", "brand_outreach"]);
 
-// Migration twenty-six is local-only. The RPC scopes every row to auth.uid()
+// Migration twenty-six is hosted. The RPC scopes every row to auth.uid()
 // and never returns Pending/Passed applications or Brand contract drafts.
 export async function listCreatorDealPage(
   client: SupabaseClient<Database>,

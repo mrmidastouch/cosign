@@ -25,7 +25,7 @@ export type CampaignRoomContext = {
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions" | "Tables"> & {
-    Tables: Database["public"]["Tables"] & {
+    Tables: Omit<Database["public"]["Tables"], "deals"> & {
       deals: {
         Row: {
           id: string;
@@ -38,7 +38,7 @@ type PendingDatabase = Omit<Database, "public"> & {
         Relationships: [];
       };
     };
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "list_campaign_room_messages" | "send_campaign_room_message" | "get_campaign_room_context"> & {
       list_campaign_room_messages: {
         Args: {
           p_campaign_id: string;
@@ -172,7 +172,7 @@ export async function loadBrandCampaignRoomContext(
   };
 }
 
-// Both RPCs belong to local-only migration twenty-nine.
+// Both RPCs belong to hosted migration twenty-nine.
 export async function listCampaignRoomPage(
   client: SupabaseClient<Database>,
   campaignId: string, channel: CampaignRoomChannel,

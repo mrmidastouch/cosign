@@ -5,7 +5,7 @@ import type { Database } from "./database.types";
 // Database type unchanged until that migration is approved and applied.
 type ShopMediaDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    Functions: Omit<Database["public"]["Functions"], "register_shop_campaign_media"> & {
       register_shop_campaign_media: {
         Args: { p_campaign_id: string; p_object_name: string; p_request_id: string };
         Returns: string;
