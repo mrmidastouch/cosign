@@ -139,9 +139,10 @@ struct BrandPrivateInboxView: View {
                             .foregroundStyle(muted)
                         if roomReady {
                             NavigationLink {
-                                BrandCampaignRoomView(
+                                CampaignRoomView(
                                     campaignID: campaignID,
-                                    workspaceID: workspaceID
+                                    workspaceID: workspaceID,
+                                    dealID: nil
                                 )
                             } label: {
                                 HStack(spacing: 12) {

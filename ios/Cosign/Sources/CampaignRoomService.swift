@@ -24,12 +24,14 @@ struct CampaignRoomAttempt: Codable {
 }
 
 struct CampaignRoomContext {
-    let campaign: CampaignRecord
-    let version: CampaignVersionRecord
-
-    var archived: Bool {
-        campaign.state == "archived" || campaign.state == "removed"
-    }
+    let title: String?
+    let brief: String?
+    let requirements: String?
+    let deliverablesSummary: String?
+    let rightsSummary: String?
+    let accountRequirements: String?
+    let dueAt: String?
+    let archived: Bool
 }
 
 enum CampaignRoomError: Error {
@@ -52,6 +54,29 @@ private struct SendCampaignRoomParameters: Encodable {
     let p_message_id: UUID
     let p_channel: CampaignRoomChannel
     let p_body: String
+}
+
+private struct CampaignRoomContextParameters: Encodable {
+    let p_campaign_id: UUID
+}
+
+private struct CampaignRoomContextRow: Decodable {
+    let campaign_id: UUID
+    let campaign_type: CosignCampaignType
+    let title: String?
+    let brief: String?
+    let requirements: String?
+    let deliverables_summary: String?
+    let rights_summary: String?
+    let account_requirements: String?
+    let due_at: String?
+    let archived: Bool
+}
+
+private struct CreatorRoomDealRow: Decodable {
+    let campaign_id: UUID
+    let creator_user_id: UUID
+    let stage: CosignDealStage
 }
 
 // Migration twenty-nine is local-only. Both RPCs check current membership;
@@ -82,7 +107,51 @@ enum CampaignRoomService {
         guard version.campaign_id == campaignID && version.version == versionNumber else {
             throw CampaignRoomError.mismatchedResult
         }
-        return CampaignRoomContext(campaign: campaign, version: version)
+        return CampaignRoomContext(
+            title: version.title, brief: version.brief,
+            requirements: version.requirements,
+            deliverablesSummary: version.deliverables_summary,
+            rightsSummary: version.rights_summary,
+            accountRequirements: version.account_requirements,
+            dueAt: version.due_at,
+            archived: campaign.state == "archived" || campaign.state == "removed"
+        )
+    }
+
+    static func creatorContext(
+        campaignID: UUID, dealID: UUID, userID: UUID
+    ) async throws -> (CampaignRoomContext, CosignDealStage) {
+        let deal: CreatorRoomDealRow = try await CosignBackend.client
+            .from("deals")
+            .select("campaign_id,creator_user_id,stage")
+            .eq("id", value: dealID.uuidString)
+            .single()
+            .execute()
+            .value
+        guard deal.campaign_id == campaignID,
+              deal.creator_user_id == userID else {
+            throw CampaignRoomError.unavailable
+        }
+        let rows: [CampaignRoomContextRow] = try await CosignBackend.client
+            .rpc("get_campaign_room_context", params:
+                CampaignRoomContextParameters(p_campaign_id: campaignID))
+            .execute()
+            .value
+        guard rows.count == 1, let row = rows.first,
+              row.campaign_id == campaignID else {
+            throw CampaignRoomError.mismatchedResult
+        }
+        return (
+            CampaignRoomContext(
+                title: row.title, brief: row.brief,
+                requirements: row.requirements,
+                deliverablesSummary: row.deliverables_summary,
+                rightsSummary: row.rights_summary,
+                accountRequirements: row.account_requirements,
+                dueAt: row.due_at, archived: row.archived
+            ),
+            deal.stage
+        )
     }
 
     static func list(

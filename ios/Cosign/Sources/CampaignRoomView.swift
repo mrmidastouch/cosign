@@ -1,7 +1,7 @@
 import SwiftUI
 import Supabase
 
-private enum BrandRoomTab: String, CaseIterable {
+private enum CampaignRoomTab: String, CaseIterable {
     case brief = "Brief"
     case announcement = "Announcements"
     case main = "Main chat"
@@ -15,15 +15,16 @@ private enum BrandRoomTab: String, CaseIterable {
     }
 }
 
-// Gated REF-045 room preview. One canonical campaign room is shared with the
-// web; announcements and main chat remain separate from private deal threads.
-struct BrandCampaignRoomView: View {
+// Gated REF-045 room preview. Brand and Creator use the same canonical room;
+// announcements and main chat remain separate from private deal threads.
+struct CampaignRoomView: View {
     let campaignID: UUID
-    let workspaceID: UUID
+    let workspaceID: UUID?
+    let dealID: UUID?
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var context: CampaignRoomContext?
-    @State private var tab: BrandRoomTab = .brief
+    @State private var tab: CampaignRoomTab = .brief
     @State private var messages: [DealMessage] = []
     @State private var loadedChannel: CampaignRoomChannel?
     @State private var channelFailed = false
@@ -38,20 +39,24 @@ struct BrandCampaignRoomView: View {
     @State private var userID: UUID?
     @State private var recoveryBlocked = false
     @State private var serverReadOnly = false
+    @State private var creatorReadOnly = false
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
-    private var readOnly: Bool { serverReadOnly || context?.archived == true }
+    private var canAnnounce: Bool { workspaceID != nil }
+    private var readOnly: Bool {
+        serverReadOnly || creatorReadOnly || context?.archived == true
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(context?.version.title ?? "Campaign room")
+                Text(context?.title ?? "Campaign room")
                     .font(.headline).foregroundStyle(ink).lineLimit(1)
                 Picker("Room section", selection: $tab) {
-                    ForEach(BrandRoomTab.allCases, id: \.self) { item in
+                    ForEach(CampaignRoomTab.allCases, id: \.self) { item in
                         Text(item.rawValue).tag(item)
                     }
                 }
@@ -101,19 +106,19 @@ struct BrandCampaignRoomView: View {
     }
 
     @ViewBuilder private var briefContent: some View {
-        if let version = context?.version {
+        if let context {
             VStack(alignment: .leading, spacing: 20) {
-                Text(version.title ?? "Campaign")
+                Text(context.title ?? "Campaign")
                     .font(.title2.weight(.bold)).foregroundStyle(ink)
-                if let due = version.due_at {
+                if let due = context.dueAt {
                     Text("Due: \(due)")
                         .font(.footnote).foregroundStyle(muted)
                 }
-                briefSection("Brief", value: version.brief)
-                briefSection("Requirements", value: version.requirements)
-                briefSection("Deliverables", value: version.deliverables_summary)
-                briefSection("Rights", value: version.rights_summary)
-                briefSection("Account requirements", value: version.account_requirements)
+                briefSection("Brief", value: context.brief)
+                briefSection("Requirements", value: context.requirements)
+                briefSection("Deliverables", value: context.deliverablesSummary)
+                briefSection("Rights", value: context.rightsSummary)
+                briefSection("Account requirements", value: context.accountRequirements)
                 Text("Private 1:1 deal conversations are listed separately in Inbox.")
                     .font(.footnote).foregroundStyle(muted)
             }
@@ -227,6 +232,10 @@ struct BrandCampaignRoomView: View {
                 Text("This campaign room is read-only.")
                     .font(.footnote).foregroundStyle(muted)
                     .frame(maxWidth: .infinity)
+            } else if tab == .announcement && !canAnnounce {
+                Text("Only the Brand can post announcements.")
+                    .font(.footnote).foregroundStyle(muted)
+                    .frame(maxWidth: .infinity)
             } else if let channel = tab.channel, loadedChannel == channel {
                 HStack(alignment: .bottom, spacing: 9) {
                     TextField(channel == .announcement ?
@@ -268,9 +277,21 @@ struct BrandCampaignRoomView: View {
         failed = false
         do {
             let actor = try await CosignBackend.client.auth.user()
-            let loaded = try await CampaignRoomService.brandContext(
-                campaignID: campaignID, workspaceID: workspaceID
-            )
+            let loaded: CampaignRoomContext
+            if let workspaceID {
+                loaded = try await CampaignRoomService.brandContext(
+                    campaignID: campaignID, workspaceID: workspaceID
+                )
+                creatorReadOnly = false
+            } else if let dealID {
+                let (room, stage) = try await CampaignRoomService.creatorContext(
+                    campaignID: campaignID, dealID: dealID, userID: actor.id
+                )
+                loaded = room
+                creatorReadOnly = stage == .completed || stage == .readOnlyArchive
+            } else {
+                throw CampaignRoomError.unavailable
+            }
             userID = actor.id
             if pending == nil {
                 do {
@@ -342,7 +363,8 @@ struct BrandCampaignRoomView: View {
             guard let pending else { return }
             attempt = pending
         } else {
-            guard pending == nil, !readOnly, let channel = tab.channel else { return }
+            guard pending == nil, !readOnly, let channel = tab.channel,
+                  canAnnounce || channel == .main else { return }
             let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !body.isEmpty, draft.unicodeScalars.count <= 4000 else {
                 notice = "Write a message of 1–4000 characters."

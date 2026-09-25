@@ -28,6 +28,10 @@ struct CreatorDealsView: View {
         let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_DEAL_CHAT_PREVIEW")
         return flag as? String == "YES" || flag as? Bool == true
     }
+    private var roomReady: Bool {
+        let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_CREATOR_ROOM_PREVIEW")
+        return flag as? String == "YES" || flag as? Bool == true
+    }
 
     var body: some View {
         NavigationStack {
@@ -171,6 +175,21 @@ struct CreatorDealsView: View {
                 )
                 } label: {
                     Text("Open conversation")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(CosignTheme.purple)
+                        .frame(minHeight: 44)
+                }
+                .padding(.top, 7)
+            }
+            if roomReady {
+                NavigationLink {
+                    CampaignRoomView(
+                        campaignID: card.campaign_id,
+                        workspaceID: nil,
+                        dealID: card.deal_id
+                    )
+                } label: {
+                    Text("Open campaign room")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(CosignTheme.purple)
                         .frame(minHeight: 44)
