@@ -394,11 +394,12 @@ struct PublicCampaignDetailView: View {
             detail = loaded
             loading = false
             if let loaded {
-                applicationReceipt = try? await CampaignApplicationService.receipt(
+                let ownReceipt = try? await CampaignApplicationService.receipt(
                     campaignID: loaded.campaign_id,
                     campaignVersion: loaded.published_version
                 )
                 guard !Task.isCancelled, request == requestGeneration else { return }
+                applicationReceipt = ownReceipt
                 let signed = await PublicCampaignDetailService.media(for: loaded)
                 guard !Task.isCancelled, request == requestGeneration else { return }
                 media = signed
