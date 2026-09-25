@@ -45,4 +45,8 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260925153000_hide_provider_account_ids.sql \
   -f supabase/tests/social_connection_column_privacy.sql \
   -f supabase/migrations/20260925160000_pass_campaign_application.sql \
-  -f supabase/tests/pass_campaign_application.sql
+  -f supabase/tests/pass_campaign_application.sql \
+  -f supabase/migrations/20260925163000_accept_application_deal_draft.sql \
+  -f supabase/tests/accept_application_deal_draft.sql
+
+bash scripts/test-accept-capacity-race.sh
