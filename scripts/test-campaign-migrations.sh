@@ -37,4 +37,6 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260925133000_campaign_public_read_requires_published_brand.sql \
   -f supabase/tests/campaign_public_brand_visibility.sql \
   -f supabase/migrations/20260925140000_brand_campaign_summaries.sql \
-  -f supabase/tests/brand_campaign_summaries.sql
+  -f supabase/tests/brand_campaign_summaries.sql \
+  -f supabase/migrations/20260925143000_publish_public_campaign.sql \
+  -f supabase/tests/publish_public_campaign.sql

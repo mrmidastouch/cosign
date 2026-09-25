@@ -225,6 +225,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Purpose:** Validate and publish campaign/version.
 
+**Prepared first-publication operation:** Local migration twenty-one adds `publish_public_campaign(campaign_id, expected_version, request_id)`. It allows only the first publication of a public draft by an active Brand owner, after checking the Brand's published identity and matching work-email proof, the saved version's common/category-specific brief, nonempty compensation terms, future due/application dates, and 3–10 distinct registered Shop images still backed by owned Storage objects. It sets `published_version`, `published_at`, `state=published`, and `application_intake=open` atomically, records one audit event, and returns the pinned version on an identical request retry. The existing partial unique index enforces one active public listing per Brand/category. Published-brief updates and invite-only campaigns require separate operations because application-version history and rank eligibility are not yet complete. This migration remains local-only and neither preview client invokes it yet.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.
