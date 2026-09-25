@@ -45,7 +45,7 @@ struct CreatorOnboardingDraftFields {
     }
 }
 
-struct BrandOnboardingDraftFields {
+struct BrandOnboardingDraftFields: Equatable {
     let currentScreen: String
     let logoPath: String?
     let workEmail: String?

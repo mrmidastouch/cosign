@@ -138,7 +138,7 @@ struct OnboardingStartView: View {
                     brandName: name,
                     draft: draft,
                     onUploadLogo: actions.uploadBrandLogo,
-                    onSave: { fields in try await actions.saveBrandDraft(draft, fields) },
+                    onSave: actions.saveBrandDraft,
                     onSaved: { saved in stage = .brandIntent(name: name, draft: saved) },
                     onBack: { stage = .role }
                 )
@@ -146,9 +146,9 @@ struct OnboardingStartView: View {
                 BrandIntentStepView(
                     appearance: appearance ?? .light,
                     draft: draft,
-                    onSave: { fields in try await actions.saveBrandDraft(draft, fields) },
+                    onSave: actions.saveBrandDraft,
                     onSaved: { saved in stage = .brandReview(name: name, draft: saved) },
-                    onBack: { stage = .brandBusiness(name: name, draft: draft) }
+                    onBack: { saved in stage = .brandBusiness(name: name, draft: saved) }
                 )
             case .brandReview(let name, let draft):
                 BrandReviewStepView(

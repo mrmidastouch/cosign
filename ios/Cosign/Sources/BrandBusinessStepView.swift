@@ -7,7 +7,7 @@ struct BrandBusinessStepView: View {
     let brandName: String
     let draft: BrandOnboardingDraft
     let onUploadLogo: (Data, ProfileMediaUploadPlan) async throws -> String
-    let onSave: (BrandOnboardingDraftFields) async throws -> BrandOnboardingDraft
+    let onSave: (BrandOnboardingDraft, BrandOnboardingDraftFields) async throws -> BrandOnboardingDraft
     let onSaved: (BrandOnboardingDraft) -> Void
     let onBack: () -> Void
 
@@ -16,6 +16,8 @@ struct BrandBusinessStepView: View {
         "Home & lifestyle", "Health & wellness", "Technology"
     ]
 
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var autosave: BrandDraftAutosave
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var logoPath: String?
     @State private var logoPreview: UIImage?
@@ -39,7 +41,7 @@ struct BrandBusinessStepView: View {
         brandName: String,
         draft: BrandOnboardingDraft,
         onUploadLogo: @escaping (Data, ProfileMediaUploadPlan) async throws -> String,
-        onSave: @escaping (BrandOnboardingDraftFields) async throws -> BrandOnboardingDraft,
+        onSave: @escaping (BrandOnboardingDraft, BrandOnboardingDraftFields) async throws -> BrandOnboardingDraft,
         onSaved: @escaping (BrandOnboardingDraft) -> Void,
         onBack: @escaping () -> Void
     ) {
@@ -50,6 +52,9 @@ struct BrandBusinessStepView: View {
         self.onSave = onSave
         self.onSaved = onSaved
         self.onBack = onBack
+        _autosave = StateObject(wrappedValue: BrandDraftAutosave(
+            draft: draft, fields: Self.initialFields(draft), save: onSave
+        ))
         _logoPath = State(initialValue: draft.logo_path)
         _workEmail = State(initialValue: draft.work_email ?? "")
         _website = State(initialValue: draft.website ?? "")
@@ -68,12 +73,41 @@ struct BrandBusinessStepView: View {
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
 
+    private static func initialFields(_ draft: BrandOnboardingDraft) -> BrandOnboardingDraftFields {
+        BrandOnboardingDraftFields(
+            currentScreen: "BR-ONB-001", logoPath: draft.logo_path,
+            workEmail: draft.work_email, website: draft.website, phone: draft.phone,
+            yearsInBusiness: draft.years_in_business, industry: draft.industry,
+            about: draft.about, campaignTypes: draft.campaign_types,
+            partnershipGoal: draft.partnership_goal
+        )
+    }
+
+    private func currentFields(screen: String, normalized: Bool = false) -> BrandOnboardingDraftFields {
+        let email = normalized ? workEmail.trimmingCharacters(in: .whitespacesAndNewlines) : workEmail
+        let site = normalized ? website.trimmingCharacters(in: .whitespacesAndNewlines) : website
+        let focus = normalized ? industry.trimmingCharacters(in: .whitespacesAndNewlines) : industry
+        let description = normalized ? about.trimmingCharacters(in: .whitespacesAndNewlines) : about
+        return BrandOnboardingDraftFields(
+            currentScreen: screen,
+            logoPath: logoPath,
+            workEmail: email,
+            website: normalized && site.isEmpty ? nil : site,
+            phone: draft.phone,
+            yearsInBusiness: years,
+            industry: focus,
+            about: normalized && description.isEmpty ? nil : description,
+            campaignTypes: draft.campaign_types,
+            partnershipGoal: draft.partnership_goal
+        )
+    }
+
     var body: some View {
         ZStack {
             (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Button(action: onBack) {
+                    Button { Task { await goBack() } } label: {
                         Label("Back", systemImage: "arrow.left")
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 14)
@@ -103,7 +137,7 @@ struct BrandBusinessStepView: View {
                         .tracking(-1.1)
                         .foregroundStyle(ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Your details are saved to your Brand workspace as you continue.")
+                    Text("Your details save to your Brand workspace as you enter them.")
                         .font(.subheadline)
                         .foregroundStyle(muted)
                         .padding(.top, 12)
@@ -238,6 +272,17 @@ struct BrandBusinessStepView: View {
                             .accessibilityAddTraits(.updatesFrequently)
                             .padding(.bottom, 12)
                     }
+                    Text(saveStatusText)
+                        .font(.footnote)
+                        .foregroundStyle(autosave.status == .error ? Color.red : muted)
+                        .accessibilityAddTraits(.updatesFrequently)
+                        .padding(.top, 10)
+                    if autosave.status == .error {
+                        Button("Retry draft save") { Task { await retryDraftSave() } }
+                            .font(.footnote.weight(.semibold))
+                            .disabled(busy)
+                            .padding(.top, 8)
+                    }
                     Button {
                         Task { await save() }
                     } label: {
@@ -259,6 +304,27 @@ struct BrandBusinessStepView: View {
             .scrollIndicators(.hidden)
         }
         .preferredColorScheme(dark ? .dark : .light)
+        .onAppear {
+            if draft.current_screen != "BR-ONB-001" {
+                autosave.update(currentFields(screen: "BR-ONB-001"), delay: .zero)
+            }
+        }
+        .onChange(of: currentFields(screen: "BR-ONB-001")) { _, fields in
+            autosave.update(fields)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { Task { try? await autosave.flush() } }
+        }
+        .onDisappear { autosave.dispose() }
+    }
+
+    private var saveStatusText: String {
+        switch autosave.status {
+        case .saved: "Draft saved"
+        case .unsaved: "Unsaved changes"
+        case .saving: "Saving draft…"
+        case .error: "Draft couldn’t save. Your entries are still here."
+        }
     }
 
     private func fieldLabel(_ title: String, optional: Bool = false) -> some View {
@@ -382,20 +448,7 @@ struct BrandBusinessStepView: View {
     @MainActor
     private func save() async {
         guard !busy else { return }
-        let fields = BrandOnboardingDraftFields(
-            currentScreen: "BR-ONB-002",
-            logoPath: logoPath,
-            workEmail: workEmail.trimmingCharacters(in: .whitespacesAndNewlines),
-            website: website.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? nil : website.trimmingCharacters(in: .whitespacesAndNewlines),
-            phone: draft.phone,
-            yearsInBusiness: years,
-            industry: industry.trimmingCharacters(in: .whitespacesAndNewlines),
-            about: about.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? nil : about.trimmingCharacters(in: .whitespacesAndNewlines),
-            campaignTypes: draft.campaign_types,
-            partnershipGoal: draft.partnership_goal
-        )
+        let fields = currentFields(screen: "BR-ONB-002", normalized: true)
         var validation = OnboardingValidation.brand(fields, screen: "BR-ONB-001")
         if customYears && (years ?? 0) < 5 {
             validation.append(.init(field: "years_in_business", message: "Enter an exact number of at least 5 years."))
@@ -407,11 +460,35 @@ struct BrandBusinessStepView: View {
         busy = true
         defer { busy = false }
         do {
-            let saved = try await onSave(fields)
+            autosave.update(fields, delay: .zero)
+            let saved = try await autosave.flush()
             guard saved.current_screen == "BR-ONB-002" else { throw OnboardingDraftError.unconfirmed }
             onSaved(saved)
         } catch {
             errorMessage = "Couldn’t save this step. Your entries are still here. Reload if this draft changed on another device."
+        }
+    }
+
+    @MainActor
+    private func goBack() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await autosave.flush()
+            onBack()
+        } catch {
+            errorMessage = "Couldn’t save your latest changes. Retry the draft save before leaving this step."
+        }
+    }
+
+    @MainActor
+    private func retryDraftSave() async {
+        do {
+            _ = try await autosave.flush()
+            errorMessage = nil
+        } catch {
+            errorMessage = "Couldn’t save your latest changes. Your entries are still here."
         }
     }
 }
