@@ -13,6 +13,7 @@
     "test:autosave": "node --experimental-strip-types --test tests/draft-autosave.test.mjs",
     "test:email-auth": "node --experimental-strip-types --test tests/email-auth.test.mjs",
     "test:config": "node --experimental-strip-types --test tests/supabase-config.test.mjs",
+    "test:public-profiles": "bash scripts/test-public-profiles.sh",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
