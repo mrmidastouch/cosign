@@ -1243,3 +1243,47 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
   .creator-accounts__row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .creator-accounts__toggle { padding-left: 1px; }
 }
+
+.staff-reports { max-width: 1040px; min-height: 78svh; margin: 0 auto; padding: 46px 28px 90px; }
+.staff-reports > h1 { margin: 10px 0 14px; font-size: clamp(38px, 5vw, 60px); }
+.staff-reports__intro { max-width: 70ch; margin: 0 0 22px; color: var(--muted); line-height: 1.6; }
+.staff-reports__policy { margin: 0 0 26px; padding: 15px 18px; border: 1px solid #d8c9f3; border-radius: 14px; background: #f4f0fb; color: #44355e; font-size: 14px; line-height: 1.5; }
+.staff-reports__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+.staff-reports__toolbar label { font-size: 14px; font-weight: 700; }
+.staff-reports__toolbar select, .staff-reports__toolbar button, .staff-report__actions button, .staff-reports__load-more { min-height: 44px; padding: 0 15px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 650; }
+.staff-reports__toolbar button, .staff-report__actions button, .staff-reports__load-more { cursor: pointer; }
+.staff-reports__toolbar button:hover, .staff-report__actions button:hover, .staff-reports__load-more:hover { border-color: var(--lilac); }
+.staff-reports button:focus-visible, .staff-reports select:focus-visible { outline: 3px solid var(--lilac); outline-offset: 2px; }
+.staff-reports button:disabled, .staff-reports select:disabled { cursor: wait; opacity: .65; }
+.staff-reports__message { margin: 12px 0; padding: 12px 15px; border-radius: 12px; line-height: 1.5; }
+.staff-reports__message--status { background: #edf8f0; color: #225b35; }
+.staff-reports__message--error { background: #fff0f0; color: #822d39; }
+.staff-reports__empty { padding: 30px; border: 1px dashed var(--border); border-radius: 18px; background: #fff; }
+.staff-reports__empty h2 { margin: 0 0 8px; font-size: 22px; }
+.staff-reports__empty p { margin: 0; color: var(--muted); line-height: 1.5; }
+.staff-reports__list { display: grid; gap: 14px; }
+.staff-report { padding: 22px; border: 1px solid var(--border); border-radius: 18px; background: #fff; }
+.staff-report__header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.staff-report__reference { margin: 0 0 5px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.staff-report__header h2 { margin: 0; font-size: 22px; text-transform: capitalize; }
+.staff-report__state { flex: none; padding: 7px 11px; border-radius: 999px; background: #fff2d9; color: #694510; font-size: 12px; font-weight: 700; }
+.staff-report__state--reviewing { background: #eee8fb; color: #49377c; }
+.staff-report__state--resolved { background: #e8f5ed; color: #275d39; }
+.staff-report__parties { display: flex; flex-wrap: wrap; gap: 14px 32px; margin: 19px 0; }
+.staff-report__parties div { min-width: 130px; }
+.staff-report__parties dt { color: var(--muted); font-size: 12px; font-weight: 650; }
+.staff-report__parties dd { margin: 4px 0 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 650; }
+.staff-report__details { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 19px; padding: 15px; border-radius: 12px; background: #f7f6fb; line-height: 1.55; }
+.staff-report__actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.staff-report__actions .staff-report__primary { border-color: var(--lilac); background: var(--lilac); color: #fff; }
+.staff-report__load-more { display: block; min-width: 190px; margin: 22px auto 0; }
+@media (max-width: 600px) {
+  .staff-reports { padding: 30px 18px 72px; }
+  .staff-reports__toolbar { align-items: stretch; }
+  .staff-reports__toolbar label { width: 100%; }
+  .staff-reports__toolbar select { flex: 1; }
+  .staff-report { padding: 17px; }
+  .staff-report__header h2 { font-size: 19px; }
+  .staff-report__parties { gap: 13px 18px; }
+  .staff-report__details { padding: 12px; }
+}

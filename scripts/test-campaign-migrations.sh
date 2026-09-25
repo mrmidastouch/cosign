@@ -87,6 +87,8 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260926070000_profile_editing.sql \
   -f supabase/tests/profile_editing.sql \
   -f supabase/migrations/20260926080000_creator_featured_accounts.sql \
-  -f supabase/tests/creator_featured_accounts.sql
+  -f supabase/tests/creator_featured_accounts.sql \
+  -f supabase/migrations/20260926090000_creator_safety_report_review.sql \
+  -f supabase/tests/creator_safety_report_review.sql
 
 bash scripts/test-accept-capacity-race.sh

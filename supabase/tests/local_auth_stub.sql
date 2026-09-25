@@ -20,8 +20,17 @@ language sql stable
 as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
 $$;
+create function auth.jwt() returns jsonb
+language sql stable
+as $$
+  select pg_catalog.jsonb_build_object(
+    'sub', nullif(current_setting('request.jwt.claim.sub', true), ''),
+    'aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal1')
+  );
+$$;
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;
+grant execute on function auth.jwt() to authenticated;
 
 -- Hosted Supabase grants function EXECUTE to anon explicitly by default.
 -- Reproduce that behavior so a PUBLIC-only revoke cannot pass these tests.
