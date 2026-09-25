@@ -375,6 +375,14 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Prepared read:** Local migration thirty-nine adds `get_creator_deal_workspace(deal_id)` for the Creator who owns the exact canonical deal. It returns the campaign version pinned to that deal, safe Brand identity, shared brief fields, examples, Shop image paths, origin, and current deal stage. It does not return the Brand-only `contract_versions.commercial_terms` draft or any contract/signature data. Cross-Creator and unknown deal IDs return the same unavailable error. The default-off web route and native detail view use the RPC; signed image URLs are created only after checking the expected bucket and owner path. This migration is local only.
 
+## Campaign.saveDraftWithDeliverables
+
+**Purpose:** Save an explicitly authored, ordered deliverable checklist atomically with the next campaign draft version.
+
+**Prepared operations:** The local fortieth migration adds `save_shop_campaign_draft_with_deliverables`, `save_ugc_campaign_draft_with_deliverables`, and `save_meta_ads_campaign_draft_with_deliverables`. Each item has a client-generated UUID, required title (1–120 characters), and optional instructions (up to 2,000 characters). At most 50 items are accepted. The prior free-text `deliverables_summary` is preserved verbatim and never converted into checklist items. Campaign due date and signed payment schedule remain campaign-level values; checklist entries do not create individual payment obligations.
+
+**Authorization and retry:** Only the active Brand owner may save. The checklist and base campaign draft share one database transaction and the same request UUID; exact retries return the original version, while changed items under a reused key conflict. Checklist data is stored on that immutable campaign version. The migration is local only; editor/read clients and published Creator presentation are pending.
+
 ## Applications.directOutreach
 
 **Purpose:** Start campaign-scoped outreach.
