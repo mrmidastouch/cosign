@@ -778,6 +778,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Purpose:** Brand posts campaign announcement.
 
+**Prepared campaign room operation:** Local migration twenty-nine creates one canonical room per campaign. `send_campaign_room_message(campaign_id, message_id, channel, body)` accepts `main` from an active Brand member or accepted Creator with an active deal, and `announcement` only from an active Brand member. The message UUID and normalized body are pinned for retry; an exact retry returns the same result without duplicate audit or recipient-outbox rows. Creator announcement attempts return `announcement_permission_denied`. Archived/removed campaigns are read-only, and completed Creators cannot start new room messages. `list_campaign_room_messages(campaign_id, channel, before_at?, before_id?, limit?)` gives current Brand members and accepted Creators a capped private cursor page, including sender role but no user ID. Main chat, broadcast announcements, and private deal threads remain distinct records. No client has direct room/message/outbox table grants. The local suite covers membership, revocation, archive, retry, fanout, privacy, and creation/backfill; delivery and client views are not wired, and the migration is not hosted.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.
