@@ -182,11 +182,16 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-business__intro { margin: 13px 0 29px; color: var(--brand-muted); font-size: 15px; line-height: 1.5; }
 .brand-business__field, .brand-business__fieldset { margin: 0 0 19px; }
 .brand-business__field label, .brand-business__fieldset legend, .brand-business__exact-years { display: block; margin-bottom: 9px; color: var(--brand-ink); font-size: 14px; font-weight: 700; }
-.brand-business__field label span { color: var(--brand-muted); font-size: 12px; font-weight: 400; }
+.brand-business__field-label { display: block; margin-bottom: 9px; color: var(--brand-ink); font-size: 14px; font-weight: 700; }
+.brand-business__field > label:not(.brand-business__upload) span { color: var(--brand-muted); font-size: 12px; font-weight: 400; }
 .brand-business__field input:not([type="file"]), .brand-business__field textarea, .brand-business__exact-years input { width: 100%; min-height: 54px; padding: 14px 18px; border: 1px solid var(--brand-border); border-radius: 15px; background: var(--brand-input); color: var(--brand-ink); font: inherit; font-size: 16px; }
 .brand-business__field input[readonly] { opacity: .75; }
 .brand-business__field textarea { resize: vertical; line-height: 1.5; }
-.brand-business__field input[type="file"] { width: 100%; padding: 14px; border: 1px dashed var(--brand-border); border-radius: 15px; background: var(--brand-input); color: var(--brand-ink); font: inherit; }
+.brand-business__field .brand-business__upload { position: relative; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 9px 14px; border: 1px dashed var(--brand-border); border-radius: 15px; background: var(--brand-input); color: var(--brand-ink); cursor: pointer; }
+.brand-business__upload input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.brand-business__upload:focus-within { outline: 3px solid #725ddf66; outline-offset: 2px; }
+.brand-business__upload-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--lavender); color: #5946ae; font-size: 26px; font-weight: 400; }
+.brand-business--dark .brand-business__upload-mark { background: #403457; color: #c1b2ff; }
 .brand-business__field input:focus-visible, .brand-business__field textarea:focus-visible, .brand-business__exact-years input:focus-visible { outline: 3px solid #725ddf66; outline-offset: 2px; }
 .brand-business__field input[aria-invalid="true"] { border-color: #b02c57; }
 .brand-business__hint, .brand-business__field-error { margin: 8px 2px 0; font-size: 13px; line-height: 1.4; }
@@ -221,6 +226,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-review__unverified { display: block; margin-top: 4px; color: #a5214c; font-size: 12px; font-weight: 600; }
 .brand-review__notice { margin: 20px 0 0; padding: 16px 18px; border-radius: 14px; background: #f1ebff; color: #40346e; font-size: 14px; line-height: 1.5; }
 .brand-business--dark .brand-review__notice { background: #342a4d; color: #eee7ff; }
+.brand-business--dark .brand-review__heading button, .brand-business--dark .brand-workspace__arrow { color: #b5a5ff; }
 .brand-workspace__list { display: grid; gap: 11px; }
 .brand-workspace__option { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; align-items: center; width: 100%; min-height: 76px; padding: 17px 20px; border: 1px solid var(--brand-border); border-radius: 16px; background: var(--brand-input); color: var(--brand-ink); font: inherit; text-align: left; cursor: pointer; }
 .brand-workspace__option:hover { border-color: var(--lilac); background: #f1ebff; }

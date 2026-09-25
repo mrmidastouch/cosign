@@ -137,14 +137,18 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
             <p id="brand-business-name-hint" className="brand-business__hint">Saved with your Cosign handle.</p>
           </div>
           <div className="brand-business__field">
-            <label htmlFor="brand-business-logo">Brand logo</label>
-            <input id="brand-business-logo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
-              aria-invalid={Boolean(issues.logo_path)} aria-describedby="brand-business-logo-hint"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                void selectLogo(file);
-              }} />
+            <span className="brand-business__field-label">Brand logo</span>
+            <label className="brand-business__upload">
+              <input id="brand-business-logo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+                aria-invalid={Boolean(issues.logo_path)} aria-describedby="brand-business-logo-hint"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  void selectLogo(file);
+                }} />
+              <span className="brand-business__upload-mark" aria-hidden="true">+</span>
+              <span>{fields.logo_path ? "Change saved logo" : "Choose a logo"}</span>
+            </label>
             <p id="brand-business-logo-hint" className={issues.logo_path ? "brand-business__field-error" : "brand-business__hint"}>
               {issues.logo_path || (busy ? "Uploading and registering your logo…" : logoName ? `${logoName} saved` : fields.logo_path ? "Logo saved to this draft" : "JPEG, PNG, or WebP · under 5 MB")}
             </p>
