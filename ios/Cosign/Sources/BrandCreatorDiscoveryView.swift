@@ -11,6 +11,23 @@ private struct CreatorDiscoveryCategory: Identifiable {
 struct BrandCreatorDiscoveryView: View {
     let workspaceID: UUID
     let brandName: String
+    let onOpenDesk: (() -> Void)?
+    let onOpenCampaigns: (() -> Void)?
+    let onOpenInbox: (() -> Void)?
+
+    init(
+        workspaceID: UUID,
+        brandName: String,
+        onOpenDesk: (() -> Void)? = nil,
+        onOpenCampaigns: (() -> Void)? = nil,
+        onOpenInbox: (() -> Void)? = nil
+    ) {
+        self.workspaceID = workspaceID
+        self.brandName = brandName
+        self.onOpenDesk = onOpenDesk
+        self.onOpenCampaigns = onOpenCampaigns
+        self.onOpenInbox = onOpenInbox
+    }
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var searchText = ""
@@ -248,21 +265,31 @@ struct BrandCreatorDiscoveryView: View {
 
     private var navigationBar: some View {
         HStack(spacing: 2) {
-            navItem("Desk", icon: "house")
-            if previewEnabled("COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW") {
+            if let onOpenDesk {
+                Button(action: onOpenDesk) { navItem("Desk", icon: "house") }
+                    .buttonStyle(.plain)
+            } else { navItem("Desk", icon: "house", disabled: true) }
+            if let onOpenCampaigns {
+                Button(action: onOpenCampaigns) {
+                    navItem("Campaigns", icon: "rectangle.stack")
+                }.buttonStyle(.plain)
+            } else if previewEnabled("COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW") {
                 NavigationLink {
                     BrandCampaignsView(workspaceID: workspaceID, brandName: brandName)
                 } label: { navItem("Campaigns", icon: "rectangle.stack") }
                     .buttonStyle(.plain)
-            } else { navItem("Campaigns", icon: "rectangle.stack") }
+            } else { navItem("Campaigns", icon: "rectangle.stack", disabled: true) }
             navItem("Creators", icon: "person.2", selected: true)
-            navItem("Contracts", icon: "doc.text")
-            if previewEnabled("COSIGN_ENABLE_BRAND_INBOX_PREVIEW") {
+            navItem("Contracts", icon: "doc.text", disabled: true)
+            if let onOpenInbox {
+                Button(action: onOpenInbox) { navItem("Inbox", icon: "tray") }
+                    .buttonStyle(.plain)
+            } else if previewEnabled("COSIGN_ENABLE_BRAND_INBOX_PREVIEW") {
                 NavigationLink {
                     BrandPrivateInboxView(workspaceID: workspaceID, brandName: brandName)
                 } label: { navItem("Inbox", icon: "tray") }
                     .buttonStyle(.plain)
-            } else { navItem("Inbox", icon: "tray") }
+            } else { navItem("Inbox", icon: "tray", disabled: true) }
         }
         .padding(6)
         .background(surface, in: RoundedRectangle(cornerRadius: 21))
@@ -273,17 +300,18 @@ struct BrandCreatorDiscoveryView: View {
     }
 
     private func navItem(_ title: String, icon: String,
-                         selected: Bool = false) -> some View {
+                         selected: Bool = false, disabled: Bool = false) -> some View {
         VStack(spacing: 4) {
             Image(systemName: icon).font(.system(size: 19))
             Text(title).font(.system(size: 9, weight: .semibold))
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
-        .foregroundStyle(selected ? CosignTheme.purple : muted)
+        .foregroundStyle(selected ? CosignTheme.purple : muted.opacity(disabled ? 0.55 : 1))
         .frame(maxWidth: .infinity, minHeight: 52)
         .background(selected ? CosignTheme.lavenderWash : Color.clear,
                     in: RoundedRectangle(cornerRadius: 15))
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(disabled ? "Not available yet" : "")
     }
 
     private func previewEnabled(_ key: String) -> Bool {

@@ -7,12 +7,12 @@ Cosign is a creator and brand work platform with a native iOS app, a shared webs
 This repository is **not launch-ready**. It contains a tested foundation and substantial gated product flows:
 
 - Migrations 1–12 were previously verified on the hosted Supabase project `hecmarjdbxnconcipnxp`. Migrations 13–41 are local only and must be verified/applied before their dependent features can run against that project.
-- All 41 migrations pass the disposable PostgreSQL 17 suite, including the application-capacity concurrency check.
-- The web app has 119 passing service and validation tests, passes TypeScript and production builds, and its read-only public API smoke check confirms private-table denials.
+- The hosted migration history has all 41 repository migrations with matching versions and names. All 41 migrations also pass the disposable PostgreSQL 17 suite, including the application-capacity concurrency check.
+- The web app has 123 passing service and validation tests, passes TypeScript and production builds, and its read-only public API smoke check confirms private-table denials.
 - The unsigned iOS app builds for the generic Simulator destination. Simulator runtime testing, Apple signing, and screenshot-based design review have not been completed.
 - Product routes that depend on unhosted migrations or unverified setup remain disabled by default. Do not enable them for production until their hosted schema, real-account behavior, and release checks pass.
 
-Hosted email signup, onboarding, campaign storage uploads, and migration-backed product flows still need real-account verification. The Supabase MCP connection in Codex currently needs OAuth reauthorization. To reconnect it, run `codex mcp login supabase` in Terminal and click **Authorize Codex** on the Supabase page. Check the connection with `codex mcp list`.
+Hosted email signup, onboarding, campaign storage uploads, and migration-backed product flows still need real-account verification. The Supabase MCP connection is currently connected in this Codex task to Cosign (`hecmarjdbxnconcipnxp`); no reconnection is needed right now. If it expires, open the project-scoped [Supabase MCP link](https://mcp.supabase.com/mcp?project_ref=hecmarjdbxnconcipnxp&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching), select Codex, sign into Supabase if prompted, authorize access to the Cosign project, then return to this task and say “done”.
 
 Other launch gates include verified Brand work email, social-provider access, push/email delivery, approved reference screenshots and logo assets, a configured site domain, Apple Developer setup, final legal copy, and the payment processor/legal model. Do not claim these are live or decide open business questions in code.
 

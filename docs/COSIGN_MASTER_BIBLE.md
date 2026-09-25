@@ -657,7 +657,7 @@ Cosign is a pre-launch product with a shared backend and real-data feature slice
 - Email confirmation was enabled and Apple/Google Auth providers were disabled at the last dashboard review. No controlled Creator or Brand account has completed Auth, onboarding, Storage, campaign, or deal flows end to end.
 - Supabase security advisories include 25 RLS-enabled tables without client policies, used for private request/outbox/audit data. Checked security-definer functions pin `search_path`. Performance advisories report 46 foreign keys without a covering index, 33 currently unused indexes, and two pairs of permissive read policies. No production query history is available to justify index removal or policy consolidation.
 - Current web verification: 123 Node tests passed, `npm run typecheck` passed, and `npm run build` passed. Web route output includes `/app`, `/app/creator/desk`, and `/app/brand/desk`.
-- Current iOS verification: Xcode compiled the unsigned app for the generic iOS Simulator destination. No Simulator device/runtime is available here, so interactive UI and VoiceOver checks have not run.
+- Current iOS verification: Xcode compiled the unsigned app for the generic iOS Simulator destination. Creator and Brand Desk tabs now route through their role navigation stacks and honor each destination's preview flag. No Simulator device/runtime is available here, so interactive UI and VoiceOver checks have not run.
 - The founder's replacement design contract matches the supplied `05_DESIGN_PARITY-2.md`. The referenced 71 screenshots and final logo/app-icon pack are absent from the repository and supplied `Downloads/COSIGN` folder, so side-by-side parity cannot be approved.
 
 ## Implemented foundation
@@ -668,6 +668,7 @@ Cosign is a pre-launch product with a shared backend and real-data feature slice
 - Web route code for Auth, onboarding, Creator Board, Brand campaign management, applicant review, Creator deals/workspace/messages/rooms, Brand inbox/rooms, notifications, profiles, and appearance settings. Authenticated feature routes remain individually gated until the matching account path is verified.
 - New Creator and Brand Desk views on web and iOS. The web uses authenticated server reads and role-owned onboarding state; iOS uses the existing authenticated services and workspace membership checks. Both show real campaign/deal state, honest empty/error states, and mark payments and verified analytics unavailable. The Desk gates default off. Completed web onboarding no longer links to a Desk route while its gate is closed.
 - Web bottom navigation now links the Desk, Board, Deals, Campaigns, Creator discovery, and Brand Inbox screens to their matching role routes. Brand workspace context stays in the link, and closed feature gates render disabled destinations.
+- Native Desk, Board, Deals, Campaigns, Creator discovery, and Inbox destinations now return through their role navigation stacks. Routes remain controlled by the matching preview flags; unfinished destinations appear disabled.
 - Existing native feature views/services cover onboarding, campaign/deal/chat/notification slices. The app's public root remains the pre-launch placeholder unless the onboarding preview is explicitly enabled; the Desk entry is behind the same private preview workflow.
 
 ## Product work still missing

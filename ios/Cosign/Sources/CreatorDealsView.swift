@@ -3,6 +3,14 @@ import SwiftUI
 // Reusable REF-015 Creator Deals preview. Release routing waits for the
 // hosted reader migration, real Auth testing, and missing reference imagery.
 struct CreatorDealsView: View {
+    let onOpenDesk: (() -> Void)?
+    let onOpenBoard: (() -> Void)?
+
+    init(onOpenDesk: (() -> Void)? = nil, onOpenBoard: (() -> Void)? = nil) {
+        self.onOpenDesk = onOpenDesk
+        self.onOpenBoard = onOpenBoard
+    }
+
     private struct DealItem: Identifiable {
         let card: CreatorDealCard
         var avatarURL: URL?
@@ -258,12 +266,18 @@ struct CreatorDealsView: View {
 
     private var navigationBar: some View {
         HStack(spacing: 0) {
-            navItem("Desk", icon: "house")
-            navItem("Board", icon: "rectangle.stack")
-            navItem("Community", icon: "person.2")
+            if let onOpenDesk {
+                Button(action: onOpenDesk) { navItem("Desk", icon: "house") }
+                    .buttonStyle(.plain)
+            } else { navItem("Desk", icon: "house", disabled: true) }
+            if let onOpenBoard {
+                Button(action: onOpenBoard) { navItem("Board", icon: "rectangle.stack") }
+                    .buttonStyle(.plain)
+            } else { navItem("Board", icon: "rectangle.stack", disabled: true) }
+            navItem("Community", icon: "person.2", disabled: true)
             navItem("Deals", icon: "briefcase", selected: true)
-            navItem("Training", icon: "book.closed")
-            navItem("Office", icon: "person.crop.circle")
+            navItem("Training", icon: "book.closed", disabled: true)
+            navItem("Office", icon: "person.crop.circle", disabled: true)
         }
         .padding(6)
         .background(surface, in: RoundedRectangle(cornerRadius: 21))
@@ -274,17 +288,19 @@ struct CreatorDealsView: View {
         .padding(.horizontal, 10).padding(.bottom, 5)
     }
 
-    private func navItem(_ title: String, icon: String, selected: Bool = false) -> some View {
+    private func navItem(_ title: String, icon: String, selected: Bool = false,
+                         disabled: Bool = false) -> some View {
         VStack(spacing: 4) {
             Image(systemName: icon).font(.system(size: 20))
             Text(title).font(.system(size: 10, weight: .semibold)).lineLimit(1)
         }
-        .foregroundStyle(selected ? CosignTheme.purple : muted)
+        .foregroundStyle(selected ? CosignTheme.purple : muted.opacity(disabled ? 0.55 : 1))
         .frame(maxWidth: .infinity, minHeight: 56)
         .background(selected ? CosignTheme.lavenderWash : Color.clear,
                     in: RoundedRectangle(cornerRadius: 15))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(disabled ? "Not available yet" : "")
     }
 
     @MainActor private func refresh() async {

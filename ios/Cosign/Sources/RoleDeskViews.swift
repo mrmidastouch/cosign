@@ -274,7 +274,13 @@ private struct DeskProfile: Decodable {
 struct CreatorDeskView: View {
     let appearance: CosignAppearance
 
+    private enum Destination: Hashable {
+        case board
+        case deals
+    }
+
     @Environment(\.colorScheme) private var colorScheme
+    @State private var path: [Destination] = []
     @State private var creatorName = "Creator"
     @State private var deals: [CreatorDealCard] = []
     @State private var campaigns: [PublicCampaignCard] = []
@@ -311,7 +317,7 @@ struct CreatorDeskView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack {
                 (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
                 ScrollView {
@@ -344,6 +350,20 @@ struct CreatorDeskView: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: Destination.self) { destination in
+                switch destination {
+                case .board:
+                    CreatorBoardView(
+                        onOpenDesk: { path.removeAll() },
+                        onOpenDeals: dealsReady ? { path = [.deals] } : nil
+                    ).preferredColorScheme(colorScheme(for: appearance))
+                case .deals:
+                    CreatorDealsView(
+                        onOpenDesk: { path.removeAll() },
+                        onOpenBoard: boardReady ? { path = [.board] } : nil
+                    ).preferredColorScheme(colorScheme(for: appearance))
+                }
+            }
         }
         .preferredColorScheme(colorScheme(for: appearance))
         .task { await refresh() }
@@ -432,12 +452,11 @@ struct CreatorDeskView: View {
                 }
                 .accessibilityLabel("Open \(deal.title ?? "campaign")")
             } else if deal == nil && boardReady {
-                NavigationLink {
-                    CreatorBoardView().preferredColorScheme(colorScheme(for: appearance))
-                } label: {
+                Button { path = [.board] } label: {
                     Image(systemName: "chevron.right").foregroundStyle(CosignTheme.purple)
                         .frame(width: 38, height: 44)
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel("Browse campaigns")
             }
         }
@@ -555,13 +574,15 @@ struct CreatorDeskView: View {
         HStack(spacing: 0) {
             navItem("Desk", icon: "house", selected: true)
             if boardReady {
-                NavigationLink { CreatorBoardView().preferredColorScheme(colorScheme(for: appearance)) }
-                    label: { navItem("Board", icon: "rectangle.stack") }.buttonStyle(.plain)
+                NavigationLink(value: Destination.board) {
+                    navItem("Board", icon: "rectangle.stack")
+                }.buttonStyle(.plain)
             } else { navItem("Board", icon: "rectangle.stack", disabled: true) }
             navItem("Community", icon: "person.2", disabled: true)
             if dealsReady {
-                NavigationLink { CreatorDealsView().preferredColorScheme(colorScheme(for: appearance)) }
-                    label: { navItem("Deals", icon: "briefcase") }.buttonStyle(.plain)
+                NavigationLink(value: Destination.deals) {
+                    navItem("Deals", icon: "briefcase")
+                }.buttonStyle(.plain)
             } else { navItem("Deals", icon: "briefcase", disabled: true) }
             navItem("Training", icon: "book.closed", disabled: true)
             navItem("Office", icon: "person.crop.circle", disabled: true)
@@ -766,7 +787,14 @@ struct BrandDeskView: View {
     let brandName: String
     let appearance: CosignAppearance
 
+    private enum Destination: Hashable {
+        case campaigns
+        case creators
+        case inbox
+    }
+
     @Environment(\.colorScheme) private var colorScheme
+    @State private var path: [Destination] = []
     @State private var campaigns: [BrandCampaignSummary] = []
     @State private var loading = true
     @State private var failed = false
@@ -793,7 +821,7 @@ struct BrandDeskView: View {
     private var reviewCount: Int { campaigns.reduce(0) { $0 + $1.pending_review_count } }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack {
                 (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
                 ScrollView {
@@ -821,6 +849,29 @@ struct BrandDeskView: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: Destination.self) { destination in
+                switch destination {
+                case .campaigns:
+                    BrandCampaignsView(
+                        workspaceID: workspaceID,
+                        brandName: brandName,
+                        onOpenDesk: { path.removeAll() },
+                        onOpenCreators: creatorsReady ? { path = [.creators] } : nil,
+                        onOpenInbox: inboxReady ? { path = [.inbox] } : nil
+                    ).preferredColorScheme(colorScheme(for: appearance))
+                case .creators:
+                    BrandCreatorDiscoveryView(
+                        workspaceID: workspaceID,
+                        brandName: brandName,
+                        onOpenDesk: { path.removeAll() },
+                        onOpenCampaigns: campaignManagementReady ? { path = [.campaigns] } : nil,
+                        onOpenInbox: inboxReady ? { path = [.inbox] } : nil
+                    ).preferredColorScheme(colorScheme(for: appearance))
+                case .inbox:
+                    BrandPrivateInboxView(workspaceID: workspaceID, brandName: brandName)
+                        .preferredColorScheme(colorScheme(for: appearance))
+                }
+            }
         }
         .preferredColorScheme(colorScheme(for: appearance))
         .task(id: workspaceID) { await refresh() }
@@ -859,10 +910,7 @@ struct BrandDeskView: View {
                 sectionHeading("Performance by deal type", eyebrow: "Campaign portfolio")
                 Spacer(minLength: 0)
                 if campaignManagementReady {
-                    NavigationLink {
-                        BrandCampaignsView(workspaceID: workspaceID, brandName: brandName)
-                            .preferredColorScheme(colorScheme(for: appearance))
-                    } label: {
+                    NavigationLink(value: Destination.campaigns) {
                         Text("Manage").font(.caption.weight(.bold)).foregroundStyle(CosignTheme.purple)
                     }
                 }
@@ -961,10 +1009,7 @@ struct BrandDeskView: View {
                  : "\(campaign.pending_review_count) awaiting review · \(campaign.applicant_count) applicants")
                 .font(.footnote).foregroundStyle(muted)
             if campaignManagementReady {
-                NavigationLink {
-                    BrandCampaignsView(workspaceID: workspaceID, brandName: brandName)
-                        .preferredColorScheme(colorScheme(for: appearance))
-                } label: {
+                NavigationLink(value: Destination.campaigns) {
                     Label(priority ? "Open campaign" : "Manage campaign", systemImage: "arrow.right")
                         .font(.footnote.weight(.semibold)).foregroundStyle(CosignTheme.purple)
                         .frame(minHeight: 42)
@@ -982,23 +1027,20 @@ struct BrandDeskView: View {
         HStack(spacing: 2) {
             navItem("Desk", icon: "house", selected: true)
             if campaignManagementReady {
-                NavigationLink {
-                    BrandCampaignsView(workspaceID: workspaceID, brandName: brandName)
-                        .preferredColorScheme(colorScheme(for: appearance))
-                } label: { navItem("Campaigns", icon: "rectangle.stack") }.buttonStyle(.plain)
+                NavigationLink(value: Destination.campaigns) {
+                    navItem("Campaigns", icon: "rectangle.stack")
+                }.buttonStyle(.plain)
             } else { navItem("Campaigns", icon: "rectangle.stack", disabled: true) }
             if creatorsReady {
-                NavigationLink {
-                    BrandCreatorDiscoveryView(workspaceID: workspaceID, brandName: brandName)
-                        .preferredColorScheme(colorScheme(for: appearance))
-                } label: { navItem("Creators", icon: "person.2") }.buttonStyle(.plain)
+                NavigationLink(value: Destination.creators) {
+                    navItem("Creators", icon: "person.2")
+                }.buttonStyle(.plain)
             } else { navItem("Creators", icon: "person.2", disabled: true) }
             navItem("Contracts", icon: "doc.text", disabled: true)
             if inboxReady {
-                NavigationLink {
-                    BrandPrivateInboxView(workspaceID: workspaceID, brandName: brandName)
-                        .preferredColorScheme(colorScheme(for: appearance))
-                } label: { navItem("Inbox", icon: "tray") }.buttonStyle(.plain)
+                NavigationLink(value: Destination.inbox) {
+                    navItem("Inbox", icon: "tray")
+                }.buttonStyle(.plain)
             } else { navItem("Inbox", icon: "tray", disabled: true) }
         }
         .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 21))

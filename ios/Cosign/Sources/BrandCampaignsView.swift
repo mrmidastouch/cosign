@@ -11,6 +11,23 @@ private struct BrandCampaignCreateAttempt {
 struct BrandCampaignsView: View {
     let workspaceID: UUID
     let brandName: String
+    let onOpenDesk: (() -> Void)?
+    let onOpenCreators: (() -> Void)?
+    let onOpenInbox: (() -> Void)?
+
+    init(
+        workspaceID: UUID,
+        brandName: String,
+        onOpenDesk: (() -> Void)? = nil,
+        onOpenCreators: (() -> Void)? = nil,
+        onOpenInbox: (() -> Void)? = nil
+    ) {
+        self.workspaceID = workspaceID
+        self.brandName = brandName
+        self.onOpenDesk = onOpenDesk
+        self.onOpenCreators = onOpenCreators
+        self.onOpenInbox = onOpenInbox
+    }
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var campaigns: [BrandCampaignSummary] = []
@@ -422,9 +439,15 @@ struct BrandCampaignsView: View {
 
     private var navigationBar: some View {
         HStack(spacing: 2) {
-            navItem("Desk", icon: "house")
+            if let onOpenDesk {
+                Button(action: onOpenDesk) { navItem("Desk", icon: "house") }
+                    .buttonStyle(.plain)
+            } else { navItem("Desk", icon: "house", disabled: true) }
             navItem("Campaigns", icon: "rectangle.stack", selected: true)
-            if creatorDiscoveryReady {
+            if let onOpenCreators {
+                Button(action: onOpenCreators) { navItem("Creators", icon: "person.2") }
+                    .buttonStyle(.plain)
+            } else if creatorDiscoveryReady {
                 NavigationLink {
                     BrandCreatorDiscoveryView(
                         workspaceID: workspaceID, brandName: brandName
@@ -434,10 +457,13 @@ struct BrandCampaignsView: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                navItem("Creators", icon: "person.2")
+                navItem("Creators", icon: "person.2", disabled: true)
             }
-            navItem("Contracts", icon: "doc.text")
-            if inboxReady {
+            navItem("Contracts", icon: "doc.text", disabled: true)
+            if let onOpenInbox {
+                Button(action: onOpenInbox) { navItem("Inbox", icon: "tray") }
+                    .buttonStyle(.plain)
+            } else if inboxReady {
                 NavigationLink {
                     BrandPrivateInboxView(
                         workspaceID: workspaceID, brandName: brandName
@@ -447,7 +473,7 @@ struct BrandCampaignsView: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                navItem("Inbox", icon: "tray")
+                navItem("Inbox", icon: "tray", disabled: true)
             }
         }
         .padding(6)
@@ -460,18 +486,19 @@ struct BrandCampaignsView: View {
     }
 
     private func navItem(
-        _ title: String, icon: String, selected: Bool = false
+        _ title: String, icon: String, selected: Bool = false, disabled: Bool = false
     ) -> some View {
         VStack(spacing: 4) {
             Image(systemName: icon).font(.system(size: 19))
             Text(title).font(.system(size: 9, weight: .semibold))
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
-        .foregroundStyle(selected ? CosignTheme.purple : muted)
+        .foregroundStyle(selected ? CosignTheme.purple : muted.opacity(disabled ? 0.55 : 1))
         .frame(maxWidth: .infinity, minHeight: 52)
         .background(selected ? CosignTheme.lavenderWash : Color.clear,
                     in: RoundedRectangle(cornerRadius: 15))
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(disabled ? "Not available yet" : "")
     }
 
     @MainActor private func refresh() async {

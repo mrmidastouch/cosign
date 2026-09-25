@@ -3,6 +3,14 @@ import SwiftUI
 // Reusable REF-004/068 Board surface. Release routing waits for the hosted
 // Board migration, real campaign publication, and completed Creator entry.
 struct CreatorBoardView: View {
+    let onOpenDesk: (() -> Void)?
+    let onOpenDeals: (() -> Void)?
+
+    init(onOpenDesk: (() -> Void)? = nil, onOpenDeals: (() -> Void)? = nil) {
+        self.onOpenDesk = onOpenDesk
+        self.onOpenDeals = onOpenDeals
+    }
+
     private struct CardItem: Identifiable {
         let card: PublicCampaignCard
         var brandAvatarURL: URL?
@@ -292,12 +300,18 @@ struct CreatorBoardView: View {
 
     private var navigationBar: some View {
         HStack(spacing: 0) {
-            navItem("Desk", icon: "house")
+            if let onOpenDesk {
+                Button(action: onOpenDesk) { navItem("Desk", icon: "house") }
+                    .buttonStyle(.plain)
+            } else { navItem("Desk", icon: "house", disabled: true) }
             navItem("Board", icon: "rectangle.stack", selected: true)
-            navItem("Community", icon: "person.2")
-            navItem("Deals", icon: "briefcase")
-            navItem("Training", icon: "book.closed")
-            navItem("Office", icon: "person.crop.circle")
+            navItem("Community", icon: "person.2", disabled: true)
+            if let onOpenDeals {
+                Button(action: onOpenDeals) { navItem("Deals", icon: "briefcase") }
+                    .buttonStyle(.plain)
+            } else { navItem("Deals", icon: "briefcase", disabled: true) }
+            navItem("Training", icon: "book.closed", disabled: true)
+            navItem("Office", icon: "person.crop.circle", disabled: true)
         }
         .padding(6)
         .background(surface, in: RoundedRectangle(cornerRadius: 21))
@@ -309,17 +323,19 @@ struct CreatorBoardView: View {
         .padding(.bottom, 5)
     }
 
-    private func navItem(_ title: String, icon: String, selected: Bool = false) -> some View {
+    private func navItem(_ title: String, icon: String, selected: Bool = false,
+                         disabled: Bool = false) -> some View {
         VStack(spacing: 4) {
             Image(systemName: icon).font(.system(size: 20, weight: .regular))
             Text(title).font(.system(size: 10, weight: .semibold)).lineLimit(1)
         }
-        .foregroundStyle(selected ? CosignTheme.purple : muted)
+        .foregroundStyle(selected ? CosignTheme.purple : muted.opacity(disabled ? 0.55 : 1))
         .frame(maxWidth: .infinity, minHeight: 56)
         .background(selected ? CosignTheme.lavenderWash : Color.clear,
                     in: RoundedRectangle(cornerRadius: 15))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(disabled ? "Not available yet" : "")
     }
 
     @MainActor private func submitSearch() async {
