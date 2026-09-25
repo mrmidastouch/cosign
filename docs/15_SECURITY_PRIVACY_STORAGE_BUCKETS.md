@@ -29,6 +29,10 @@ If business/account verification evidence must be stored. Strongly restricted; p
 ### General campaign deliverables
 Do not create a general deliverable upload bucket for launch because founder direction is link-based deliverables. Profile/example media and specifically approved media flows are separate.
 
+## Prepared profile-media implementation
+
+The twelfth local migration makes `public-profile-media` and `brand-public-media` private Storage buckets. Owners may upload new, UUID-named JPEG/PNG/WebP objects in their profile folder (5 MB maximum). A server RPC checks the Storage object's owner before recording its canonical path. Draft media remains private; only the avatar/logo referenced by a published profile becomes readable through Storage authorization or a short-lived signed URL. Client overwrites and deletes have no policy. A trusted cleanup path for orphaned uploads and a hosted Storage API test are still required before launch.
+
 ## Sensitive data rules
 
 - Never store passwords, OAuth secrets, service-role keys, raw bank credentials, tax IDs, or private contract contents in logs.

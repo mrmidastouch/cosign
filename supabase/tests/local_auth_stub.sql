@@ -23,3 +23,26 @@ grant execute on function auth.uid() to authenticated;
 -- Hosted Supabase grants function EXECUTE to anon explicitly by default.
 -- Reproduce that behavior so a PUBLIC-only revoke cannot pass these tests.
 alter default privileges in schema public grant execute on functions to anon, authenticated;
+
+-- Local-only Storage metadata stand-in. Actual file bytes and Storage API
+-- behavior require a real Supabase stack; these rows exercise SQL RLS only.
+create schema storage;
+create table storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text not null references storage.buckets (id),
+  name text not null,
+  owner_id text,
+  metadata jsonb,
+  unique (bucket_id, name)
+);
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated;
+grant select, insert, update, delete on storage.objects to anon, authenticated;
+grant select on storage.buckets to anon, authenticated;
