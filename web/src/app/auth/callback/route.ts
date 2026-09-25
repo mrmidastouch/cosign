@@ -2,13 +2,34 @@ import type { Database } from "../../../lib/supabase/database.types";
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { getSupabaseConfig } from "../../../lib/supabase/config";
-import { emailAuthPreviewReady } from "@/lib/onboarding-preview-gate";
+import {
+  emailAuthPreviewReady, passwordRecoveryPreviewReady,
+} from "@/lib/onboarding-preview-gate";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
 
 // Handles PKCE auth codes only. The email template and redirect allowlist
 // still need project configuration before a public signup flow can use it.
 export async function GET(request: NextRequest) {
+  if (!emailAuthPreviewReady()) {
+    return NextResponse.json(
+      { error: "auth_callback_unavailable" },
+      { status: 404, headers: privateHeaders },
+    );
+  }
+  const flow = request.nextUrl.searchParams.get("flow");
+  if (flow !== null && flow !== "recovery") {
+    return NextResponse.json(
+      { error: "invalid_auth_callback" },
+      { status: 400, headers: privateHeaders },
+    );
+  }
+  if (flow === "recovery" && !passwordRecoveryPreviewReady()) {
+    return NextResponse.json(
+      { error: "recovery_unavailable" },
+      { status: 404, headers: privateHeaders },
+    );
+  }
   const code = request.nextUrl.searchParams.get("code");
   if (!code || code.length > 512) {
     return NextResponse.json(
@@ -17,7 +38,9 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const response = NextResponse.redirect(new URL(emailAuthPreviewReady() ? "/onboarding" : "/", request.url), 303);
+  const destination = flow === "recovery"
+    ? "/auth/recovery/new-password" : "/onboarding";
+  const response = NextResponse.redirect(new URL(destination, request.url), 303);
   response.headers.set("Cache-Control", "private, no-store");
   const { url, publishableKey } = getSupabaseConfig();
   const supabase = createServerClient<Database>(url, publishableKey, {

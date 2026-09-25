@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { ConnectedEmailAuth } from "@/components/auth/email-auth-screen";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { emailAuthPreviewReady } from "@/lib/onboarding-preview-gate";
+import { emailAuthPreviewReady, passwordRecoveryPreviewReady } from "@/lib/onboarding-preview-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -12,5 +12,5 @@ export default async function EmailAuthPage() {
   const { data, error } = await client.auth.getUser();
   if (!error && data.user) redirect("/onboarding");
 
-  return <ConnectedEmailAuth />;
+  return <ConnectedEmailAuth recoveryReady={passwordRecoveryPreviewReady()} />;
 }

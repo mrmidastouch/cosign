@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { signInWithEmail, signUpWithEmail } from "../src/lib/supabase/email-auth.ts";
+import {
+  requestPasswordRecovery, signInWithEmail, signUpWithEmail,
+  updateRecoveredPassword,
+} from "../src/lib/supabase/email-auth.ts";
 
 test("email signup preserves callback and waits for required confirmation", async () => {
   let submitted;
@@ -35,4 +38,34 @@ test("email sign in requires a matching server session", async () => {
   } } };
   assert.equal(await signInWithEmail(client, "  creator@example.com  ", "private-password"), "creator");
   assert.deepEqual(submitted, { email: "creator@example.com", password: "private-password" });
+});
+
+test("recovery requests use a fixed callback and never claim account existence", async () => {
+  let submitted;
+  const client = { auth: { resetPasswordForEmail: async (...args) => {
+    submitted = args;
+    return { data: {}, error: null };
+  } } };
+  await requestPasswordRecovery(client, "  creator@example.com  ",
+    "https://example.test/auth/callback?flow=recovery");
+  assert.deepEqual(submitted, ["creator@example.com", {
+    redirectTo: "https://example.test/auth/callback?flow=recovery",
+  }]);
+  await assert.rejects(requestPasswordRecovery(client, "creator@example.com",
+    "https://evil.test/redirect?flow=recovery"), /Invalid/);
+  await assert.rejects(requestPasswordRecovery(client, "bad",
+    "https://example.test/auth/callback?flow=recovery"), /Invalid/);
+});
+
+test("password update requires a confirmed recovery session and matching user", async () => {
+  const client = { auth: {
+    getUser: async () => ({ data: { user: { id: "creator" } }, error: null }),
+    updateUser: async () => ({ data: { user: { id: "creator" } }, error: null }),
+  } };
+  assert.equal(await updateRecoveredPassword(client, "new-private-password"), "creator");
+  await assert.rejects(updateRecoveredPassword(client, "short"), /at least 8/);
+  client.auth.updateUser = async () => ({ data: { user: { id: "other" } }, error: null });
+  await assert.rejects(updateRecoveredPassword(client, "new-private-password"), /not confirmed/);
+  client.auth.getUser = async () => ({ data: { user: null }, error: null });
+  await assert.rejects(updateRecoveredPassword(client, "new-private-password"), /expired/);
 });

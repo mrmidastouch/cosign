@@ -3,34 +3,44 @@
 import Image from "next/image";
 import { useMemo, useState, type FormEvent } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
-import { signInWithEmail, signUpWithEmail, type EmailSignupOutcome } from "@/lib/supabase/email-auth";
+import {
+  requestPasswordRecovery, signInWithEmail, signUpWithEmail,
+  type EmailSignupOutcome,
+} from "@/lib/supabase/email-auth";
 
 type EmailAuthServices = {
   signUp: (email: string, password: string, redirectTo: string) => Promise<EmailSignupOutcome>;
   signIn: (email: string, password: string) => Promise<string>;
+  recover: (email: string, redirectTo: string) => Promise<void>;
 };
 
 type Props = {
   services: EmailAuthServices;
   onAuthenticated: () => void;
+  recoveryReady?: boolean;
 };
 
-export function ConnectedEmailAuth() {
+export function ConnectedEmailAuth({ recoveryReady = false }: {
+  recoveryReady?: boolean;
+}) {
   const services = useMemo<EmailAuthServices>(() => {
     const client = createBrowserSupabaseClient();
     return {
       signUp: (email, password, redirectTo) => signUpWithEmail(client, email, password, redirectTo),
       signIn: (email, password) => signInWithEmail(client, email, password),
+      recover: (email, redirectTo) => requestPasswordRecovery(client, email, redirectTo),
     };
   }, []);
-  return <EmailAuthScreen services={services} onAuthenticated={() => window.location.assign("/onboarding")} />;
+  return <EmailAuthScreen services={services} recoveryReady={recoveryReady}
+    onAuthenticated={() => window.location.assign("/onboarding")} />;
 }
 
-export function EmailAuthScreen({ services, onAuthenticated }: Props) {
-  const [mode, setMode] = useState<"welcome" | "signup" | "signin">("welcome");
+export function EmailAuthScreen({ services, onAuthenticated, recoveryReady = false }: Props) {
+  const [mode, setMode] = useState<"welcome" | "signup" | "signin" | "recovery">("welcome");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState(false);
+  const [recoveryRequested, setRecoveryRequested] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +56,7 @@ export function EmailAuthScreen({ services, onAuthenticated }: Props) {
       setError("Use a password with at least 8 characters.");
       return;
     }
-    if (!password) {
+    if (mode !== "recovery" && !password) {
       setError("Enter your password.");
       return;
     }
@@ -54,7 +64,15 @@ export function EmailAuthScreen({ services, onAuthenticated }: Props) {
     setBusy(true);
     setError(null);
     try {
-      if (mode === "signup") {
+      if (mode === "recovery") {
+        if (!recoveryReady) throw new Error("Password recovery is unavailable.");
+        const redirectTo = new URL(
+          "/auth/callback?flow=recovery", window.location.origin
+        ).toString();
+        await services.recover(address, redirectTo);
+        setPassword("");
+        setRecoveryRequested(true);
+      } else if (mode === "signup") {
         const redirectTo = new URL("/auth/callback", window.location.origin).toString();
         const outcome = await services.signUp(address, password, redirectTo);
         setPassword("");
@@ -72,6 +90,8 @@ export function EmailAuthScreen({ services, onAuthenticated }: Props) {
       const message = cause instanceof Error ? cause.message : "";
       setError(/email not confirmed/i.test(message)
         ? "Confirm your email using the message we sent, then sign in."
+        : mode === "recovery"
+          ? "We couldn’t request a reset link. Please try again."
         : mode === "signup"
           ? "We couldn’t create your account. Check your details and try again."
           : "We couldn’t sign you in. Check your details and try again.");
@@ -80,9 +100,10 @@ export function EmailAuthScreen({ services, onAuthenticated }: Props) {
     }
   }
 
-  function switchMode(next: "welcome" | "signup" | "signin") {
+  function switchMode(next: "welcome" | "signup" | "signin" | "recovery") {
     setMode(next);
     setConfirmation(false);
+    setRecoveryRequested(false);
     setError(null);
     setPassword("");
   }
@@ -91,7 +112,12 @@ export function EmailAuthScreen({ services, onAuthenticated }: Props) {
     <main className="email-auth" aria-labelledby="email-auth-title">
       <div className="email-auth__inner">
         <div className="email-auth__mark"><Image src="/cosign-icon.png" alt="Cosign" width={142} height={142} priority /></div>
-        {confirmation ? <>
+        {recoveryRequested ? <>
+          <h1 id="email-auth-title">Check your email.</h1>
+          <p className="email-auth__intro">If an account exists for {email.trim()}, a password reset link will arrive. It may take a few minutes.</p>
+          <button className="email-auth__pill email-auth__pill--email" type="button"
+            onClick={() => switchMode("signin")}>Return to sign in</button>
+        </> : confirmation ? <>
           <h1 id="email-auth-title">Check your email.</h1>
           <p className="email-auth__intro">Open the confirmation link sent to {email.trim()}. Once confirmed, you can continue your Cosign setup.</p>
           <button className="email-auth__pill email-auth__pill--email" type="button" onClick={() => switchMode("signin")}>Sign in after confirming</button>
@@ -106,23 +132,39 @@ export function EmailAuthScreen({ services, onAuthenticated }: Props) {
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : <>
           <button className="email-auth__back" type="button" disabled={busy} onClick={() => switchMode("welcome")}>← Back</button>
-          <h1 id="email-auth-title">{mode === "signup" ? "Create your account." : "Welcome back."}</h1>
-          <p className="email-auth__intro">{mode === "signup" ? "Use email to start your Creator or Brand setup." : "Sign in to resume your saved Cosign setup."}</p>
+          <h1 id="email-auth-title">{mode === "signup" ? "Create your account."
+            : mode === "recovery" ? "Reset your password." : "Welcome back."}</h1>
+          <p className="email-auth__intro">{mode === "signup"
+            ? "Use email to start your Creator or Brand setup."
+            : mode === "recovery"
+              ? "Enter your account email to request a reset link."
+              : "Sign in to resume your saved Cosign setup."}</p>
           <form className="email-auth__form" onSubmit={submit} noValidate>
             <label htmlFor="email-auth-email">Email address</label>
             <input id="email-auth-email" type="email" inputMode="email" autoComplete="email" value={email} disabled={busy}
               onChange={(event) => { setEmail(event.target.value); setError(null); }} />
-            <label htmlFor="email-auth-password">Password</label>
-            <input id="email-auth-password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              value={password} disabled={busy} onChange={(event) => { setPassword(event.target.value); setError(null); }} />
+            {mode !== "recovery" && <>
+              <label htmlFor="email-auth-password">Password</label>
+              <input id="email-auth-password" type="password"
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                value={password} disabled={busy}
+                onChange={(event) => { setPassword(event.target.value); setError(null); }} />
+            </>}
             {error && <p className="email-auth__error" role="alert">{error}</p>}
             <button className="email-auth__pill email-auth__pill--email" type="submit" disabled={busy}>
-              {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
+              {busy ? "Please wait…" : mode === "signup" ? "Create account"
+                : mode === "recovery" ? "Send reset link" : "Sign in"}
             </button>
           </form>
+          {mode === "signin" && recoveryReady &&
+            <button className="email-auth__text-action" type="button" disabled={busy}
+              onClick={() => switchMode("recovery")}>Forgot password?</button>}
           <button className="email-auth__text-action" type="button" disabled={busy}
-            onClick={() => switchMode(mode === "signup" ? "signin" : "signup")}>
-            {mode === "signup" ? "Already have an account? Sign in" : "New to Cosign? Create an account"}
+            onClick={() => switchMode(mode === "signup" ? "signin"
+              : mode === "recovery" ? "signin" : "signup")}>
+            {mode === "signup" ? "Already have an account? Sign in"
+              : mode === "recovery" ? "Back to sign in"
+                : "New to Cosign? Create an account"}
           </button>
         </>}
         <p className="email-auth__legal">Terms and Privacy pages are being finalized before public signup.</p>

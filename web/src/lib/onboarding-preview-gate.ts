@@ -16,6 +16,12 @@ export function emailAuthPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_EMAIL_AUTH_PREVIEW === "true" && onboardingPreviewReady();
 }
 
+// Recovery additionally needs the reset-email redirect URL in Supabase Auth.
+export function passwordRecoveryPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW === "true"
+    && emailAuthPreviewReady();
+}
+
 // The Board RPC is prepared locally but not deployed. Keep the route closed
 // until that migration and a real published campaign have been verified.
 export function boardPreviewReady(): boolean {

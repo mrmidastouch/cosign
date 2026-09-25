@@ -46,6 +46,10 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 - On timeout/unknown result, query authoritative object state before retrying mutation.
 - Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
 
+## Auth.passwordRecovery
+
+**Prepared web preview:** `resetPasswordForEmail(email, redirectTo)` uses the configured Supabase Auth email flow and a fixed `/auth/callback?flow=recovery` destination. The request UI gives the same account-neutral response regardless of whether the email exists. After PKCE code exchange, the callback routes only to `/auth/recovery/new-password`; that page and its `updateUser({password})` call require a current server-confirmed user session. A returned updated user ID must match that session before success is shown. The separate `COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW` gate defaults to false pending reset-email template, redirect allowlist, and live delivery tests. Native recovery is not yet prepared.
+
 ## Auth.reserveHandle
 
 **Purpose:** Atomically validate/reserve Cosign handle.

@@ -39,6 +39,37 @@ export async function signInWithEmail(
   return data.user.id;
 }
 
+export async function requestPasswordRecovery(
+  client: SupabaseClient<Database>, email: string, redirectTo: string,
+): Promise<void> {
+  const address = email.trim();
+  const target = new URL(redirectTo);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)
+      || !["https:", "http:"].includes(target.protocol)
+      || target.pathname !== "/auth/callback"
+      || target.searchParams.get("flow") !== "recovery") {
+    throw new Error("Invalid password recovery request.");
+  }
+  const { error } = await client.auth.resetPasswordForEmail(address, { redirectTo });
+  if (error) throw error;
+}
+
+export async function updateRecoveredPassword(
+  client: SupabaseClient<Database>, password: string,
+): Promise<string> {
+  if (password.length < 8) throw new Error("Password must have at least 8 characters.");
+  const current = await client.auth.getUser();
+  if (current.error || !current.data.user) {
+    throw new Error("Your recovery session has expired. Request a new link.");
+  }
+  const { data, error } = await client.auth.updateUser({ password });
+  if (error) throw error;
+  if (!data.user || data.user.id !== current.data.user.id) {
+    throw new Error("Password update was not confirmed by the server.");
+  }
+  return data.user.id;
+}
+
 export async function signOut(client: SupabaseClient<Database>) {
   const { error } = await client.auth.signOut();
   if (error) throw error;
