@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Reusable public surface for a future Board or universal-link entry. It reads
-// only server-published data through PublishedProfileService.
+// Reusable public surface for Board, Brand discovery, and campaign-detail
+// navigation. It reads only server-published data through PublishedProfileService.
 struct PublishedProfileView: View {
     let handle: String
 

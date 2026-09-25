@@ -131,6 +131,8 @@ struct BrandCreatorDiscoveryView: View {
             }
         }
         .scrollIndicators(.hidden)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Filter Creators by campaign type")
     }
 
     @ViewBuilder private var content: some View {
