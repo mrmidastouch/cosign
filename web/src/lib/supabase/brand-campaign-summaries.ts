@@ -1,0 +1,95 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
+import type {
+  CampaignApplicationIntake, CampaignType, CampaignVisibility,
+} from "./campaigns";
+
+export type BrandCampaignState =
+  | "draft" | "pending_checks" | "published" | "paused"
+  | "filled_or_closed" | "archived" | "removed";
+
+export type BrandCampaignSummary = {
+  campaign_id: string;
+  campaign_type: CampaignType;
+  visibility: CampaignVisibility;
+  campaign_state: BrandCampaignState;
+  application_intake: CampaignApplicationIntake;
+  applications_close_at: string | null;
+  latest_version: number;
+  published_version: number | null;
+  updated_at: string;
+  title: string | null;
+  latest_draft_title: string | null;
+  deliverables_summary: string | null;
+  flat_pay_minor: number | null;
+  currency_code: string | null;
+  commission_terms: string | null;
+  product_terms: string | null;
+  reimbursement_terms: string | null;
+  applicant_count: number;
+  pending_review_count: number;
+};
+
+export type BrandCampaignCursor = { updatedAt: string; campaignId: string };
+export type BrandCampaignPage = {
+  campaigns: BrandCampaignSummary[];
+  nextCursor: BrandCampaignCursor | null;
+};
+
+type PendingDatabase = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Functions"> & {
+    Functions: Database["public"]["Functions"] & {
+      list_brand_campaign_summaries: {
+        Args: {
+          p_workspace_id: string;
+          p_before_at?: string | null;
+          p_before_id?: string | null;
+          p_limit?: number;
+        };
+        Returns: BrandCampaignSummary[];
+      };
+    };
+  };
+};
+
+const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+// This RPC enforces active Brand membership on the server before reading any
+// private draft or applicant counts. Its migration is local-only for now.
+export async function listBrandCampaignSummaries(
+  client: SupabaseClient<Database>,
+  workspaceId: string,
+  before: BrandCampaignCursor | null = null,
+  limit = 20,
+): Promise<BrandCampaignPage> {
+  if (!uuidPattern.test(workspaceId) || !Number.isInteger(limit)
+      || limit < 1 || limit > 50 ||
+      (before !== null && (!uuidPattern.test(before.campaignId)
+        || !Number.isFinite(Date.parse(before.updatedAt))))) {
+    throw new Error("Invalid Brand campaign page request.");
+  }
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("list_brand_campaign_summaries", {
+    p_workspace_id: workspaceId.toLowerCase(),
+    p_before_at: before?.updatedAt ?? null,
+    p_before_id: before?.campaignId.toLowerCase() ?? null,
+    p_limit: limit,
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.some((row) =>
+    !uuidPattern.test(row.campaign_id)
+    || !Number.isInteger(row.latest_version) || row.latest_version < 1
+    || !Number.isSafeInteger(row.applicant_count) || row.applicant_count < 0
+    || !Number.isSafeInteger(row.pending_review_count) || row.pending_review_count < 0
+    || row.pending_review_count > row.applicant_count
+    || !Number.isFinite(Date.parse(row.updated_at)))) {
+    throw new Error("Brand campaign summaries were not confirmed by the server.");
+  }
+  const last = data.at(-1);
+  return {
+    campaigns: data,
+    nextCursor: data.length === limit && last
+      ? { updatedAt: last.updated_at, campaignId: last.campaign_id }
+      : null,
+  };
+}

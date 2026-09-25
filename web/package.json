@@ -18,6 +18,7 @@
     "test:public-campaigns": "node --experimental-strip-types --test tests/public-campaign-cards.test.mjs",
     "test:public-campaign-detail": "node --experimental-strip-types --test tests/public-campaign-detail.test.mjs",
     "test:campaign-intake": "node --experimental-strip-types --test tests/campaign-intake.test.mjs",
+    "test:brand-campaigns": "node --experimental-strip-types --test tests/brand-campaign-summaries.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
