@@ -103,7 +103,10 @@ export function CreatorDealWorkspaceView({ dealId, chatReady, roomReady }: {
           </aside>}
 
         <section className="creator-workspace__section" aria-labelledby="deal-brief-heading">
-          <h2 id="deal-brief-heading">Campaign brief</h2>
+          <div className="creator-workspace__section-heading">
+            <h2 id="deal-brief-heading">Campaign brief</h2>
+            <span>Version {workspace.campaign_version}</span>
+          </div>
           {workspace.brief && <p className="creator-workspace__text">{workspace.brief}</p>}
           {workspace.requirements && <div className="creator-workspace__field">
             <h3>Requirements</h3><p>{workspace.requirements}</p>

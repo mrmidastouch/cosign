@@ -117,9 +117,15 @@ struct CreatorDealWorkspaceView: View {
 
     private func briefSection(_ workspace: CreatorDealWorkspace) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Campaign brief")
-                .font(.headline).foregroundStyle(ink)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Campaign brief")
+                    .font(.headline).foregroundStyle(ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                Text("Version \(workspace.campaign_version)")
+                    .font(.caption.weight(.semibold)).foregroundStyle(muted)
+                    .accessibilityLabel("Campaign brief version \(workspace.campaign_version)")
+            }
             if let brief = nonempty(workspace.brief) { textBlock(brief) }
             if let requirements = nonempty(workspace.requirements) {
                 labeled("Requirements", value: requirements)
