@@ -1,7 +1,13 @@
 import SwiftUI
+import Supabase
+
+private struct BrandCampaignCreateAttempt {
+    let kind: CosignCampaignType
+    let requestID: UUID
+}
 
 // REF-039/040/057/060 Brand Campaigns preview. Release routing waits for
-// migration twenty, hosted Auth testing, and the real edit/applicant flows.
+// migration twenty, hosted Auth testing, and applicant review.
 struct BrandCampaignsView: View {
     let workspaceID: UUID
     let brandName: String
@@ -15,6 +21,11 @@ struct BrandCampaignsView: View {
     @State private var moreFailed = false
     @State private var generation = 0
     @State private var selected: BrandCampaignSummary?
+    @State private var editingCampaignID: UUID?
+    @State private var createdCampaignID: UUID?
+    @State private var pendingCreate: BrandCampaignCreateAttempt?
+    @State private var creating = false
+    @State private var createError: String?
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -37,6 +48,7 @@ struct BrandCampaignsView: View {
                         Text("Manage your TikTok Shop, UGC, and Meta Ads listings.")
                             .font(.subheadline).foregroundStyle(muted)
                             .padding(.top, 7)
+                        createControls.padding(.top, 19)
                         content.padding(.top, 22)
                     }
                     .frame(maxWidth: 620, alignment: .leading)
@@ -49,6 +61,11 @@ struct BrandCampaignsView: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $createdCampaignID) { id in
+                BrandCampaignDraftEditorView(campaignID: id, workspaceID: workspaceID) {
+                    Task { await refresh() }
+                }
+            }
         }
         .sheet(item: $selected) { summary in
             summarySheet(summary)
@@ -72,6 +89,50 @@ struct BrandCampaignsView: View {
                 .lineLimit(1)
         }
         .frame(height: 42)
+    }
+
+    private var createControls: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("New campaign draft").font(.footnote.weight(.semibold))
+                .foregroundStyle(ink)
+            ViewThatFits(in: .horizontal) {
+                createButtons
+                VStack(alignment: .leading, spacing: 8) {
+                    createButton(.tiktokShop, "TikTok Shop")
+                    createButton(.ugc, "UGC")
+                    createButton(.metaAds, "Meta Ads")
+                }
+            }
+            if let createError {
+                Text(createError).font(.footnote).foregroundStyle(.red)
+            }
+            if pendingCreate != nil {
+                Button(creating ? "Checking creation…" : "Retry original creation") {
+                    Task { await sendCreate() }
+                }
+                .disabled(creating)
+                .buttonStyle(.bordered)
+                .frame(minHeight: 44)
+            }
+        }
+    }
+
+    private var createButtons: some View {
+        HStack(spacing: 8) {
+            createButton(.tiktokShop, "TikTok Shop")
+            createButton(.ugc, "UGC")
+            createButton(.metaAds, "Meta Ads")
+        }
+    }
+
+    private func createButton(_ kind: CosignCampaignType, _ label: String) -> some View {
+        Button("New \(label)") { Task { await beginCreate(kind) } }
+            .disabled(creating || pendingCreate != nil)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(CosignTheme.purple)
+            .padding(.horizontal, 9)
+            .frame(minHeight: 44)
+            .background(surface, in: Capsule())
     }
 
     @ViewBuilder private var content: some View {
@@ -225,10 +286,10 @@ struct BrandCampaignsView: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
                             CosignTheme.lavenderWash, lineWidth: 1
                         ))
-                        Text("Listing edits and applicant review are not available in this preview yet.")
+                        Text("Draft edits are available. Applicant review is still being connected.")
                             .font(.footnote).foregroundStyle(muted)
                         HStack(spacing: 10) {
-                            Button("Edit listing") {}.disabled(true)
+                            Button("Edit listing") { editingCampaignID = summary.campaign_id }
                             Button("See applicants") {}.disabled(true)
                         }
                         .buttonStyle(.borderedProminent)
@@ -243,6 +304,11 @@ struct BrandCampaignsView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $editingCampaignID) { id in
+                BrandCampaignDraftEditorView(campaignID: id, workspaceID: workspaceID) {
+                    Task { await refresh() }
+                }
+            }
         }
     }
 
@@ -406,5 +472,36 @@ struct BrandCampaignsView: View {
             loadingMore = false
             moreFailed = true
         }
+    }
+
+    @MainActor private func beginCreate(_ kind: CosignCampaignType) async {
+        guard !creating, pendingCreate == nil else { return }
+        pendingCreate = BrandCampaignCreateAttempt(kind: kind, requestID: UUID())
+        await sendCreate()
+    }
+
+    @MainActor private func sendCreate() async {
+        guard let attempt = pendingCreate, !creating else { return }
+        creating = true
+        createError = nil
+        do {
+            let id = try await CampaignDraftService.create(
+                workspaceID: workspaceID, kind: attempt.kind,
+                visibility: .public, requestID: attempt.requestID
+            )
+            pendingCreate = nil
+            createdCampaignID = id
+            Task { await refresh() }
+        } catch let error as PostgrestError {
+            if ["22023", "23505", "42501", "28000"].contains(error.code) {
+                pendingCreate = nil
+                createError = "The server rejected this draft creation. Check your access and try again."
+            } else {
+                createError = "Creation may have succeeded. Retry the original request before creating another."
+            }
+        } catch {
+            createError = "Creation may have succeeded. Retry the original request before creating another."
+        }
+        creating = false
     }
 }
