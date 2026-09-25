@@ -14,6 +14,12 @@ struct CreatorDealWorkspaceImage: Decodable, Identifiable {
     var id: Int { position }
 }
 
+struct CreatorDealDeliverable: Decodable, Identifiable {
+    let id: UUID
+    let title: String
+    let instructions: String?
+}
+
 struct CreatorDealWorkspace: Decodable, Identifiable {
     let deal_id: UUID
     let campaign_id: UUID
@@ -30,6 +36,7 @@ struct CreatorDealWorkspace: Decodable, Identifiable {
     let brief: String?
     let requirements: String?
     let deliverables_summary: String?
+    let deliverable_items: [CreatorDealDeliverable]
     let rights_summary: String?
     let account_requirements: String?
     let due_at: String?

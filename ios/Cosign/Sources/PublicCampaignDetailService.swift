@@ -12,6 +12,12 @@ struct PublicCampaignDetailImage: Decodable {
     let storage_path: String
 }
 
+struct PublicCampaignDeliverable: Decodable, Identifiable {
+    let id: UUID
+    let title: String
+    let instructions: String?
+}
+
 struct PublicCampaignShopDetail: Decodable {
     let product_name: String?
     let shop_product_url: String?
@@ -48,6 +54,7 @@ struct PublicCampaignDetail: Decodable {
     let brief: String?
     let requirements: String?
     let deliverables_summary: String?
+    let deliverable_items: [PublicCampaignDeliverable]
     let rights_summary: String?
     let account_requirements: String?
     let flat_pay_minor: Int?

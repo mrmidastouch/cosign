@@ -8,6 +8,7 @@ export type CampaignDraftForm = {
   brief: string;
   requirements: string;
   deliverablesSummary: string;
+  deliverableItems: { id: string; title: string; instructions: string }[];
   rightsSummary: string;
   accountRequirements: string;
   flatPay: string;
@@ -61,6 +62,9 @@ export function formFromSnapshot(snapshot: CampaignSnapshot): CampaignDraftForm 
     brief: version.brief ?? "",
     requirements: version.requirements ?? "",
     deliverablesSummary: version.deliverables_summary ?? "",
+    deliverableItems: (version.deliverable_items ?? []).map((item) => ({
+      id: item.id, title: item.title, instructions: item.instructions ?? "",
+    })),
     rightsSummary: version.rights_summary ?? "",
     accountRequirements: version.account_requirements ?? "",
     flatPay: majorAmount(version.flat_pay_minor, version.currency_code),
@@ -138,6 +142,28 @@ export function saveInputFromForm(
   if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Payout currency needs a three-letter code.");
   const dueAt = form.dueAt ? new Date(form.dueAt) : null;
   if (dueAt && Number.isNaN(dueAt.getTime())) throw new Error("Campaign due date is invalid.");
+  if (form.deliverableItems.length > 50) {
+    throw new Error("A campaign can have up to 50 checklist items.");
+  }
+  const itemIds = new Set<string>();
+  const deliverableItems = form.deliverableItems.map((item, index) => {
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(item.id)) {
+      throw new Error(`Deliverable ${index + 1} has an invalid identifier.`);
+    }
+    if (itemIds.has(item.id.toLowerCase())) {
+      throw new Error("Checklist item identifiers must be unique.");
+    }
+    itemIds.add(item.id.toLowerCase());
+    const title = item.title.trim();
+    const instructions = item.instructions.trim();
+    if (title.length < 1 || title.length > 120) {
+      throw new Error(`Deliverable ${index + 1} needs a title of 1–120 characters.`);
+    }
+    if (instructions.length > 2000) {
+      throw new Error(`Deliverable ${index + 1} instructions must be 2,000 characters or fewer.`);
+    }
+    return { id: item.id, title, instructions: instructions || null };
+  });
   const base = {
     campaignId, expectedVersion, requestId,
     content: {
@@ -148,7 +174,7 @@ export function saveInputFromForm(
       currencyCode: currency,
       commissionTerms: form.commissionTerms, productTerms: form.productTerms,
       reimbursementTerms: form.reimbursementTerms,
-      dueAt: dueAt?.toISOString() ?? null, examples,
+      dueAt: dueAt?.toISOString() ?? null, examples, deliverableItems,
     },
   };
   switch (form.kind) {

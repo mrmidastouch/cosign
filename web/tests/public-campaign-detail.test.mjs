@@ -10,6 +10,7 @@ const detail = {
   campaign_id: id,
   published_version: 2,
   campaign_type: "tiktok_shop",
+  deliverable_items: [],
   brand_profile_id: brand,
   brand_avatar_path: `brand-public-media/${brand}/33333333-3333-3333-3333-333333333333.png`,
   shop: { images: [
@@ -31,6 +32,10 @@ test("public detail requests only the selected campaign and checks the response"
   assert.equal(await getPublicCampaignDetail(missing, id), null);
   const mismatched = { rpc: async () => ({ data: { ...detail, campaign_id: brand }, error: null }) };
   await assert.rejects(getPublicCampaignDetail(mismatched, id), /not confirmed/);
+  const malformedChecklist = { rpc: async () => ({
+    data: { ...detail, deliverable_items: [{ id: "bad", title: "Broken" }] }, error: null,
+  }) };
+  await assert.rejects(getPublicCampaignDetail(malformedChecklist, id), /not confirmed/);
 });
 
 test("public detail signs only matching Brand and registered Shop paths", async () => {

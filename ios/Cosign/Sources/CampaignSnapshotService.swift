@@ -26,6 +26,7 @@ struct CampaignVersionRecord: Decodable {
     let brief: String?
     let requirements: String?
     let deliverables_summary: String?
+    let deliverable_items: [CampaignDeliverableDefinition]
     let rights_summary: String?
     let account_requirements: String?
     let flat_pay_minor: Int?
@@ -121,7 +122,7 @@ enum CampaignSnapshotService {
 
         let version: CampaignVersionRecord? = try await CosignBackend.client
             .from("campaign_versions")
-            .select("campaign_id,version,kind,title,brief,requirements,deliverables_summary,rights_summary,account_requirements,flat_pay_minor,currency_code,commission_terms,product_terms,reimbursement_terms,due_at")
+            .select("campaign_id,version,kind,title,brief,requirements,deliverables_summary,deliverable_items,rights_summary,account_requirements,flat_pay_minor,currency_code,commission_terms,product_terms,reimbursement_terms,due_at")
             .eq("campaign_id", value: id)
             .eq("version", value: String(versionNumber))
             .maybeSingle()

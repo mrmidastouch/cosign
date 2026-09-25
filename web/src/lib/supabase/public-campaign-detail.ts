@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import type { CampaignApplicationIntake, CampaignType } from "./campaigns";
+import type {
+  CampaignApplicationIntake, CampaignDeliverableItem, CampaignType,
+} from "./campaigns";
 
 export type PublicCampaignDetail = {
   campaign_id: string;
@@ -17,6 +19,7 @@ export type PublicCampaignDetail = {
   brief: string | null;
   requirements: string | null;
   deliverables_summary: string | null;
+  deliverable_items: CampaignDeliverableItem[];
   rights_summary: string | null;
   account_requirements: string | null;
   flat_pay_minor: number | null;
@@ -52,6 +55,15 @@ type DetailDatabase = Omit<Database, "public"> & {
 
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+function isDeliverableItem(value: unknown): value is CampaignDeliverableItem {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const item = value as CampaignDeliverableItem;
+  return typeof item.id === "string" && uuidPattern.test(item.id) &&
+    typeof item.title === "string" && item.title.trim().length > 0 &&
+    item.title.length <= 120 && (item.instructions == null ||
+      (typeof item.instructions === "string" && item.instructions.length <= 2000));
+}
+
 function publicMediaStorageName(path: string | null, bucket: string, ownerId: string): string | null {
   if (!path?.startsWith(`${bucket}/${ownerId}/`)) return null;
   const name = path.slice(bucket.length + 1);
@@ -73,7 +85,9 @@ export async function getPublicCampaignDetail(
   if (data === null) return null;
   if (typeof data !== "object" || data.campaign_id !== normalizedId
       || !Number.isInteger(data.published_version)
-      || !["tiktok_shop", "ugc", "meta_ads"].includes(data.campaign_type)) {
+      || !["tiktok_shop", "ugc", "meta_ads"].includes(data.campaign_type)
+      || !Array.isArray(data.deliverable_items) || data.deliverable_items.length > 50
+      || !data.deliverable_items.every(isDeliverableItem)) {
     throw new Error("Published campaign detail was not confirmed by the server.");
   }
   return data;

@@ -107,6 +107,31 @@ export function BrandCampaignEditor({ snapshot, workspaceId, brandName }: {
     setMessage(null);
   }
 
+  function setDeliverable(index: number, key: "title" | "instructions", value: string) {
+    setForm((current) => ({ ...current, deliverableItems: current.deliverableItems.map(
+      (item, position) => position === index ? { ...item, [key]: value } : item,
+    ) }));
+    setMessage(null);
+  }
+
+  function moveDeliverable(index: number, offset: -1 | 1) {
+    setForm((current) => {
+      const next = [...current.deliverableItems];
+      const destination = index + offset;
+      if (destination < 0 || destination >= next.length) return current;
+      [next[index], next[destination]] = [next[destination], next[index]];
+      return { ...current, deliverableItems: next };
+    });
+    setMessage(null);
+  }
+
+  function removeDeliverable(index: number) {
+    setForm((current) => ({ ...current,
+      deliverableItems: current.deliverableItems.filter((_, position) => position !== index),
+    }));
+    setMessage(null);
+  }
+
   async function send(retry: boolean) {
     if (busy) return;
     setBusy(true);
@@ -231,7 +256,37 @@ export function BrandCampaignEditor({ snapshot, workspaceId, brandName }: {
           {area("commissionTerms", "Commission terms")}
           {area("productTerms", "Product terms")}
           {area("reimbursementTerms", "Reimbursement terms")}
-          {area("deliverablesSummary", "Deliverables")}
+          {area("deliverablesSummary", "Deliverables overview")}
+          <section className="campaign-editor__deliverables" aria-labelledby="deliverables-heading">
+            <h3 id="deliverables-heading">Deliverable checklist</h3>
+            <p>List the individual items creators should submit. Timing and compensation stay at campaign level.</p>
+            {form.deliverableItems.map((item, index) => <div
+              className="campaign-editor__example" key={item.id}>
+              <h4>Item {index + 1}</h4>
+              <Field label="Title">
+                <input maxLength={120} value={item.title}
+                  onChange={(event) => setDeliverable(index, "title", event.target.value)} />
+              </Field>
+              <Field label="Instructions" hint="Optional · up to 2,000 characters">
+                <textarea maxLength={2000} rows={3} value={item.instructions}
+                  onChange={(event) => setDeliverable(index, "instructions", event.target.value)} />
+              </Field>
+              <div className="campaign-editor__deliverable-actions">
+                <button type="button" disabled={index === 0}
+                  onClick={() => moveDeliverable(index, -1)}>Move up</button>
+                <button type="button" disabled={index === form.deliverableItems.length - 1}
+                  onClick={() => moveDeliverable(index, 1)}>Move down</button>
+                <button type="button" onClick={() => removeDeliverable(index)}>Remove item</button>
+              </div>
+            </div>)}
+            <button type="button" className="campaign-editor__retry"
+              disabled={form.deliverableItems.length >= 50}
+              onClick={() => set("deliverableItems", [...form.deliverableItems, {
+                id: crypto.randomUUID(), title: "", instructions: "",
+              }])}>
+              {form.deliverableItems.length >= 50 ? "Checklist limit reached" : "Add checklist item"}
+            </button>
+          </section>
           {text("accountRequirements", "Required account or platform")}
           <Field label="Campaign due date">
             <input type="datetime-local" value={form.dueAt}

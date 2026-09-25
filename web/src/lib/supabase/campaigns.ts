@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "./database.types";
+import type { Database, Json } from "./database.types";
 
 export type CampaignType = "tiktok_shop" | "ugc" | "meta_ads";
 export type CampaignVisibility = "public" | "invite_only";
@@ -36,6 +36,46 @@ export type CampaignDraftExample = {
   note?: string | null;
 };
 
+export type CampaignDeliverableItem = {
+  id: string;
+  title: string;
+  instructions?: string | null;
+};
+
+// This preview migration is intentionally not in the generated hosted-schema
+// types until it has been applied and those types can be regenerated.
+type CampaignDeliverableFunctions = {
+  save_shop_campaign_draft_with_deliverables: {
+    Args: Database["public"]["Functions"]["save_shop_campaign_draft"]["Args"] &
+      { p_deliverable_items?: Json };
+    Returns: number;
+  };
+  save_ugc_campaign_draft_with_deliverables: {
+    Args: Database["public"]["Functions"]["save_ugc_campaign_draft"]["Args"] &
+      { p_deliverable_items?: Json };
+    Returns: number;
+  };
+  save_meta_ads_campaign_draft_with_deliverables: {
+    Args: Database["public"]["Functions"]["save_meta_ads_campaign_draft"]["Args"] &
+      { p_deliverable_items?: Json };
+    Returns: number;
+  };
+};
+
+type CampaignVersionTable = Database["public"]["Tables"]["campaign_versions"];
+type CampaignDeliverablesDatabase = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Tables" | "Functions"> & {
+    Tables: Database["public"]["Tables"] & {
+      campaign_versions: Omit<CampaignVersionTable, "Row" | "Insert" | "Update"> & {
+        Row: CampaignVersionTable["Row"] & { deliverable_items: Json };
+        Insert: CampaignVersionTable["Insert"] & { deliverable_items?: Json };
+        Update: CampaignVersionTable["Update"] & { deliverable_items?: Json };
+      };
+    };
+    Functions: Database["public"]["Functions"] & CampaignDeliverableFunctions;
+  };
+};
+
 export type CampaignDraftContent = {
   title?: string | null;
   brief?: string | null;
@@ -50,6 +90,7 @@ export type CampaignDraftContent = {
   reimbursementTerms?: string | null;
   dueAt?: string | null;
   examples?: CampaignDraftExample[];
+  deliverableItems?: CampaignDeliverableItem[];
 };
 
 type CampaignDraftSaveBase = {
@@ -93,6 +134,7 @@ export async function saveCampaignDraft(
   client: SupabaseClient<Database>,
   input: SaveCampaignDraftInput,
 ): Promise<number> {
+  const deliverableClient = client as unknown as SupabaseClient<CampaignDeliverablesDatabase>;
   const common = {
     p_campaign_id: input.campaignId,
     p_expected_version: input.expectedVersion,
@@ -116,30 +158,33 @@ export async function saveCampaignDraft(
   let result;
   switch (input.kind) {
     case "tiktok_shop":
-      result = await client.rpc("save_shop_campaign_draft", {
+      result = await deliverableClient.rpc("save_shop_campaign_draft_with_deliverables", {
         ...common,
         p_product_name: optionalRpcArg(input.productName),
         p_shop_product_url: optionalRpcArg(input.shopProductUrl),
         p_product_video_url: optionalRpcArg(input.productVideoUrl),
         p_product_image_paths: input.productImagePaths ?? [],
+        p_deliverable_items: input.content.deliverableItems ?? [],
       });
       break;
     case "ugc":
-      result = await client.rpc("save_ugc_campaign_draft", {
+      result = await deliverableClient.rpc("save_ugc_campaign_draft_with_deliverables", {
         ...common,
         p_posting_model: optionalRpcArg(input.postingModel),
         p_required_platform: optionalRpcArg(input.requiredPlatform),
         p_usage_terms: optionalRpcArg(input.usageTerms),
         p_revision_rounds: optionalRpcArg(input.revisionRounds),
+        p_deliverable_items: input.content.deliverableItems ?? [],
       });
       break;
     case "meta_ads":
-      result = await client.rpc("save_meta_ads_campaign_draft", {
+      result = await deliverableClient.rpc("save_meta_ads_campaign_draft_with_deliverables", {
         ...common,
         p_creative_scope: optionalRpcArg(input.creativeScope),
         p_planned_ad_budget_minor: optionalRpcArg(input.plannedAdBudgetMinor),
         p_ad_budget_currency_code: optionalRpcArg(input.adBudgetCurrencyCode),
         p_usage_terms: optionalRpcArg(input.usageTerms),
+        p_deliverable_items: input.content.deliverableItems ?? [],
       });
       break;
   }
@@ -169,6 +214,7 @@ export type CampaignVersionRecord = {
   brief: string | null;
   requirements: string | null;
   deliverables_summary: string | null;
+  deliverable_items: CampaignDeliverableItem[];
   rights_summary: string | null;
   account_requirements: string | null;
   flat_pay_minor: number | null;
@@ -260,14 +306,15 @@ export async function loadCampaignSnapshot(
     ? campaign.latest_version
     : campaign.published_version;
   if (versionNumber === null) return null;
-  const versionResult = await client
+  const versionClient = client as unknown as SupabaseClient<CampaignDeliverablesDatabase>;
+  const versionResult = await versionClient
     .from("campaign_versions")
-    .select("campaign_id,version,kind,title,brief,requirements,deliverables_summary,rights_summary,account_requirements,flat_pay_minor,currency_code,commission_terms,product_terms,reimbursement_terms,due_at")
+    .select("campaign_id,version,kind,title,brief,requirements,deliverables_summary,deliverable_items,rights_summary,account_requirements,flat_pay_minor,currency_code,commission_terms,product_terms,reimbursement_terms,due_at")
     .eq("campaign_id", campaignId)
     .eq("version", versionNumber)
     .maybeSingle();
   if (versionResult.error) throw versionResult.error;
-  const version = versionResult.data as CampaignVersionRecord | null;
+  const version = versionResult.data as unknown as CampaignVersionRecord | null;
   if (!version) return null;
 
   const examplesResult = await client

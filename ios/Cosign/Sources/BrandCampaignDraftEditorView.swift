@@ -21,6 +21,7 @@ private struct CampaignEditorForm: Equatable {
     var commissionTerms = ""
     var productTerms = ""
     var reimbursementTerms = ""
+    var deliverableItems: [CampaignDeliverableDefinition] = []
     var hasDueDate = false
     var dueDate = Date()
     var examples = Array(repeating: CampaignEditorExample(), count: 3)
@@ -45,6 +46,7 @@ private struct CampaignEditorForm: Equatable {
         brief = version.brief ?? ""
         requirements = version.requirements ?? ""
         deliverablesSummary = version.deliverables_summary ?? ""
+        deliverableItems = version.deliverable_items
         rightsSummary = version.rights_summary ?? ""
         accountRequirements = version.account_requirements ?? ""
         currencyCode = version.currency_code ?? "USD"
@@ -436,7 +438,8 @@ struct BrandCampaignDraftEditorView: View {
             area("Commission terms", text: $form.commissionTerms)
             area("Product terms", text: $form.productTerms)
             area("Reimbursement terms", text: $form.reimbursementTerms)
-            area("Deliverables", text: $form.deliverablesSummary)
+            area("Deliverables overview", text: $form.deliverablesSummary)
+            deliverableItemsEditor
             field("Required account or platform", text: $form.accountRequirements)
             Toggle("Set campaign due date", isOn: $form.hasDueDate)
                 .tint(CosignTheme.purple)
@@ -531,6 +534,67 @@ struct BrandCampaignDraftEditorView: View {
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
             CosignTheme.lavenderWash, lineWidth: 1
         ))
+    }
+
+    private var deliverableItemsEditor: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Deliverable checklist").font(.headline).foregroundStyle(ink)
+            Text("List individual items creators should submit. Timing and compensation stay at campaign level.")
+                .font(.footnote).foregroundStyle(muted)
+            ForEach(form.deliverableItems.indices, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Item \(index + 1)").font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                    TextField("Title", text: $form.deliverableItems[index].title)
+                        .textFieldStyle(.roundedBorder)
+                        .textInputAutocapitalization(.sentences)
+                        .frame(minHeight: 44)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Instructions · optional")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(ink)
+                        TextEditor(text: Binding(
+                            get: { form.deliverableItems[index].instructions ?? "" },
+                            set: { form.deliverableItems[index].instructions = $0 }
+                        ))
+                        .frame(minHeight: 72)
+                        .padding(4)
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(
+                            CosignTheme.lavenderWash, lineWidth: 1
+                        ))
+                    }
+                    HStack {
+                        Button("Move up") { moveDeliverable(index, by: -1) }
+                            .disabled(index == 0)
+                        Button("Move down") { moveDeliverable(index, by: 1) }
+                            .disabled(index == form.deliverableItems.count - 1)
+                        Spacer()
+                        Button("Remove") { form.deliverableItems.remove(at: index) }
+                            .foregroundStyle(.red)
+                    }
+                    .font(.caption.weight(.semibold))
+                }
+                .padding(13)
+                .background(surface, in: RoundedRectangle(cornerRadius: 13))
+                .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(
+                    CosignTheme.lavenderWash, lineWidth: 1
+                ))
+            }
+            Button {
+                form.deliverableItems.append(CampaignDeliverableDefinition())
+            } label: {
+                Label(form.deliverableItems.count >= 50 ? "Checklist limit reached" : "Add checklist item",
+                      systemImage: "plus")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .disabled(form.deliverableItems.count >= 50)
+            .buttonStyle(.bordered)
+        }
+    }
+
+    private func moveDeliverable(_ index: Int, by offset: Int) {
+        let destination = index + offset
+        guard form.deliverableItems.indices.contains(index),
+              form.deliverableItems.indices.contains(destination) else { return }
+        form.deliverableItems.swapAt(index, destination)
     }
 
     private var examples: some View {
@@ -936,6 +1000,24 @@ struct BrandCampaignDraftEditorView: View {
         content.examples = value.examples.map {
             CampaignDraftExample(url: $0.url.trimmingCharacters(in: .whitespacesAndNewlines),
                                  note: $0.note.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        guard value.deliverableItems.count <= 50 else {
+            throw CampaignEditorError.invalid("A campaign can have up to 50 checklist items.")
+        }
+        for (index, item) in value.deliverableItems.enumerated() {
+            guard !item.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  item.title.count <= 120,
+                  (item.instructions?.count ?? 0) <= 2_000 else {
+                throw CampaignEditorError.invalid("Deliverable \(index + 1) needs a title up to 120 characters and instructions up to 2,000 characters.")
+            }
+        }
+        content.deliverableItems = value.deliverableItems.map { item in
+            let instructions = item.instructions?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return CampaignDeliverableDefinition(
+                id: item.id,
+                title: item.title.trimmingCharacters(in: .whitespacesAndNewlines),
+                instructions: instructions.isEmpty ? nil : instructions
+            )
         }
         switch kind {
         case .tiktokShop:

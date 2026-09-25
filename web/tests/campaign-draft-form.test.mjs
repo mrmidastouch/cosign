@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { formFromSnapshot, saveInputFromForm } from "../src/lib/campaign-draft-form.ts";
+import { saveCampaignDraft } from "../src/lib/supabase/campaigns.ts";
 
 const common = {
   campaign: { id: "campaign-id" },
   version: {
     version: 4, title: "Summer launch", brief: "Creator brief",
     requirements: null, deliverables_summary: "Two videos", rights_summary: null,
+    deliverable_items: [{ id: "10000000-0000-4000-8000-000000000001",
+      title: "Tutorial", instructions: "Show the product in use." }],
     account_requirements: null, flat_pay_minor: 12550, currency_code: "USD",
     commission_terms: null, product_terms: null, reimbursement_terms: null, due_at: null,
   },
@@ -27,6 +30,10 @@ test("Shop draft round trip keeps existing media and three example slots", () =>
   assert.equal(input.content.flatPayMinor, 12550);
   assert.equal(input.content.examples.length, 3);
   assert.equal(input.content.examples[0].url, "https://example.com/a");
+  assert.deepEqual(input.content.deliverableItems, [{
+    id: "10000000-0000-4000-8000-000000000001", title: "Tutorial",
+    instructions: "Show the product in use.",
+  }]);
   assert.deepEqual(input.productImagePaths, [
     "campaign-shop-media/campaign-id/one.jpg", "campaign-shop-media/campaign-id/two.jpg",
   ]);
@@ -58,6 +65,46 @@ test("invalid money and unsafe reference links fail before a save is sent", () =
   form.flatPay = "12.34";
   form.examples[0].url = "javascript:alert(1)";
   assert.throws(() => saveInputFromForm("campaign-id", 4, "request-id", form), /Video example 1/);
+});
+
+test("checklist titles and instructions are validated and trimmed without parsing the overview", () => {
+  const form = formFromSnapshot({ ...common, kind: "ugc", details: null });
+  form.deliverableItems[0].title = "  Tutorial  ";
+  form.deliverableItems[0].instructions = "  Show the product.  ";
+  form.deliverablesSummary = "Two videos";
+  const input = saveInputFromForm("campaign-id", 4, "request-id", form);
+  assert.deepEqual(input.content.deliverableItems[0], {
+    id: "10000000-0000-4000-8000-000000000001",
+    title: "Tutorial", instructions: "Show the product.",
+  });
+  assert.equal(input.content.deliverablesSummary, "Two videos");
+
+  form.deliverableItems[0].title = " ";
+  assert.throws(() => saveInputFromForm("campaign-id", 4, "request-id", form), /needs a title/);
+});
+
+test("campaign save uses the checklist RPC with the full structured payload", async () => {
+  const calls = [];
+  const client = { rpc: async (name, args) => {
+    calls.push({ name, args });
+    return { data: 5, error: null };
+  } };
+  const input = {
+    campaignId: "11111111-1111-4111-8111-111111111111",
+    expectedVersion: 4,
+    requestId: "22222222-2222-4222-8222-222222222222",
+    kind: "ugc",
+    content: {
+      deliverablesSummary: "One video, due with the campaign.",
+      deliverableItems: [{ id: "33333333-3333-4333-8333-333333333333",
+        title: "Final video", instructions: "Post the approved edit." }],
+    },
+    postingModel: "creator_posts",
+  };
+  assert.equal(await saveCampaignDraft(client, input), 5);
+  assert.equal(calls[0].name, "save_ugc_campaign_draft_with_deliverables");
+  assert.deepEqual(calls[0].args.p_deliverable_items, input.content.deliverableItems);
+  assert.equal(calls[0].args.p_deliverables_summary, input.content.deliverablesSummary);
 });
 
 test("amounts use the currency's minor-unit precision", () => {

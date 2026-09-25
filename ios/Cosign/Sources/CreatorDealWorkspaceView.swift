@@ -131,7 +131,22 @@ struct CreatorDealWorkspaceView: View {
                 labeled("Requirements", value: requirements)
             }
             if let deliverables = nonempty(workspace.deliverables_summary) {
-                labeled("Deliverables", value: deliverables)
+                labeled("Deliverables overview", value: deliverables)
+            }
+            if !workspace.deliverable_items.isEmpty {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("Deliverable checklist")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                    ForEach(Array(workspace.deliverable_items.enumerated()), id: \.element.id) { index, item in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(index + 1). \(item.title)")
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                            if let instructions = nonempty(item.instructions) {
+                                textBlock(instructions)
+                            }
+                        }
+                    }
+                }
             }
             if let rights = nonempty(workspace.rights_summary) {
                 labeled("Usage and rights", value: rights)
@@ -186,7 +201,8 @@ struct CreatorDealWorkspaceView: View {
                 }
             }
             if workspace.brief == nil && workspace.requirements == nil &&
-                workspace.deliverables_summary == nil && workspace.rights_summary == nil &&
+                workspace.deliverables_summary == nil && workspace.deliverable_items.isEmpty &&
+                workspace.rights_summary == nil &&
                 workspace.account_requirements == nil && workspace.due_at == nil &&
                 workspace.examples.isEmpty {
                 Text("No campaign brief details are available.")

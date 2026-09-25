@@ -17,6 +17,18 @@ struct CampaignDraftExample {
     let note: String?
 }
 
+struct CampaignDeliverableDefinition: Codable, Equatable, Identifiable {
+    let id: UUID
+    var title: String
+    var instructions: String?
+
+    init(id: UUID = UUID(), title: String = "", instructions: String? = nil) {
+        self.id = id
+        self.title = title
+        self.instructions = instructions
+    }
+}
+
 struct CampaignDraftContent {
     var title: String? = nil
     var brief: String? = nil
@@ -31,6 +43,7 @@ struct CampaignDraftContent {
     var reimbursementTerms: String? = nil
     var dueAt: String? = nil
     var examples: [CampaignDraftExample] = []
+    var deliverableItems: [CampaignDeliverableDefinition] = []
 
     fileprivate var payload: JSONObject {
         [
@@ -47,7 +60,14 @@ struct CampaignDraftContent {
             "p_reimbursement_terms": campaignValue(reimbursementTerms),
             "p_due_at": campaignValue(dueAt),
             "p_example_urls": .array(examples.map { .string($0.url) }),
-            "p_example_notes": .array(examples.map { .string($0.note ?? "") })
+            "p_example_notes": .array(examples.map { .string($0.note ?? "") }),
+            "p_deliverable_items": .array(deliverableItems.map { item in
+                .object([
+                    "id": .string(item.id.uuidString.lowercased()),
+                    "title": .string(item.title),
+                    "instructions": item.instructions.map(AnyJSON.string) ?? .null
+                ])
+            })
         ]
     }
 }
@@ -141,7 +161,7 @@ enum CampaignDraftService {
         fields: ShopCampaignDraftFields
     ) async throws -> Int {
         try await save(
-            operation: "save_shop_campaign_draft",
+            operation: "save_shop_campaign_draft_with_deliverables",
             campaignID: campaignID,
             expectedVersion: expectedVersion,
             requestID: requestID,
@@ -158,7 +178,7 @@ enum CampaignDraftService {
         fields: UGCCampaignDraftFields
     ) async throws -> Int {
         try await save(
-            operation: "save_ugc_campaign_draft",
+            operation: "save_ugc_campaign_draft_with_deliverables",
             campaignID: campaignID,
             expectedVersion: expectedVersion,
             requestID: requestID,
@@ -175,7 +195,7 @@ enum CampaignDraftService {
         fields: MetaAdsCampaignDraftFields
     ) async throws -> Int {
         try await save(
-            operation: "save_meta_ads_campaign_draft",
+            operation: "save_meta_ads_campaign_draft_with_deliverables",
             campaignID: campaignID,
             expectedVersion: expectedVersion,
             requestID: requestID,

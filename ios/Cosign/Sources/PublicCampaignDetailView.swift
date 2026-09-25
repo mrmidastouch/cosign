@@ -210,7 +210,23 @@ struct PublicCampaignDetailView: View {
             fact("Commission", detail.commission_terms)
             fact("Product", detail.product_terms)
             fact("Reimbursement", detail.reimbursement_terms)
-            fact("Deliverables", detail.deliverables_summary)
+            fact("Deliverables overview", detail.deliverables_summary)
+            if !detail.deliverable_items.isEmpty {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("Deliverable checklist")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                    ForEach(Array(detail.deliverable_items.enumerated()), id: \.element.id) { index, item in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(index + 1). \(item.title)")
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                            if let instructions = nonempty(item.instructions) {
+                                Text(instructions).font(.footnote).foregroundStyle(muted)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if detail.flat_pay_minor == nil &&
                 [detail.commission_terms, detail.product_terms,
                  detail.reimbursement_terms].allSatisfy({ nonempty($0) == nil }) {

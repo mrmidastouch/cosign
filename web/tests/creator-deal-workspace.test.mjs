@@ -28,6 +28,8 @@ function workspace(overrides = {}) {
     brief: "Create a product video",
     requirements: null,
     deliverables_summary: "One linked video",
+    deliverable_items: [{ id: "ffffeeee-dddd-4ccc-8bbb-aaaaaaaaaaaa",
+      title: "Product video", instructions: "Link to the final post." }],
     rights_summary: null,
     account_requirements: null,
     due_at: null,
@@ -50,6 +52,7 @@ test("loads one exact, version-pinned deal workspace", async () => {
   const result = await getCreatorDealWorkspace(client, dealId.toUpperCase());
   assert.equal(result.campaign_version, 3);
   assert.equal(result.deal_origin, "brand_outreach");
+  assert.equal(result.deliverable_items[0].title, "Product video");
   assert.equal(client.calls[0][0], "get_creator_deal_workspace");
   assert.equal(client.calls[0][1].p_deal_id, dealId);
 });
@@ -66,6 +69,9 @@ test("rejects mismatched and malformed server rows", async () => {
     /not confirmed/);
   await assert.rejects(getCreatorDealWorkspace(rpcClient([workspace({ campaign_version: 0 })]), dealId),
     /not confirmed/);
+  await assert.rejects(getCreatorDealWorkspace(rpcClient([workspace({
+    deliverable_items: [{ id: "bad", title: "Broken" }],
+  })]), dealId), /not confirmed/);
   await assert.rejects(getCreatorDealWorkspace(rpcClient(null), dealId), /not confirmed/);
   await assert.rejects(getCreatorDealWorkspace(rpcClient(null, new Error("offline")), dealId), /offline/);
 });

@@ -185,7 +185,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .creator-workspace__field { margin-top: 17px; }
 .creator-workspace__field h3 { margin: 0 0 5px; font-size: 13px; }
 .creator-workspace__field p, .creator-workspace__text { margin: 0; color: #5f5a67; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-.creator-workspace__field ul { display: grid; gap: 10px; margin: 0; padding-left: 20px; }
+.creator-workspace__field ul, .creator-workspace__field ol { display: grid; gap: 10px; margin: 0; padding-left: 20px; }
 .creator-workspace__field a, .creator-workspace__links a { color: #5e44b8; font-size: 13px; font-weight: 700; }
 .creator-workspace__product { max-width: 100%; max-height: 240px; margin-top: 14px; border-radius: 12px; object-fit: cover; }
 .creator-workspace__product-fallback { display: grid; justify-items: start; gap: 8px; min-height: 112px; margin-top: 14px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--muted); }
@@ -822,6 +822,13 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .campaign-editor__media-retry { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .campaign-editor__media-retry button { min-height: 40px; padding: 7px 12px; border: 1px solid #c6bced; border-radius: 9px; background: #f7f3ff; color: #5e44b8; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .campaign-editor__example { margin: 0 0 13px; padding: 17px 17px 2px; border: 1px solid #e8e4ed; border-radius: 14px; }
+.campaign-editor__deliverables { margin: 18px 0; padding: 16px; border: 1px solid #ded9e6; border-radius: 15px; background: #fbfaff; }
+.campaign-editor__deliverables > h3 { margin: 0 0 6px; font-size: 15px; }
+.campaign-editor__deliverables > p { margin: 0 0 14px; color: #746e7b; font-size: 12px; line-height: 1.5; }
+.campaign-editor__deliverables h4 { margin: 0 0 10px; font-size: 13px; }
+.campaign-editor__deliverable-actions { display: flex; flex-wrap: wrap; gap: 7px; margin: -5px 0 14px; }
+.campaign-editor__deliverable-actions button { min-height: 36px; padding: 6px 10px; border: 1px solid #ded9e6; border-radius: 8px; background: #fff; color: #5e44b8; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.campaign-editor__deliverable-actions button:disabled { opacity: .5; cursor: default; }
 .campaign-editor__notice { padding: 13px 15px; border-radius: 11px; background: #f1ecff; color: #4d3a95; font-size: 13px; line-height: 1.45; }
 .campaign-editor__notice.is-error { background: #fff0f2; color: #912d46; }
 .campaign-editor__save, .campaign-editor__retry { width: 100%; min-height: 50px; border: 0; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }

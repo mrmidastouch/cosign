@@ -56,7 +56,13 @@ function Terms({ detail }: { detail: PublicCampaignDetail }) {
       {detail.commission_terms && <p><strong>Commission</strong><span>{detail.commission_terms}</span></p>}
       {detail.product_terms && <p><strong>Product</strong><span>{detail.product_terms}</span></p>}
       {detail.reimbursement_terms && <p><strong>Reimbursement</strong><span>{detail.reimbursement_terms}</span></p>}
-      {detail.deliverables_summary && <p><strong>Deliverables</strong><span>{detail.deliverables_summary}</span></p>}
+      {detail.deliverables_summary && <p><strong>Deliverables overview</strong><span>{detail.deliverables_summary}</span></p>}
+      {detail.deliverable_items.length > 0 && <div>
+        <strong>Deliverable checklist</strong>
+        <ol>{detail.deliverable_items.map((item) => <li key={item.id}>
+          <span>{item.title}</span>{item.instructions && <p>{item.instructions}</p>}
+        </li>)}</ol>
+      </div>}
       {!flat && !detail.commission_terms && !detail.product_terms && !detail.reimbursement_terms
         && <p>Compensation details are not available in this brief.</p>}
     </div>

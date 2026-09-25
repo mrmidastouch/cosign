@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import type { CampaignType } from "./campaigns";
+import type { CampaignDeliverableItem, CampaignType } from "./campaigns";
 import type { CreatorDealStage } from "./creator-deals";
 
 export type CreatorDealWorkspaceExample = {
@@ -30,6 +30,7 @@ export type CreatorDealWorkspace = {
   brief: string | null;
   requirements: string | null;
   deliverables_summary: string | null;
+  deliverable_items: CampaignDeliverableItem[];
   rights_summary: string | null;
   account_requirements: string | null;
   due_at: string | null;
@@ -81,6 +82,13 @@ function isShopImage(value: unknown): value is CreatorDealWorkspaceImage {
     Number(value.position) >= 1 && typeof value.storage_path === "string";
 }
 
+function isDeliverableItem(value: unknown): value is CampaignDeliverableItem {
+  return isRecord(value) && typeof value.id === "string" && uuid.test(value.id) &&
+    typeof value.title === "string" && value.title.trim().length > 0 &&
+    value.title.length <= 120 && (value.instructions == null ||
+      (typeof value.instructions === "string" && value.instructions.length <= 2000));
+}
+
 function isWorkspace(value: unknown, dealId: string): value is CreatorDealWorkspace {
   return isRecord(value) && value.deal_id === dealId &&
     uuid.test(String(value.campaign_id)) &&
@@ -95,6 +103,8 @@ function isWorkspace(value: unknown, dealId: string): value is CreatorDealWorksp
     isNullableString(value.title) && isNullableString(value.brand_avatar_path) &&
     isNullableString(value.brief) && isNullableString(value.requirements) &&
     isNullableString(value.deliverables_summary) &&
+    Array.isArray(value.deliverable_items) && value.deliverable_items.length <= 50 &&
+    value.deliverable_items.every(isDeliverableItem) &&
     isNullableString(value.rights_summary) &&
     isNullableString(value.account_requirements) &&
     isNullableString(value.due_at) &&

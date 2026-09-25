@@ -80,12 +80,75 @@ end;
 $$;
 reset role;
 
+-- Read clients receive items from the exact public version and deal-pinned
+-- version. A fresh capacity-one campaign keeps the race fixture untouched.
+do $$
+declare
+  v_items jsonb := '[
+    {"id":"10000000-0000-0000-0000-000000000001",
+     "title":"Product demo video","instructions":"Show the item in use."},
+    {"id":"10000000-0000-0000-0000-000000000002",
+     "title":"Unboxing clip","instructions":null}
+  ]'::jsonb;
+  v_workspace uuid;
+  v_campaign uuid;
+  v_version integer;
+  v_brand_profile uuid;
+  v_detail jsonb;
+begin
+  select id into v_workspace from public.brand_workspaces
+    where created_by_user_id = auth.uid();
+  v_campaign := public.create_campaign_draft(
+    v_workspace, 'ugc', 'public', 'b0000000-0000-0000-0000-000000000024'
+  );
+  v_version := public.save_ugc_campaign_draft_with_deliverables(
+    p_campaign_id := v_campaign,
+    p_expected_version := 1,
+    p_request_id := 'b0000000-0000-0000-0000-000000000025',
+    p_title := 'Public checklist fixture',
+    p_deliverable_items := v_items
+  );
+  if v_version <> 2 then raise exception 'public fixture did not save'; end if;
+  select profile.id into v_brand_profile
+    from public.profiles profile
+    join public.brand_workspaces workspace on workspace.profile_id = profile.id
+    where workspace.id = v_workspace;
+  update public.profiles set published_at = coalesce(published_at, now())
+    where id = v_brand_profile;
+  update public.campaigns set state = 'published', published_version = v_version,
+      published_at = now(), capacity = 1
+    where id = v_campaign;
+  v_detail := public.get_public_campaign_detail(v_campaign);
+  if v_detail->'deliverable_items' <> v_items then
+    raise exception 'public detail did not return published checklist items';
+  end if;
+
+end;
+$$;
+
+select set_config('request.jwt.claim.sub',
+  '00000000-0000-0000-0000-000000000090', false);
+set role authenticated;
+do $$
+declare
+  v_workspace record;
+begin
+  select * into v_workspace from public.get_creator_deal_workspace(
+    current_setting('cosign.test.outreach_deal')::uuid
+  );
+  if not found or jsonb_typeof(v_workspace.deliverable_items) <> 'array' then
+    raise exception 'deal workspace did not return the pinned checklist field';
+  end if;
+end;
+$$;
+reset role;
+
 do $$
 begin
   if (select count(*) from public.audit_events
       where action = 'campaign_deliverables_saved'
         and request_id = 'b0000000-0000-0000-0000-000000000021') <> 1
-      or (select count(*) from cosign_private.campaign_deliverable_save_requests) <> 1
+      or (select count(*) from cosign_private.campaign_deliverable_save_requests) <> 2
       or has_table_privilege('authenticated',
         'cosign_private.campaign_deliverable_save_requests', 'select,insert,update,delete')
       or not (select rowsecurity from pg_catalog.pg_tables

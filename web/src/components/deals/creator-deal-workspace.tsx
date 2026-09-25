@@ -124,7 +124,14 @@ export function CreatorDealWorkspaceView({ dealId, chatReady, roomReady }: {
             <h3>Requirements</h3><p>{workspace.requirements}</p>
           </div>}
           {workspace.deliverables_summary && <div className="creator-workspace__field">
-            <h3>Deliverables</h3><p>{workspace.deliverables_summary}</p>
+            <h3>Deliverables overview</h3><p>{workspace.deliverables_summary}</p>
+          </div>}
+          {workspace.deliverable_items.length > 0 && <div className="creator-workspace__field">
+            <h3>Deliverable checklist</h3>
+            <ol>{workspace.deliverable_items.map((item) => <li key={item.id}>
+              <strong>{item.title}</strong>
+              {item.instructions && <p>{item.instructions}</p>}
+            </li>)}</ol>
           </div>}
           {workspace.rights_summary && <div className="creator-workspace__field">
             <h3>Usage and rights</h3><p>{workspace.rights_summary}</p>
@@ -148,6 +155,7 @@ export function CreatorDealWorkspaceView({ dealId, chatReady, roomReady }: {
             </li>)}</ul>
           </div>}
           {!workspace.brief && !workspace.requirements && !workspace.deliverables_summary &&
+            workspace.deliverable_items.length === 0 &&
             !workspace.rights_summary && !workspace.account_requirements && !workspace.due_at &&
             workspace.examples.length === 0 && <p className="creator-workspace__muted">
               No campaign brief details are available.
