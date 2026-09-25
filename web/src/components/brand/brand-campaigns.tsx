@@ -248,12 +248,16 @@ export function BrandCampaigns({ workspaceId, brandName, services }: {
           <h3>Deliverables</h3>
           <p>{selected.deliverables_summary || "Not set in this draft."}</p>
         </div>
-        <p className="brand-campaigns__unavailable">
-          Draft edits are available. Applicant review is still being connected.
-        </p>
+        {selected.published_version === null && <p className="brand-campaigns__unavailable">
+          Applicants will appear after this campaign is published.
+        </p>}
         <div className="brand-campaigns__actions">
           <a href={`/brand/campaigns/${encodeURIComponent(selected.campaign_id)}/edit?workspace=${encodeURIComponent(workspaceId)}`}>Edit listing</a>
-          <button type="button" disabled>See applicants</button>
+          {selected.published_version === null ? <button type="button" disabled>See applicants</button>
+            : <a className="brand-campaigns__applicant-link"
+              href={`/brand/campaigns/${encodeURIComponent(selected.campaign_id)}/applicants?workspace=${encodeURIComponent(workspaceId)}`}>
+                See applicants
+              </a>}
         </div>
     </dialog>}
   </div>;

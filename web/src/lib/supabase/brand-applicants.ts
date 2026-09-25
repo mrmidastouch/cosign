@@ -1,0 +1,144 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
+import type { ApplicationState, SocialConnectionState, SocialPlatform } from "./applications";
+
+export type ApplicantFilter = "all" | "to_review" | ApplicationState;
+export type ApplicantAccountEvidence = {
+  position: number;
+  platform: SocialPlatform;
+  display_handle: string | null;
+  state: SocialConnectionState;
+  ownership_verified_at: string | null;
+  last_synced_at: string | null;
+};
+export type BrandApplicant = {
+  application_id: string;
+  campaign_id: string;
+  campaign_version: number;
+  application_state: ApplicationState;
+  pitch: string | null;
+  submitted_at: string;
+  creator_profile_id: string;
+  creator_handle: string | null;
+  creator_display_name: string | null;
+  creator_avatar_path: string | null;
+  creator_bio: string | null;
+  creator_experience: string | null;
+  creator_niches: string[] | null;
+  creator_signature: string[] | null;
+  creator_work_example_urls: string[] | null;
+  selected_accounts: ApplicantAccountEvidence[];
+};
+export type ApplicantCursor = { submittedAt: string; applicationId: string };
+export type ApplicantPage = { applicants: BrandApplicant[]; nextCursor: ApplicantCursor | null };
+
+type PendingDatabase = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Functions"> & {
+    Functions: Database["public"]["Functions"] & {
+      list_brand_applicants: {
+        Args: {
+          p_campaign_id: string;
+          p_campaign_version?: number | null;
+          p_filter?: ApplicantFilter;
+          p_search?: string | null;
+          p_before_at?: string | null;
+          p_before_id?: string | null;
+          p_limit?: number;
+        };
+        Returns: BrandApplicant[];
+      };
+    };
+  };
+};
+
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const filters = new Set<ApplicantFilter>([
+  "all", "to_review", "submitted", "under_review", "accepted", "passed",
+  "withdrawn_by_creator", "campaign_closed",
+]);
+const platforms = new Set<SocialPlatform>([
+  "tiktok", "tiktok_shop", "instagram", "facebook", "youtube",
+]);
+const applicationStates = new Set<ApplicationState>([
+  "submitted", "under_review", "accepted", "passed", "withdrawn_by_creator", "campaign_closed",
+]);
+const connectionStates = new Set<SocialConnectionState>([
+  "authorization_pending", "connected", "sync_pending", "healthy",
+  "permission_limited", "disconnected", "revoked", "provider_unavailable",
+]);
+
+// Migration twenty-two is local-only. The server checks active Brand
+// membership before returning any row, including selected account evidence.
+export async function listBrandApplicantPage(
+  client: SupabaseClient<Database>,
+  campaignId: string,
+  options: {
+    version?: number | null;
+    filter?: ApplicantFilter;
+    search?: string;
+    before?: ApplicantCursor | null;
+    limit?: number;
+  } = {},
+): Promise<ApplicantPage> {
+  const version = options.version ?? null;
+  const filter = options.filter ?? "all";
+  const search = options.search ?? "";
+  const before = options.before ?? null;
+  const limit = options.limit ?? 20;
+  if (!uuid.test(campaignId) || !filters.has(filter)
+      || (version !== null && (!Number.isInteger(version) || version < 1))
+      || search.length > 80 || search !== search.trim() || /[\x00-\x1f]/.test(search)
+      || !Number.isInteger(limit) || limit < 1 || limit > 49
+      || (before !== null && (!uuid.test(before.applicationId)
+        || !Number.isFinite(Date.parse(before.submittedAt))))) {
+    throw new Error("Invalid Brand applicant page request.");
+  }
+  const normalizedId = campaignId.toLowerCase();
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("list_brand_applicants", {
+    p_campaign_id: normalizedId,
+    p_campaign_version: version,
+    p_filter: filter,
+    p_search: search || null,
+    p_before_at: before?.submittedAt ?? null,
+    p_before_id: before?.applicationId.toLowerCase() ?? null,
+    p_limit: limit + 1,
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length > limit + 1 || data.some((row) =>
+    !uuid.test(row.application_id) || row.campaign_id !== normalizedId
+    || !uuid.test(row.creator_profile_id)
+    || !Number.isInteger(row.campaign_version) || row.campaign_version < 1
+    || (version !== null && row.campaign_version !== version)
+    || !applicationStates.has(row.application_state)
+    || !Number.isFinite(Date.parse(row.submitted_at))
+    || !Array.isArray(row.selected_accounts) || row.selected_accounts.length > 10
+    || row.selected_accounts.some((account) =>
+      !Number.isInteger(account.position) || account.position < 1
+      || !platforms.has(account.platform) || !connectionStates.has(account.state)))) {
+    throw new Error("Brand applicant page was not confirmed by the server.");
+  }
+  const applicants = data.slice(0, limit);
+  const last = applicants.at(-1);
+  return {
+    applicants,
+    nextCursor: data.length > limit && last
+      ? { submittedAt: last.submitted_at, applicationId: last.application_id }
+      : null,
+  };
+}
+
+export async function signApplicantAvatar(
+  client: SupabaseClient<Database>, applicant: BrandApplicant,
+): Promise<string | null> {
+  const path = applicant.creator_avatar_path;
+  const prefix = `public-profile-media/${applicant.creator_profile_id}/`;
+  if (!applicant.creator_handle || !path?.startsWith(prefix)) return null;
+  const name = path.slice("public-profile-media/".length);
+  if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpg|jpeg|png|webp)$/i.test(name)) return null;
+  try {
+    const { data, error } = await client.storage.from("public-profile-media")
+      .createSignedUrl(name, 300);
+    return error ? null : data?.signedUrl ?? null;
+  } catch { return null; }
+}
