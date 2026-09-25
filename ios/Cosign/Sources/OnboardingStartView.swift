@@ -65,6 +65,7 @@ struct OnboardingStartView: View {
         case appearance(SignupRole)
         case identity(SignupRole)
         case brandBusiness(name: String, draft: BrandOnboardingDraft)
+        case brandIntent(name: String, draft: BrandOnboardingDraft)
         case saved(SignupRole, SavedState)
     }
 
@@ -130,8 +131,16 @@ struct OnboardingStartView: View {
                     draft: draft,
                     onUploadLogo: actions.uploadBrandLogo,
                     onSave: { fields in try await actions.saveBrandDraft(draft, fields) },
-                    onSaved: { _ in stage = .saved(.brand, .inProgress) },
+                    onSaved: { saved in stage = .brandIntent(name: name, draft: saved) },
                     onBack: { stage = .role }
+                )
+            case .brandIntent(let name, let draft):
+                BrandIntentStepView(
+                    appearance: appearance ?? .light,
+                    draft: draft,
+                    onSave: { fields in try await actions.saveBrandDraft(draft, fields) },
+                    onSaved: { _ in stage = .saved(.brand, .inProgress) },
+                    onBack: { stage = .brandBusiness(name: name, draft: draft) }
                 )
             case .saved(let role, let savedState):
                 let message: String = switch savedState {
@@ -198,12 +207,14 @@ struct OnboardingStartView: View {
             case .ready:
                 stage = .saved(.brand, .complete)
             case .draft(_, let profileID, let brandName, let screen, let existing):
-                if screen == "BR-ONB-001" {
+                if screen == "BR-ONB-001" || screen == "BR-ONB-002" {
                     let draft: BrandOnboardingDraft
                     if let existing { draft = existing }
                     else { draft = try await actions.ensureBrandDraft(profileID) }
                     guard generation == checkGeneration else { return }
-                    stage = .brandBusiness(name: brandName, draft: draft)
+                    stage = screen == "BR-ONB-001"
+                        ? .brandBusiness(name: brandName, draft: draft)
+                        : .brandIntent(name: brandName, draft: draft)
                 } else {
                     stage = .saved(.brand, .inProgress)
                 }
