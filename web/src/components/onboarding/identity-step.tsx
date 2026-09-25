@@ -11,9 +11,11 @@ import type {
   BrandSignupIdentity,
   CreatorSignupIdentity,
 } from "@/lib/supabase/onboarding";
+import type { OnboardingAppearance } from "./appearance-choice";
 
 type IdentityResult = { profileId: string };
 type IdentityStepProps<T extends IdentityResult> = {
+  appearance: OnboardingAppearance;
   initialInput?: IdentityInput;
   onCreate: (input: IdentityInput) => Promise<T>;
   onCreated: (identity: T) => void;
@@ -21,6 +23,7 @@ type IdentityStepProps<T extends IdentityResult> = {
 
 function IdentityStep<T extends IdentityResult>({
   role,
+  appearance,
   initialInput,
   onCreate,
   onCreated,
@@ -60,7 +63,7 @@ function IdentityStep<T extends IdentityResult>({
   }
 
   return (
-    <main className="identity-step" aria-labelledby="identity-title">
+    <main className={`identity-step identity-step--${appearance}`} aria-labelledby="identity-title">
       <div className="identity-step__inner">
         <Image className="identity-step__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
         <p className="identity-step__step">Getting started · {brand ? "Brand" : "Creator"}</p>

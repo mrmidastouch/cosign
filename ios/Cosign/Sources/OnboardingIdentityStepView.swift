@@ -2,11 +2,13 @@ import SwiftUI
 import Supabase
 
 struct CreatorIdentityStepView: View {
+    let appearance: CosignAppearance
     let onCreated: (CreatorSignupIdentity) -> Void
 
     var body: some View {
         IdentityStepView(
             role: .creator,
+            appearance: appearance,
             onCreate: { name, handle in
                 try await IdentityService.beginCreatorSignup(handle: handle, displayName: name)
             },
@@ -16,11 +18,13 @@ struct CreatorIdentityStepView: View {
 }
 
 struct BrandIdentityStepView: View {
+    let appearance: CosignAppearance
     let onCreated: (BrandSignupIdentity) -> Void
 
     var body: some View {
         IdentityStepView(
             role: .brand,
+            appearance: appearance,
             onCreate: { name, handle in
                 try await IdentityService.beginBrandSignup(handle: handle, displayName: name)
             },
@@ -31,6 +35,7 @@ struct BrandIdentityStepView: View {
 
 private struct IdentityStepView<Result>: View {
     let role: SignupRole
+    let appearance: CosignAppearance
     let onCreate: (String, String) async throws -> Result
     let onCreated: (Result) -> Void
 
@@ -41,47 +46,52 @@ private struct IdentityStepView<Result>: View {
     @State private var isSaving = false
 
     private var isBrand: Bool { role == .brand }
+    private var isDark: Bool { appearance == .dark }
+    private var ink: Color { isDark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { isDark ? CosignTheme.darkMuted : CosignTheme.muted }
 
     var body: some View {
         ZStack {
-            CosignTheme.canvas.ignoresSafeArea()
+            (isDark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Image("CosignWordmark")
+                        .renderingMode(isDark ? .template : .original)
                         .resizable()
                         .scaledToFit()
                         .frame(width: 132)
+                        .foregroundStyle(ink)
                         .accessibilityLabel("Cosign")
                         .padding(.bottom, 46)
 
                     Text("Getting started · \(isBrand ? "Brand" : "Creator")")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(CosignTheme.muted)
+                        .foregroundStyle(muted)
                         .padding(.bottom, 16)
 
                     Text(isBrand ? "Tell us about your brand" : "Tell us about you")
                         .font(.largeTitle.weight(.bold))
                         .tracking(-1.1)
-                        .foregroundStyle(CosignTheme.ink)
+                        .foregroundStyle(ink)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(isBrand
                          ? "Start with your company name and public Cosign handle."
                          : "Start with your name and public Cosign handle.")
                         .font(.subheadline)
-                        .foregroundStyle(CosignTheme.muted)
+                        .foregroundStyle(muted)
                         .padding(.top, 12)
                         .padding(.bottom, 28)
 
                     VStack(alignment: .leading, spacing: 9) {
                         Text(isBrand ? "Brand or company name" : "Display name")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(CosignTheme.ink)
+                            .foregroundStyle(ink)
                         TextField(isBrand ? "Brand or company name" : "Display name", text: $name)
                             .textContentType(isBrand ? .organizationName : .name)
                             .textInputAutocapitalization(.words)
-                            .fieldStyle(hasError: issues["displayName"] != nil)
+                            .fieldStyle(hasError: issues["displayName"] != nil, isDark: isDark)
                             .disabled(isSaving)
                             .onChange(of: name) { _, _ in issues.removeValue(forKey: "displayName") }
                         if let issue = issues["displayName"] {
@@ -93,17 +103,17 @@ private struct IdentityStepView<Result>: View {
                     VStack(alignment: .leading, spacing: 9) {
                         Text("Cosign handle")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(CosignTheme.ink)
+                            .foregroundStyle(ink)
                         TextField("Cosign handle", text: $handle)
                             .textContentType(.nickname)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                            .fieldStyle(hasError: issues["handle"] != nil)
+                            .fieldStyle(hasError: issues["handle"] != nil, isDark: isDark)
                             .disabled(isSaving)
                             .onChange(of: handle) { _, _ in issues.removeValue(forKey: "handle") }
                         Text(issues["handle"] ?? "Your handle is unique across Cosign.")
                             .font(.footnote)
-                            .foregroundStyle(issues["handle"] == nil ? CosignTheme.muted : .red)
+                            .foregroundStyle(issues["handle"] == nil ? muted : .red)
                     }
 
                     if let errorMessage {
@@ -135,7 +145,7 @@ private struct IdentityStepView<Result>: View {
             }
             .scrollIndicators(.hidden)
         }
-        .preferredColorScheme(.light)
+        .preferredColorScheme(isDark ? .dark : .light)
     }
 
     @MainActor
@@ -165,23 +175,24 @@ private struct IdentityStepView<Result>: View {
 
 private struct IdentityFieldStyle: ViewModifier {
     let hasError: Bool
+    let isDark: Bool
 
     func body(content: Content) -> some View {
         content
             .font(.body)
-            .foregroundStyle(CosignTheme.ink)
+            .foregroundStyle(isDark ? CosignTheme.darkInk : CosignTheme.ink)
             .padding(.horizontal, 18)
             .frame(minHeight: 54)
-            .background(.white, in: RoundedRectangle(cornerRadius: 15))
+            .background(isDark ? CosignTheme.darkSurface : .white, in: RoundedRectangle(cornerRadius: 15))
             .overlay {
                 RoundedRectangle(cornerRadius: 15)
-                    .stroke(hasError ? Color.red : CosignTheme.lavenderWash, lineWidth: 1)
+                    .stroke(hasError ? Color.red : (isDark ? Color.white.opacity(0.16) : CosignTheme.lavenderWash), lineWidth: 1)
             }
     }
 }
 
 private extension View {
-    func fieldStyle(hasError: Bool) -> some View {
-        modifier(IdentityFieldStyle(hasError: hasError))
+    func fieldStyle(hasError: Bool, isDark: Bool) -> some View {
+        modifier(IdentityFieldStyle(hasError: hasError, isDark: isDark))
     }
 }
