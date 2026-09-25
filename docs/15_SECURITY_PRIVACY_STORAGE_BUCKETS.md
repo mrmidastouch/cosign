@@ -33,6 +33,10 @@ Do not create a general deliverable upload bucket for launch because founder dir
 
 The twelfth local migration makes `public-profile-media` and `brand-public-media` private Storage buckets. Owners may upload new, UUID-named JPEG/PNG/WebP objects in their profile folder (5 MB maximum). A server RPC checks the Storage object's owner before recording its canonical path. Draft media remains private; only the avatar/logo referenced by a published profile becomes readable through Storage authorization or a short-lived signed URL. Client overwrites and deletes have no policy. A trusted cleanup path for orphaned uploads and a hosted Storage API test are still required before launch.
 
+## Prepared Shop product-media implementation
+
+The sixteenth migration, local only pending production approval, selects `campaign-shop-media` for TikTok Shop product images. It is a private 5 MB JPEG/PNG/WebP bucket with immutable UUID-named objects under the campaign ID. An active Brand owner can upload and preview; a server RPC confirms Storage ownership and image MIME before recording a retry-safe path. New Shop draft image rows require that record. Anonymous signed reads are allowed only for recorded images used by the currently published version of a public Shop campaign whose Brand profile is published. Unreferenced images, drafts, and images from an unpublished Brand remain private. Client overwrites/deletes have no policy. The disposable SQL/RLS suite passes, but hosted Storage API behavior, cleanup of abandoned uploads, and older unregistered image rows are unverified.
+
 ## Sensitive data rules
 
 - Never store passwords, OAuth secrets, service-role keys, raw bank credentials, tax IDs, or private contract contents in logs.
