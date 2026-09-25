@@ -8,6 +8,9 @@ import { BrandReviewStep } from "./brand-review-step";
 import { BrandWorkspaceChoice } from "./brand-workspace-choice";
 import { CreatorAccountsStep } from "./creator-accounts-step";
 import { CreatorExperienceStep } from "./creator-experience-step";
+import { CreatorNichesStep } from "./creator-niches-step";
+import { CreatorWorkStep } from "./creator-work-step";
+import { CreatorReviewStep } from "./creator-review-step";
 import { BrandIdentityStep, CreatorIdentityStep } from "./identity-step";
 import { RoleChoice, type SignupRole } from "./role-choice";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -60,7 +63,9 @@ type Stage =
   | { kind: "identity"; role: SignupRole }
   | { kind: "creator_accounts"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
   | { kind: "creator_experience"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
-  | { kind: "creator_pending"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
+  | { kind: "creator_niches"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
+  | { kind: "creator_work"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
+  | { kind: "creator_review"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
   | { kind: "brand_business"; draft: BrandDraft; brandName: string }
   | { kind: "brand_intent"; draft: BrandDraft; brandName: string }
   | { kind: "brand_review"; draft: BrandDraft; brandName: string }
@@ -160,8 +165,12 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
         setStage({ kind: "creator_accounts", draft, displayName: resume.displayName, handle: resume.handle, connections });
       } else if (resume.screen === "CON-ONB-002") {
         setStage({ kind: "creator_experience", draft, displayName: resume.displayName, handle: resume.handle, connections });
+      } else if (resume.screen === "CON-ONB-003") {
+        setStage({ kind: "creator_niches", draft, displayName: resume.displayName, handle: resume.handle, connections });
+      } else if (resume.screen === "CON-ONB-004") {
+        setStage({ kind: "creator_work", draft, displayName: resume.displayName, handle: resume.handle, connections });
       } else {
-        setStage({ kind: "creator_pending", draft, displayName: resume.displayName, handle: resume.handle, connections });
+        setStage({ kind: "creator_review", draft, displayName: resume.displayName, handle: resume.handle, connections });
       }
     }
   }
@@ -289,19 +298,35 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
       appearance={appearance ?? "light"}
       draft={stage.draft}
       onSave={services.saveCreatorDraft}
-      onSaved={(draft) => setStage({ kind: "creator_pending", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
+      onSaved={(draft) => setStage({ kind: "creator_niches", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
       onBack={(draft) => setStage({ kind: "creator_accounts", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
     />;
   }
 
-  if (stage.kind === "creator_pending") {
-    return <main className="onboarding-start__status">
-      <h1>Creator setup is saved</h1>
-      <p>Your experience is on your account. The remaining profile steps and social connections are being prepared.</p>
-      <button onClick={() => setStage({ kind: "creator_experience", draft: stage.draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}>Edit experience</button>
-      <button className="onboarding-start__secondary" onClick={() => setStage({ kind: "creator_accounts", draft: stage.draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}>Edit identity and accounts</button>
-      <button className="onboarding-start__secondary" onClick={() => setStage({ kind: "role" })}>Choose another path</button>
-    </main>;
+  if (stage.kind === "creator_niches") {
+    return <CreatorNichesStep appearance={appearance ?? "light"} draft={stage.draft}
+      onSave={services.saveCreatorDraft}
+      onSaved={(draft) => setStage({ kind: "creator_work", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
+      onBack={(draft) => setStage({ kind: "creator_experience", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
+    />;
+  }
+
+  if (stage.kind === "creator_work") {
+    return <CreatorWorkStep appearance={appearance ?? "light"} draft={stage.draft}
+      onSave={services.saveCreatorDraft}
+      onSaved={(draft) => setStage({ kind: "creator_review", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
+      onBack={(draft) => setStage({ kind: "creator_niches", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
+    />;
+  }
+
+  if (stage.kind === "creator_review") {
+    const previous = { draft: stage.draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections };
+    return <CreatorReviewStep appearance={appearance ?? "light"} {...previous}
+      onEditAccounts={() => setStage({ kind: "creator_accounts", ...previous })}
+      onEditExperience={() => setStage({ kind: "creator_experience", ...previous })}
+      onEditNiches={() => setStage({ kind: "creator_niches", ...previous })}
+      onEditWork={() => setStage({ kind: "creator_work", ...previous })}
+    />;
   }
 
   if (stage.kind === "brand_business") {
