@@ -55,7 +55,7 @@ function paySummary(card: PublicCampaignCard): string {
   return parts.join(" · ") || "Compensation details in the brief";
 }
 
-function Icon({ name }: { name: string }) {
+export function CreatorNavIcon({ name }: { name: string }) {
   const paths: Record<string, React.ReactNode> = {
     Desk: <><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></>,
     Board: <><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7M7 17h5"/></>,
@@ -216,7 +216,7 @@ export function CreatorBoard({ services }: { services: CreatorBoardServices }) {
       {["Desk", "Board", "Community", "Deals", "Training", "Office"].map((name) =>
         <span key={name} className={name === "Board" ? "is-current" : "is-unavailable"}
           aria-current={name === "Board" ? "page" : undefined}>
-          <Icon name={name} /><span>{name}</span>
+          <CreatorNavIcon name={name} /><span>{name}</span>
         </span>)}
     </nav>
   </div>;

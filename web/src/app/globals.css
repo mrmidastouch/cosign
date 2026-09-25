@@ -143,6 +143,22 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .creator-board__nav svg { width: 22px; height: 22px; }
 @media (max-width: 420px) { .creator-board__nav > span { font-size: 9px; } .creator-board__nav svg { width: 20px; height: 20px; } }
 
+.creator-deals__main { padding-top: 30px; }
+.creator-deals__main h1 { margin-top: 0; font-size: clamp(28px, 5vw, 34px); }
+.creator-deals__results { display: grid; gap: 12px; }
+.creator-deals__empty details { padding: 13px 17px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: #514a5d; font-size: 13px; }
+.creator-deals__empty details + details { margin-top: 8px; }
+.creator-deals__empty summary { cursor: pointer; font-weight: 700; }
+.creator-deals__empty details p { margin: 9px 0 1px; color: var(--muted); }
+.creator-deals__empty-copy { min-height: 320px; display: grid; align-content: center; justify-items: center; padding: 20px; text-align: center; }
+.creator-deals__empty-copy h2 { margin: 0 0 8px; font-size: 20px; }
+.creator-deals__empty-copy p { margin: 0; color: var(--muted); font-size: 13px; }
+.creator-deals__card { padding: 18px; border: 1px solid var(--border); border-radius: 18px; background: #fff; }
+.creator-deals__card h2 { margin: 17px 0 7px; font-size: 20px; line-height: 1.28; }
+.creator-deals__stage { margin: 0; color: #5e44b8; font-size: 13px; font-weight: 700; }
+.creator-deals__note { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.creator-deals__card small { display: block; margin-top: 16px; padding-top: 11px; border-top: 1px solid #efedf3; color: var(--muted); font-size: 11px; }
+
 .campaign-detail-backdrop { min-height: 100svh; padding: 24px 18px; background: #2c253d78; }
 .campaign-detail { width: min(100%, 660px); min-height: calc(100svh - 48px); margin: 0 auto; padding: 25px 24px 32px; border-radius: 28px; background: #fff; box-shadow: 0 20px 90px #1710242a; }
 .campaign-detail__header { position: relative; padding: 5px 0 22px; }

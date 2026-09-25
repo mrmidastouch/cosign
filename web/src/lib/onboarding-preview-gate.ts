@@ -39,3 +39,15 @@ export function brandCampaignPreviewReady(): boolean {
     return false;
   }
 }
+
+// Creator Deals depends on local-only migration twenty-six. Its route stays
+// closed until that read is hosted and exercised with a real Creator account.
+export function creatorDealsPreviewReady(): boolean {
+  if (process.env.COSIGN_ENABLE_CREATOR_DEALS_PREVIEW !== "true") return false;
+  try {
+    getSupabaseConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}
