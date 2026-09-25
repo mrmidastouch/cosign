@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppearanceChoice, type OnboardingAppearance } from "./appearance-choice";
 import { BrandBusinessStep } from "./brand-business-step";
+import { BrandIntentStep } from "./brand-intent-step";
 import { BrandIdentityStep, CreatorIdentityStep } from "./identity-step";
 import { RoleChoice, type SignupRole } from "./role-choice";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -47,6 +48,7 @@ type Stage =
   | { kind: "appearance"; role: SignupRole }
   | { kind: "identity"; role: SignupRole }
   | { kind: "brand_business"; draft: BrandDraft; brandName: string }
+  | { kind: "brand_intent"; draft: BrandDraft; brandName: string }
   | { kind: "saved"; role: SignupRole; state: "in_progress" | "complete" | "choose_workspace" };
 
 export function ConnectedOnboardingStart() {
@@ -102,9 +104,11 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
       setStage({ kind: "saved", role: "brand", state: "choose_workspace" });
     } else if (resume.kind === "brand_ready") {
       setStage({ kind: "saved", role: "brand", state: "complete" });
-    } else if (resume.screen === "BR-ONB-001") {
+    } else if (resume.screen === "BR-ONB-001" || resume.screen === "BR-ONB-002") {
       const draft = resume.draft ?? await services.ensureBrandDraft(resume.profileId);
-      if (token === checkToken.current) setStage({ kind: "brand_business", draft, brandName: resume.brandName });
+      if (token === checkToken.current) setStage(resume.screen === "BR-ONB-001"
+        ? { kind: "brand_business", draft, brandName: resume.brandName }
+        : { kind: "brand_intent", draft, brandName: resume.brandName });
     } else {
       setStage({ kind: "saved", role: "brand", state: "in_progress" });
     }
@@ -203,10 +207,22 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
           draft={stage.draft}
           onUploadLogo={services.uploadBrandLogo}
           onSave={(fields) => services.saveBrandDraft(stage.draft, fields)}
-          onSaved={() => setStage({ kind: "saved", role: "brand", state: "in_progress" })}
+          onSaved={(draft) => setStage({ kind: "brand_intent", draft, brandName: stage.brandName })}
           onBack={() => setStage({ kind: "role" })}
         />
       </div>
+    );
+  }
+
+  if (stage.kind === "brand_intent") {
+    return (
+      <BrandIntentStep
+        appearance={appearance ?? "light"}
+        draft={stage.draft}
+        onSave={(fields) => services.saveBrandDraft(stage.draft, fields)}
+        onSaved={() => setStage({ kind: "saved", role: "brand", state: "in_progress" })}
+        onBack={() => setStage({ kind: "brand_business", draft: stage.draft, brandName: stage.brandName })}
+      />
     );
   }
 
