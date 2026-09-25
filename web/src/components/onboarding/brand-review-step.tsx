@@ -1,0 +1,62 @@
+"use client";
+
+import Image from "next/image";
+import type { BrandDraft } from "@/lib/supabase/onboarding-drafts";
+import type { OnboardingAppearance } from "./appearance-choice";
+
+const LABELS: Record<string, string> = {
+  tiktok_shop: "TikTok Shop",
+  ugc: "UGC",
+  meta_ads: "Meta Ads",
+};
+
+type Props = {
+  appearance: OnboardingAppearance;
+  brandName: string;
+  draft: BrandDraft;
+  onEditBusiness: () => void;
+  onEditIntent: () => void;
+};
+
+export function BrandReviewStep({ appearance, brandName, draft, onEditBusiness, onEditIntent }: Props) {
+  return (
+    <main className={`brand-business brand-business--${appearance}`} aria-labelledby="brand-review-title">
+      <div className="brand-business__inner">
+        <button className="brand-business__back" type="button" onClick={onEditIntent}>← Back</button>
+        <Image className="brand-business__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
+        <p className="brand-business__step">Brand setup · 3 of 3</p>
+        <h1 id="brand-review-title">Review your Brand setup</h1>
+        <p className="brand-business__intro">These details are saved to your private draft. Check them before finishing setup.</p>
+        <section className="brand-review__section" aria-labelledby="brand-review-business">
+          <div className="brand-review__heading">
+            <h2 id="brand-review-business">Business profile</h2>
+            <button type="button" onClick={onEditBusiness}>Edit</button>
+          </div>
+          <dl className="brand-review__list">
+            <div><dt>Brand name</dt><dd>{brandName}</dd></div>
+            <div><dt>Logo</dt><dd>{draft.logo_path ? "Saved" : "Missing"}</dd></div>
+            <div><dt>Work email</dt><dd>{draft.work_email || "Missing"} <span className="brand-review__unverified">Not verified</span></dd></div>
+            <div><dt>Website</dt><dd>{draft.website || "Not added"}</dd></div>
+            <div><dt>Years in business</dt><dd>{draft.years_in_business ?? "Missing"}</dd></div>
+            <div><dt>Industry or focus</dt><dd>{draft.industry || "Missing"}</dd></div>
+            <div><dt>About the brand</dt><dd>{draft.about || "Not added"}</dd></div>
+          </dl>
+        </section>
+        <section className="brand-review__section" aria-labelledby="brand-review-intent">
+          <div className="brand-review__heading">
+            <h2 id="brand-review-intent">Creator work</h2>
+            <button type="button" onClick={onEditIntent}>Edit</button>
+          </div>
+          <dl className="brand-review__list">
+            <div><dt>Campaign types</dt><dd>{draft.campaign_types.map((type) => LABELS[type] ?? type).join(", ") || "None selected"}</dd></div>
+            <div><dt>Success goal</dt><dd>{draft.partnership_goal || "Not added"}</dd></div>
+          </dl>
+        </section>
+        <p className="brand-review__notice" role="status">
+          Work email verification must be available before this setup can finish. Your draft is saved and will be here when you return.
+        </p>
+        <button className="brand-business__continue" type="button" disabled>Finish setup</button>
+      </div>
+    </main>
+  );
+}

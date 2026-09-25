@@ -66,6 +66,7 @@ struct OnboardingStartView: View {
         case identity(SignupRole)
         case brandBusiness(name: String, draft: BrandOnboardingDraft)
         case brandIntent(name: String, draft: BrandOnboardingDraft)
+        case brandReview(name: String, draft: BrandOnboardingDraft)
         case saved(SignupRole, SavedState)
     }
 
@@ -139,8 +140,16 @@ struct OnboardingStartView: View {
                     appearance: appearance ?? .light,
                     draft: draft,
                     onSave: { fields in try await actions.saveBrandDraft(draft, fields) },
-                    onSaved: { _ in stage = .saved(.brand, .inProgress) },
+                    onSaved: { saved in stage = .brandReview(name: name, draft: saved) },
                     onBack: { stage = .brandBusiness(name: name, draft: draft) }
+                )
+            case .brandReview(let name, let draft):
+                BrandReviewStepView(
+                    appearance: appearance ?? .light,
+                    brandName: name,
+                    draft: draft,
+                    onEditBusiness: { stage = .brandBusiness(name: name, draft: draft) },
+                    onEditIntent: { stage = .brandIntent(name: name, draft: draft) }
                 )
             case .saved(let role, let savedState):
                 let message: String = switch savedState {
@@ -216,7 +225,8 @@ struct OnboardingStartView: View {
                         ? .brandBusiness(name: brandName, draft: draft)
                         : .brandIntent(name: brandName, draft: draft)
                 } else {
-                    stage = .saved(.brand, .inProgress)
+                    guard let existing else { throw OnboardingResumeError.inconsistentState }
+                    stage = .brandReview(name: brandName, draft: existing)
                 }
             }
         } catch {

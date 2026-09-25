@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AppearanceChoice, type OnboardingAppearance } from "./appearance-choice";
 import { BrandBusinessStep } from "./brand-business-step";
 import { BrandIntentStep } from "./brand-intent-step";
+import { BrandReviewStep } from "./brand-review-step";
 import { BrandIdentityStep, CreatorIdentityStep } from "./identity-step";
 import { RoleChoice, type SignupRole } from "./role-choice";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -49,6 +50,7 @@ type Stage =
   | { kind: "identity"; role: SignupRole }
   | { kind: "brand_business"; draft: BrandDraft; brandName: string }
   | { kind: "brand_intent"; draft: BrandDraft; brandName: string }
+  | { kind: "brand_review"; draft: BrandDraft; brandName: string }
   | { kind: "saved"; role: SignupRole; state: "in_progress" | "complete" | "choose_workspace" };
 
 export function ConnectedOnboardingStart() {
@@ -109,8 +111,10 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
       if (token === checkToken.current) setStage(resume.screen === "BR-ONB-001"
         ? { kind: "brand_business", draft, brandName: resume.brandName }
         : { kind: "brand_intent", draft, brandName: resume.brandName });
+    } else if (resume.draft) {
+      setStage({ kind: "brand_review", draft: resume.draft, brandName: resume.brandName });
     } else {
-      setStage({ kind: "saved", role: "brand", state: "in_progress" });
+      throw new Error("Brand review draft is unavailable.");
     }
   }
 
@@ -220,10 +224,20 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
         appearance={appearance ?? "light"}
         draft={stage.draft}
         onSave={(fields) => services.saveBrandDraft(stage.draft, fields)}
-        onSaved={() => setStage({ kind: "saved", role: "brand", state: "in_progress" })}
+        onSaved={(draft) => setStage({ kind: "brand_review", draft, brandName: stage.brandName })}
         onBack={() => setStage({ kind: "brand_business", draft: stage.draft, brandName: stage.brandName })}
       />
     );
+  }
+
+  if (stage.kind === "brand_review") {
+    return <BrandReviewStep
+      appearance={appearance ?? "light"}
+      brandName={stage.brandName}
+      draft={stage.draft}
+      onEditBusiness={() => setStage({ kind: "brand_business", draft: stage.draft, brandName: stage.brandName })}
+      onEditIntent={() => setStage({ kind: "brand_intent", draft: stage.draft, brandName: stage.brandName })}
+    />;
   }
 
   const message = stage.state === "complete"
