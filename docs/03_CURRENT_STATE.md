@@ -16,7 +16,7 @@ Cosign is a pre-launch product with a shared backend and real-data feature slice
 
 ## Verified repository and hosted state
 
-- Repository: `https://github.com/mrmidastouch/cosign.git`, branch `codex/foundation`. Latest pushed checkpoint: `dd0904a` (Web touch-target accessibility); an iOS target-size pass is in progress.
+- Repository: `https://github.com/mrmidastouch/cosign.git`, branch `codex/foundation`. Latest pushed checkpoint: `7ebe140` (Native touch-target accessibility).
 - Supabase MCP reaches project `hecmarjdbxnconcipnxp` at `https://hecmarjdbxnconcipnxp.supabase.co`. Hosted migration history has migrations 1–41 with matching versions and names. Migrations 42–43 (Creator friend connections and private friend chat) passed the disposable PostgreSQL test suite, but the hosted migration call was rejected by automatic approval review because those production migrations were not specifically approved. They remain local only.
 - The hosted schema contains 46 Cosign tables across `public` and `cosign_private`; all have RLS enabled. A read-only anonymous API check allowed explicit public profile columns and denied profile `select=*`, audit events, and Brand workspaces.
 - Email confirmation was enabled and Apple/Google Auth providers were disabled at the last dashboard review. No controlled Creator or Brand account has completed Auth, onboarding, Storage, campaign, or deal flows end to end.
