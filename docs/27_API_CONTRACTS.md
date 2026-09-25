@@ -470,6 +470,10 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 - On timeout/unknown result, query authoritative object state before retrying mutation.
 - Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
 
+## Deals.listCreatorDeals
+
+**Prepared read:** Local migration twenty-six adds `list_creator_deal_cards(before_at?, before_id?, limit?)`, returning accepted work from the canonical `deals` table only to its Creator. The capped `(accepted_at, deal_id)` cursor order is stable, and each card uses the campaign version pinned when the application was accepted. Brand identity and deal stage remain readable after public listing closure. It omits the Brand-only unsent commercial draft, private workspace and actor IDs, and all Pending/Passed applications. The disposable SQL test covers owner privacy, empty states, closed listings, and cursor/input limits. This is local-only pending production migration approval and real authenticated testing.
+
 ## Deals.startDeal
 
 **Purpose:** Transition signed pre-start to active.

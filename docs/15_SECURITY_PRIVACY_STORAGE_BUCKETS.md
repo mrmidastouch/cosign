@@ -54,6 +54,7 @@ The sixteenth migration, local only pending production approval, selects `campai
 - Public campaign table/version reads require a published public campaign under a published Brand profile; the nineteenth local migration aligns direct RLS with Board and detail RPC visibility. Active Brand members retain own workspace reads. This repair has not been applied to the hosted project.
 - Deal parties can read the shared deal record; unrelated users cannot.
 - Local migration twenty-five implements that shared deal read with active Brand membership or the accepted Creator's user ID. The unsent commercial contract draft is readable only by active Brand members; no client has direct write access to either table. Its private notification outbox is server-only. This access model is not hosted yet.
+- Local migration twenty-six adds an owner-only Creator Deals card RPC. It reads accepted deals and pinned public-facing campaign/Brand fields without returning the Brand-only commercial draft or unrelated applicants. This read is not hosted yet.
 - Private circle content requires membership.
 - Friend analytics requires explicit share relationship/scope.
 - Staff access requires capability and audit; no blanket client-side staff flag.
