@@ -8,6 +8,18 @@ struct BrandApplicantsView: View {
     let version: Int
     let title: String
     let kind: CosignCampaignType
+    let initialApplicant: BrandApplicantRow?
+
+    init(
+        campaignID: UUID, version: Int, title: String,
+        kind: CosignCampaignType, initialApplicant: BrandApplicantRow? = nil
+    ) {
+        self.campaignID = campaignID
+        self.version = version
+        self.title = title
+        self.kind = kind
+        self.initialApplicant = initialApplicant
+    }
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var query = ""
@@ -21,6 +33,7 @@ struct BrandApplicantsView: View {
     @State private var moreFailed = false
     @State private var generation = 0
     @State private var selected: BrandApplicantRow?
+    @State private var openedInitialApplicant = false
     @State private var pendingPasses: [UUID: BrandPassAttempt] = [:]
     @State private var passErrors: [UUID: String] = [:]
     @State private var passBusyID: UUID?
@@ -64,6 +77,12 @@ struct BrandApplicantsView: View {
         }
         .navigationTitle("Applicants")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if !openedInitialApplicant, let initialApplicant {
+                openedInitialApplicant = true
+                selected = initialApplicant
+            }
+        }
         .sheet(item: $selected) { applicant in
             BrandApplicantProfileSheet(
                 applicant: applicant,

@@ -52,6 +52,12 @@ struct BrandApplicantPage {
     let nextCursor: BrandApplicantCursor?
 }
 
+struct BrandApplicantDeepLink {
+    let applicant: BrandApplicantRow
+    let campaignTitle: String
+    let campaignKind: CosignCampaignType
+}
+
 struct BrandPassAttempt {
     let applicationID: UUID
     let expectedState: CosignApplicationState
@@ -79,6 +85,21 @@ private struct BrandApplicantParameters: Encodable {
     let p_limit: Int
 }
 
+private struct BrandApplicantDetailParameters: Encodable {
+    let p_application_id: UUID
+    let p_campaign_id: UUID
+}
+
+private struct BrandApplicantCampaignContext: Decodable {
+    let brand_workspace_id: UUID
+    let kind: CosignCampaignType
+}
+
+private struct BrandApplicantVersionContext: Decodable {
+    let kind: CosignCampaignType
+    let title: String?
+}
+
 private struct BrandPassParameters: Encodable {
     let p_application_id: UUID
     let p_expected_state: CosignApplicationState
@@ -94,6 +115,50 @@ private struct BrandApplicationStatus: Decodable {
 // Migration twenty-two is local-only. The RPC checks active Brand membership
 // before returning a campaign's application or selected-account evidence.
 enum BrandApplicantsService {
+    // Migration thirty-four is local-only. Resolve one exact application and
+    // its pinned campaign title after the server checks Brand membership.
+    static func get(
+        applicationID: UUID, campaignID: UUID, workspaceID: UUID
+    ) async throws -> BrandApplicantDeepLink? {
+        let rows: [BrandApplicantRow] = try await CosignBackend.client
+            .rpc("get_brand_applicant", params: BrandApplicantDetailParameters(
+                p_application_id: applicationID, p_campaign_id: campaignID
+            ))
+            .execute().value
+        guard rows.count <= 1 else { throw BrandApplicantsError.mismatchedResult }
+        guard let applicant = rows.first else { return nil }
+        guard applicant.application_id == applicationID,
+              applicant.campaign_id == campaignID,
+              applicant.campaign_version > 0,
+              validTimestamp(applicant.submitted_at),
+              applicant.selected_accounts.count <= 10,
+              applicant.selected_accounts.allSatisfy({ $0.position > 0 }) else {
+            throw BrandApplicantsError.mismatchedResult
+        }
+        let campaign: BrandApplicantCampaignContext? = try await CosignBackend.client
+            .from("campaigns")
+            .select("brand_workspace_id,kind")
+            .eq("id", value: campaignID.uuidString)
+            .maybeSingle().execute().value
+        guard let campaign, campaign.brand_workspace_id == workspaceID else {
+            throw BrandApplicantsError.mismatchedResult
+        }
+        let version: BrandApplicantVersionContext? = try await CosignBackend.client
+            .from("campaign_versions")
+            .select("kind,title")
+            .eq("campaign_id", value: campaignID.uuidString)
+            .eq("version", value: String(applicant.campaign_version))
+            .maybeSingle().execute().value
+        guard let version, version.kind == campaign.kind else {
+            throw BrandApplicantsError.mismatchedResult
+        }
+        return BrandApplicantDeepLink(
+            applicant: applicant,
+            campaignTitle: version.title ?? "Untitled campaign",
+            campaignKind: version.kind
+        )
+    }
+
     static func accept(_ attempt: BrandAcceptAttempt) async throws -> UUID {
         guard attempt.expectedState == .submitted || attempt.expectedState == .underReview else {
             throw BrandApplicantsError.invalidPage
