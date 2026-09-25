@@ -1,0 +1,646 @@
+import SwiftUI
+
+private enum CreatorFriendBucket: String, CaseIterable, Identifiable {
+    case incoming
+    case sent
+    case friends
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .incoming: "Requests"
+        case .sent: "Sent"
+        case .friends: "Friends"
+        }
+    }
+}
+
+struct CreatorCommunityView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var bucket: CreatorFriendBucket = .incoming
+    @State private var connections: [CreatorFriendConnection] = []
+    @State private var nextCursor: CreatorFriendCursor?
+    @State private var loadingMore = false
+    @State private var blocked: [CreatorBlockedProfile] = []
+    @State private var results: [CreatorFriendProfile] = []
+    @State private var handle = ""
+    @State private var loading = true
+    @State private var failed = false
+    @State private var searching = false
+    @State private var busy = false
+    @State private var notice: String?
+    @State private var generation = 0
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+
+    var body: some View {
+        ZStack {
+            (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("CREATOR TO CREATOR")
+                            .font(.caption2.weight(.bold)).tracking(1.1)
+                            .foregroundStyle(CosignTheme.purple)
+                        Text("Community").font(.system(size: 32, weight: .bold))
+                            .tracking(-0.7).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
+                        Text("Find Creators by their exact Cosign username. Friend connections and messages stay private.")
+                            .font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack(spacing: 7) {
+                        sectionPill("Friends", selected: true)
+                        sectionPill("Circles", selected: false, detail: "Coming later")
+                    }
+                    .accessibilityElement(children: .contain)
+                    searchCard
+                    if !results.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Search result").font(.headline).foregroundStyle(ink)
+                            ForEach(results) { profile in searchResult(profile) }
+                        }
+                    }
+                    friendList
+                    safetyCard
+                    if let notice {
+                        statusCard(notice, retry: !failed)
+                    }
+                }
+                .frame(maxWidth: 650, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 30)
+            }
+        }
+        .navigationTitle("Community")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .onAppear { Task { await refresh() } }
+        .onChange(of: bucket) { _, _ in Task { await refresh() } }
+    }
+
+    private var searchCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Find creators").font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+            HStack(spacing: 8) {
+                TextField("@username", text: $handle)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .onSubmit { Task { await search() } }
+                    .padding(.horizontal, 12).frame(minHeight: 46)
+                    .background(dark ? CosignTheme.darkCanvas : Color.white,
+                                in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityLabel("Cosign username")
+                Button { Task { await search() } } label: {
+                    if searching { ProgressView().tint(.white).frame(width: 72, height: 44) }
+                    else { Text("Search").font(.footnote.weight(.bold)).frame(width: 72, height: 44) }
+                }
+                .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                .disabled(searching || busy)
+            }
+            Text("Search matches one complete username. No contact list is uploaded.")
+                .font(.caption2).foregroundStyle(muted)
+        }
+        .padding(14).background(surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var friendList: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Picker("Friend list", selection: $bucket) {
+                ForEach(CreatorFriendBucket.allCases) { item in
+                    Text(item.title).tag(item)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel("Friend list category")
+            Text(bucketHeading).font(.headline).foregroundStyle(ink)
+            if loading {
+                HStack(spacing: 10) { ProgressView(); Text("Loading your \(bucket.title.lowercased())…") }
+                    .font(.footnote).foregroundStyle(muted).frame(maxWidth: .infinity, minHeight: 74)
+                    .background(surface, in: RoundedRectangle(cornerRadius: 15))
+            } else if failed {
+                statusCard("Your \(bucket.title.lowercased()) could not load.", retry: true)
+            } else if connections.isEmpty {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(emptyHeading).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                    Text(bucket == .friends
+                        ? "Search for a Creator above to send your first request."
+                        : "When there’s an update, it will appear here.")
+                        .font(.footnote).foregroundStyle(muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(15)
+                .background(surface, in: RoundedRectangle(cornerRadius: 15))
+            } else {
+                ForEach(connections) { connection in connectionRow(connection) }
+                if nextCursor != nil {
+                    Button(loadingMore ? "Loading…" : "Load more") {
+                        Task { await loadMore() }
+                    }
+                    .disabled(loadingMore || busy)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(CosignTheme.purple)
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                }
+            }
+        }
+    }
+
+    private var safetyCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Your privacy and safety").font(.headline).foregroundStyle(ink)
+            Text("Friends cannot see private deals or analytics. Direct messages stay between accepted friends.")
+                .font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+            if !blocked.isEmpty {
+                Divider()
+                Text("Blocked creators").font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                ForEach(blocked) { person in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(person.display_name).font(.footnote.weight(.semibold)).foregroundStyle(ink)
+                            Text("@\(person.handle)").font(.caption).foregroundStyle(muted)
+                        }
+                        Spacer()
+                        Button("Unblock") { Task { await perform {
+                            try await CreatorFriendsService.unblock(profileID: person.profile_id)
+                        } } }
+                            .font(.footnote.weight(.semibold)).frame(minHeight: 44)
+                    }
+                }
+            }
+        }
+        .padding(15).background(surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var bucketHeading: String {
+        switch bucket {
+        case .incoming: "Friend requests"
+        case .sent: "Requests you’ve sent"
+        case .friends: "Your friends"
+        }
+    }
+
+    private var emptyHeading: String {
+        switch bucket {
+        case .incoming: "No new requests"
+        case .sent: "No sent requests"
+        case .friends: "Your friend list is ready"
+        }
+    }
+
+    private func sectionPill(_ title: String, selected: Bool, detail: String? = nil) -> some View {
+        HStack(spacing: 5) {
+            Text(title).font(.footnote.weight(.semibold))
+            if let detail { Text(detail).font(.caption2) }
+        }
+        .foregroundStyle(selected ? CosignTheme.purple : muted)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(selected ? (dark ? CosignTheme.darkSurface : Color.white) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder private func searchResult(_ profile: CreatorFriendProfile) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            friendIdentity(profile)
+            HStack(spacing: 10) {
+                NavigationLink {
+                    CreatorFriendProfileView(profileID: profile.profile_id)
+                } label: { Label("View profile", systemImage: "person.crop.circle") }
+                    .font(.footnote.weight(.semibold)).foregroundStyle(CosignTheme.purple)
+                    .frame(minHeight: 44)
+                Spacer()
+                if profile.friendship_state == "none" {
+                    Button("Add friend") { Task { await perform {
+                        try await CreatorFriendsService.sendRequest(profileID: profile.profile_id)
+                    } } }
+                    .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                } else {
+                    Text(friendStateLabel(profile.friendship_state))
+                        .font(.caption.weight(.semibold)).foregroundStyle(muted)
+                }
+            }
+        }
+        .padding(14).background(surface, in: RoundedRectangle(cornerRadius: 15))
+    }
+
+    @ViewBuilder private func connectionRow(_ item: CreatorFriendConnection) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 10) {
+                CreatorFriendAvatar(
+                    name: item.display_name, profileID: item.profile_id,
+                    avatarPath: item.avatar_path, size: 44
+                )
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.display_name).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                    Text("@\(item.handle)").font(.caption).foregroundStyle(muted)
+                }
+                Spacer(minLength: 4)
+                NavigationLink {
+                    CreatorFriendProfileView(profileID: item.profile_id)
+                } label: { Image(systemName: "chevron.right").font(.footnote.weight(.bold)) }
+                    .accessibilityLabel("View \(item.display_name)’s profile")
+                    .frame(width: 44, height: 44)
+            }
+            if bucket == .incoming {
+                HStack {
+                    Button("Decline") { Task { await perform {
+                        try await CreatorFriendsService.transition(
+                            connectionID: item.connection_id, action: "decline", version: item.version)
+                    } } }.buttonStyle(.bordered)
+                    Spacer()
+                    Button("Accept") { Task { await perform {
+                        try await CreatorFriendsService.transition(
+                            connectionID: item.connection_id, action: "accept", version: item.version)
+                    } } }.buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                }
+            } else if bucket == .sent {
+                Button("Cancel request") { Task { await perform {
+                    try await CreatorFriendsService.transition(
+                        connectionID: item.connection_id, action: "cancel", version: item.version)
+                } } }.font(.footnote.weight(.semibold)).frame(minHeight: 44)
+            } else {
+                HStack {
+                    NavigationLink {
+                        CreatorFriendConversationView(profileID: item.profile_id)
+                    } label: { Label("Message", systemImage: "bubble.left.and.bubble.right") }
+                        .font(.footnote.weight(.semibold)).foregroundStyle(CosignTheme.purple)
+                        .frame(minHeight: 44)
+                    Spacer()
+                    Text("Accepted friend").font(.caption).foregroundStyle(muted)
+                }
+            }
+        }
+        .padding(13).background(surface, in: RoundedRectangle(cornerRadius: 15))
+    }
+
+    private func friendIdentity(_ profile: CreatorFriendProfile) -> some View {
+        HStack(spacing: 10) {
+            CreatorFriendAvatar(
+                name: profile.display_name, profileID: profile.profile_id,
+                avatarPath: profile.avatar_path, size: 44
+            )
+            VStack(alignment: .leading, spacing: 3) {
+                Text(profile.display_name).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                Text("@\(profile.handle)").font(.caption).foregroundStyle(muted)
+            }
+        }
+    }
+
+    private func statusCard(_ message: String, retry: Bool) -> some View {
+        VStack(spacing: 9) {
+            Text(message).font(.footnote).foregroundStyle(muted).multilineTextAlignment(.center)
+            if retry {
+                Button("Try again") { Task { await refresh() } }
+                    .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                    .frame(minHeight: 44)
+            }
+        }
+        .frame(maxWidth: .infinity).padding(15)
+        .background(surface, in: RoundedRectangle(cornerRadius: 15))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func friendStateLabel(_ state: String) -> String {
+        switch state {
+        case "friends": "Already friends"
+        case "incoming_pending": "Request waiting for you"
+        case "outgoing_pending": "Request sent"
+        default: "Creator"
+        }
+    }
+
+    @MainActor private func search() async {
+        guard !searching && !busy else { return }
+        searching = true
+        notice = nil
+        do {
+            results = try await CreatorFriendsService.search(handle)
+            if results.isEmpty { notice = "No published Creator with that username is available to connect." }
+        } catch { notice = "Creator search could not load. Check the username and try again." }
+        searching = false
+    }
+
+    @MainActor private func perform(_ action: () async throws -> Void) async {
+        guard !busy else { return }
+        busy = true
+        notice = nil
+        do {
+            try await action()
+            results = []
+            await refresh()
+        } catch {
+            results = []
+            notice = "This action could not be confirmed. Refresh the friend list and check its current state."
+            await refresh()
+        }
+        busy = false
+    }
+
+    @MainActor private func refresh() async {
+        generation += 1
+        let request = generation
+        loading = true
+        failed = false
+        do {
+            async let page = CreatorFriendsService.page(bucket: bucket.rawValue)
+            async let blockedRows = CreatorFriendsService.blocked()
+            let (friends, blocks) = try await (page, blockedRows)
+            guard request == generation else { return }
+            connections = friends.connections
+            nextCursor = friends.nextCursor
+            blocked = blocks
+        } catch {
+            guard request == generation else { return }
+            failed = true
+        }
+        loading = false
+    }
+
+    @MainActor private func loadMore() async {
+        guard let nextCursor, !loadingMore, !busy else { return }
+        loadingMore = true
+        do {
+            let page = try await CreatorFriendsService.page(
+                bucket: bucket.rawValue, before: nextCursor)
+            let known = Set(connections.map(\.connection_id))
+            connections += page.connections.filter { !known.contains($0.connection_id) }
+            self.nextCursor = page.nextCursor
+        } catch {
+            notice = "More friends could not load. Try again."
+        }
+        loadingMore = false
+    }
+}
+
+struct CreatorFriendProfileView: View {
+    let profileID: UUID
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dismiss) private var dismiss
+    @State private var profile: CreatorFriendProfile?
+    @State private var loading = true
+    @State private var failed = false
+    @State private var busy = false
+    @State private var notice: String?
+    @State private var confirmRemove = false
+    @State private var confirmBlock = false
+    @State private var showReport = false
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+
+    var body: some View {
+        ZStack {
+            (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 15) {
+                    if loading {
+                        ProgressView("Loading Creator profile…").frame(maxWidth: .infinity, minHeight: 180)
+                    } else if failed || profile == nil {
+                        Text("This Creator profile could not load.").font(.subheadline).foregroundStyle(muted)
+                            .frame(maxWidth: .infinity, minHeight: 140)
+                        Button("Try again") { Task { await refresh() } }
+                            .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                    } else if let profile {
+                        VStack(spacing: 9) {
+                            CreatorFriendAvatar(
+                                name: profile.display_name, profileID: profile.profile_id,
+                                avatarPath: profile.avatar_path, size: 90
+                            )
+                            Text(profile.display_name).font(.title2.weight(.bold)).foregroundStyle(ink)
+                                .accessibilityAddTraits(.isHeader)
+                            Text("@\(profile.handle)").font(.footnote).foregroundStyle(muted)
+                            Text(profile.bio.flatMap { $0.isEmpty ? nil : $0 }
+                                ?? "This Creator hasn’t added an introduction yet.")
+                                .font(.subheadline).foregroundStyle(ink).frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 12)
+                        }
+                        .padding(18).frame(maxWidth: .infinity)
+                        .background(surface, in: RoundedRectangle(cornerRadius: 19))
+                        actionPanel(profile)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Private by default").font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                            Text("Deal details and analytics stay private. Messages are available only while you are accepted friends.")
+                                .font(.footnote).foregroundStyle(muted)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(15)
+                        .background(surface, in: RoundedRectangle(cornerRadius: 15))
+                    }
+                    if let notice { Text(notice).font(.footnote).foregroundStyle(muted).padding(10) }
+                }
+                .frame(maxWidth: 560).frame(maxWidth: .infinity)
+                .padding(18).padding(.bottom, 25)
+            }
+        }
+        .navigationTitle("Creator profile")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .task { await refresh() }
+        .confirmationDialog("Remove this friend?", isPresented: $confirmRemove, titleVisibility: .visible) {
+            Button("Remove friend", role: .destructive) { Task { await runProfileAction("remove") } }
+        } message: { Text("Their private conversation will be unavailable until you reconnect.") }
+        .confirmationDialog("Block this Creator?", isPresented: $confirmBlock, titleVisibility: .visible) {
+            Button("Block Creator", role: .destructive) { Task { await block() } }
+        } message: { Text("Blocking also removes the friend connection and closes the conversation.") }
+        .sheet(isPresented: $showReport) {
+            CreatorFriendReportSheet(profileID: profileID)
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    @ViewBuilder private func actionPanel(_ profile: CreatorFriendProfile) -> some View {
+        VStack(spacing: 9) {
+            switch profile.friendship_state {
+            case "none":
+                Button("Add friend") { Task { await runProfileAction("send") } }
+                    .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+            case "incoming_pending":
+                Button("Accept request") { Task { await runProfileAction("accept") } }
+                    .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                Button("Decline") { Task { await runProfileAction("decline") } }
+                    .buttonStyle(.bordered)
+            case "outgoing_pending":
+                Button("Cancel request") { Task { await runProfileAction("cancel") } }
+                    .buttonStyle(.bordered)
+            case "friends":
+                NavigationLink {
+                    CreatorFriendConversationView(profileID: profile.profile_id)
+                } label: {
+                    Label("Message \(profile.display_name)", systemImage: "bubble.left.and.bubble.right")
+                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+            default:
+                EmptyView()
+            }
+            Menu {
+                Button("Report Creator", systemImage: "exclamationmark.bubble") { showReport = true }
+                if profile.friendship_state == "friends" {
+                    Button("Remove friend", systemImage: "person.crop.circle.badge.minus", role: .destructive) {
+                        confirmRemove = true
+                    }
+                }
+                Button("Block Creator", systemImage: "hand.raised", role: .destructive) {
+                    confirmBlock = true
+                }
+            } label: {
+                Label(profile.friendship_state == "friends" ? "Manage friendship" : "Safety options",
+                      systemImage: "ellipsis.circle")
+                    .frame(maxWidth: .infinity, minHeight: 46)
+            }
+            .buttonStyle(.bordered)
+        }
+        .disabled(busy)
+        .frame(maxWidth: .infinity).padding(15)
+        .background(surface, in: RoundedRectangle(cornerRadius: 15))
+    }
+
+    @MainActor private func runProfileAction(_ action: String) async {
+        guard let profile else { return }
+        busy = true
+        notice = nil
+        do {
+            if action == "send" {
+                try await CreatorFriendsService.sendRequest(profileID: profileID)
+            } else if let id = profile.connection_id, let version = profile.connection_version {
+                try await CreatorFriendsService.transition(
+                    connectionID: id, action: action, version: version)
+            }
+            await refresh()
+        } catch {
+            notice = "The friend connection changed or could not be reached. Refresh and try again."
+            await refresh()
+        }
+        busy = false
+    }
+
+    @MainActor private func block() async {
+        busy = true
+        do {
+            try await CreatorFriendsService.block(profileID: profileID)
+            dismiss()
+        } catch {
+            if let blocked = try? await CreatorFriendsService.blocked(),
+               blocked.contains(where: { $0.profile_id == profileID }) {
+                dismiss()
+            } else {
+                notice = "The Creator could not be blocked. Refresh and try again."
+                await refresh()
+            }
+        }
+        busy = false
+    }
+
+    @MainActor private func refresh() async {
+        loading = true
+        failed = false
+        do {
+            profile = try await CreatorFriendsService.profile(profileID)
+            if profile == nil { failed = true }
+        } catch { failed = true }
+        loading = false
+    }
+
+}
+
+private struct CreatorFriendAvatar: View {
+    let name: String
+    let profileID: UUID
+    let avatarPath: String?
+    let size: CGFloat
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var avatarURL: URL?
+
+    private var dark: Bool { colorScheme == .dark }
+
+    var body: some View {
+        ZStack {
+            Circle().fill(CosignTheme.lavenderWash)
+            if let avatarURL {
+                AsyncImage(url: avatarURL) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    initials
+                }
+                .frame(width: size, height: size).clipShape(Circle())
+            } else {
+                initials
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+        .task(id: profileID) {
+            avatarURL = await PublishedProfileService.avatarURL(
+                profileID: profileID, kind: .creator, path: avatarPath)
+        }
+    }
+
+    private var initials: some View {
+        let value = name.split(whereSeparator: \.isWhitespace).prefix(2)
+            .compactMap(\.first).map(String.init).joined().uppercased()
+        return Text(value.isEmpty ? "?" : value)
+            .font(.system(size: size * 0.32, weight: .bold))
+            .foregroundStyle(dark ? CosignTheme.darkInk : CosignTheme.purple)
+    }
+}
+
+private struct CreatorFriendReportSheet: View {
+    let profileID: UUID
+    @Environment(\.dismiss) private var dismiss
+    @State private var category = "harassment"
+    @State private var details = ""
+    @State private var requestID = UUID()
+    @State private var sending = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker("Reason", selection: $category) {
+                    Text("Harassment").tag("harassment")
+                    Text("Spam").tag("spam")
+                    Text("Impersonation").tag("impersonation")
+                    Text("Unsafe content").tag("unsafe_content")
+                    Text("Other").tag("other")
+                }
+                Section("Details") {
+                    TextField("Optional details", text: $details, axis: .vertical)
+                        .lineLimit(3...6).accessibilityLabel("Private report details")
+                }
+                if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+                Text("This report is private. Do not include passwords or payment information.")
+                    .font(.caption).foregroundStyle(CosignTheme.muted)
+            }
+            .navigationTitle("Report Creator")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(sending ? "Sending…" : "Send report") { Task { await submit() } }
+                        .disabled(sending || details.unicodeScalars.count > 2000)
+                }
+            }
+        }
+    }
+
+    @MainActor private func submit() async {
+        sending = true
+        do {
+            _ = try await CreatorFriendsService.report(
+                profileID: profileID, category: category,
+                details: details.trimmingCharacters(in: .whitespacesAndNewlines),
+                requestID: requestID
+            )
+            dismiss()
+        } catch {
+            self.error = "Your report was not confirmed. Retry to check the same request."
+        }
+        sending = false
+    }
+}

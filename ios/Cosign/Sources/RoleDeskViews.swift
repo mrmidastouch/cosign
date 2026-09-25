@@ -276,6 +276,7 @@ struct CreatorDeskView: View {
 
     private enum Destination: Hashable {
         case board
+        case community
         case deals
     }
 
@@ -298,6 +299,7 @@ struct CreatorDeskView: View {
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
     private var boardReady: Bool { Self.flag("COSIGN_ENABLE_BOARD_PREVIEW") }
     private var dealsReady: Bool { Self.flag("COSIGN_ENABLE_CREATOR_DEALS_PREVIEW") }
+    private var communityReady: Bool { Self.flag("COSIGN_ENABLE_CREATOR_COMMUNITY_PREVIEW") }
     private var workspaceReady: Bool {
         dealsReady && Self.flag("COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW")
     }
@@ -357,6 +359,9 @@ struct CreatorDeskView: View {
                         onOpenDesk: { path.removeAll() },
                         onOpenDeals: dealsReady ? { path = [.deals] } : nil
                     ).preferredColorScheme(colorScheme(for: appearance))
+                case .community:
+                    CreatorCommunityView()
+                        .preferredColorScheme(colorScheme(for: appearance))
                 case .deals:
                     CreatorDealsView(
                         onOpenDesk: { path.removeAll() },
@@ -578,7 +583,11 @@ struct CreatorDeskView: View {
                     navItem("Board", icon: "rectangle.stack")
                 }.buttonStyle(.plain)
             } else { navItem("Board", icon: "rectangle.stack", disabled: true) }
-            navItem("Community", icon: "person.2", disabled: true)
+            if communityReady {
+                NavigationLink(value: Destination.community) {
+                    navItem("Community", icon: "person.2")
+                }.buttonStyle(.plain)
+            } else { navItem("Community", icon: "person.2", disabled: true) }
             if dealsReady {
                 NavigationLink(value: Destination.deals) {
                     navItem("Deals", icon: "briefcase")
