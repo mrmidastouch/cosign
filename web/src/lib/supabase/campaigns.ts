@@ -143,3 +143,176 @@ export async function saveCampaignDraft(
   }
   return result.data;
 }
+
+export type CampaignRecord = {
+  id: string;
+  brand_workspace_id: string;
+  kind: CampaignType;
+  visibility: CampaignVisibility;
+  state: string;
+  latest_version: number;
+  published_version: number | null;
+};
+
+export type CampaignVersionRecord = {
+  campaign_id: string;
+  version: number;
+  kind: CampaignType;
+  title: string | null;
+  brief: string | null;
+  requirements: string | null;
+  deliverables_summary: string | null;
+  rights_summary: string | null;
+  account_requirements: string | null;
+  flat_pay_minor: number | null;
+  currency_code: string | null;
+  commission_terms: string | null;
+  product_terms: string | null;
+  reimbursement_terms: string | null;
+  due_at: string | null;
+};
+
+export type CampaignExampleRecord = {
+  position: number;
+  reference_url: string | null;
+  note: string | null;
+};
+
+export type CampaignProductImageRecord = {
+  position: number;
+  storage_path: string;
+};
+
+export type CampaignSnapshot = {
+  campaign: CampaignRecord;
+  version: CampaignVersionRecord;
+  examples: CampaignExampleRecord[];
+} & (
+  | {
+      kind: "tiktok_shop";
+      details: {
+        product_name: string | null;
+        shop_product_url: string | null;
+        product_video_url: string | null;
+      } | null;
+      productImages: CampaignProductImageRecord[];
+    }
+  | {
+      kind: "ugc";
+      details: {
+        posting_model: string | null;
+        required_platform: string | null;
+        usage_terms: string | null;
+        revision_rounds: number | null;
+      } | null;
+    }
+  | {
+      kind: "meta_ads";
+      details: {
+        creative_scope: string | null;
+        planned_ad_budget_minor: number | null;
+        ad_budget_currency_code: string | null;
+        usage_terms: string | null;
+      } | null;
+    }
+);
+
+// RLS includes private drafts for active brand members and only published
+// public listings for unrelated callers.
+export async function listWorkspaceCampaigns(
+  client: SupabaseClient,
+  workspaceId: string,
+): Promise<CampaignRecord[]> {
+  const { data, error } = await client
+    .from("campaigns")
+    .select("id,brand_workspace_id,kind,visibility,state,latest_version,published_version")
+    .eq("brand_workspace_id", workspaceId)
+    .order("updated_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as CampaignRecord[];
+}
+
+// "latest" resumes a brand draft; "published" loads the immutable listing
+// that a public Board reader is allowed to see. The selected version is held
+// fixed across the detail queries, even if another device saves afterward.
+export async function loadCampaignSnapshot(
+  client: SupabaseClient,
+  campaignId: string,
+  selection: "latest" | "published",
+): Promise<CampaignSnapshot | null> {
+  const campaignResult = await client
+    .from("campaigns")
+    .select("id,brand_workspace_id,kind,visibility,state,latest_version,published_version")
+    .eq("id", campaignId)
+    .maybeSingle();
+  if (campaignResult.error) throw campaignResult.error;
+  const campaign = campaignResult.data as CampaignRecord | null;
+  if (!campaign) return null;
+
+  const versionNumber = selection === "latest"
+    ? campaign.latest_version
+    : campaign.published_version;
+  if (versionNumber === null) return null;
+  const versionResult = await client
+    .from("campaign_versions")
+    .select("campaign_id,version,kind,title,brief,requirements,deliverables_summary,rights_summary,account_requirements,flat_pay_minor,currency_code,commission_terms,product_terms,reimbursement_terms,due_at")
+    .eq("campaign_id", campaignId)
+    .eq("version", versionNumber)
+    .maybeSingle();
+  if (versionResult.error) throw versionResult.error;
+  const version = versionResult.data as CampaignVersionRecord | null;
+  if (!version) return null;
+
+  const examplesResult = await client
+    .from("campaign_examples")
+    .select("position,reference_url,note")
+    .eq("campaign_id", campaignId)
+    .eq("version", versionNumber)
+    .order("position");
+  if (examplesResult.error) throw examplesResult.error;
+  const examples = (examplesResult.data ?? []) as CampaignExampleRecord[];
+
+  switch (campaign.kind) {
+    case "tiktok_shop": {
+      const detailResult = await client
+        .from("campaign_shop_details")
+        .select("product_name,shop_product_url,product_video_url")
+        .eq("campaign_id", campaignId)
+        .eq("version", versionNumber)
+        .maybeSingle();
+      if (detailResult.error) throw detailResult.error;
+      const imageResult = await client
+        .from("campaign_shop_images")
+        .select("position,storage_path")
+        .eq("campaign_id", campaignId)
+        .eq("version", versionNumber)
+        .order("position");
+      if (imageResult.error) throw imageResult.error;
+      return {
+        campaign, version, examples, kind: "tiktok_shop",
+        details: detailResult.data,
+        productImages: imageResult.data ?? [],
+      };
+    }
+    case "ugc": {
+      const detailResult = await client
+        .from("campaign_ugc_details")
+        .select("posting_model,required_platform,usage_terms,revision_rounds")
+        .eq("campaign_id", campaignId)
+        .eq("version", versionNumber)
+        .maybeSingle();
+      if (detailResult.error) throw detailResult.error;
+      return { campaign, version, examples, kind: "ugc", details: detailResult.data };
+    }
+    case "meta_ads": {
+      const detailResult = await client
+        .from("campaign_meta_ads_details")
+        .select("creative_scope,planned_ad_budget_minor,ad_budget_currency_code,usage_terms")
+        .eq("campaign_id", campaignId)
+        .eq("version", versionNumber)
+        .maybeSingle();
+      if (detailResult.error) throw detailResult.error;
+      return { campaign, version, examples, kind: "meta_ads", details: detailResult.data };
+    }
+  }
+}

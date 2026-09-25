@@ -178,6 +178,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Prepared operations:** `create_campaign_draft(workspace_id, kind, visibility, request_id)` atomically creates an empty version-1 draft for an active brand owner. The type-specific `save_shop_campaign_draft`, `save_ugc_campaign_draft`, and `save_meta_ads_campaign_draft` RPCs accept a complete editor snapshot, the current `expected_version`, and a request UUID. Each successful save writes one new version, its matching category details, and one audit event. An identical retry returns the original version; changed input with the same key or a stale version fails. The caller must preserve the request UUID and payload across an unknown-result retry and use a new key for a changed edit. These save operations are local-migration contracts only until the seventh migration is authorized and applied. No save publishes a listing; publication still needs category validation and its own operation.
 
+**Read contract:** A client first reads the RLS-visible campaign identity, chooses either `latest_version` for draft resume or `published_version` for public reading, then reads that fixed version and its matching type-specific details, examples, and Shop image paths. An empty version-1 placeholder may have no detail row. Later saves do not change which version the current read assembles. The existing table RLS decides whether the caller can see the selected version.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.

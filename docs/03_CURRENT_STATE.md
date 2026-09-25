@@ -29,6 +29,7 @@ Foundation projects created; shared identity and signup migrations are applied t
 - A fifth local-only migration adds an index for owner-scoped brand workspace lookup and replaces the two authenticated profile read policies with one equivalent policy while keeping anonymous published reads separate. The disposable PostgreSQL suite passes owner, outsider, and anonymous visibility checks. Neither the fourth nor fifth migration is applied to Supabase.
 - A sixth local-only migration defines one canonical campaign record with versioned briefs and separate Shop, UGC, and Meta Ads detail tables. An owner-only RPC creates idempotent drafts with an audit event. RLS hides drafts, private listings, and unpublished versions from public Board reads; a partial unique index enforces one active public listing per brand/type. Published briefs/details are immutable. Typed web and iOS draft-creation calls compile.
 - A seventh local-only migration adds owner-only, version-checked, idempotent draft saves for all three campaign types. Each successful save stores a complete new version with its category detail and one audit event. The disposable database suite verifies retries, stale edits, ownership, type matching, invalid input rollback, and unchanged public reads; web and unsigned iOS builds pass. No editor screen invokes the saves, and publication, applications, and live campaign UI are still absent.
+- Web and iOS can load one fixed campaign version with its examples and category details: the latest version for brand draft resume or the published version for public reading. Both clients compile, and the database suite checks version visibility through RLS. These client reads have not been exercised against the hosted API because the campaign migrations are not applied there.
 - Web and iOS now share the documented onboarding validation limits for identity, campaign types, creator niches/signature/work links, and brand details. Validation is client-side guidance; no completion operation or public onboarding screen is wired yet.
 - Signup clients now distinguish creator profile IDs from brand workspace IDs and resolve the brand profile ID through the owner-readable workspace record before draft use. The local migration test verifies that relationship; no live Auth account has exercised it end to end.
 - Web and iOS can now load the signed-in owner's creator onboarding identity and brand workspaces from the shared RLS-protected tables for future draft resume. The live schema was checked for the required columns; no real signed-in account has tested this path yet.
@@ -54,7 +55,7 @@ GitHub access and Supabase database writes are connected. Do not assume other ac
 
 ## Do now
 1. Exercise real Supabase email Auth and signup RPC behavior end to end in a controlled test account.
-2. Apply the reviewed onboarding draft, profile-access, and campaign foundation migrations when authorized, then complete the role-specific web and iOS flows on the shared backend.
+2. Apply the four reviewed local-only migrations when authorized, then complete the role-specific web and iOS flows on the shared backend.
 3. Obtain the approved walkthrough screenshots and full logo pack before claiming any screen has visual parity.
 
 ## Do not do yet

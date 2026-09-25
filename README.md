@@ -52,6 +52,8 @@ A sixth local-only migration prepares canonical versioned campaign records, type
 
 A seventh local-only migration adds owner-authorized, retry-safe saves for complete Shop, UGC, and Meta Ads draft snapshots. Each save advances the version and writes category details and one audit event atomically; stale versions and changed retries fail. Public readers still see only the published version. Web and iOS services compile against the contract, but no editor screen invokes them and the migration is not applied to the connected project. The same campaign test suite covers all three save operations.
 
+Web and iOS also have category-specific snapshot loaders that use one selected campaign version throughout the brief, example, and detail reads. They can request the latest draft or the public published version under the campaign RLS rules. The hosted API path awaits the local-only migrations.
+
 The creator signup RPC returns a profile ID. The brand signup RPC returns a workspace ID; both client identity services also resolve its associated profile ID for brand draft persistence. This relationship is covered by the disposable database test, but has not been exercised with a real Supabase Auth account.
 Both clients can load the signed-in owner's creator identity and owned brand workspaces to choose the right role-specific draft after a device or session change. The query relies on the existing RLS rules and is not yet connected to a public screen.
 Both clients also have owner-scoped appearance preference services backed by the already-applied `user_preferences` table. Appearance selection is not yet exposed to users.
