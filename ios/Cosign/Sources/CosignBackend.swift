@@ -1,6 +1,14 @@
 import Foundation
 import Supabase
 
+// Public profile reads must never inherit the account owner's Keychain session.
+// This store cannot retrieve a session, so a separate client uses the anon role.
+private struct PublicReadAuthStorage: AuthLocalStorage {
+    func store(key: String, value: Data) throws {}
+    func retrieve(key: String) throws -> Data? { nil }
+    func remove(key: String) throws {}
+}
+
 enum CosignBackend {
     enum ConfigurationError: Error {
         case missing
@@ -10,7 +18,12 @@ enum CosignBackend {
         case invalidPublishableKey
     }
 
-    private static let configuredClient: Result<SupabaseClient, Error> = {
+    private struct Configuration {
+        let url: URL
+        let publishableKey: String
+    }
+
+    private static let configuration: Result<Configuration, Error> = {
         let info = Bundle.main.infoDictionary ?? [:]
         guard let environment = info["COSIGN_BACKEND_ENVIRONMENT"] as? String,
               let urlString = info["COSIGN_SUPABASE_URL"] as? String,
@@ -43,11 +56,35 @@ enum CosignBackend {
         guard key.hasPrefix("sb_publishable_") else {
             return .failure(ConfigurationError.invalidPublishableKey)
         }
-        return .success(SupabaseClient(supabaseURL: url, supabaseKey: key))
+        return .success(Configuration(url: url, publishableKey: key))
+    }()
+
+    private static let configuredClient: Result<SupabaseClient, Error> = {
+        configuration.map {
+            SupabaseClient(supabaseURL: $0.url, supabaseKey: $0.publishableKey)
+        }
+    }()
+
+    private static let configuredPublicClient: Result<SupabaseClient, Error> = {
+        configuration.map {
+            SupabaseClient(
+                supabaseURL: $0.url,
+                supabaseKey: $0.publishableKey,
+                options: SupabaseClientOptions(auth: .init(
+                    storage: PublicReadAuthStorage(),
+                    storageKey: "cosign.public.read",
+                    autoRefreshToken: false
+                ))
+            )
+        }
     }()
 
     static var client: SupabaseClient {
         get throws { try configuredClient.get() }
+    }
+
+    static var publicClient: SupabaseClient {
+        get throws { try configuredPublicClient.get() }
     }
 }
 
