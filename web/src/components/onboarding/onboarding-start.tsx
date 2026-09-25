@@ -6,6 +6,8 @@ import { BrandBusinessStep } from "./brand-business-step";
 import { BrandIntentStep } from "./brand-intent-step";
 import { BrandReviewStep } from "./brand-review-step";
 import { BrandWorkspaceChoice } from "./brand-workspace-choice";
+import { CreatorAccountsStep } from "./creator-accounts-step";
+import { CreatorExperienceStep } from "./creator-experience-step";
 import { BrandIdentityStep, CreatorIdentityStep } from "./identity-step";
 import { RoleChoice, type SignupRole } from "./role-choice";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -26,15 +28,21 @@ import {
 import type { IdentityInput } from "@/lib/onboarding-validation";
 import {
   ensureBrandDraft, ensureCreatorDraft, saveBrandDraft,
-  type BrandDraft, type BrandDraftFields,
+  saveCreatorDraft, type BrandDraft, type BrandDraftFields,
+  type CreatorDraft, type CreatorDraftFields,
 } from "@/lib/supabase/onboarding-drafts";
 import { uploadAndRegisterProfileMedia, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
+import { listCreatorConnections, type CreatorSocialConnection } from "@/lib/supabase/applications";
 
 export type OnboardingStartServices = {
   loadAppearance: () => Promise<Appearance | null>;
   saveAppearance: (appearance: OnboardingAppearance) => Promise<Appearance>;
   loadCreatorResume: () => Promise<CreatorOnboardingResume>;
+  loadCreatorConnections: () => Promise<CreatorSocialConnection[]>;
   loadBrandResume: (workspaceId?: string) => Promise<BrandOnboardingResume>;
+  ensureCreatorDraft: (profileId: string) => Promise<CreatorDraft>;
+  saveCreatorDraft: (draft: CreatorDraft, fields: CreatorDraftFields) => Promise<CreatorDraft>;
+  uploadCreatorPhoto: (plan: ProfileMediaUploadPlan, file: File) => Promise<string>;
   ensureBrandDraft: (profileId: string) => Promise<BrandDraft>;
   saveBrandDraft: (draft: BrandDraft, fields: BrandDraftFields) => Promise<BrandDraft>;
   uploadBrandLogo: (plan: ProfileMediaUploadPlan, file: File) => Promise<string>;
@@ -50,6 +58,9 @@ type Stage =
   | { kind: "check_error"; role: SignupRole }
   | { kind: "appearance"; role: SignupRole }
   | { kind: "identity"; role: SignupRole }
+  | { kind: "creator_accounts"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
+  | { kind: "creator_experience"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
+  | { kind: "creator_pending"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
   | { kind: "brand_business"; draft: BrandDraft; brandName: string }
   | { kind: "brand_intent"; draft: BrandDraft; brandName: string }
   | { kind: "brand_review"; draft: BrandDraft; brandName: string }
@@ -63,7 +74,20 @@ export function ConnectedOnboardingStart() {
       loadAppearance: () => loadAppearance(client),
       saveAppearance: (appearance) => saveAppearance(client, appearance),
       loadCreatorResume: () => loadCreatorOnboardingResume(client),
+      loadCreatorConnections: async () => {
+        const { data, error } = await client.auth.getUser();
+        if (error) throw error;
+        if (!data.user) throw new Error("Authentication is required to load connected accounts.");
+        const connections = await listCreatorConnections(client, data.user.id);
+        if (connections.some((connection) => connection.creator_user_id !== data.user.id)) {
+          throw new Error("Connected account ownership could not be confirmed.");
+        }
+        return connections;
+      },
       loadBrandResume: (workspaceId) => loadBrandOnboardingResume(client, workspaceId),
+      ensureCreatorDraft: (profileId) => ensureCreatorDraft(client, profileId),
+      saveCreatorDraft: (draft, fields) => saveCreatorDraft(client, draft.profile_id, draft.revision, fields),
+      uploadCreatorPhoto: (plan, file) => uploadAndRegisterProfileMedia(client, plan, file),
       ensureBrandDraft: (profileId) => ensureBrandDraft(client, profileId),
       saveBrandDraft: (draft, fields) => saveBrandDraft(client, draft.profile_id, draft.revision, fields),
       uploadBrandLogo: (plan, file) => uploadAndRegisterProfileMedia(client, plan, file),
@@ -121,16 +145,34 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
     }
   }
 
+  async function presentCreatorResume(resume: CreatorOnboardingResume, token: number) {
+    if (token !== checkToken.current) return;
+    if (resume.kind === "identity_required") {
+      setStage({ kind: "appearance", role: "creator" });
+    } else if (resume.kind === "creator_ready") {
+      setStage({ kind: "saved", role: "creator", state: "complete" });
+    } else {
+      const draft = resume.draft ?? await services.ensureCreatorDraft(resume.profileId);
+      if (token !== checkToken.current) return;
+      const connections = await services.loadCreatorConnections();
+      if (token !== checkToken.current) return;
+      if (resume.screen === "CON-ONB-001") {
+        setStage({ kind: "creator_accounts", draft, displayName: resume.displayName, handle: resume.handle, connections });
+      } else if (resume.screen === "CON-ONB-002") {
+        setStage({ kind: "creator_experience", draft, displayName: resume.displayName, handle: resume.handle, connections });
+      } else {
+        setStage({ kind: "creator_pending", draft, displayName: resume.displayName, handle: resume.handle, connections });
+      }
+    }
+  }
+
   async function chooseRole(role: SignupRole) {
     const token = ++checkToken.current;
     setStage({ kind: "checking", role });
     try {
       if (role === "creator") {
         const resume = await services.loadCreatorResume();
-        if (token !== checkToken.current) return;
-        setStage(resume.kind === "identity_required"
-          ? { kind: "appearance", role }
-          : { kind: "saved", role, state: resume.kind === "creator_ready" ? "complete" : "in_progress" });
+        await presentCreatorResume(resume, token);
       } else {
         const resume = await services.loadBrandResume();
         if (token !== checkToken.current) return;
@@ -205,7 +247,12 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
   if (stage.kind === "identity") {
     const props = {
       appearance: appearance ?? "light",
-      onCreated: () => setStage({ kind: "saved", role: stage.role, state: "in_progress" }),
+      onCreated: () => {
+        const token = ++checkToken.current;
+        setStage({ kind: "checking", role: "creator" });
+        void services.loadCreatorResume().then((resume) => presentCreatorResume(resume, token))
+          .catch(() => { if (token === checkToken.current) setStage({ kind: "check_error", role: "creator" }); });
+      },
     };
     return (
       <div className="onboarding-start__frame">
@@ -221,6 +268,40 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
             }} />}
       </div>
     );
+  }
+
+  if (stage.kind === "creator_accounts") {
+    return <CreatorAccountsStep
+      appearance={appearance ?? "light"}
+      displayName={stage.displayName}
+      handle={stage.handle}
+      connections={stage.connections}
+      draft={stage.draft}
+      onUploadPhoto={services.uploadCreatorPhoto}
+      onSave={services.saveCreatorDraft}
+      onSaved={(draft) => setStage({ kind: "creator_experience", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
+      onBack={() => setStage({ kind: "role" })}
+    />;
+  }
+
+  if (stage.kind === "creator_experience") {
+    return <CreatorExperienceStep
+      appearance={appearance ?? "light"}
+      draft={stage.draft}
+      onSave={services.saveCreatorDraft}
+      onSaved={(draft) => setStage({ kind: "creator_pending", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
+      onBack={(draft) => setStage({ kind: "creator_accounts", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
+    />;
+  }
+
+  if (stage.kind === "creator_pending") {
+    return <main className="onboarding-start__status">
+      <h1>Creator setup is saved</h1>
+      <p>Your experience is on your account. The remaining profile steps and social connections are being prepared.</p>
+      <button onClick={() => setStage({ kind: "creator_experience", draft: stage.draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}>Edit experience</button>
+      <button className="onboarding-start__secondary" onClick={() => setStage({ kind: "creator_accounts", draft: stage.draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}>Edit identity and accounts</button>
+      <button className="onboarding-start__secondary" onClick={() => setStage({ kind: "role" })}>Choose another path</button>
+    </main>;
   }
 
   if (stage.kind === "brand_business") {

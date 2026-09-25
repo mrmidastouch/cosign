@@ -13,7 +13,7 @@ import {
 
 export type CreatorOnboardingResume =
   | { kind: "identity_required"; role: "creator" }
-  | { kind: "creator_draft"; profileId: string; screen: CreatorDraft["current_screen"]; draft: CreatorDraft | null }
+  | { kind: "creator_draft"; profileId: string; displayName: string; handle: string; screen: CreatorDraft["current_screen"]; draft: CreatorDraft | null }
   | { kind: "creator_ready"; profileId: string };
 
 export type BrandOnboardingResume =
@@ -27,17 +27,17 @@ export type BrandWorkspaceOption = BrandSignupIdentity & { brandName: string; ha
 async function loadProfileState(
   client: SupabaseClient<Database>,
   profileId: string,
-): Promise<{ published: boolean; displayName: string }> {
+): Promise<{ published: boolean; displayName: string; handle: string }> {
   const { data, error } = await client
     .from("profiles")
-    .select("id,published_at,display_name")
+    .select("id,published_at,display_name,handle")
     .eq("id", profileId)
     .single();
   if (error) throw error;
   if (!data || data.id !== profileId) {
     throw new Error("Onboarding profile is unavailable.");
   }
-  return { published: data.published_at !== null, displayName: data.display_name };
+  return { published: data.published_at !== null, displayName: data.display_name, handle: data.handle };
 }
 
 export async function loadCreatorOnboardingResume(
@@ -47,7 +47,7 @@ export async function loadCreatorOnboardingResume(
   const creator = identities.creator;
   if (!creator) return { kind: "identity_required", role: "creator" };
 
-  const { published } = await loadProfileState(client, creator.profileId);
+  const { published, displayName, handle } = await loadProfileState(client, creator.profileId);
   if (creator.onboardingState === "complete") {
     if (!published) throw new Error("Creator setup state needs reconciliation.");
     return { kind: "creator_ready", profileId: creator.profileId };
@@ -58,6 +58,8 @@ export async function loadCreatorOnboardingResume(
   return {
     kind: "creator_draft",
     profileId: creator.profileId,
+    displayName,
+    handle,
     screen: draft?.current_screen ?? "CON-ONB-001",
     draft,
   };

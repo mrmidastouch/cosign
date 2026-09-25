@@ -71,11 +71,11 @@ test("creator resumes the saved server draft and exact screen", async () => {
   const draft = { profile_id: "creator-1", current_screen: "CON-ONB-003", revision: 4, niches: ["beauty"] };
   const { client } = fakeClient({
     creator: { profile_id: "creator-1", onboarding_state: "in_progress" },
-    profiles: { "creator-1": { id: "creator-1", published_at: null } },
+    profiles: { "creator-1": { id: "creator-1", published_at: null, display_name: "Creator One", handle: "creator_one" } },
     creatorDrafts: { "creator-1": draft },
   });
   assert.deepEqual(await loadCreatorOnboardingResume(client), {
-    kind: "creator_draft", profileId: "creator-1", screen: "CON-ONB-003", draft,
+    kind: "creator_draft", profileId: "creator-1", displayName: "Creator One", handle: "creator_one", screen: "CON-ONB-003", draft,
   });
 });
 
