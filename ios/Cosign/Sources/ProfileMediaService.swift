@@ -104,6 +104,9 @@ enum ProfileMediaService {
         data: Data,
         plan: ProfileMediaUploadPlan
     ) async throws -> String {
+        guard (1...maxImageBytes).contains(data.count) else {
+            throw ProfileMediaError.invalidImage
+        }
         do {
             try await upload(data: data, plan: plan)
         } catch {

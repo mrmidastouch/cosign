@@ -75,6 +75,9 @@ export async function uploadAndRegisterProfileMedia(
   plan: ProfileMediaUploadPlan,
   file: File,
 ): Promise<string> {
+  if (file.size < 1 || file.size > MAX_IMAGE_BYTES || file.type !== plan.contentType) {
+    throw new Error("The selected image changed. Create a new upload plan.");
+  }
   try {
     await uploadProfileMedia(client, plan, file);
   } catch (uploadError) {
