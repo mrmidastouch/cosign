@@ -1,24 +1,32 @@
 import SwiftUI
 
-// REF-045 preview: private accepted-deal conversations are grouped by
-// campaign category and campaign. Rooms and announcements remain separate.
+// REF-045 preview: one room per campaign and private accepted-deal
+// conversations are grouped by category and campaign.
 struct BrandPrivateInboxView: View {
     let workspaceID: UUID
     let brandName: String
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var rows: [BrandPrivateInboxRow] = []
+    @State private var rooms: [BrandCampaignSummary] = []
+    @State private var roomCursor: BrandCampaignCursor?
     @State private var cursor: BrandInboxCursor?
     @State private var loading = true
     @State private var failed = false
     @State private var loadingMore = false
     @State private var moreFailed = false
+    @State private var loadingMoreRooms = false
+    @State private var roomsMoreFailed = false
     @State private var generation = 0
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var roomReady: Bool {
+        let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW")
+        return flag as? String == "YES" || flag as? Bool == true
+    }
 
     var body: some View {
         ZStack {
@@ -41,7 +49,8 @@ struct BrandPrivateInboxView: View {
                         .foregroundStyle(ink)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.top, 26)
-                    Text("Private conversations from accepted campaign deals.")
+                    Text(roomReady ? "Campaign rooms and private conversations from accepted deals." :
+                         "Private conversations from accepted campaign deals.")
                         .font(.subheadline).foregroundStyle(muted)
                         .padding(.top, 7)
                     content.padding(.top, 22)
@@ -72,8 +81,8 @@ struct BrandPrivateInboxView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 24) {
-                if rows.isEmpty {
-                    statePanel("No private conversations yet. They appear here after an application is accepted.")
+                if rows.isEmpty && rooms.isEmpty {
+                    statePanel("No conversations yet. Private conversations appear after an application is accepted.")
                 }
                 categorySection(.tiktokShop, "TikTok Shop")
                 categorySection(.ugc, "UGC")
@@ -89,6 +98,18 @@ struct BrandPrivateInboxView: View {
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .background(surface, in: Capsule())
                 }
+                if roomReady && roomCursor != nil {
+                    Button(loadingMoreRooms ? "Loading rooms…" :
+                           roomsMoreFailed ? "Retry loading rooms" :
+                           "Load more campaign rooms") {
+                        Task { await loadMoreRooms() }
+                    }
+                    .disabled(loadingMoreRooms)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(CosignTheme.purple)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(surface, in: Capsule())
+                }
             }
         }
     }
@@ -97,8 +118,9 @@ struct BrandPrivateInboxView: View {
         _ kind: CosignCampaignType, _ label: String
     ) -> some View {
         let entries = rows.filter { $0.campaign_type == kind }
-        if !entries.isEmpty {
-            let campaignIDs = entries.reduce(into: [UUID]()) { result, row in
+        let kindRooms = roomReady ? rooms.filter { $0.campaign_type == kind } : []
+        if !entries.isEmpty || !kindRooms.isEmpty {
+            let campaignIDs = entries.reduce(into: kindRooms.map(\.campaign_id)) { result, row in
                 if !result.contains(row.campaign_id) {
                     result.append(row.campaign_id)
                 }
@@ -108,11 +130,40 @@ struct BrandPrivateInboxView: View {
                     .accessibilityAddTraits(.isHeader)
                 ForEach(campaignIDs, id: \.self) { campaignID in
                     VStack(alignment: .leading, spacing: 9) {
-                        Text(entries.first(where: {
+                        Text(kindRooms.first(where: {
+                            $0.campaign_id == campaignID
+                        })?.title ?? entries.first(where: {
                             $0.campaign_id == campaignID
                         })?.campaign_title ?? "Campaign")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(muted)
+                        if roomReady {
+                            NavigationLink {
+                                BrandCampaignRoomView(
+                                    campaignID: campaignID,
+                                    workspaceID: workspaceID
+                                )
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "number")
+                                        .foregroundStyle(accent(kind))
+                                        .frame(width: 42, height: 42)
+                                        .background(accent(kind).opacity(0.13),
+                                                    in: RoundedRectangle(cornerRadius: 13))
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Announcements & Main chat")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(ink)
+                                        Text("Brief and shared campaign conversation")
+                                            .font(.caption).foregroundStyle(muted)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(14)
+                                .background(surface, in: RoundedRectangle(cornerRadius: 16))
+                            }
+                            .buttonStyle(.plain)
+                        }
                         ForEach(entries.filter { $0.campaign_id == campaignID }) {
                             row in conversationRow(row, kind: kind)
                         }
@@ -189,15 +240,39 @@ struct BrandPrivateInboxView: View {
             let page = try await BrandPrivateInboxService.list(
                 workspaceID: workspaceID
             )
+            let roomPage = roomReady ? try await BrandCampaignSummariesService.list(
+                workspaceID: workspaceID
+            ) : nil
             guard request == generation else { return }
             rows = page.conversations
             cursor = page.nextCursor
+            rooms = roomPage?.campaigns ?? []
+            roomCursor = roomPage?.nextCursor
             loading = false
         } catch {
             guard request == generation else { return }
             failed = true
             loading = false
         }
+    }
+
+    @MainActor private func loadMoreRooms() async {
+        guard let roomCursor, !loadingMoreRooms else { return }
+        let request = generation
+        loadingMoreRooms = true
+        roomsMoreFailed = false
+        do {
+            let page = try await BrandCampaignSummariesService.list(
+                workspaceID: workspaceID, before: roomCursor
+            )
+            guard request == generation else { return }
+            let seen = Set(rooms.map(\.campaign_id))
+            rooms += page.campaigns.filter { !seen.contains($0.campaign_id) }
+            self.roomCursor = page.nextCursor
+        } catch {
+            if request == generation { roomsMoreFailed = true }
+        }
+        if request == generation { loadingMoreRooms = false }
     }
 
     @MainActor private func loadMore() async {
