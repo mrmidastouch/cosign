@@ -21,6 +21,7 @@
     "test:campaign-intake": "node --experimental-strip-types --test tests/campaign-intake.test.mjs",
     "test:brand-campaigns": "node --experimental-strip-types --test tests/brand-campaign-summaries.test.mjs",
     "test:creator-discovery": "node --experimental-strip-types --test tests/brand-creator-discovery.test.mjs",
+    "test:campaign-outreach": "node --experimental-strip-types --test tests/campaign-outreach.test.mjs",
     "test:campaign-draft-save": "node --experimental-strip-types --test tests/campaign-draft-save.test.mjs",
     "test:campaign-draft-form": "node --experimental-strip-types --test tests/campaign-draft-form.test.mjs",
     "test:campaign-publish": "node --experimental-strip-types --test tests/campaign-publish.test.mjs",

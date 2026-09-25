@@ -73,6 +73,14 @@ export function brandCreatorDiscoveryPreviewReady(): boolean {
   }
 }
 
+// Direct outreach requires local-only discovery, campaign summaries, and the
+// private Brand inbox. One default-off switch cannot expose missing routes.
+export function brandOutreachPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_BRAND_OUTREACH_PREVIEW === "true"
+    && brandCreatorDiscoveryPreviewReady() && brandCampaignPreviewReady()
+    && brandInboxPreviewReady();
+}
+
 // Exact Brand applicant links use a later local-only single-record RPC.
 export function brandApplicantDeepLinkPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW === "true"

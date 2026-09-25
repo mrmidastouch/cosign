@@ -94,7 +94,7 @@ export function CreatorDeals({ chatReady = false, roomReady = false,
       <h1>My deals</h1>
       {notificationsReady && <NotificationEntryLink role="creator"
         href="/notifications" />}
-      <section className="creator-deals__results" aria-label="Accepted deals" aria-live="polite">
+      <section className="creator-deals__results" aria-label="Deals" aria-live="polite">
         {state === "loading" && <p className="creator-board__message">Loading your deals…</p>}
         {state === "error" && <div className="creator-board__message" role="alert">
           <p>Your deals could not load.</p>
@@ -124,14 +124,16 @@ export function CreatorDeals({ chatReady = false, roomReady = false,
             </span>
           </div>
           <h2>{deal.title || "Campaign"}</h2>
-          <p className="creator-deals__stage">{stageLabel[deal.deal_stage]}</p>
+          <p className="creator-deals__stage">{deal.deal_origin === "brand_outreach"
+            ? "Brand reached out" : stageLabel[deal.deal_stage]}</p>
           {deal.deal_stage === "contract_pending" &&
             <p className="creator-deals__note">Commercial terms are being prepared. No contract has been sent.</p>}
           {chatReady && <Link className="creator-deals__chat-link"
             href={`/deals/${deal.deal_id}/messages`}>Open conversation</Link>}
           {roomReady && <Link className="creator-deals__chat-link"
             href={`/deals/${deal.deal_id}/room`}>Open campaign room</Link>}
-          <small>Accepted {new Date(deal.accepted_at).toLocaleDateString()}</small>
+          <small>{deal.deal_origin === "brand_outreach" ? "Received" : "Accepted"}
+            {" "}{new Date(deal.accepted_at).toLocaleDateString()}</small>
         </article>)}
         {cursor && <button type="button" className="creator-board__more"
           disabled={state === "more"} onClick={() => void loadMore()}>

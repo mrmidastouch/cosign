@@ -15,12 +15,18 @@ enum CosignDealStage: String, Decodable {
     case readOnlyArchive = "read_only_archive"
 }
 
+enum CosignDealOrigin: String, Decodable {
+    case campaignApplication = "campaign_application"
+    case brandOutreach = "brand_outreach"
+}
+
 struct CreatorDealCard: Decodable, Identifiable {
     let deal_id: UUID
     let campaign_id: UUID
     let campaign_version: Int
     let accepted_at: String
     let deal_stage: CosignDealStage
+    let deal_origin: CosignDealOrigin
     let campaign_type: CosignCampaignType
     let title: String?
     let brand_profile_id: UUID

@@ -166,7 +166,8 @@ struct CreatorDealsView: View {
             Text(card.title ?? "Campaign")
                 .font(.title3.weight(.bold)).foregroundStyle(ink)
                 .padding(.top, 15)
-            Text(stageLabel(card.deal_stage))
+            Text(card.deal_origin == .brandOutreach
+                 ? "Brand reached out" : stageLabel(card.deal_stage))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(CosignTheme.purple)
                 .padding(.top, 7)
@@ -206,7 +207,7 @@ struct CreatorDealsView: View {
                 .padding(.top, 7)
             }
             Divider().padding(.top, 15)
-            Text("Accepted \(dateLabel(card.accepted_at))")
+            Text("\(card.deal_origin == .brandOutreach ? "Received" : "Accepted") \(dateLabel(card.accepted_at))")
                 .font(.caption).foregroundStyle(muted)
                 .padding(.top, 11)
         }

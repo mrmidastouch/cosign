@@ -8,12 +8,15 @@ export type CreatorDealStage =
   | "approved" | "payment_due" | "payment_in_progress"
   | "completed" | "read_only_archive";
 
+export type CreatorDealOrigin = "campaign_application" | "brand_outreach";
+
 export type CreatorDealCard = {
   deal_id: string;
   campaign_id: string;
   campaign_version: number;
   accepted_at: string;
   deal_stage: CreatorDealStage;
+  deal_origin: CreatorDealOrigin;
   campaign_type: CampaignType;
   title: string | null;
   brand_profile_id: string;
@@ -51,6 +54,7 @@ const stages = new Set<CreatorDealStage>([
   "read_only_archive",
 ]);
 const kinds = new Set<CampaignType>(["tiktok_shop", "ugc", "meta_ads"]);
+const origins = new Set<CreatorDealOrigin>(["campaign_application", "brand_outreach"]);
 
 // Migration twenty-six is local-only. The RPC scopes every row to auth.uid()
 // and never returns Pending/Passed applications or Brand contract drafts.
@@ -78,6 +82,7 @@ export async function listCreatorDealPage(
     || !Number.isInteger(row.campaign_version) || row.campaign_version < 1
     || !Number.isFinite(Date.parse(row.accepted_at))
     || !stages.has(row.deal_stage) || !kinds.has(row.campaign_type)
+    || !origins.has(row.deal_origin)
     || typeof row.brand_display_name !== "string"
     || typeof row.brand_handle !== "string")) {
     throw new Error("Creator Deals were not confirmed by the server.");

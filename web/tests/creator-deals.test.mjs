@@ -12,6 +12,7 @@ const acceptedAt = "2026-09-25T12:00:00Z";
 const card = {
   deal_id: dealId, campaign_id: campaignId, campaign_version: 2,
   accepted_at: acceptedAt, deal_stage: "contract_pending",
+  deal_origin: "campaign_application",
   campaign_type: "ugc", title: "Real campaign",
   brand_profile_id: brandId, brand_handle: "real_brand",
   brand_display_name: "Real Brand", brand_avatar_path: null,
@@ -48,6 +49,18 @@ test("Creator Deals reader rejects invalid limits, cursors, and response states"
   assert.equal(calls, 0);
   await assert.rejects(listCreatorDealPage(client), /not confirmed/);
   assert.equal(calls, 1);
+});
+
+test("Creator Deals reader preserves verified Brand outreach provenance", async () => {
+  const client = { rpc: async () => ({
+    data: [{ ...card, deal_stage: "accepted_or_outreach", deal_origin: "brand_outreach" }],
+    error: null,
+  }) };
+  const page = await listCreatorDealPage(client);
+  assert.equal(page.deals[0].deal_origin, "brand_outreach");
+  await assert.rejects(listCreatorDealPage({ rpc: async () => ({
+    data: [{ ...card, deal_origin: "unknown" }], error: null,
+  }) }), /not confirmed/);
 });
 
 test("Brand avatar signing requires a path under that Brand profile", async () => {

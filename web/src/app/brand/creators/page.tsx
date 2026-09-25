@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ConnectedBrandCreatorDiscovery } from "@/components/brand/brand-creator-discovery";
 import {
   brandCampaignPreviewReady, brandCreatorDiscoveryPreviewReady,
-  brandInboxPreviewReady,
+  brandInboxPreviewReady, brandOutreachPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -42,5 +42,6 @@ export default async function BrandCreatorDiscoveryPage({ searchParams }: PagePr
   return <ConnectedBrandCreatorDiscovery workspaceId={resume.workspaceId}
     brandName={resume.brandName}
     campaignsReady={brandCampaignPreviewReady()}
-    inboxReady={brandInboxPreviewReady()} />;
+    inboxReady={brandInboxPreviewReady()}
+    outreachReady={brandOutreachPreviewReady()} />;
 }
