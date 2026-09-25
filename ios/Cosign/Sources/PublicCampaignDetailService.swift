@@ -1,0 +1,128 @@
+import Foundation
+import Supabase
+
+struct PublicCampaignDetailExample: Decodable {
+    let position: Int
+    let reference_url: String?
+    let note: String?
+}
+
+struct PublicCampaignDetailImage: Decodable {
+    let position: Int
+    let storage_path: String
+}
+
+struct PublicCampaignShopDetail: Decodable {
+    let product_name: String?
+    let shop_product_url: String?
+    let product_video_url: String?
+    let images: [PublicCampaignDetailImage]
+}
+
+struct PublicCampaignUGCDetail: Decodable {
+    let posting_model: String?
+    let required_platform: String?
+    let usage_terms: String?
+    let revision_rounds: Int?
+}
+
+struct PublicCampaignMetaAdsDetail: Decodable {
+    let creative_scope: String?
+    let planned_ad_budget_minor: Int?
+    let ad_budget_currency_code: String?
+    let usage_terms: String?
+}
+
+struct PublicCampaignDetail: Decodable {
+    let campaign_id: UUID
+    let published_version: Int
+    let published_at: String
+    let campaign_type: CosignCampaignType
+    let application_intake: CosignApplicationIntake
+    let applications_close_at: String?
+    let brand_profile_id: UUID
+    let brand_handle: String
+    let brand_display_name: String
+    let brand_avatar_path: String?
+    let title: String?
+    let brief: String?
+    let requirements: String?
+    let deliverables_summary: String?
+    let rights_summary: String?
+    let account_requirements: String?
+    let flat_pay_minor: Int?
+    let currency_code: String?
+    let commission_terms: String?
+    let product_terms: String?
+    let reimbursement_terms: String?
+    let due_at: String?
+    let examples: [PublicCampaignDetailExample]
+    let shop: PublicCampaignShopDetail?
+    let ugc: PublicCampaignUGCDetail?
+    let meta_ads: PublicCampaignMetaAdsDetail?
+}
+
+struct PublicCampaignDetailMedia {
+    let brandAvatarURL: URL?
+    let shopImageURLs: [URL]
+}
+
+enum PublicCampaignDetailError: Error {
+    case mismatchedResult
+}
+
+private struct PublicCampaignDetailParameters: Encodable {
+    let p_campaign_id: UUID
+}
+
+// Migration eighteen is local-only. This reader is invoked only by the
+// reusable Board sheet; the release app does not route into Board yet.
+enum PublicCampaignDetailService {
+    static func load(campaignID: UUID) async throws -> PublicCampaignDetail? {
+        let detail: PublicCampaignDetail? = try await CosignBackend.publicClient
+            .rpc("get_public_campaign_detail", params: PublicCampaignDetailParameters(
+                p_campaign_id: campaignID
+            ))
+            .execute()
+            .value
+        guard let detail else { return nil }
+        guard detail.campaign_id == campaignID, detail.published_version > 0 else {
+            throw PublicCampaignDetailError.mismatchedResult
+        }
+        return detail
+    }
+
+    static func media(for detail: PublicCampaignDetail) async -> PublicCampaignDetailMedia {
+        guard let client = try? CosignBackend.publicClient else {
+            return PublicCampaignDetailMedia(brandAvatarURL: nil, shopImageURLs: [])
+        }
+        let avatarName = PublicCampaignCardsService.safeName(
+            detail.brand_avatar_path,
+            bucket: "brand-public-media", ownerID: detail.brand_profile_id
+        )
+        let avatarURL: URL?
+        if let avatarName {
+            avatarURL = try? await client.storage.from("brand-public-media")
+                .createSignedURL(path: avatarName, expiresIn: 300)
+        } else {
+            avatarURL = nil
+        }
+
+        var imageURLs: [URL] = []
+        if detail.campaign_type == .tiktokShop {
+            for image in detail.shop?.images ?? [] {
+                guard let name = PublicCampaignCardsService.safeName(
+                    image.storage_path,
+                    bucket: "campaign-shop-media", ownerID: detail.campaign_id
+                ) else { continue }
+                if let url = try? await client.storage.from("campaign-shop-media")
+                    .createSignedURL(path: name, expiresIn: 300) {
+                    imageURLs.append(url)
+                }
+            }
+        }
+        return PublicCampaignDetailMedia(
+            brandAvatarURL: avatarURL, shopImageURLs: imageURLs
+        )
+    }
+}

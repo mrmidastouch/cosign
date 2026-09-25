@@ -111,7 +111,7 @@ enum PublicCampaignCardsService {
         return PublicCampaignCardMedia(brandAvatarURL: avatar, shopImageURL: product)
     }
 
-    private static func safeName(_ path: String?, bucket: String, ownerID: UUID) -> String? {
+    static func safeName(_ path: String?, bucket: String, ownerID: UUID) -> String? {
         guard let path else { return nil }
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 3, parts[0] == bucket,

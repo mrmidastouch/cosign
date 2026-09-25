@@ -10,6 +10,10 @@ struct CreatorBoardView: View {
         var id: UUID { card.campaign_id }
     }
 
+    private struct CampaignSelection: Identifiable {
+        let id: UUID
+    }
+
     @Environment(\.colorScheme) private var colorScheme
     @State private var searchDraft = ""
     @State private var submittedSearch = ""
@@ -22,6 +26,7 @@ struct CreatorBoardView: View {
     @State private var loadingMore = false
     @State private var moreFailed = false
     @State private var generation = 0
+    @State private var selectedCampaign: CampaignSelection?
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -60,6 +65,12 @@ struct CreatorBoardView: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
             .toolbar(.hidden, for: .navigationBar)
+        }
+        .sheet(item: $selectedCampaign) { selection in
+            PublicCampaignDetailView(campaignID: selection.id)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(26)
         }
         .task { await refresh() }
     }
@@ -221,9 +232,15 @@ struct CreatorBoardView: View {
                 .accessibilityLabel("Campaign product image")
                 .padding(.top, 14)
             }
-            Text(card.title ?? "Campaign")
-                .font(.title3.weight(.bold)).foregroundStyle(ink)
-                .padding(.top, 15)
+            Button {
+                selectedCampaign = CampaignSelection(id: card.campaign_id)
+            } label: {
+                Text(card.title ?? "Campaign")
+                    .font(.title3.weight(.bold)).foregroundStyle(ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityLabel("Open \(card.title ?? "campaign") details")
+            .padding(.top, 15)
             Text(paySummary(card))
                 .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
                 .padding(.top, 6)
