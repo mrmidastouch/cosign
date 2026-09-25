@@ -540,6 +540,18 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .campaign-editor__media p { margin: 0 0 13px; color: #746e7b; font-size: 12px; }
 .campaign-editor__gallery { display: flex; gap: 9px; overflow-x: auto; padding-bottom: 8px; }
 .campaign-editor__photo { flex: 0 0 92px; height: 116px; display: grid; place-items: center; border: 1px dashed #c9c2d8; border-radius: 11px; background: #f7f5fb; color: #897da2; font-size: 12px; text-align: center; }
+.campaign-editor__gallery-item { flex: 0 0 112px; min-width: 0; }
+.campaign-editor__gallery-item .campaign-editor__photo { width: 100%; overflow: hidden; }
+.campaign-editor__photo img { width: 100%; height: 100%; object-fit: cover; }
+.campaign-editor__photo-add { width: 92px; min-height: 116px; align-self: start; grid-template-rows: 1fr auto; padding: 19px 6px; font: inherit; cursor: pointer; }
+.campaign-editor__photo-add span:first-child { font-size: 27px; }
+.campaign-editor__photo-actions { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 5px; }
+.campaign-editor__photo-actions button { min-width: 25px; min-height: 30px; padding: 3px; border: 1px solid #ded9e6; border-radius: 6px; background: #fff; color: #5e44b8; font: inherit; font-size: 11px; cursor: pointer; }
+.campaign-editor__photo-actions button:disabled, .campaign-editor__photo-add:disabled { opacity: .5; cursor: default; }
+.campaign-editor__file { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.campaign-editor__media-error { margin: 10px 0; color: #912d46 !important; }
+.campaign-editor__media-retry { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.campaign-editor__media-retry button { min-height: 40px; padding: 7px 12px; border: 1px solid #c6bced; border-radius: 9px; background: #f7f3ff; color: #5e44b8; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .campaign-editor__example { margin: 0 0 13px; padding: 17px 17px 2px; border: 1px solid #e8e4ed; border-radius: 14px; }
 .campaign-editor__notice { padding: 13px 15px; border-radius: 11px; background: #f1ecff; color: #4d3a95; font-size: 13px; line-height: 1.45; }
 .campaign-editor__notice.is-error { background: #fff0f2; color: #912d46; }

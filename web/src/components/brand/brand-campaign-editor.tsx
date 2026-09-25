@@ -5,6 +5,7 @@ import { CampaignDraftSaveSession } from "@/lib/campaign-draft-save";
 import { formFromSnapshot, saveInputFromForm, type CampaignDraftForm } from "@/lib/campaign-draft-form";
 import { saveCampaignDraft, type CampaignSnapshot, type CampaignType } from "@/lib/supabase/campaigns";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { ShopProductGallery } from "./shop-product-gallery";
 
 const kinds: { kind: CampaignType; label: string }[] = [
   { kind: "tiktok_shop", label: "TikTok Shop" },
@@ -135,17 +136,9 @@ export function BrandCampaignEditor({ snapshot, workspaceId, brandName }: {
               <input type="url" value={form.productVideoUrl}
                 onChange={(event) => set("productVideoUrl", event.target.value)} />
             </Field>
-            <div className="campaign-editor__media" aria-label="Product photos">
-              <h3>Product photos</h3>
-              <p>Shop listings need 3–10 product photos before publication.</p>
-              <div className="campaign-editor__gallery">
-                {Array.from({ length: Math.max(3, form.productImagePaths.length) }, (_, index) =>
-                  <div className="campaign-editor__photo" key={index}>
-                    <span>{form.productImagePaths[index] ? `Photo ${index + 1}` : "+"}</span>
-                  </div>)}
-              </div>
-              <small>Photo upload is being connected. Existing photo references are preserved when you save.</small>
-            </div>
+            <ShopProductGallery campaignId={snapshot.campaign.id}
+              paths={form.productImagePaths}
+              onChange={(paths) => set("productImagePaths", paths)} />
           </>}
           {snapshot.kind === "ugc" && <>
             {text("postingModel", "Posting model", "For example, creator posts or delivers content only")}
