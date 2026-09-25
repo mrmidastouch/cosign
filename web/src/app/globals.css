@@ -191,6 +191,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-business__field input[aria-invalid="true"] { border-color: #b02c57; }
 .brand-business__hint, .brand-business__field-error { margin: 8px 2px 0; font-size: 13px; line-height: 1.4; }
 .brand-business__hint { color: var(--brand-muted); }
+.brand-business__retry { min-height: 42px; margin-top: 8px; padding: 8px 14px; border: 1px solid var(--lilac); border-radius: 999px; background: var(--brand-input); color: var(--lilac); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .brand-business__field-error, .brand-business__error { color: #a5214c; }
 .brand-business--dark .brand-business__field-error, .brand-business--dark .brand-business__error { color: #ff9cbd; }
 .brand-business__fieldset { min-width: 0; padding: 0; border: 0; }

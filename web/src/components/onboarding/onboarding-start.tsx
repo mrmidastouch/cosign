@@ -24,7 +24,7 @@ import {
   ensureBrandDraft, ensureCreatorDraft, saveBrandDraft,
   type BrandDraft, type BrandDraftFields,
 } from "@/lib/supabase/onboarding-drafts";
-import { createProfileMediaUploadPlan, uploadAndRegisterProfileMedia } from "@/lib/supabase/profile-media";
+import { uploadAndRegisterProfileMedia, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
 
 export type OnboardingStartServices = {
   loadAppearance: () => Promise<Appearance | null>;
@@ -33,7 +33,7 @@ export type OnboardingStartServices = {
   loadBrandResume: (workspaceId?: string) => Promise<BrandOnboardingResume>;
   ensureBrandDraft: (profileId: string) => Promise<BrandDraft>;
   saveBrandDraft: (draft: BrandDraft, fields: BrandDraftFields) => Promise<BrandDraft>;
-  uploadBrandLogo: (profileId: string, file: File) => Promise<string>;
+  uploadBrandLogo: (plan: ProfileMediaUploadPlan, file: File) => Promise<string>;
   beginCreator: (input: IdentityInput) => Promise<CreatorSignupIdentity>;
   beginBrand: (input: IdentityInput) => Promise<BrandSignupIdentity>;
 };
@@ -59,9 +59,7 @@ export function ConnectedOnboardingStart() {
       loadBrandResume: (workspaceId) => loadBrandOnboardingResume(client, workspaceId),
       ensureBrandDraft: (profileId) => ensureBrandDraft(client, profileId),
       saveBrandDraft: (draft, fields) => saveBrandDraft(client, draft.profile_id, draft.revision, fields),
-      uploadBrandLogo: (profileId, file) => uploadAndRegisterProfileMedia(
-        client, createProfileMediaUploadPlan(profileId, "brand", file), file,
-      ),
+      uploadBrandLogo: (plan, file) => uploadAndRegisterProfileMedia(client, plan, file),
       beginCreator: async (input) => {
         const identity = await beginCreatorSignup(client, input);
         await ensureCreatorDraft(client, identity.profileId);
@@ -203,7 +201,7 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
           appearance={appearance ?? "light"}
           brandName={stage.brandName}
           draft={stage.draft}
-          onUploadLogo={(file) => services.uploadBrandLogo(stage.draft.profile_id, file)}
+          onUploadLogo={services.uploadBrandLogo}
           onSave={(fields) => services.saveBrandDraft(stage.draft, fields)}
           onSaved={() => setStage({ kind: "saved", role: "brand", state: "in_progress" })}
           onBack={() => setStage({ kind: "role" })}

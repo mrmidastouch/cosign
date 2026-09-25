@@ -4,7 +4,10 @@ struct OnboardingStartActions {
     let loadAppearance: () async throws -> CosignAppearance?
     let saveAppearance: (CosignAppearance) async throws -> CosignAppearance
     let loadCreatorResume: () async throws -> CreatorOnboardingResume
-    let loadBrandResume: () async throws -> BrandOnboardingResume
+    let loadBrandResume: (UUID?) async throws -> BrandOnboardingResume
+    let ensureBrandDraft: (UUID) async throws -> BrandOnboardingDraft
+    let saveBrandDraft: (BrandOnboardingDraft, BrandOnboardingDraftFields) async throws -> BrandOnboardingDraft
+    let uploadBrandLogo: (Data, ProfileMediaUploadPlan) async throws -> String
     let beginCreator: (String, String) async throws -> CreatorSignupIdentity
     let beginBrand: (String, String) async throws -> BrandSignupIdentity
 
@@ -14,7 +17,18 @@ struct OnboardingStartActions {
             loadAppearance: { try await AppearancePreferenceService.load() },
             saveAppearance: { try await AppearancePreferenceService.save($0) },
             loadCreatorResume: { try await OnboardingResumeService.creator() },
-            loadBrandResume: { try await OnboardingResumeService.brand() },
+            loadBrandResume: { try await OnboardingResumeService.brand(selectedWorkspaceID: $0) },
+            ensureBrandDraft: { try await OnboardingDraftService.ensureBrand(profileID: $0) },
+            saveBrandDraft: { draft, fields in
+                try await OnboardingDraftService.saveBrand(
+                    profileID: draft.profile_id,
+                    expectedRevision: draft.revision,
+                    fields: fields
+                )
+            },
+            uploadBrandLogo: { data, plan in
+                return try await ProfileMediaService.uploadAndRegister(data: data, plan: plan)
+            },
             beginCreator: { name, handle in
                 let identity = try await IdentityService.beginCreatorSignup(
                     handle: handle, displayName: name
@@ -47,9 +61,10 @@ struct OnboardingStartView: View {
         case loadError
         case role
         case checking(SignupRole)
-        case checkError(SignupRole)
+        case checkError(SignupRole, UUID?)
         case appearance(SignupRole)
         case identity(SignupRole)
+        case brandBusiness(name: String, draft: BrandOnboardingDraft)
         case saved(SignupRole, SavedState)
     }
 
@@ -75,9 +90,12 @@ struct OnboardingStartView: View {
                     checkGeneration += 1
                     stage = .role
                 }
-            case .checkError(let role):
+            case .checkError(let role, let workspaceID):
                 statusView(title: "We couldn’t load your setup.", message: "Your saved information is still on your account.", actionTitle: "Retry") {
-                    Task { await chooseRole(role) }
+                    Task {
+                        if role == .brand { await resumeBrand(workspaceID: workspaceID) }
+                        else { await chooseRole(role) }
+                    }
                 }
             case .appearance(let role):
                 OnboardingAppearanceChoiceView(
@@ -97,12 +115,24 @@ struct OnboardingStartView: View {
                             stage = .saved(role, .inProgress)
                         }
                     } else {
-                        BrandIdentityStepView(appearance: appearance ?? .light, onCreate: actions.beginBrand) { _ in
-                            stage = .saved(role, .inProgress)
+                        BrandIdentityStepView(appearance: appearance ?? .light, onCreate: actions.beginBrand) { identity in
+                            // The selected workspace ID resolves this newly created Brand even
+                            // when the account owns more than one workspace.
+                            Task { await resumeBrand(workspaceID: identity.workspaceID) }
                         }
                     }
                 }
                 .overlay(alignment: .topLeading) { backButton { stage = .appearance(role) } }
+            case .brandBusiness(let name, let draft):
+                BrandBusinessStepView(
+                    appearance: appearance ?? .light,
+                    brandName: name,
+                    draft: draft,
+                    onUploadLogo: actions.uploadBrandLogo,
+                    onSave: { fields in try await actions.saveBrandDraft(draft, fields) },
+                    onSaved: { _ in stage = .saved(.brand, .inProgress) },
+                    onBack: { stage = .role }
+                )
             case .saved(let role, let savedState):
                 let message: String = switch savedState {
                 case .inProgress: "Your identity is saved. The remaining setup steps are being prepared."
@@ -132,30 +162,54 @@ struct OnboardingStartView: View {
 
     @MainActor
     private func chooseRole(_ role: SignupRole) async {
+        if role == .brand {
+            await resumeBrand(workspaceID: nil)
+            return
+        }
         checkGeneration += 1
         let generation = checkGeneration
         stage = .checking(role)
         do {
-            if role == .creator {
-                let resume = try await actions.loadCreatorResume()
-                guard generation == checkGeneration else { return }
-                switch resume {
-                case .identityRequired: stage = .appearance(role)
-                case .draft: stage = .saved(role, .inProgress)
-                case .ready: stage = .saved(role, .complete)
-                }
-            } else {
-                let resume = try await actions.loadBrandResume()
-                guard generation == checkGeneration else { return }
-                switch resume {
-                case .identityRequired: stage = .appearance(role)
-                case .chooseWorkspace: stage = .saved(role, .chooseWorkspace)
-                case .draft: stage = .saved(role, .inProgress)
-                case .ready: stage = .saved(role, .complete)
+            let resume = try await actions.loadCreatorResume()
+            guard generation == checkGeneration else { return }
+            switch resume {
+            case .identityRequired: stage = .appearance(role)
+            case .draft: stage = .saved(role, .inProgress)
+            case .ready: stage = .saved(role, .complete)
+            }
+        } catch {
+            if generation == checkGeneration { stage = .checkError(role, nil) }
+        }
+    }
+
+    @MainActor
+    private func resumeBrand(workspaceID: UUID?) async {
+        checkGeneration += 1
+        let generation = checkGeneration
+        stage = .checking(.brand)
+        do {
+            let resume = try await actions.loadBrandResume(workspaceID)
+            guard generation == checkGeneration else { return }
+            switch resume {
+            case .identityRequired:
+                stage = .appearance(.brand)
+            case .chooseWorkspace:
+                stage = .saved(.brand, .chooseWorkspace)
+            case .ready:
+                stage = .saved(.brand, .complete)
+            case .draft(_, let profileID, let brandName, let screen, let existing):
+                if screen == "BR-ONB-001" {
+                    let draft: BrandOnboardingDraft
+                    if let existing { draft = existing }
+                    else { draft = try await actions.ensureBrandDraft(profileID) }
+                    guard generation == checkGeneration else { return }
+                    stage = .brandBusiness(name: brandName, draft: draft)
+                } else {
+                    stage = .saved(.brand, .inProgress)
                 }
             }
         } catch {
-            if generation == checkGeneration { stage = .checkError(role) }
+            if generation == checkGeneration { stage = .checkError(.brand, workspaceID) }
         }
     }
 

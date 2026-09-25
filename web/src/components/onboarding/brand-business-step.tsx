@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { validateBrandStep } from "@/lib/onboarding-validation";
 import type { BrandDraft, BrandDraftFields } from "@/lib/supabase/onboarding-drafts";
+import { createProfileMediaUploadPlan, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
 import type { OnboardingAppearance } from "./appearance-choice";
 
 const INDUSTRIES = [
@@ -19,7 +20,7 @@ type Props = {
   appearance: OnboardingAppearance;
   brandName: string;
   draft: BrandDraft;
-  onUploadLogo: (file: File) => Promise<string>;
+  onUploadLogo: (plan: ProfileMediaUploadPlan, file: File) => Promise<string>;
   onSave: (fields: BrandDraftFields) => Promise<BrandDraft>;
   onSaved: (draft: BrandDraft) => void;
   onBack: () => void;
@@ -42,6 +43,7 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
   const [error, setError] = useState<string | null>(null);
   const [logoName, setLogoName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const pendingLogo = useRef<{ plan: ProfileMediaUploadPlan; file: File } | null>(null);
   const [customYearsSelected, setCustomYearsSelected] = useState(
     draft.years_in_business !== null && draft.years_in_business >= 5,
   );
@@ -60,15 +62,29 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
 
   async function selectLogo(file: File | undefined) {
     if (!file || busy) return;
+    try {
+      pendingLogo.current = { plan: createProfileMediaUploadPlan(draft.profile_id, "brand", file), file };
+    } catch (cause) {
+      pendingLogo.current = null;
+      setError(cause instanceof Error ? cause.message : "Choose a JPEG, PNG, or WebP image under 5 MB.");
+      return;
+    }
+    await uploadPendingLogo();
+  }
+
+  async function uploadPendingLogo() {
+    const pending = pendingLogo.current;
+    if (!pending || busy) return;
     setBusy(true);
     setError(null);
     setIssues((old) => ({ ...old, logo_path: "" }));
     try {
-      const path = await onUploadLogo(file);
+      const path = await onUploadLogo(pending.plan, pending.file);
       update("logo_path", path);
-      setLogoName(file.name);
+      setLogoName(pending.file.name);
+      pendingLogo.current = null;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Couldn’t upload the logo. Choose it again to retry.");
+      setError(cause instanceof Error ? cause.message : "Couldn’t upload the logo. Retry with the same file.");
     } finally {
       setBusy(false);
     }
@@ -132,6 +148,8 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
             <p id="brand-business-logo-hint" className={issues.logo_path ? "brand-business__field-error" : "brand-business__hint"}>
               {issues.logo_path || (busy ? "Uploading and registering your logo…" : logoName ? `${logoName} saved` : fields.logo_path ? "Logo saved to this draft" : "JPEG, PNG, or WebP · under 5 MB")}
             </p>
+            {pendingLogo.current && error && <button className="brand-business__retry" type="button" disabled={busy}
+              onClick={() => { void uploadPendingLogo(); }}>Retry logo upload</button>}
           </div>
           <div className="brand-business__field">
             <label htmlFor="brand-business-email">Work email</label>

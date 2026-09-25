@@ -16,13 +16,14 @@ enum CreatorOnboardingResume {
 enum BrandOnboardingResume {
     case identityRequired
     case chooseWorkspace([BrandSignupIdentity])
-    case draft(workspaceID: UUID, profileID: UUID, screen: String, draft: BrandOnboardingDraft?)
-    case ready(workspaceID: UUID, profileID: UUID)
+    case draft(workspaceID: UUID, profileID: UUID, brandName: String, screen: String, draft: BrandOnboardingDraft?)
+    case ready(workspaceID: UUID, profileID: UUID, brandName: String)
 }
 
 private struct ProfilePublication: Decodable {
     let id: UUID
     let published_at: String?
+    let display_name: String
 }
 
 enum OnboardingResumeService {
@@ -30,7 +31,7 @@ enum OnboardingResumeService {
         let identities = try await IdentityService.loadOwnedSignupIdentities()
         guard let creator = identities.creator else { return .identityRequired }
 
-        let published = try await profilePublished(profileID: creator.profileID)
+        let published = try await profileState(profileID: creator.profileID).published_at != nil
         switch creator.onboardingState {
         case "complete":
             guard published else { throw OnboardingResumeError.inconsistentState }
@@ -63,27 +64,33 @@ enum OnboardingResumeService {
         }
         guard let workspace else { throw OnboardingResumeError.workspaceUnavailable }
 
-        if try await profilePublished(profileID: workspace.profileID) {
-            return .ready(workspaceID: workspace.workspaceID, profileID: workspace.profileID)
+        let profile = try await profileState(profileID: workspace.profileID)
+        if profile.published_at != nil {
+            return .ready(
+                workspaceID: workspace.workspaceID,
+                profileID: workspace.profileID,
+                brandName: profile.display_name
+            )
         }
         let draft = try await OnboardingDraftService.loadBrand(profileID: workspace.profileID)
         return .draft(
             workspaceID: workspace.workspaceID,
             profileID: workspace.profileID,
+            brandName: profile.display_name,
             screen: draft?.current_screen ?? "BR-ONB-001",
             draft: draft
         )
     }
 
-    private static func profilePublished(profileID: UUID) async throws -> Bool {
+    private static func profileState(profileID: UUID) async throws -> ProfilePublication {
         let profile: ProfilePublication = try await CosignBackend.client
             .from("profiles")
-            .select("id, published_at")
+            .select("id, published_at, display_name")
             .eq("id", value: profileID.uuidString)
             .single()
             .execute()
             .value
         guard profile.id == profileID else { throw OnboardingResumeError.profileUnavailable }
-        return profile.published_at != nil
+        return profile
     }
 }
