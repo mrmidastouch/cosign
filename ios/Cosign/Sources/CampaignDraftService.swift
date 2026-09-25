@@ -12,6 +12,98 @@ enum CosignCampaignVisibility: String, Codable {
     case inviteOnly = "invite_only"
 }
 
+struct CampaignDraftExample {
+    let url: String
+    let note: String?
+}
+
+struct CampaignDraftContent {
+    var title: String? = nil
+    var brief: String? = nil
+    var requirements: String? = nil
+    var deliverablesSummary: String? = nil
+    var rightsSummary: String? = nil
+    var accountRequirements: String? = nil
+    var flatPayMinor: Int? = nil
+    var currencyCode: String? = nil
+    var commissionTerms: String? = nil
+    var productTerms: String? = nil
+    var reimbursementTerms: String? = nil
+    var dueAt: String? = nil
+    var examples: [CampaignDraftExample] = []
+
+    fileprivate var payload: JSONObject {
+        [
+            "p_title": campaignValue(title),
+            "p_brief": campaignValue(brief),
+            "p_requirements": campaignValue(requirements),
+            "p_deliverables_summary": campaignValue(deliverablesSummary),
+            "p_rights_summary": campaignValue(rightsSummary),
+            "p_account_requirements": campaignValue(accountRequirements),
+            "p_flat_pay_minor": flatPayMinor.map(AnyJSON.integer) ?? .null,
+            "p_currency_code": campaignValue(currencyCode),
+            "p_commission_terms": campaignValue(commissionTerms),
+            "p_product_terms": campaignValue(productTerms),
+            "p_reimbursement_terms": campaignValue(reimbursementTerms),
+            "p_due_at": campaignValue(dueAt),
+            "p_example_urls": .array(examples.map { .string($0.url) }),
+            "p_example_notes": .array(examples.map { .string($0.note ?? "") })
+        ]
+    }
+}
+
+struct ShopCampaignDraftFields {
+    var productName: String? = nil
+    var shopProductURL: String? = nil
+    var productVideoURL: String? = nil
+    var productImagePaths: [String] = []
+
+    fileprivate var payload: JSONObject {
+        [
+            "p_product_name": campaignValue(productName),
+            "p_shop_product_url": campaignValue(shopProductURL),
+            "p_product_video_url": campaignValue(productVideoURL),
+            "p_product_image_paths": .array(productImagePaths.map(AnyJSON.string))
+        ]
+    }
+}
+
+struct UGCCampaignDraftFields {
+    var postingModel: String? = nil
+    var requiredPlatform: String? = nil
+    var usageTerms: String? = nil
+    var revisionRounds: Int? = nil
+
+    fileprivate var payload: JSONObject {
+        [
+            "p_posting_model": campaignValue(postingModel),
+            "p_required_platform": campaignValue(requiredPlatform),
+            "p_usage_terms": campaignValue(usageTerms),
+            "p_revision_rounds": revisionRounds.map(AnyJSON.integer) ?? .null
+        ]
+    }
+}
+
+struct MetaAdsCampaignDraftFields {
+    var creativeScope: String? = nil
+    var plannedAdBudgetMinor: Int? = nil
+    var adBudgetCurrencyCode: String? = nil
+    var usageTerms: String? = nil
+
+    fileprivate var payload: JSONObject {
+        [
+            "p_creative_scope": campaignValue(creativeScope),
+            "p_planned_ad_budget_minor": plannedAdBudgetMinor.map(AnyJSON.integer) ?? .null,
+            "p_ad_budget_currency_code": campaignValue(adBudgetCurrencyCode),
+            "p_usage_terms": campaignValue(usageTerms)
+        ]
+    }
+}
+
+private func campaignValue(_ value: String?) -> AnyJSON {
+    value.map(AnyJSON.string) ?? .null
+}
+
 private struct CreateCampaignDraftParameters: Encodable {
     let p_workspace_id: UUID
     let p_kind: CosignCampaignType
@@ -35,6 +127,78 @@ enum CampaignDraftService {
                 p_visibility: visibility,
                 p_request_id: requestID
             ))
+            .execute()
+            .value
+    }
+
+    // Each save is a complete snapshot. Reuse requestID and the same fields
+    // after an unknown result; use a new requestID for a changed edit.
+    static func saveShop(
+        campaignID: UUID,
+        expectedVersion: Int,
+        requestID: UUID,
+        content: CampaignDraftContent,
+        fields: ShopCampaignDraftFields
+    ) async throws -> Int {
+        try await save(
+            operation: "save_shop_campaign_draft",
+            campaignID: campaignID,
+            expectedVersion: expectedVersion,
+            requestID: requestID,
+            content: content,
+            details: fields.payload
+        )
+    }
+
+    static func saveUGC(
+        campaignID: UUID,
+        expectedVersion: Int,
+        requestID: UUID,
+        content: CampaignDraftContent,
+        fields: UGCCampaignDraftFields
+    ) async throws -> Int {
+        try await save(
+            operation: "save_ugc_campaign_draft",
+            campaignID: campaignID,
+            expectedVersion: expectedVersion,
+            requestID: requestID,
+            content: content,
+            details: fields.payload
+        )
+    }
+
+    static func saveMetaAds(
+        campaignID: UUID,
+        expectedVersion: Int,
+        requestID: UUID,
+        content: CampaignDraftContent,
+        fields: MetaAdsCampaignDraftFields
+    ) async throws -> Int {
+        try await save(
+            operation: "save_meta_ads_campaign_draft",
+            campaignID: campaignID,
+            expectedVersion: expectedVersion,
+            requestID: requestID,
+            content: content,
+            details: fields.payload
+        )
+    }
+
+    private static func save(
+        operation: String,
+        campaignID: UUID,
+        expectedVersion: Int,
+        requestID: UUID,
+        content: CampaignDraftContent,
+        details: JSONObject
+    ) async throws -> Int {
+        var parameters = content.payload
+        parameters["p_campaign_id"] = .string(campaignID.uuidString)
+        parameters["p_expected_version"] = .integer(expectedVersion)
+        parameters["p_request_id"] = .string(requestID.uuidString)
+        parameters.merge(details) { _, newValue in newValue }
+        return try await CosignBackend.client
+            .rpc(operation, params: parameters)
             .execute()
             .value
     }
