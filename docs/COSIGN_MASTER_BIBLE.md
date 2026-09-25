@@ -633,47 +633,68 @@ A feature is real only when its persistent server behavior, permissions, failure
 ---
 
 <!-- BEGIN INCLUDED FILE: 03_CURRENT_STATE.md -->
-
 # CURRENT_STATE
 
+**Last verified:** 2026-09-25
+
 ## Phase
-Foundation / pre-build documentation.
+
+Cosign is a pre-launch product with a shared backend and real-data feature slices. Role-specific Creator and Brand Desk screens now exist on web and iOS, but their preview routes remain closed by default. The broader product, controlled-account acceptance testing, visual parity review, and release setup are not complete.
 
 ## Confirmed project direction
-- Native iOS app plus shared website.
-- iOS is the only mobile platform in initial scope.
-- Shared Supabase backend is the planned source of truth.
-- Prototype is reference material only; do not migrate its HTML implementation.
-- Current design direction should be preserved at approximately 99% conceptual parity.
-- Payment processor remains open.
-- TikTok Shop API/partner access remains open.
 
-## Human setup status
-Razi is currently preparing the Mac/Xcode/Git/GitHub/Codex environment. Do not assume accounts, Supabase MCP, provider credentials, domains, Apple Developer enrollment, or deployment infrastructure exist until verified.
+- Native iOS plus a shared responsive website; one Supabase project is the source of truth.
+- Preserve the approved prototype concept using the screenshot-driven contract in `05_DESIGN_PARITY.md`; do not port the prototype HTML.
+- TikTok Shop, UGC, and Meta Ads are the three campaign categories.
+- Android and widgets are out of initial scope.
+- The payment processor and top-two Creator rank thresholds remain open founder decisions.
 
-## Do now
-1. Finish local environment and repository setup.
-2. Place this documentation pack in the Cosign repository.
-3. Open the Cosign repository root in Codex.
-4. Have the agent read the documentation before creating production code.
+## Verified repository and hosted state
 
-## Do not do yet
-- Do not select/install a payment processor.
-- Do not claim live social analytics.
-- Do not create production payouts.
-- Do not publish legal pages as final legal advice.
-- Do not ship Training content that does not exist.
-- Do not add widgets or Android.
+- Repository: `https://github.com/mrmidastouch/cosign.git`, branch `codex/foundation`. This Desk implementation is based on the preceding checkpoint `de4909a`.
+- Supabase MCP reaches project `hecmarjdbxnconcipnxp` at `https://hecmarjdbxnconcipnxp.supabase.co`. Hosted migration history has all 41 repository migrations with matching versions and names.
+- The hosted schema contains 46 Cosign tables across `public` and `cosign_private`; all have RLS enabled. A read-only anonymous API check allowed explicit public profile columns and denied profile `select=*`, audit events, and Brand workspaces.
+- Email confirmation was enabled and Apple/Google Auth providers were disabled at the last dashboard review. No controlled Creator or Brand account has completed Auth, onboarding, Storage, campaign, or deal flows end to end.
+- Supabase security advisories include 25 RLS-enabled tables without client policies, used for private request/outbox/audit data. Checked security-definer functions pin `search_path`. Performance advisories report 46 foreign keys without a covering index, 33 currently unused indexes, and two pairs of permissive read policies. No production query history is available to justify index removal or policy consolidation.
+- Current web verification: 123 Node tests passed, `npm run typecheck` passed, and `npm run build` passed. Web route output includes `/app`, `/app/creator/desk`, and `/app/brand/desk`.
+- Current iOS verification: Xcode compiled the unsigned app for the generic iOS Simulator destination. No Simulator device/runtime is available here, so interactive UI and VoiceOver checks have not run.
+- The founder's replacement design contract matches the supplied `05_DESIGN_PARITY-2.md`. The referenced 71 screenshots and final logo/app-icon pack are absent from the repository and supplied `Downloads/COSIGN` folder, so side-by-side parity cannot be approved.
 
-## Open blockers
-- Payment processor selection.
-- TikTok Shop partner/API access.
-- Automatic post tracking/content calendar implementation.
-- Final top-two rank names/thresholds for invite-only campaigns.
-- Staff/team permission details beyond the staff preview switch decision.
-- Final legal copy and payment/legal model.
+## Implemented foundation
 
+- Shared identity/profile schema, role-specific signup RPCs, revisioned onboarding drafts, completion RPCs, profile media registration, RLS, audit, and typed web/iOS service code.
+- Versioned Shop, UGC, and Meta Ads campaign drafts, publication and intake controls, Creator applications, Brand review/accept/pass operations, Creator deals, private deal messages, campaign rooms, and in-app notifications.
+- Brand Creator discovery/outreach, deal-origin labels, a Creator deal workspace, versioned deliverable checklists, link submissions, per-item reviews, audit records, and role-scoped in-app notifications.
+- Web route code for Auth, onboarding, Creator Board, Brand campaign management, applicant review, Creator deals/workspace/messages/rooms, Brand inbox/rooms, notifications, profiles, and appearance settings. Authenticated feature routes remain individually gated until the matching account path is verified.
+- New Creator and Brand Desk views on web and iOS. The web uses authenticated server reads and role-owned onboarding state; iOS uses the existing authenticated services and workspace membership checks. Both show real campaign/deal state, honest empty/error states, and mark payments and verified analytics unavailable. The Desk gates default off. Completed web onboarding no longer links to a Desk route while its gate is closed.
+- Existing native feature views/services cover onboarding, campaign/deal/chat/notification slices. The app's public root remains the pre-launch placeholder unless the onboarding preview is explicitly enabled; the Desk entry is behind the same private preview workflow.
 
+## Product work still missing
+
+- Controlled Creator and Brand end-to-end acceptance on web and iOS: signup, email confirmation, saved onboarding, media, completed Desk, campaigns, applications, deals, and authorization failures. Desk and dependent feature gates remain off until those checks pass.
+- Community: friend requests, friend profiles/chat, sharing controls, Circles, and moderation/report/block flows.
+- Contracts: approved legal templates, send/sign flow, signature evidence, and post-sign transitions required by outreach and deals.
+- Wallet, payment obligations, immutable payment ledger, withdrawal, disputes, and overdue handling. Payment behavior is specified, but production money movement waits for the processor and legal/operational model.
+- Provider-backed social linking, analytics provenance, post tracking/content calendar, and verified metrics.
+- Brand work-email challenge delivery/callback and an actual verification round trip. The database proof gate exists, but no sender/verification service is deployed.
+- Push/email notification delivery, support/contact and account-deletion routes, audited staff/moderation tools, and remaining web/iOS product screens.
+- Training remains intentionally locked until real training content exists.
+- Screen-by-screen design parity review against the missing screenshot set and final logo/app-icon assets.
+
+## Human and launch gates
+
+1. Configure the production HTTPS origin, Supabase redirect allowlist, and confirmation/recovery email templates; then test signup, confirmation, resume, sign-out, recovery, and role completion with controlled Creator and Brand accounts. Only enable the relevant Desk and feature previews after these checks.
+2. Supply approved provider access and credentials for social connections and any Apple/Google sign-in that will ship. TikTok Shop partner/API access remains open.
+3. Choose a payment processor and obtain founder/counsel approval for contract, Terms, Privacy, tax, refunds, disputes, and support language. Publish legal pages only after this review.
+4. Provide the missing screenshot set and final logo/app-icon assets for screen-by-screen parity review.
+5. Configure the production domain/host and DNS. Use the founder's Apple Developer account for bundle registration, signing, APNs, TestFlight, and App Store Connect.
+6. Exercise authenticated Storage, campaign, applicant, deal, and notification paths with controlled accounts; review live query logs before final performance tuning.
+
+## Safe next implementation steps
+
+- Continue routing existing server-backed web and native screens through role-specific navigation while keeping each feature behind its own verified preview gate.
+- Implement product areas that do not need provider or legal approval from their founder specifications, with server-enforced authorization and audit behavior.
+- Keep release gates closed until the matching email, provider, account, visual, or legal checks pass. Never substitute seeded production activity or fake integration success.
 <!-- END INCLUDED FILE: 03_CURRENT_STATE.md -->
 
 ---

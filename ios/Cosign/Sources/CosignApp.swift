@@ -28,7 +28,7 @@ private struct OnboardingPreviewGateView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(CosignTheme.canvas)
             } else if authenticated {
-                OnboardingStartView(actions: .live)
+                AuthenticatedWorkspaceRouterView()
                     .overlay(alignment: .topTrailing) {
                         Button(signingOut ? "Signing out…" : "Sign out") {
                             showingSignOutConfirmation = true

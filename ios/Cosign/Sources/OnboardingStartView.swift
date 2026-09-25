@@ -249,14 +249,14 @@ struct OnboardingStartView: View {
                     onEditBusiness: { stage = .brandBusiness(name: name, draft: draft) },
                     onEditIntent: { stage = .brandIntent(name: name, draft: draft) }
                 )
-            case .saved(let role, let savedState):
-                let message: String = switch savedState {
-                case .inProgress: "Your identity is saved. The remaining setup steps are being prepared."
-                case .complete: "Your profile is ready. The Desk is being prepared."
-                }
-                statusView(title: role == .creator ? "Creator setup" : "Brand setup", message: message, actionTitle: "Choose another path") {
-                    stage = .role
-                }
+            case .saved(let role, .complete):
+                SelectedRoleDeskEntryView(role: role, appearance: appearance ?? .light)
+            case .saved(let role, .inProgress):
+                statusView(
+                    title: role == .creator ? "Creator setup" : "Brand setup",
+                    message: "Your identity is saved. The remaining setup steps are being prepared.",
+                    actionTitle: "Continue setup"
+                ) { Task { await chooseRole(role) } }
             }
         }
         .task {

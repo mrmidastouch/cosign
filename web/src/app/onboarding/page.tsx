@@ -1,7 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { ConnectedOnboardingStart } from "@/components/onboarding/onboarding-start";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { emailAuthPreviewReady, onboardingPreviewReady } from "@/lib/onboarding-preview-gate";
+import {
+  brandDeskPreviewReady, creatorDeskPreviewReady,
+  emailAuthPreviewReady, onboardingPreviewReady,
+} from "@/lib/onboarding-preview-gate";
 import { SignOutControl } from "@/components/auth/sign-out-control";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +20,9 @@ export default async function OnboardingPage() {
 
   return <>
     <SignOutControl destination={emailAuthPreviewReady() ? "/auth" : "/"} />
-    <ConnectedOnboardingStart />
+    <ConnectedOnboardingStart deskReady={{
+      creator: creatorDeskPreviewReady(),
+      brand: brandDeskPreviewReady(),
+    }} />
   </>;
 }

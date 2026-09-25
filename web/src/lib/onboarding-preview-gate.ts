@@ -11,6 +11,29 @@ export function onboardingPreviewReady(): boolean {
   }
 }
 
+// The role-specific Desk routes are private product previews. They stay closed
+// until the complete-account route, server reads, and empty/error states have
+// been exercised with controlled Creator and Brand accounts.
+export function creatorDeskPreviewReady(): boolean {
+  if (process.env.COSIGN_ENABLE_CREATOR_DESK_PREVIEW !== "true") return false;
+  try {
+    getSupabaseConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function brandDeskPreviewReady(): boolean {
+  if (process.env.COSIGN_ENABLE_BRAND_DESK_PREVIEW !== "true") return false;
+  try {
+    getSupabaseConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Email signup needs a registered callback URL and confirmed mail template.
 // Keep its route closed until that separate configuration has been checked.
 export function emailAuthPreviewReady(): boolean {

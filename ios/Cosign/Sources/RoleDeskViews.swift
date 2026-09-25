@@ -1,0 +1,1117 @@
+import SwiftUI
+import Supabase
+
+private enum DeskRouteState {
+    case checking
+    case failed
+    case onboarding
+    case creator
+    case brand(UUID, String)
+    case chooseBrand([BrandWorkspaceOption])
+}
+
+struct AuthenticatedWorkspaceRouterView: View {
+    @State private var route: DeskRouteState = .checking
+    @State private var appearance: CosignAppearance = .light
+
+    private var creatorDeskEnabled: Bool {
+        Self.flag("COSIGN_ENABLE_CREATOR_DESK_PREVIEW")
+    }
+    private var brandDeskEnabled: Bool {
+        Self.flag("COSIGN_ENABLE_BRAND_DESK_PREVIEW")
+    }
+
+    var body: some View {
+        Group {
+            switch route {
+            case .checking:
+                status("Checking your workspace…")
+            case .failed:
+                VStack(spacing: 14) {
+                    status("Your workspace could not load.")
+                    Button("Try again") { Task { await loadWorkspace() } }
+                        .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                        .frame(minHeight: 44)
+                }
+            case .onboarding:
+                OnboardingStartView(actions: .live)
+            case .creator:
+                if creatorDeskEnabled {
+                    CreatorDeskView(appearance: appearance)
+                } else {
+                    OnboardingStartView(actions: .live)
+                }
+            case .brand(let workspaceID, let brandName):
+                if brandDeskEnabled {
+                    BrandDeskView(workspaceID: workspaceID, brandName: brandName,
+                                  appearance: appearance)
+                } else {
+                    OnboardingStartView(actions: .live)
+                }
+            case .chooseBrand(let workspaces):
+                if brandDeskEnabled {
+                    BrandWorkspaceChoiceView(
+                        appearance: appearance,
+                        workspaces: workspaces,
+                        onChoose: { workspaceID in
+                            Task { await selectBrandWorkspace(workspaceID) }
+                        },
+                        onBack: { route = .onboarding }
+                    )
+                } else {
+                    OnboardingStartView(actions: .live)
+                }
+            }
+        }
+        .preferredColorScheme(colorScheme(for: appearance))
+        .task { await loadWorkspace() }
+    }
+
+    @MainActor
+    private func loadWorkspace() async {
+        route = .checking
+        do {
+            appearance = (try? await AppearancePreferenceService.load()) ?? .light
+            let identities = try await IdentityService.loadOwnedSignupIdentities()
+            if identities.creator != nil, identities.brands.isEmpty {
+                guard creatorDeskEnabled else { route = .onboarding; return }
+                switch try await OnboardingResumeService.creator() {
+                case .ready: route = .creator
+                case .identityRequired, .draft: route = .onboarding
+                }
+                return
+            }
+            if identities.creator == nil, !identities.brands.isEmpty {
+                guard brandDeskEnabled else { route = .onboarding; return }
+                switch try await OnboardingResumeService.brand() {
+                case .ready(let workspaceID, _, let name): route = .brand(workspaceID, name)
+                case .chooseWorkspace(let workspaces): route = .chooseBrand(workspaces)
+                case .identityRequired, .draft: route = .onboarding
+                }
+                return
+            }
+            // New accounts use the shared role route. A dual-role account is
+            // not given a workspace switch in its Desk navigation.
+            route = .onboarding
+        } catch {
+            route = .failed
+        }
+    }
+
+    @MainActor
+    private func selectBrandWorkspace(_ workspaceID: UUID) async {
+        route = .checking
+        do {
+            switch try await OnboardingResumeService.brand(selectedWorkspaceID: workspaceID) {
+            case .ready(let selectedID, _, let name): route = .brand(selectedID, name)
+            case .identityRequired, .chooseWorkspace, .draft: route = .onboarding
+            }
+        } catch {
+            route = .failed
+        }
+    }
+
+    private func status(_ title: String) -> some View {
+        ZStack {
+            CosignTheme.canvas.ignoresSafeArea()
+            Text(title).font(.headline).foregroundStyle(CosignTheme.ink)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private static func flag(_ key: String) -> Bool {
+        let value = Bundle.main.object(forInfoDictionaryKey: key)
+        return value as? String == "YES" || value as? Bool == true
+    }
+
+    private func colorScheme(for appearance: CosignAppearance) -> ColorScheme? {
+        switch appearance {
+        case .light: .light
+        case .dark: .dark
+        case .system: nil
+        }
+    }
+}
+
+private enum SelectedDeskEntryRoute {
+    case checking
+    case unavailable
+    case failed
+    case onboarding
+    case creator
+    case brand(UUID, String)
+    case chooseBrand([BrandWorkspaceOption])
+}
+
+/// Resolves the completed onboarding state to the signed-in user's own Desk.
+/// The release gate stays closed until the matching account flow is verified.
+struct SelectedRoleDeskEntryView: View {
+    let role: SignupRole
+    let appearance: CosignAppearance
+
+    @State private var route: SelectedDeskEntryRoute = .checking
+
+    private var previewEnabled: Bool {
+        let key = role == .creator
+            ? "COSIGN_ENABLE_CREATOR_DESK_PREVIEW"
+            : "COSIGN_ENABLE_BRAND_DESK_PREVIEW"
+        let value = Bundle.main.object(forInfoDictionaryKey: key)
+        return value as? String == "YES" || value as? Bool == true
+    }
+
+    var body: some View {
+        Group {
+            switch route {
+            case .checking:
+                entryStatus(title: "Opening your \(roleName) Desk…", detail: nil)
+            case .unavailable:
+                entryStatus(
+                    title: "Your setup is complete.",
+                    detail: "Your information is saved. The \(roleName) Desk will open when this preview has passed its account and screen checks."
+                )
+            case .failed:
+                VStack(spacing: 14) {
+                    entryStatus(
+                        title: "We couldn’t open your \(roleName) Desk.",
+                        detail: "Your saved setup is still on your account. Check your connection and try again."
+                    )
+                    Button("Try again") { Task { await loadDesk() } }
+                        .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                        .frame(minHeight: 44)
+                }
+            case .onboarding:
+                OnboardingStartView(actions: .live)
+            case .creator:
+                CreatorDeskView(appearance: appearance)
+            case .brand(let workspaceID, let brandName):
+                BrandDeskView(workspaceID: workspaceID, brandName: brandName,
+                              appearance: appearance)
+            case .chooseBrand(let workspaces):
+                BrandWorkspaceChoiceView(
+                    appearance: appearance,
+                    workspaces: workspaces,
+                    onChoose: { workspaceID in Task { await selectBrand(workspaceID) } },
+                    onBack: { route = .onboarding }
+                )
+            }
+        }
+        .preferredColorScheme(colorScheme(for: appearance))
+        .task { await loadDesk() }
+    }
+
+    private var roleName: String { role == .creator ? "Creator" : "Brand" }
+
+    @MainActor
+    private func loadDesk() async {
+        guard previewEnabled else { route = .unavailable; return }
+        route = .checking
+        do {
+            if role == .creator {
+                switch try await OnboardingResumeService.creator() {
+                case .ready: route = .creator
+                case .identityRequired, .draft: route = .onboarding
+                }
+            } else {
+                switch try await OnboardingResumeService.brand() {
+                case .ready(let workspaceID, _, let brandName):
+                    route = .brand(workspaceID, brandName)
+                case .chooseWorkspace(let workspaces):
+                    route = .chooseBrand(workspaces)
+                case .identityRequired, .draft: route = .onboarding
+                }
+            }
+        } catch {
+            route = .failed
+        }
+    }
+
+    @MainActor
+    private func selectBrand(_ workspaceID: UUID) async {
+        route = .checking
+        do {
+            switch try await OnboardingResumeService.brand(selectedWorkspaceID: workspaceID) {
+            case .ready(let selectedID, _, let name): route = .brand(selectedID, name)
+            case .identityRequired, .chooseWorkspace, .draft: route = .onboarding
+            }
+        } catch {
+            route = .failed
+        }
+    }
+
+    private func entryStatus(title: String, detail: String?) -> some View {
+        ZStack {
+            CosignTheme.canvas.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 12) {
+                Image("CosignWordmark").resizable().scaledToFit().frame(width: 132)
+                    .accessibilityLabel("Cosign")
+                Text(title).font(.title2.weight(.bold)).foregroundStyle(CosignTheme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                if let detail {
+                    Text(detail).font(.subheadline).foregroundStyle(CosignTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: 540, alignment: .leading)
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        }
+    }
+
+    private func colorScheme(for appearance: CosignAppearance) -> ColorScheme? {
+        switch appearance {
+        case .light: .light
+        case .dark: .dark
+        case .system: nil
+        }
+    }
+}
+
+private struct DeskProfile: Decodable {
+    let id: UUID
+    let display_name: String
+}
+
+struct CreatorDeskView: View {
+    let appearance: CosignAppearance
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var creatorName = "Creator"
+    @State private var deals: [CreatorDealCard] = []
+    @State private var campaigns: [PublicCampaignCard] = []
+    @State private var unreadCount: Int?
+    @State private var loading = true
+    @State private var profileFailed = false
+    @State private var dealsFailed = false
+    @State private var campaignsFailed = false
+    @State private var notificationsFailed = false
+    @State private var generation = 0
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var boardReady: Bool { Self.flag("COSIGN_ENABLE_BOARD_PREVIEW") }
+    private var dealsReady: Bool { Self.flag("COSIGN_ENABLE_CREATOR_DEALS_PREVIEW") }
+    private var workspaceReady: Bool {
+        dealsReady && Self.flag("COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW")
+    }
+    private var notificationsReady: Bool {
+        Self.flag("COSIGN_ENABLE_NOTIFICATIONS_PREVIEW")
+            && Self.flag("COSIGN_ENABLE_DEAL_CHAT_PREVIEW")
+            && Self.flag("COSIGN_ENABLE_CREATOR_ROOM_PREVIEW")
+    }
+    private var openDeals: [CreatorDealCard] {
+        deals.filter { $0.deal_stage != .completed && $0.deal_stage != .readOnlyArchive }
+    }
+    private var timeGreeting: String {
+        let hour = Calendar.current.component(.hour, from: .now)
+        if hour < 12 { return "Good morning" }
+        if hour < 17 { return "Good afternoon" }
+        return "Good evening"
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                            .font(.caption).foregroundStyle(muted).padding(.top, 26)
+                        Text("\(timeGreeting), \(creatorName).")
+                            .font(.system(size: 31, weight: .bold)).tracking(-0.8)
+                            .foregroundStyle(ink).accessibilityAddTraits(.isHeader)
+                            .padding(.top, 4)
+                        earningsCard.padding(.top, 19)
+                        nextSmallWin.padding(.top, 14)
+                        sectionHeading("Open work", eyebrow: "Your current priorities")
+                            .padding(.top, 28)
+                        openWorkSection.padding(.top, 12)
+                        sectionHeading("Open postings", eyebrow: "TikTok Shop · UGC · Meta Ads")
+                            .padding(.top, 28)
+                        campaignsSection.padding(.top, 12)
+                        unavailablePanel(
+                            title: "Wallet and verified analytics are not connected yet.",
+                            detail: "Cosign has not connected a payment processor or social analytics providers. No earnings or performance totals are shown until records can be verified."
+                        ).padding(.top, 27)
+                    }
+                    .frame(maxWidth: 620, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 32)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .preferredColorScheme(colorScheme(for: appearance))
+        .task { await refresh() }
+    }
+
+    private var header: some View {
+        HStack {
+            Image("CosignWordmark").renderingMode(dark ? .template : .original)
+                .resizable().scaledToFit().frame(width: 126).foregroundStyle(ink)
+                .accessibilityLabel("Cosign")
+            Spacer()
+            if notificationsReady {
+                if notificationsFailed {
+                    Image(systemName: "bell.badge")
+                        .foregroundStyle(muted).accessibilityLabel("Notifications unavailable")
+                } else {
+                    InAppNotificationBellLink(role: .creator)
+                        .overlay(alignment: .topTrailing) {
+                            if let unreadCount, unreadCount > 0 {
+                                Text(unreadCount > 99 ? "99+" : "\(unreadCount)")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(.white).padding(4)
+                                    .background(CosignTheme.purple, in: Circle())
+                                    .offset(x: 3, y: -4)
+                            }
+                        }
+                }
+            }
+            Text("Creator").font(.caption.weight(.semibold)).foregroundStyle(muted)
+        }
+        .frame(height: 42)
+    }
+
+    private var earningsCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    microLabel("Creator overview")
+                    Text("Earnings").font(.title3.weight(.bold)).foregroundStyle(ink)
+                }
+                Spacer()
+                Text("NOT CONNECTED").font(.system(size: 9, weight: .bold))
+                    .tracking(0.7).foregroundStyle(muted)
+                    .padding(.horizontal, 8).padding(.vertical, 5)
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(muted.opacity(0.25)))
+            }
+            Text("Not available yet").font(.system(size: 25, weight: .bold))
+                .foregroundStyle(CosignTheme.purple).padding(.top, 17)
+            Text("Wallet and payout records will appear here when payment services are ready.")
+                .font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+            HStack(spacing: 16) {
+                metric("\(openDeals.count)", label: "Open deals shown")
+                metric(campaignsFailed ? "—" : "\(campaigns.count)", label: "Recent opportunities")
+            }
+            .padding(.top, 16).padding(.top, 13)
+            .overlay(alignment: .top) { Divider().padding(.top, 8) }
+        }
+        .padding(19).background(surface, in: RoundedRectangle(cornerRadius: 19))
+        .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+    }
+
+    private var nextSmallWin: some View {
+        let deal = nextDeal
+        return HStack(spacing: 13) {
+            Image(systemName: "sparkle").font(.system(size: 19, weight: .medium))
+                .foregroundStyle(CosignTheme.purple).frame(width: 38, height: 38)
+                .background(CosignTheme.lavenderWash, in: RoundedRectangle(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 4) {
+                microLabel("Your next small win")
+                Text(nextTitle(for: deal)).font(.subheadline.weight(.bold)).foregroundStyle(ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(nextDetail(for: deal)).font(.caption).foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            if let deal, workspaceReady {
+                NavigationLink {
+                    CreatorDealWorkspaceView(dealID: deal.deal_id)
+                        .preferredColorScheme(colorScheme(for: appearance))
+                } label: {
+                    Image(systemName: "chevron.right").foregroundStyle(CosignTheme.purple)
+                        .frame(width: 38, height: 44)
+                }
+                .accessibilityLabel("Open \(deal.title ?? "campaign")")
+            } else if deal == nil && boardReady {
+                NavigationLink {
+                    CreatorBoardView().preferredColorScheme(colorScheme(for: appearance))
+                } label: {
+                    Image(systemName: "chevron.right").foregroundStyle(CosignTheme.purple)
+                        .frame(width: 38, height: 44)
+                }
+                .accessibilityLabel("Browse campaigns")
+            }
+        }
+        .padding(15).background(surface, in: RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+    }
+
+    private var openWorkSection: some View {
+        Group {
+            if loading { statePanel("Loading your work…") }
+            else if dealsFailed {
+                VStack(spacing: 9) {
+                    statePanel("Your work could not load.")
+                    retryButton
+                }
+            } else if openDeals.isEmpty {
+                emptyPanel(title: "No open deals yet",
+                          detail: "When a Brand accepts your application or reaches out, your work will appear here.")
+            } else {
+                LazyVStack(spacing: 11) {
+                    ForEach(openDeals.prefix(3)) { deal in
+                        dealCard(deal)
+                    }
+                }
+            }
+        }
+    }
+
+    private var campaignsSection: some View {
+        Group {
+            if loading { statePanel("Loading current postings…") }
+            else if campaignsFailed {
+                VStack(spacing: 9) {
+                    statePanel("Current campaign postings could not load.")
+                    retryButton
+                }
+            } else if campaigns.isEmpty {
+                emptyPanel(title: "No current postings",
+                          detail: "New public opportunities will appear here when Brands publish them.")
+            } else {
+                LazyVStack(spacing: 11) {
+                    ForEach(Array(campaigns.prefix(3).enumerated()), id: \.offset) { _, campaign in
+                        campaignCard(campaign)
+                    }
+                }
+            }
+        }
+    }
+
+    private func dealCard(_ deal: CreatorDealCard) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text(typeLabel(deal.campaign_type)).font(.caption2.weight(.bold))
+                    .foregroundStyle(CosignTheme.purple).padding(.horizontal, 9).padding(.vertical, 6)
+                    .background(CosignTheme.lavenderWash, in: Capsule())
+                Spacer()
+                Text(stageLabel(deal.deal_stage)).font(.caption.weight(.semibold)).foregroundStyle(muted)
+            }
+            Text(deal.title ?? "Campaign").font(.headline).foregroundStyle(ink)
+            Text("With \(deal.brand_display_name)").font(.footnote).foregroundStyle(muted)
+            if workspaceReady {
+                NavigationLink {
+                    CreatorDealWorkspaceView(dealID: deal.deal_id)
+                        .preferredColorScheme(colorScheme(for: appearance))
+                } label: {
+                    Label("Continue work", systemImage: "arrow.right")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(CosignTheme.purple)
+                        .frame(minHeight: 44)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+        .background(surface, in: RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+    }
+
+    private func campaignCard(_ campaign: PublicCampaignCard) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text(campaign.brand_display_name).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(typeLabel(campaign.campaign_type)).font(.caption2.weight(.bold))
+                    .foregroundStyle(CosignTheme.purple).padding(.horizontal, 8).padding(.vertical, 5)
+                    .background(CosignTheme.lavenderWash, in: Capsule())
+            }
+            Text(campaign.title ?? "Campaign").font(.headline).foregroundStyle(ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let summary = campaign.deliverables_summary, !summary.isEmpty {
+                Text(summary).font(.footnote).foregroundStyle(muted).lineLimit(3)
+            }
+            if boardReady {
+                NavigationLink {
+                    PublicCampaignDetailView(campaignID: campaign.campaign_id)
+                        .preferredColorScheme(colorScheme(for: appearance))
+                } label: {
+                    Label("View posting", systemImage: "arrow.right")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(CosignTheme.purple)
+                        .frame(minHeight: 44)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+        .background(surface, in: RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+    }
+
+    private var navigationBar: some View {
+        HStack(spacing: 0) {
+            navItem("Desk", icon: "house", selected: true)
+            if boardReady {
+                NavigationLink { CreatorBoardView().preferredColorScheme(colorScheme(for: appearance)) }
+                    label: { navItem("Board", icon: "rectangle.stack") }.buttonStyle(.plain)
+            } else { navItem("Board", icon: "rectangle.stack", disabled: true) }
+            navItem("Community", icon: "person.2", disabled: true)
+            if dealsReady {
+                NavigationLink { CreatorDealsView().preferredColorScheme(colorScheme(for: appearance)) }
+                    label: { navItem("Deals", icon: "briefcase") }.buttonStyle(.plain)
+            } else { navItem("Deals", icon: "briefcase", disabled: true) }
+            navItem("Training", icon: "book.closed", disabled: true)
+            navItem("Office", icon: "person.crop.circle", disabled: true)
+        }
+        .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 21))
+        .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+        .padding(.horizontal, 10).padding(.bottom, 5)
+    }
+
+    private func navItem(_ title: String, icon: String, selected: Bool = false,
+                         disabled: Bool = false) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 19))
+            Text(title).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(selected ? CosignTheme.purple : muted.opacity(disabled ? 0.55 : 1))
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(selected ? CosignTheme.lavenderWash : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 15))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(disabled ? "Not available yet" : "")
+    }
+
+    private var retryButton: some View {
+        Button("Try again") { Task { await refresh() } }
+            .buttonStyle(.borderedProminent).tint(CosignTheme.purple).frame(minHeight: 44)
+    }
+
+    private func refresh() async {
+        generation += 1
+        let request = generation
+        loading = true
+        profileFailed = false
+        dealsFailed = false
+        campaignsFailed = false
+        notificationsFailed = false
+        do {
+            guard case .ready(let profileID) = try await OnboardingResumeService.creator() else {
+                throw OnboardingResumeError.inconsistentState
+            }
+            let profile: DeskProfile = try await CosignBackend.client
+                .from("profiles").select("id, display_name")
+                .eq("id", value: profileID.uuidString).single().execute().value
+            guard profile.id == profileID, request == generation else { return }
+            creatorName = profile.display_name
+        } catch {
+            guard request == generation else { return }
+            profileFailed = true
+            loading = false
+            return
+        }
+
+        do { deals = try await CreatorDealsService.list(limit: 20).deals }
+        catch { deals = []; dealsFailed = true }
+        do { campaigns = try await PublicCampaignCardsService.list(limit: 20).cards }
+        catch { campaigns = []; campaignsFailed = true }
+        if notificationsReady {
+            do { unreadCount = try await InAppNotificationsService.unreadCount(role: .creator) }
+            catch { unreadCount = nil; notificationsFailed = true }
+        }
+        guard request == generation else { return }
+        loading = false
+    }
+
+    private var nextDeal: CreatorDealCard? {
+        let priorities: [CosignDealStage: Int] = [
+            .inProgress: 0, .signedPreStart: 1, .acceptedOrOutreach: 2,
+            .contractPending: 3, .brandDispute: 4, .creatorMarkedComplete: 5,
+            .paymentDue: 6, .paymentInProgress: 7, .approved: 8, .completed: 9,
+            .readOnlyArchive: 10,
+        ]
+        return deals.filter { $0.deal_stage != .readOnlyArchive }
+            .sorted { (priorities[$0.deal_stage] ?? 20) < (priorities[$1.deal_stage] ?? 20) }
+            .first
+    }
+
+    private func nextTitle(for deal: CreatorDealCard?) -> String {
+        guard let deal else {
+            return boardReady ? "Find your next campaign" : "Your next small win will appear here"
+        }
+        return switch deal.deal_stage {
+        case .inProgress: "Continue \(deal.title ?? "your campaign")"
+        case .signedPreStart: "Get ready for \(deal.title ?? "your campaign")"
+        case .acceptedOrOutreach: "Keep \(deal.title ?? "your campaign") in view"
+        case .contractPending: "Your contract is being prepared"
+        case .creatorMarkedComplete: "Your work is awaiting Brand review"
+        case .brandDispute: "A completion review is underway"
+        case .approved: "Your work was approved"
+        case .paymentDue, .paymentInProgress: "Payment update for \(deal.title ?? "your campaign")"
+        case .completed: "Your work with \(deal.brand_display_name) is complete"
+        case .readOnlyArchive: "Your next small win will appear here"
+        }
+    }
+
+    private func nextDetail(for deal: CreatorDealCard?) -> String {
+        guard let deal else {
+            return boardReady
+                ? "Explore published TikTok Shop, UGC, and Meta Ads opportunities."
+                : "Open work and eligible campaigns will show up when available."
+        }
+        return switch deal.deal_stage {
+        case .inProgress: "Your work with \(deal.brand_display_name) is in progress."
+        case .signedPreStart: "Your agreement is signed; the work has not started yet."
+        case .acceptedOrOutreach, .contractPending: "The next step is contract setup."
+        case .creatorMarkedComplete: "The Brand’s review is the next step."
+        case .brandDispute: "The Brand has asked to review completion."
+        case .approved: "Payment updates will appear when payment services are available."
+        case .paymentDue, .paymentInProgress: "Open work to review the status recorded for this campaign."
+        case .completed: "Browse current campaigns when you’re ready for your next project."
+        case .readOnlyArchive: "Open work and eligible campaigns will show up when available."
+        }
+    }
+
+    private func stageLabel(_ stage: CosignDealStage) -> String {
+        switch stage {
+        case .acceptedOrOutreach: "Accepted"
+        case .contractPending: "Contract being prepared"
+        case .signedPreStart: "Signed · Before start"
+        case .inProgress: "In progress"
+        case .creatorMarkedComplete: "Awaiting Brand review"
+        case .brandDispute: "Completion under review"
+        case .approved: "Approved"
+        case .paymentDue: "Payment update"
+        case .paymentInProgress: "Payment in progress"
+        case .completed: "Completed"
+        case .readOnlyArchive: "Archived"
+        }
+    }
+
+    private func typeLabel(_ type: CosignCampaignType) -> String {
+        switch type {
+        case .tiktokShop: "TikTok Shop"
+        case .ugc: "UGC"
+        case .metaAds: "Meta Ads"
+        }
+    }
+
+    private func sectionHeading(_ title: String, eyebrow: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            microLabel(eyebrow)
+            Text(title).font(.title3.weight(.bold)).foregroundStyle(ink)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private func microLabel(_ value: String) -> some View {
+        Text(value.uppercased()).font(.system(size: 10, weight: .bold))
+            .tracking(0.8).foregroundStyle(dark ? CosignTheme.darkMuted : CosignTheme.muted)
+    }
+
+    private func metric(_ value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value).font(.headline).foregroundStyle(ink)
+            Text(label).font(.caption2).foregroundStyle(muted)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func statePanel(_ value: String) -> some View {
+        Text(value).font(.subheadline).foregroundStyle(muted)
+            .frame(maxWidth: .infinity, minHeight: 115)
+            .background(surface, in: RoundedRectangle(cornerRadius: 16))
+            .multilineTextAlignment(.center)
+    }
+
+    private func emptyPanel(title: String, detail: String) -> some View {
+        VStack(spacing: 7) {
+            Text(title).font(.headline).foregroundStyle(ink)
+            Text(detail).font(.footnote).foregroundStyle(muted).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 118).padding(14)
+        .background(surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func unavailablePanel(title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.subheadline.weight(.bold)).foregroundStyle(ink)
+            Text(detail).font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+        .background(surface.opacity(dark ? 0.8 : 0.74), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func colorScheme(for value: CosignAppearance) -> ColorScheme? {
+        switch value {
+        case .light: .light
+        case .dark: .dark
+        case .system: nil
+        }
+    }
+
+    private static func flag(_ key: String) -> Bool {
+        let value = Bundle.main.object(forInfoDictionaryKey: key)
+        return value as? String == "YES" || value as? Bool == true
+    }
+}
+
+struct BrandDeskView: View {
+    let workspaceID: UUID
+    let brandName: String
+    let appearance: CosignAppearance
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var campaigns: [BrandCampaignSummary] = []
+    @State private var loading = true
+    @State private var failed = false
+    @State private var unreadCount: Int?
+    @State private var notificationsFailed = false
+    @State private var generation = 0
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var campaignManagementReady: Bool { Self.flag("COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW") }
+    private var creatorsReady: Bool { Self.flag("COSIGN_ENABLE_BRAND_CREATORS_PREVIEW") }
+    private var inboxReady: Bool { Self.flag("COSIGN_ENABLE_BRAND_INBOX_PREVIEW") }
+    private var notificationsReady: Bool {
+        Self.flag("COSIGN_ENABLE_NOTIFICATIONS_PREVIEW") && inboxReady &&
+        Self.flag("COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW") &&
+        Self.flag("COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW")
+    }
+
+    private var openCount: Int {
+        campaigns.filter { $0.campaign_state == .published || $0.campaign_state == .paused }.count
+    }
+    private var reviewCount: Int { campaigns.reduce(0) { $0 + $1.pending_review_count } }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        microLabel("Brand overview").padding(.top, 27)
+                        Text(brandName).font(.system(size: 31, weight: .bold)).tracking(-0.8)
+                            .foregroundStyle(ink).lineLimit(2).accessibilityAddTraits(.isHeader)
+                            .padding(.top, 4)
+                        performanceCard.padding(.top, 20)
+                        sectionHeading("Current priorities", eyebrow: "Brand overview")
+                            .padding(.top, 28)
+                        priorities.padding(.top, 12)
+                        sectionHeading("Campaigns", eyebrow: "Latest activity").padding(.top, 28)
+                        campaignList.padding(.top, 12)
+                        unavailablePanel(
+                            title: "Contracts, payouts, and verified analytics are not available yet.",
+                            detail: "Cosign has not connected approved legal templates, signature evidence, a payment processor, or social analytics providers."
+                        ).padding(.top, 27)
+                    }
+                    .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
+                    .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 32)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .preferredColorScheme(colorScheme(for: appearance))
+        .task(id: workspaceID) { await refresh() }
+    }
+
+    private var header: some View {
+        HStack {
+            Image("CosignWordmark").renderingMode(dark ? .template : .original)
+                .resizable().scaledToFit().frame(width: 126).foregroundStyle(ink)
+                .accessibilityLabel("Cosign")
+            Spacer()
+            if notificationsReady {
+                if notificationsFailed {
+                    Image(systemName: "bell.badge").foregroundStyle(muted)
+                        .accessibilityLabel("Notifications unavailable")
+                } else {
+                    InAppNotificationBellLink(role: .brand)
+                        .overlay(alignment: .topTrailing) {
+                            if let unreadCount, unreadCount > 0 {
+                                Text(unreadCount > 99 ? "99+" : "\(unreadCount)")
+                                    .font(.system(size: 9, weight: .bold)).foregroundStyle(.white)
+                                    .padding(4).background(CosignTheme.purple, in: Circle())
+                                    .offset(x: 3, y: -4)
+                            }
+                        }
+                }
+            }
+            Text(brandName).font(.caption.weight(.semibold)).foregroundStyle(muted).lineLimit(1)
+        }
+        .frame(height: 42)
+    }
+
+    private var performanceCard: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack {
+                sectionHeading("Performance by deal type", eyebrow: "Campaign portfolio")
+                Spacer(minLength: 0)
+                if campaignManagementReady {
+                    NavigationLink {
+                        BrandCampaignsView(workspaceID: workspaceID, brandName: brandName)
+                            .preferredColorScheme(colorScheme(for: appearance))
+                    } label: {
+                        Text("Manage").font(.caption.weight(.bold)).foregroundStyle(CosignTheme.purple)
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                categoryCount(.tiktokShop, label: "TikTok Shop")
+                categoryCount(.ugc, label: "UGC")
+                categoryCount(.metaAds, label: "Meta Ads")
+            }
+            if !loading && !failed {
+                Text("Counts use the \(campaigns.count) most recently updated campaigns available to this workspace.")
+                    .font(.caption2).foregroundStyle(muted)
+            }
+            unavailablePanel(
+                title: "Sales and creator performance metrics are not connected yet.",
+                detail: "GMV, videos, and ROAS will appear only when approved providers supply verified data."
+            )
+        }
+        .padding(16).background(surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+    }
+
+    private var priorities: some View {
+        Group {
+            if loading { statePanel("Loading campaign priorities…") }
+            else if failed {
+                VStack(spacing: 9) { statePanel("Campaign summaries could not load."); retryButton }
+            } else if priorityCampaigns.isEmpty {
+                emptyPanel(title: "Nothing needs attention right now",
+                          detail: "New applications and campaign setup tasks will appear here.")
+            } else {
+                LazyVStack(spacing: 11) {
+                    ForEach(priorityCampaigns) { campaign in
+                        campaignCard(campaign, priority: true)
+                    }
+                }
+            }
+        }
+    }
+
+    private var campaignList: some View {
+        Group {
+            if loading { statePanel("Loading campaigns…") }
+            else if failed { EmptyView() }
+            else if campaigns.isEmpty {
+                emptyPanel(title: "Your workspace is ready",
+                          detail: "Create your first TikTok Shop, UGC, or Meta Ads campaign when campaign management is available.")
+            } else {
+                LazyVStack(spacing: 11) {
+                    ForEach(Array(campaigns.prefix(5))) { campaign in campaignCard(campaign, priority: false) }
+                }
+            }
+        }
+    }
+
+    private var priorityCampaigns: [BrandCampaignSummary] {
+        campaigns.filter { $0.pending_review_count > 0 || $0.campaign_state == .draft || $0.campaign_state == .pendingChecks }
+            .sorted { left, right in
+                if left.pending_review_count != right.pending_review_count {
+                    return left.pending_review_count > right.pending_review_count
+                }
+                return left.updated_at > right.updated_at
+            }
+            .prefix(5).map { $0 }
+    }
+
+    private func categoryCount(_ type: CosignCampaignType, label: String) -> some View {
+        let count = failed ? nil : campaigns.filter { $0.campaign_type == type }.count
+        return VStack(alignment: .leading, spacing: 7) {
+            Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(muted)
+                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            if loading { ProgressView().controlSize(.small) }
+            else { Text(failed ? "—" : "\(count ?? 0)").font(.title3.weight(.bold)).foregroundStyle(ink) }
+        }
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .padding(10).background(dark ? CosignTheme.darkCanvas : CosignTheme.canvas,
+                               in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func campaignCard(_ campaign: BrandCampaignSummary, priority: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text(typeLabel(campaign.campaign_type)).font(.caption2.weight(.bold))
+                    .foregroundStyle(CosignTheme.purple).padding(.horizontal, 8).padding(.vertical, 5)
+                    .background(CosignTheme.lavenderWash, in: Capsule())
+                Spacer()
+                Text(stateLabel(campaign.campaign_state)).font(.caption.weight(.semibold)).foregroundStyle(muted)
+            }
+            Text(nonempty(campaign.title) ?? nonempty(campaign.latest_draft_title) ?? "Untitled campaign")
+                .font(.headline).foregroundStyle(ink).fixedSize(horizontal: false, vertical: true)
+            Text(priority && campaign.pending_review_count > 0
+                 ? "\(campaign.pending_review_count) application\(campaign.pending_review_count == 1 ? "" : "s") need review"
+                 : "\(campaign.pending_review_count) awaiting review · \(campaign.applicant_count) applicants")
+                .font(.footnote).foregroundStyle(muted)
+            if campaignManagementReady {
+                NavigationLink {
+                    BrandCampaignsView(workspaceID: workspaceID, brandName: brandName)
+                        .preferredColorScheme(colorScheme(for: appearance))
+                } label: {
+                    Label(priority ? "Open campaign" : "Manage campaign", systemImage: "arrow.right")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(CosignTheme.purple)
+                        .frame(minHeight: 42)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(15)
+        .background(surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+    }
+
+    private var navigationBar: some View {
+        HStack(spacing: 2) {
+            navItem("Desk", icon: "house", selected: true)
+            if campaignManagementReady {
+                NavigationLink {
+                    BrandCampaignsView(workspaceID: workspaceID, brandName: brandName)
+                        .preferredColorScheme(colorScheme(for: appearance))
+                } label: { navItem("Campaigns", icon: "rectangle.stack") }.buttonStyle(.plain)
+            } else { navItem("Campaigns", icon: "rectangle.stack", disabled: true) }
+            if creatorsReady {
+                NavigationLink {
+                    BrandCreatorDiscoveryView(workspaceID: workspaceID, brandName: brandName)
+                        .preferredColorScheme(colorScheme(for: appearance))
+                } label: { navItem("Creators", icon: "person.2") }.buttonStyle(.plain)
+            } else { navItem("Creators", icon: "person.2", disabled: true) }
+            navItem("Contracts", icon: "doc.text", disabled: true)
+            if inboxReady {
+                NavigationLink {
+                    BrandPrivateInboxView(workspaceID: workspaceID, brandName: brandName)
+                        .preferredColorScheme(colorScheme(for: appearance))
+                } label: { navItem("Inbox", icon: "tray") }.buttonStyle(.plain)
+            } else { navItem("Inbox", icon: "tray", disabled: true) }
+        }
+        .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 21))
+        .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+        .padding(.horizontal, 10).padding(.bottom, 7)
+    }
+
+    private func navItem(_ title: String, icon: String, selected: Bool = false,
+                         disabled: Bool = false) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 19))
+            Text(title).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(selected ? CosignTheme.purple : muted.opacity(disabled ? 0.55 : 1))
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .background(selected ? CosignTheme.lavenderWash : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 15))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(disabled ? "Not available yet" : "")
+    }
+
+    private var retryButton: some View {
+        Button("Try again") { Task { await refresh() } }
+            .buttonStyle(.borderedProminent).tint(CosignTheme.purple).frame(minHeight: 44)
+    }
+
+    private func refresh() async {
+        generation += 1
+        let request = generation
+        loading = true; failed = false; notificationsFailed = false
+        do {
+            guard case .ready(let resolvedID, _, _) = try await OnboardingResumeService.brand(
+                selectedWorkspaceID: workspaceID
+            ), resolvedID == workspaceID else {
+                throw OnboardingResumeError.workspaceUnavailable
+            }
+            campaigns = try await BrandCampaignSummariesService.list(workspaceID: workspaceID, limit: 20).campaigns
+            if notificationsReady {
+                do { unreadCount = try await InAppNotificationsService.unreadCount(role: .brand) }
+                catch { unreadCount = nil; notificationsFailed = true }
+            }
+            guard request == generation else { return }
+            loading = false
+        } catch {
+            guard request == generation else { return }
+            failed = true; loading = false; campaigns = []
+        }
+    }
+
+    private func sectionHeading(_ title: String, eyebrow: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            microLabel(eyebrow)
+            Text(title).font(.title3.weight(.bold)).foregroundStyle(ink)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private func microLabel(_ value: String) -> some View {
+        Text(value.uppercased()).font(.system(size: 10, weight: .bold))
+            .tracking(0.8).foregroundStyle(dark ? CosignTheme.darkMuted : CosignTheme.muted)
+    }
+
+    private func statePanel(_ value: String) -> some View {
+        Text(value).font(.subheadline).foregroundStyle(muted)
+            .frame(maxWidth: .infinity, minHeight: 110)
+            .background(surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func emptyPanel(title: String, detail: String) -> some View {
+        VStack(spacing: 7) {
+            Text(title).font(.headline).foregroundStyle(ink)
+            Text(detail).font(.footnote).foregroundStyle(muted).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 118).padding(14)
+        .background(surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func unavailablePanel(title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.subheadline.weight(.bold)).foregroundStyle(ink)
+            Text(detail).font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+        .background(surface.opacity(dark ? 0.8 : 0.74), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func typeLabel(_ type: CosignCampaignType) -> String {
+        switch type { case .tiktokShop: "TikTok Shop"; case .ugc: "UGC"; case .metaAds: "Meta Ads" }
+    }
+
+    private func stateLabel(_ state: BrandCampaignState) -> String {
+        switch state {
+        case .draft: "Draft"; case .pendingChecks: "Pending checks"; case .published: "Published"
+        case .paused: "Paused"; case .filledOrClosed: "Filled or closed"; case .archived: "Archived"
+        case .removed: "Removed"
+        }
+    }
+
+    private func nonempty(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private func colorScheme(for value: CosignAppearance) -> ColorScheme? {
+        switch value { case .light: .light; case .dark: .dark; case .system: nil }
+    }
+
+    private static func flag(_ key: String) -> Bool {
+        let value = Bundle.main.object(forInfoDictionaryKey: key)
+        return value as? String == "YES" || value as? Bool == true
+    }
+}

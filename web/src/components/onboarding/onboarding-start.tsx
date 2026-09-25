@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { AppearanceChoice, type OnboardingAppearance } from "./appearance-choice";
 import { BrandBusinessStep } from "./brand-business-step";
 import { BrandIntentStep } from "./brand-intent-step";
@@ -36,6 +37,7 @@ import {
 } from "@/lib/supabase/onboarding-drafts";
 import { uploadAndRegisterProfileMedia, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
 import { listCreatorConnections, type CreatorSocialConnection } from "@/lib/supabase/applications";
+import { deskEntryDestination } from "@/lib/desks/desk-model";
 
 export type OnboardingStartServices = {
   loadAppearance: () => Promise<Appearance | null>;
@@ -72,7 +74,9 @@ type Stage =
   | { kind: "choose_workspace"; workspaces: BrandWorkspaceOption[] }
   | { kind: "saved"; role: SignupRole; state: "in_progress" | "complete" };
 
-export function ConnectedOnboardingStart() {
+export function ConnectedOnboardingStart({ deskReady }: {
+  deskReady: { creator: boolean; brand: boolean };
+}) {
   const services = useMemo<OnboardingStartServices>(() => {
     const client = createBrowserSupabaseClient();
     return {
@@ -108,10 +112,13 @@ export function ConnectedOnboardingStart() {
       },
     };
   }, []);
-  return <OnboardingStart services={services} />;
+  return <OnboardingStart services={services} deskReady={deskReady} />;
 }
 
-export function OnboardingStart({ services }: { services: OnboardingStartServices }) {
+export function OnboardingStart({ services, deskReady }: {
+  services: OnboardingStartServices;
+  deskReady: { creator: boolean; brand: boolean };
+}) {
   const [stage, setStage] = useState<Stage>({ kind: "loading" });
   const [appearance, setAppearance] = useState<OnboardingAppearance | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -367,14 +374,23 @@ export function OnboardingStart({ services }: { services: OnboardingStartService
     />;
   }
 
+  const deskHref = stage.state === "complete"
+    ? deskEntryDestination(stage.role, deskReady)
+    : null;
   const message = stage.state === "complete"
-    ? "Your profile is ready. The Desk is being prepared."
+    ? deskHref
+      ? "Your profile is ready. Open your role-specific Desk to see what’s next."
+      : "Your profile is ready and your information is saved. Your Desk will open after its preview checks are complete."
     : "Your identity is saved. The remaining setup steps are being prepared.";
   return (
     <main className="onboarding-start__status">
       <h1>{stage.role === "creator" ? "Creator setup" : "Brand setup"}</h1>
       <p>{message}</p>
-      <button className="onboarding-start__secondary" onClick={() => setStage({ kind: "role" })}>Choose another path</button>
+      {deskHref
+        ? <Link className="onboarding-start__primary" href={deskHref}>Open {stage.role === "creator" ? "Creator" : "Brand"} Desk</Link>
+        : stage.state === "complete"
+          ? <p role="status">Your setup is saved.</p>
+          : <button className="onboarding-start__secondary" onClick={() => setStage({ kind: "role" })}>Continue setup</button>}
     </main>
   );
 }

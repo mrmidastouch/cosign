@@ -583,6 +583,8 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .onboarding-start__status h1 { margin: 0; font-size: clamp(31px, 5vw, 42px); }
 .onboarding-start__status p { margin: 0; color: var(--muted); line-height: 1.5; }
 .onboarding-start__status button { min-height: 44px; margin-top: 8px; padding: 10px 22px; border: 0; border-radius: 999px; background: var(--lilac); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.onboarding-start__primary { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; margin-top: 8px; padding: 0 22px; border-radius: 999px; background: var(--lilac); color: #fff; font-weight: 700; text-decoration: none; }
+.onboarding-start__primary:hover, .onboarding-start__primary:focus-visible { background: #6b4ecb; }
 .onboarding-start__status .onboarding-start__secondary { background: #fff; color: #5946ae; border: 1px solid #dcd5ef; }
 .onboarding-sign-out { position: fixed; z-index: 20; top: 20px; right: max(24px, calc((100vw - 1120px) / 2)); display: flex; align-items: center; gap: 10px; }
 .onboarding-sign-out p { max-width: 220px; margin: 0; color: #a5214c; font-size: 12px; line-height: 1.3; }
@@ -924,3 +926,98 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .appearance-settings__saved { color: #366a4c; font-size: 13px; }
 .appearance-settings__error { color: #a6274d; font-size: 13px; }
 .appearance-settings a:focus-visible, .appearance-settings button:focus-visible, .appearance-settings input:focus-visible { outline: 3px solid #9c80e9; outline-offset: 2px; }
+
+.role-desk { min-height: 100svh; padding-bottom: 112px; background: var(--surface); color: var(--ink); }
+.role-desk__header { min-height: 72px; display: flex; align-items: center; gap: 14px; padding: 12px max(18px, calc((100vw - 760px) / 2)); border-bottom: 1px solid var(--border); background: #eee9f8; }
+.role-desk__header > a:first-child { min-width: 0; display: inline-flex; align-items: center; }
+.role-desk__header img { width: 116px; height: auto; object-fit: contain; }
+.role-desk__role { min-width: 0; margin-left: auto; overflow: hidden; color: #716b7d; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.role-desk__bell { width: 42px; height: 42px; position: relative; flex: none; display: grid; place-items: center; border: 1px solid #ddd7e9; border-radius: 50%; background: #fff; color: #5e44b8; font-size: 24px; text-decoration: none; }
+.role-desk__bell b { position: absolute; top: -2px; right: -3px; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 4px; border-radius: 999px; background: #5e44b8; color: #fff; font-size: 10px; }
+.role-desk__notice { padding: 8px 11px; border-radius: 999px; background: #fff; color: var(--muted); font-size: 11px; }
+.role-desk__main { width: min(100%, 760px); margin: 0 auto; padding: 28px 18px 52px; }
+.role-desk__date { min-height: 16px; margin: 0 0 5px; color: #77717d; font-size: 12px; }
+.role-desk__main > h1 { margin: 0 0 21px; font-size: clamp(28px, 6vw, 36px); line-height: 1.18; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.role-desk__eyebrow { margin: 0 0 6px; color: #7968ad; font-size: 10px; font-weight: 800; letter-spacing: .1em; line-height: 1.3; text-transform: uppercase; }
+.role-desk__section { margin-top: 27px; }
+.role-desk__section-title { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.role-desk__section-title h2, .role-desk__money h2 { margin: 0; font-size: clamp(21px, 4vw, 25px); letter-spacing: -.03em; line-height: 1.2; }
+.role-desk__section-title > a { min-height: 42px; flex: none; display: inline-flex; align-items: center; color: #5e44b8; font-size: 12px; font-weight: 700; text-decoration: none; }
+.role-desk__section-title > a:hover, .role-desk__cards a:hover { text-decoration: underline; }
+.creator-desk__earnings { padding: 21px; border: 1px solid var(--border); border-radius: 20px; background: radial-gradient(circle at 93% 7%, #f0eafd, transparent 42%), #fff; box-shadow: 0 8px 22px #3524530c; }
+.creator-desk__earnings-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.creator-desk__earnings h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
+.creator-desk__on-file { padding: 5px 8px; border: 1px solid #ded8eb; border-radius: 4px; color: #77717d; font-size: 9px; font-weight: 800; letter-spacing: .11em; transform: rotate(2deg); }
+.creator-desk__earnings-value { margin: 19px 0 3px; color: #5842ab; font-size: 27px; font-weight: 800; letter-spacing: -.04em; }
+.creator-desk__earnings-note { max-width: 510px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.creator-desk__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 19px; padding-top: 15px; border-top: 1px solid #efedf3; }
+.creator-desk__facts div { display: grid; gap: 4px; }
+.creator-desk__facts strong { font-size: 19px; }
+.creator-desk__facts span { color: var(--muted); font-size: 11px; line-height: 1.35; }
+.creator-desk__next { display: grid; grid-template-columns: 40px minmax(0, 1fr) 28px; align-items: center; gap: 13px; margin-top: 15px; padding: 16px; border: 1px solid var(--border); border-radius: 17px; background: #fff; }
+.creator-desk__sparkle { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: #eee9fa; color: #6b4ecb; font-size: 20px; }
+.creator-desk__next .role-desk__eyebrow { margin-bottom: 4px; }
+.creator-desk__next h2 { margin: 0; font-size: 15px; line-height: 1.4; letter-spacing: -.01em; }
+.creator-desk__next p:last-child { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.creator-desk__next > a { width: 28px; height: 38px; display: grid; place-items: center; color: #5e44b8; font-size: 28px; text-decoration: none; }
+.role-desk__cards { display: grid; gap: 11px; }
+.creator-desk__deal, .creator-desk__campaign, .brand-desk__campaign, .brand-desk__priority { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 17px; background: #fff; }
+.role-desk__card-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.role-desk__card-heading > span { color: var(--muted); font-size: 11px; text-align: right; }
+.role-desk__type { max-width: 100%; flex: none; padding: 5px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+.role-desk__type--tiktok_shop { background: #eee8ff; color: #5c3db1; }
+.role-desk__type--ugc { background: #fbe9f4; color: #9b477c; }
+.role-desk__type--meta_ads { background: #e5f2f8; color: #356a88; }
+.role-desk__cards h3 { margin: 12px 0 5px; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.role-desk__cards p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.role-desk__cards a { min-height: 42px; display: inline-flex; align-items: center; gap: 4px; margin-top: 7px; color: #5e44b8; font-size: 12px; font-weight: 700; text-decoration: none; }
+.creator-desk__campaign .role-desk__card-heading > span { max-width: 70%; overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.creator-desk__pay { display: block; margin-top: 10px; font-size: 13px; }
+.desk-empty, .desk-state, .desk-unavailable { padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+.desk-empty h3 { margin: 0 0 5px; font-size: 15px; }
+.desk-empty p, .desk-state p, .desk-unavailable p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.desk-state { border-color: #ead5d5; background: #fffafa; }
+.desk-state button, .desk-profile-error button { min-height: 40px; margin-top: 10px; padding: 0 14px; border: 1px solid #c6bced; border-radius: 999px; background: #fff; color: #5e44b8; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.desk-unavailable { margin-top: 12px; background: #faf9fc; }
+.desk-unavailable strong { display: block; margin-bottom: 5px; font-size: 13px; }
+.desk-profile-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; padding: 12px 15px; border: 1px solid #ead5d5; border-radius: 12px; background: #fffafa; color: #66595a; font-size: 12px; }
+.desk-profile-error form { flex: none; }
+.desk-profile-error button { margin: 0; }
+.creator-desk__money { padding-top: 5px; }
+.brand-desk__performance { padding: 19px; border: 1px solid var(--border); border-radius: 19px; background: #fff; }
+.brand-desk__performance .role-desk__section-title { margin-bottom: 14px; }
+.brand-desk__types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.brand-desk__type { min-width: 0; display: grid; gap: 8px; padding: 12px 10px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.brand-desk__type span { color: var(--muted); font-size: 10px; line-height: 1.3; }
+.brand-desk__type strong { font-size: 20px; }
+.brand-desk__type--tiktok_shop { background: #fbf9ff; }
+.brand-desk__type--ugc { background: #fff9fc; }
+.brand-desk__type--meta_ads { background: #f8fcff; }
+.brand-desk__scope { margin: 10px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+.brand-desk__overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.brand-desk__overview > div { display: grid; gap: 5px; padding: 16px; border: 1px solid var(--border); border-radius: 15px; background: #fff; }
+.brand-desk__overview strong { font-size: 24px; }
+.brand-desk__overview span { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.brand-desk__campaign h3 { margin-top: 11px; }
+.desk-nav { position: fixed; z-index: 2; right: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 704px); min-height: 69px; display: grid; gap: 2px; padding: 6px; transform: translateX(50%); border: 1px solid var(--border); border-radius: 21px; background: #fff; box-shadow: 0 10px 34px #35245316; }
+.desk-nav--creator { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.desk-nav--brand { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.desk-nav__item { min-width: 0; min-height: 55px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 15px; color: #8c8994; font-size: 10px; font-weight: 700; text-decoration: none; }
+.desk-nav__item svg { width: 22px; height: 22px; }
+.desk-nav__item.is-current { background: #eee9fa; color: #6b4ecb; }
+.desk-nav__item.is-disabled { opacity: .56; cursor: not-allowed; }
+.desk-workspace-chooser { width: min(100% - 36px, 540px); min-height: 70svh; margin: 0 auto; padding: 64px 0; }
+.desk-workspace-chooser h1 { margin: 0 0 12px; font-size: clamp(29px, 6vw, 38px); line-height: 1.15; }
+.desk-workspace-chooser > p:not(.role-desk__eyebrow) { color: var(--muted); line-height: 1.5; }
+.desk-workspace-chooser ul { display: grid; gap: 10px; margin: 25px 0 0; padding: 0; list-style: none; }
+.desk-workspace-chooser a { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 16px; background: #fff; text-decoration: none; }
+.desk-workspace-chooser a span { color: var(--muted); font-size: 12px; }
+@media (max-width: 420px) {
+  .role-desk__header { min-height: 65px; }
+  .role-desk__header img { width: 103px; }
+  .role-desk__main { padding-top: 22px; }
+  .desk-nav__item { font-size: 9px; }
+  .desk-nav__item svg { width: 20px; height: 20px; }
+  .brand-desk__performance { padding: 15px; }
+  .brand-desk__type { padding: 10px 7px; }
+}

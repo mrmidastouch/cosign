@@ -60,6 +60,7 @@
 		AC8B579AF350A91420C1AC95 /* CreatorDealWorkspaceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E04BF8165C173AA1D74FAEF /* CreatorDealWorkspaceService.swift */; };
 		AF570EC55742A4F99308DFE9 /* CampaignOutreachService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88A8578C61F15BD94AE09C85 /* CampaignOutreachService.swift */; };
 		B4A1DB2949BF2247B44DA727 /* DealDeliverablesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7077216B7FC1854A3D613185 /* DealDeliverablesView.swift */; };
+		C05A7B2D9E3F4411A0C7E812 /* RoleDeskViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C15A7B2D9E3F4411A0C7E812 /* RoleDeskViews.swift */; };
 		B57060D210429DC675570468 /* OnboardingIdentityStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B511EC5CC270E401D6F8D8C8 /* OnboardingIdentityStepView.swift */; };
 		B798934AD2C7FE4D42BF8E58 /* PublicCampaignDetailService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E914D285F261FD35A41C5B2 /* PublicCampaignDetailService.swift */; };
 		BC6CDB2BED13EE973E60A0E0 /* BrandDraftAutosave.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99FC9718335AC3E8F5A33F61 /* BrandDraftAutosave.swift */; };
@@ -138,6 +139,7 @@
 		C2928783239A1E5DA69C5090 /* CampaignRoomAttemptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignRoomAttemptStore.swift; sourceTree = "<group>"; };
 		C3CCCAEB6B85F900B0D6A7CA /* CampaignDraftService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignDraftService.swift; sourceTree = "<group>"; };
 		C3D2E09AEE392E993C3473FE /* EmailAuthPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthPreviewView.swift; sourceTree = "<group>"; };
+		C15A7B2D9E3F4411A0C7E812 /* RoleDeskViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoleDeskViews.swift; sourceTree = "<group>"; };
 		C8700A372850B9D939613F8C /* CosignTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignTheme.swift; sourceTree = "<group>"; };
 		CDFF4E36F9DE568BAC82BC79 /* CreatorDealsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorDealsService.swift; sourceTree = "<group>"; };
 		D290EB6DFD96071A61E72BDA /* PublicCampaignDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicCampaignDetailView.swift; sourceTree = "<group>"; };
@@ -234,6 +236,7 @@
 				D290EB6DFD96071A61E72BDA /* PublicCampaignDetailView.swift */,
 				3AE161561490071BEC487328 /* PublishedProfileService.swift */,
 				AC2CB357D7FA399866FF6979 /* PublishedProfileView.swift */,
+				C15A7B2D9E3F4411A0C7E812 /* RoleDeskViews.swift */,
 				54120153CA6D0B17D75340A9 /* ShopMediaService.swift */,
 			);
 			name = Sources;
@@ -404,6 +407,7 @@
 				D41EE2BA631A3ED1D218288C /* PublicCampaignDetailView.swift in Sources */,
 				5A87DDD54CD05EA359368FEE /* PublishedProfileService.swift in Sources */,
 				A11F6C8FDFF49A36159CA5B6 /* PublishedProfileView.swift in Sources */,
+				C05A7B2D9E3F4411A0C7E812 /* RoleDeskViews.swift in Sources */,
 				CD82624E8EC95AB1C9AC8C97 /* ShopMediaService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -418,12 +422,16 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				COSIGN_BACKEND_ENVIRONMENT = development;
+				COSIGN_ENABLE_BOARD_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_DESK_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_CREATORS_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_INBOX_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_OUTREACH_PREVIEW = NO;
 				COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_DEALS_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_DESK_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_ROOM_PREVIEW = NO;
 				COSIGN_ENABLE_DEAL_CHAT_PREVIEW = NO;
@@ -572,12 +580,16 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				COSIGN_BACKEND_ENVIRONMENT = development;
+				COSIGN_ENABLE_BOARD_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_DESK_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_CREATORS_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_INBOX_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_OUTREACH_PREVIEW = NO;
 				COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_DEALS_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_DESK_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_ROOM_PREVIEW = NO;
 				COSIGN_ENABLE_DEAL_CHAT_PREVIEW = NO;

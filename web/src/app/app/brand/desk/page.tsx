@@ -1,0 +1,70 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { BrandDeskView, DeskEntryFailure } from "@/components/desks/desk-views";
+import {
+  brandApplicantDeepLinkPreviewReady, brandCampaignPreviewReady,
+  brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
+  brandInboxPreviewReady, brandNotificationsPreviewReady,
+} from "@/lib/onboarding-preview-gate";
+import { listBrandCampaignSummaries } from "@/lib/supabase/brand-campaign-summaries";
+import { countMyUnreadNotifications } from "@/lib/supabase/in-app-notifications";
+import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+type PageProps = { searchParams: Promise<{ workspace?: string }> };
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export default async function BrandDeskPage({ searchParams }: PageProps) {
+  if (!brandDeskPreviewReady()) notFound();
+  const client = await createServerSupabaseClient();
+  const { data: auth, error: authError } = await client.auth.getUser();
+  if (authError || !auth.user) redirect("/auth");
+  const { workspace } = await searchParams;
+  if (workspace && !uuid.test(workspace)) notFound();
+  const resume = await loadBrandOnboardingResume(client, workspace).catch((error: unknown) => {
+    if (error instanceof Error && error.message === "Brand workspace is unavailable.") notFound();
+    return null;
+  });
+  if (!resume) return <DeskEntryFailure role="brand"/>;
+  if (resume.kind === "choose_brand_workspace") {
+    return <main className="desk-workspace-chooser">
+      <p className="role-desk__eyebrow">Brand Desk</p>
+      <h1>Choose a Brand workspace</h1>
+      <p>Select the workspace whose priorities you want to see.</p>
+      <ul>{resume.workspaces.map((option) => <li key={option.workspaceId}>
+        <a href={`/app/brand/desk?workspace=${encodeURIComponent(option.workspaceId)}`}>
+          <strong>{option.brandName}</strong><span>@{option.handle}</span>
+        </a>
+      </li>)}</ul>
+    </main>;
+  }
+  if (resume.kind !== "brand_ready") notFound();
+
+  const [campaignResult, notificationResult] = await Promise.all([
+    listBrandCampaignSummaries(client, resume.workspaceId, null, 20)
+      .then((page) => page.campaigns).catch(() => null),
+    brandNotificationsPreviewReady()
+      ? countMyUnreadNotifications(client, "brand").catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const campaignsReady = brandCampaignPreviewReady();
+  const notificationsReady = brandNotificationsPreviewReady();
+  return <BrandDeskView
+    brandName={resume.brandName}
+    workspaceId={resume.workspaceId}
+    campaigns={campaignResult ?? []}
+    unreadCount={notificationResult}
+    campaignLoadFailed={campaignResult === null}
+    notificationLoadFailed={notificationsReady && notificationResult === null}
+    ready={{
+      campaigns: campaignsReady,
+      creators: brandCreatorDiscoveryPreviewReady(),
+      inbox: brandInboxPreviewReady(),
+      notifications: notificationsReady,
+      applicantLinks: campaignsReady && brandApplicantDeepLinkPreviewReady(),
+    }}
+  />;
+}
