@@ -76,6 +76,8 @@ test("brand review keeps required company context and permits a new business", (
   assert.deepEqual(validateBrandStep(brand, "BR-ONB-003"), []);
   assert.deepEqual(validateBrandStep({ ...brand, about: null }, "BR-ONB-003"), []);
   assert.deepEqual(validateBrandStep({ ...brand, about: "  " }, "BR-ONB-003"), []);
+  assert.deepEqual(validateBrandStep({ ...brand, partnership_goal: null }, "BR-ONB-003"), []);
+  assert.deepEqual(validateBrandStep({ ...brand, partnership_goal: "  " }, "BR-ONB-003"), []);
   const invalid = {
     ...brand,
     logo_path: null,
@@ -83,10 +85,9 @@ test("brand review keeps required company context and permits a new business", (
     website: "javascript:alert(1)",
     years_in_business: -1,
     campaign_types: [],
-    partnership_goal: " ",
   };
   assert.deepEqual(
     validateBrandStep(invalid, "BR-ONB-003").map((issue) => issue.field),
-    ["logo_path", "work_email", "years_in_business", "website", "campaign_types", "partnership_goal"],
+    ["logo_path", "work_email", "years_in_business", "website", "campaign_types"],
   );
 });

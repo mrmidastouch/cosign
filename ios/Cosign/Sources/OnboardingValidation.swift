@@ -98,7 +98,6 @@ enum OnboardingValidation {
             return issues
         case "BR-ONB-002":
             return campaignTypes(fields.campaignTypes)
-                + required(fields.partnershipGoal, field: "partnership_goal", label: "a partnership goal")
         case "BR-ONB-003":
             return brand(fields, screen: "BR-ONB-001")
                 + brand(fields, screen: "BR-ONB-002")

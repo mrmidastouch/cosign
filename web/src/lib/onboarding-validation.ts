@@ -130,7 +130,6 @@ export function validateBrandStep(
     case "BR-ONB-002":
       return [
         ...validateCampaignTypes(fields.campaign_types),
-        ...requireText(fields.partnership_goal, "partnership_goal", "a partnership goal"),
       ];
     case "BR-ONB-003":
       return [
