@@ -37,6 +37,12 @@ struct CreatorDealsView: View {
         return (flag as? String == "YES" || flag as? Bool == true) &&
             chatReady && roomReady
     }
+    private var workspaceReady: Bool {
+        let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW")
+        let dealsFlag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_CREATOR_DEALS_PREVIEW")
+        return (flag as? String == "YES" || flag as? Bool == true)
+            && (dealsFlag as? String == "YES" || dealsFlag as? Bool == true)
+    }
 
     var body: some View {
         NavigationStack {
@@ -175,6 +181,17 @@ struct CreatorDealsView: View {
                 Text("Commercial terms are being prepared. No contract has been sent.")
                     .font(.footnote).foregroundStyle(muted)
                     .padding(.top, 7)
+            }
+            if workspaceReady {
+                NavigationLink {
+                    CreatorDealWorkspaceView(dealID: card.deal_id)
+                } label: {
+                    Text("Continue work")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(CosignTheme.purple)
+                        .frame(minHeight: 44)
+                }
+                .padding(.top, 7)
             }
             if chatReady {
                 NavigationLink {

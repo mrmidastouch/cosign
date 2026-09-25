@@ -161,6 +161,35 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .creator-deals__chat-link { min-height: 42px; display: inline-flex; align-items: center; margin-top: 10px; color: #5e44b8; font-size: 13px; font-weight: 700; text-decoration: none; }
 .creator-deals__chat-link:hover { text-decoration: underline; }
 
+.creator-workspace { min-height: 100svh; background: #f9f8fc; color: var(--ink); }
+.creator-workspace__header { min-height: 66px; display: flex; align-items: center; gap: 14px; padding: 10px max(18px, calc((100vw - 760px) / 2)); border-bottom: 1px solid var(--border); background: #fff; }
+.creator-workspace__header a { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; color: var(--lilac); font-size: 25px; text-decoration: none; }
+.creator-workspace__header a:hover { background: var(--lavender); }
+.creator-workspace__header span { font-size: 13px; font-weight: 700; }
+.creator-workspace__body { width: min(100%, 760px); margin: 0 auto; padding: 24px 18px 56px; }
+.creator-workspace__identity { display: flex; align-items: center; gap: 11px; }
+.creator-workspace__avatar { width: 42px; height: 42px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: #eee9fa; color: #5e44b8; font-weight: 700; }
+.creator-workspace__avatar img { width: 100%; height: 100%; object-fit: cover; }
+.creator-workspace__identity p, .creator-workspace__identity small { display: block; margin: 0; }
+.creator-workspace__identity p { font-size: 14px; font-weight: 700; }
+.creator-workspace__identity p span, .creator-workspace__identity small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.creator-workspace h1 { margin: 22px 0 7px; font-size: clamp(27px, 5vw, 34px); line-height: 1.2; letter-spacing: -.03em; }
+.creator-workspace__stage { margin: 0; color: #5e44b8; font-size: 14px; font-weight: 700; }
+.creator-workspace__origin { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.creator-workspace__notice { margin-top: 18px; padding: 14px 16px; border: 1px solid #d8cdef; border-radius: 12px; background: #f0ecfa; color: #40335d; font-size: 13px; line-height: 1.5; }
+.creator-workspace__section { margin-top: 20px; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+.creator-workspace__section h2 { margin: 0 0 12px; font-size: 18px; }
+.creator-workspace__field { margin-top: 17px; }
+.creator-workspace__field h3 { margin: 0 0 5px; font-size: 13px; }
+.creator-workspace__field p, .creator-workspace__text { margin: 0; color: #5f5a67; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.creator-workspace__field ul { display: grid; gap: 10px; margin: 0; padding-left: 20px; }
+.creator-workspace__field a, .creator-workspace__links a { color: #5e44b8; font-size: 13px; font-weight: 700; }
+.creator-workspace__product { max-width: 100%; max-height: 240px; margin-top: 14px; border-radius: 12px; object-fit: cover; }
+.creator-workspace__links { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.creator-workspace__muted { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.creator-workspace__state { margin: 32px 0; padding: 24px 18px; border: 1px solid var(--border); border-radius: 16px; background: #fff; color: var(--muted); text-align: center; }
+.creator-workspace__state button { min-height: 44px; padding: 0 18px; border: 1px solid #c6bced; border-radius: 999px; background: #fff; color: #5e44b8; font: inherit; font-weight: 700; }
+
 .deal-chat { min-height: 100svh; display: flex; flex-direction: column; background: #fff; }
 .deal-chat__header { min-height: 70px; display: flex; align-items: center; gap: 15px; padding: 14px max(18px, calc((100vw - 720px) / 2)); border-bottom: 1px solid var(--border); }
 .deal-chat__header a { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--lilac); font-size: 30px; text-decoration: none; }

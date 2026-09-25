@@ -99,6 +99,12 @@ export function creatorDealsPreviewReady(): boolean {
   }
 }
 
+// The exact-deal Creator workspace uses local-only migration thirty-nine.
+export function creatorDealWorkspacePreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW === "true"
+    && creatorDealsPreviewReady();
+}
+
 // Private deal chat uses local-only migration twenty-seven. The separate
 // switch prevents a deployed Creator Deals reader from exposing a missing RPC.
 export function dealChatPreviewReady(): boolean {

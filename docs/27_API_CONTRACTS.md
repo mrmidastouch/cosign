@@ -371,6 +371,10 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 - On timeout/unknown result, query authoritative object state before retrying mutation.
 - Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
 
+## Deals.getCreatorDealWorkspace
+
+**Prepared read:** Local migration thirty-nine adds `get_creator_deal_workspace(deal_id)` for the Creator who owns the exact canonical deal. It returns the campaign version pinned to that deal, safe Brand identity, shared brief fields, examples, Shop image paths, origin, and current deal stage. It does not return the Brand-only `contract_versions.commercial_terms` draft or any contract/signature data. Cross-Creator and unknown deal IDs return the same unavailable error. The default-off web route and native detail view use the RPC; signed image URLs are created only after checking the expected bucket and owner path. This migration is local only.
+
 ## Applications.directOutreach
 
 **Purpose:** Start campaign-scoped outreach.

@@ -31,8 +31,9 @@ const stageLabel: Record<CreatorDealStage, string> = {
 };
 
 export function CreatorDeals({ chatReady = false, roomReady = false,
-  notificationsReady = false }: {
+  notificationsReady = false, workspaceReady = false }: {
   chatReady?: boolean; roomReady?: boolean; notificationsReady?: boolean;
+  workspaceReady?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [deals, setDeals] = useState<DealWithAvatar[]>([]);
@@ -128,6 +129,8 @@ export function CreatorDeals({ chatReady = false, roomReady = false,
             ? "Brand reached out" : stageLabel[deal.deal_stage]}</p>
           {deal.deal_stage === "contract_pending" &&
             <p className="creator-deals__note">Commercial terms are being prepared. No contract has been sent.</p>}
+          {workspaceReady && <Link className="creator-deals__chat-link"
+            href={`/deals/${deal.deal_id}`}>Continue work</Link>}
           {chatReady && <Link className="creator-deals__chat-link"
             href={`/deals/${deal.deal_id}/messages`}>Open conversation</Link>}
           {roomReady && <Link className="creator-deals__chat-link"
