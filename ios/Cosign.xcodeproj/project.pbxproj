@@ -15,6 +15,7 @@
 		28DB871F73EC7C4494EA17E7 /* CosignApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C15FB0F0FDC4833E828170F /* CosignApp.swift */; };
 		35722952DFBF151C8BC3C47C /* CampaignSnapshotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */; };
 		37F34C540452BDEA75ABBFD8 /* OnboardingRoleChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AAF53874F5102E99399B286 /* OnboardingRoleChoiceView.swift */; };
+		44514F44ABDC847179C72E52 /* EmailAuthPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D2E09AEE392E993C3473FE /* EmailAuthPreviewView.swift */; };
 		4EC34149DF06B6EABDFFAAFD /* ProfileMediaService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 703364F922B39E0EFE47B365 /* ProfileMediaService.swift */; };
 		5534D2912F03F5A1DAFCC6A6 /* AppearancePreferenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8225036FF227460C30C2FD64 /* AppearancePreferenceService.swift */; };
 		694ECDD5DE6CA4ACF351E108 /* CampaignDraftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3CCCAEB6B85F900B0D6A7CA /* CampaignDraftService.swift */; };
@@ -53,6 +54,7 @@
 		9AAF53874F5102E99399B286 /* OnboardingRoleChoiceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingRoleChoiceView.swift; sourceTree = "<group>"; };
 		B511EC5CC270E401D6F8D8C8 /* OnboardingIdentityStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingIdentityStepView.swift; sourceTree = "<group>"; };
 		C3CCCAEB6B85F900B0D6A7CA /* CampaignDraftService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignDraftService.swift; sourceTree = "<group>"; };
+		C3D2E09AEE392E993C3473FE /* EmailAuthPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthPreviewView.swift; sourceTree = "<group>"; };
 		C8700A372850B9D939613F8C /* CosignTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignTheme.swift; sourceTree = "<group>"; };
 		D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingDraftService.swift; sourceTree = "<group>"; };
 		D5416FEFD734D8BC2C4C5053 /* CampaignIntakeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignIntakeService.swift; sourceTree = "<group>"; };
@@ -86,6 +88,7 @@
 				6C15FB0F0FDC4833E828170F /* CosignApp.swift */,
 				54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */,
 				C8700A372850B9D939613F8C /* CosignTheme.swift */,
+				C3D2E09AEE392E993C3473FE /* EmailAuthPreviewView.swift */,
 				99238CE31A2B319E284F81FB /* OnboardingAppearanceChoiceView.swift */,
 				D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */,
 				B511EC5CC270E401D6F8D8C8 /* OnboardingIdentityStepView.swift */,
@@ -209,6 +212,7 @@
 				28DB871F73EC7C4494EA17E7 /* CosignApp.swift in Sources */,
 				E51B4F9E69DC5A56728E9C1A /* CosignBackend.swift in Sources */,
 				F381D6A4734EF7EBB4007654 /* CosignTheme.swift in Sources */,
+				44514F44ABDC847179C72E52 /* EmailAuthPreviewView.swift in Sources */,
 				8C3019A2DBFC65064BE52AA2 /* OnboardingAppearanceChoiceView.swift in Sources */,
 				84278B6BB95CCFFA5B4AC989 /* OnboardingDraftService.swift in Sources */,
 				B57060D210429DC675570468 /* OnboardingIdentityStepView.swift in Sources */,
@@ -230,6 +234,7 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				COSIGN_BACKEND_ENVIRONMENT = development;
+				COSIGN_ENABLE_EMAIL_AUTH_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = NO;
 				COSIGN_SUPABASE_PUBLISHABLE_KEY = "";
 				COSIGN_SUPABASE_URL = "";
@@ -372,6 +377,7 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				COSIGN_BACKEND_ENVIRONMENT = development;
+				COSIGN_ENABLE_EMAIL_AUTH_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = NO;
 				COSIGN_SUPABASE_PUBLISHABLE_KEY = "";
 				COSIGN_SUPABASE_URL = "";

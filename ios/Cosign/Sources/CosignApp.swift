@@ -26,6 +26,8 @@ private struct OnboardingPreviewGateView: View {
                     .background(CosignTheme.canvas)
             } else if authenticated {
                 OnboardingStartView(actions: .live)
+            } else if Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_EMAIL_AUTH_PREVIEW") as? String == "YES" {
+                EmailAuthPreviewView { authenticated = true }
             } else {
                 FoundationView()
                     .preferredColorScheme(.light)
