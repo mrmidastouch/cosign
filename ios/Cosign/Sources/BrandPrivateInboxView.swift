@@ -30,8 +30,13 @@ struct BrandPrivateInboxView: View {
     private var notificationsReady: Bool {
         let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_NOTIFICATIONS_PREVIEW")
         let inbox = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_INBOX_PREVIEW")
+        let applicants = Bundle.main.object(
+            forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW"
+        )
         return (flag as? String == "YES" || flag as? Bool == true) &&
-            (inbox as? String == "YES" || inbox as? Bool == true) && roomReady
+            (inbox as? String == "YES" || inbox as? Bool == true) &&
+            (applicants as? String == "YES" || applicants as? Bool == true) &&
+            roomReady
     }
 
     var body: some View {

@@ -977,6 +977,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Accepted application:** Local migration thirty-three converts the existing accepted-deal outbox into a Creator `application_accepted` in-app event. Its source UUID is the accepted deal ID, and its exact target is that deal's campaign room. Existing intents are backfilled and future acceptance inserts are deduplicated. The acceptance outbox stays pending for later push/email delivery; this migration is not hosted.
 
+**New Brand applicant:** Local migration thirty-five converts the existing application submission outbox into one `new_application` in-app event per active Brand workspace member, excluding the applicant if they also hold Brand membership. Its source UUID is the application ID, and its target opens that exact applicant detail. Backfill and future outbox inserts deduplicate per recipient. Revoked members lose feed access. The submission outbox stays pending for later push/email delivery; this migration is not hosted.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.

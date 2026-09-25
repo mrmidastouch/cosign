@@ -80,6 +80,8 @@ struct InAppNotificationsView: View {
                                     .foregroundStyle(ink)
                                 Text(row.event_type == .privateMessage ?
                                      "Open the private conversation" :
+                                     row.event_type == .newApplication ?
+                                     "Review the application" :
                                      "Open the campaign room")
                                     .font(.caption).foregroundStyle(muted)
                             }
@@ -126,6 +128,11 @@ struct InAppNotificationsView: View {
         case .brandRoom(let campaignID, let workspaceID):
             CampaignRoomView(campaignID: campaignID, workspaceID: workspaceID,
                              dealID: nil)
+        case .brandApplication(let applicationID, let campaignID, let workspaceID):
+            BrandApplicantDeepLinkView(
+                applicationID: applicationID, campaignID: campaignID,
+                workspaceID: workspaceID
+            )
         }
     }
 
@@ -143,6 +150,7 @@ struct InAppNotificationsView: View {
         case .campaignAnnouncement: "Campaign announcement"
         case .campaignRoomMessage: "New campaign room message"
         case .applicationAccepted: "Your application was accepted"
+        case .newApplication: "New campaign applicant"
         }
     }
 

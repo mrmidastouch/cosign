@@ -10,6 +10,7 @@ enum CosignNotificationEvent: String, Decodable {
     case campaignAnnouncement = "campaign_announcement"
     case campaignRoomMessage = "campaign_room_message"
     case applicationAccepted = "application_accepted"
+    case newApplication = "new_application"
 }
 
 enum CosignNotificationTarget: Hashable {
@@ -17,6 +18,7 @@ enum CosignNotificationTarget: Hashable {
     case creatorRoom(campaignID: UUID, dealID: UUID)
     case brandMessage(dealID: UUID)
     case brandRoom(campaignID: UUID, workspaceID: UUID)
+    case brandApplication(applicationID: UUID, campaignID: UUID, workspaceID: UUID)
 }
 
 struct InAppNotificationRow: Decodable, Identifiable {
@@ -41,7 +43,8 @@ struct InAppNotificationRow: Decodable, Identifiable {
         }
         switch role {
         case .creator:
-            guard parts.count == 1, path.count == 4, path[0].isEmpty,
+            guard event_type != .newApplication,
+                  parts.count == 1, path.count == 4, path[0].isEmpty,
                   path[1] == "deals", let id = exactID(path[2]),
                   id == deal_id else { return nil }
             if path[3] == "messages", event_type == .privateMessage {
@@ -55,7 +58,20 @@ struct InAppNotificationRow: Decodable, Identifiable {
                   parts[1].hasPrefix("workspace="),
                   let workspaceID = exactID(parts[1].dropFirst("workspace=".count)),
                   path[0].isEmpty, path.count >= 4,
-                  path[1] == "brand", path[2] == "inbox" else { return nil }
+                  path[1] == "brand" else { return nil }
+            if event_type == .newApplication {
+                guard path.count == 6, path[2] == "campaigns",
+                      path[4] == "applicants", deal_id == nil,
+                      let campaignID = exactID(path[3]),
+                      let applicationID = exactID(path[5]),
+                      campaignID == campaign_id,
+                      applicationID == source_message_id else { return nil }
+                return .brandApplication(
+                    applicationID: applicationID, campaignID: campaignID,
+                    workspaceID: workspaceID
+                )
+            }
+            guard path[2] == "inbox" else { return nil }
             if path.count == 4, let id = exactID(path[3]),
                id == deal_id, event_type == .privateMessage {
                 return .brandMessage(dealID: id)

@@ -99,5 +99,6 @@ export function creatorNotificationsPreviewReady(): boolean {
 
 export function brandNotificationsPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_NOTIFICATIONS_PREVIEW === "true"
-    && brandInboxPreviewReady() && campaignRoomPreviewReady();
+    && brandInboxPreviewReady() && campaignRoomPreviewReady()
+    && brandApplicantDeepLinkPreviewReady();
 }

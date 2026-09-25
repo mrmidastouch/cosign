@@ -51,6 +51,19 @@ test("notification reader rejects unsafe paths and malformed results", async () 
   assert.equal(safeNotificationPath(
     `/brand/inbox/room/${campaignId}?workspace=${workspaceId}`, "brand"
   ), true);
+  const applicantPath =
+    `/brand/campaigns/${campaignId}/applicants/${messageId}?workspace=${workspaceId}`;
+  assert.equal(safeNotificationPath(applicantPath, "brand"), true);
+  const newApplicantClient = { rpc: async () => ({ data: [{ ...row,
+    event_type: "new_application", deal_id: null,
+    target_path: applicantPath }], error: null }) };
+  assert.equal((await listMyNotificationPage(newApplicantClient, "brand"))
+    .notifications[0].event_type, "new_application");
+  await assert.rejects(listMyNotificationPage(newApplicantClient, "creator"), /not confirmed/);
+  newApplicantClient.rpc = async () => ({ data: [{ ...row,
+    event_type: "new_application", deal_id: null,
+    target_path: applicantPath.replace(messageId, secondId) }], error: null });
+  await assert.rejects(listMyNotificationPage(newApplicantClient, "brand"), /not confirmed/);
   assert.equal(safeNotificationPath("//example.com", "creator"), false);
   assert.equal(safeNotificationPath(`/deals/${dealId}/messages`, "brand"), false);
   const client = { rpc: async () => ({

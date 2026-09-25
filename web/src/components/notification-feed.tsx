@@ -15,6 +15,7 @@ function eventCopy(event: InAppNotification["event_type"], role: NotificationRol
     return role === "creator" ? "New Brand message" : "New private reply";
   }
   if (event === "application_accepted") return "Your application was accepted";
+  if (event === "new_application") return "New campaign applicant";
   if (event === "campaign_announcement") return "Campaign announcement";
   return "New campaign room message";
 }
@@ -118,6 +119,8 @@ export function NotificationFeed({ role, backHref }: {
               <strong>{eventCopy(row.event_type, role)}</strong>
               <span>{row.event_type === "private_message"
                 ? "Open the private conversation"
+                : row.event_type === "new_application"
+                  ? "Review the application"
                 : "Open the campaign room"}</span>
             </span>
             <time dateTime={row.created_at}>

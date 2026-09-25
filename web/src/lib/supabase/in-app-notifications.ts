@@ -4,7 +4,7 @@ import type { Database } from "./database.types";
 export type NotificationRole = "creator" | "brand";
 export type NotificationEvent =
   | "private_message" | "campaign_announcement"
-  | "campaign_room_message" | "application_accepted";
+  | "campaign_room_message" | "application_accepted" | "new_application";
 export type InAppNotification = {
   notification_id: string;
   event_type: NotificationEvent;
@@ -47,17 +47,54 @@ type PendingDatabase = Omit<Database, "public"> & {
 
 const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const uuidPattern = new RegExp(`^${uuid}$`, "i");
-const creatorPath = new RegExp(`^/deals/${uuid}/(?:messages|room)$`, "i");
-const brandPath = new RegExp(
-  `^/brand/inbox/(?:room/)?${uuid}\\?workspace=${uuid}$`, "i"
+const creatorPrivatePath = new RegExp(`^/deals/(${uuid})/messages$`, "i");
+const creatorRoomPath = new RegExp(`^/deals/(${uuid})/room$`, "i");
+const brandPrivatePath = new RegExp(
+  `^/brand/inbox/(${uuid})\\?workspace=${uuid}$`, "i"
+);
+const brandRoomPath = new RegExp(
+  `^/brand/inbox/room/(${uuid})\\?workspace=${uuid}$`, "i"
+);
+const brandApplicantPath = new RegExp(
+  `^/brand/campaigns/(${uuid})/applicants/(${uuid})\\?workspace=${uuid}$`, "i"
 );
 const events = new Set<NotificationEvent>([
   "private_message", "campaign_announcement", "campaign_room_message",
-  "application_accepted",
+  "application_accepted", "new_application",
 ]);
 
 export function safeNotificationPath(path: string, role: NotificationRole): boolean {
-  return role === "creator" ? creatorPath.test(path) : brandPath.test(path);
+  return role === "creator"
+    ? creatorPrivatePath.test(path) || creatorRoomPath.test(path)
+    : brandPrivatePath.test(path) || brandRoomPath.test(path)
+      || brandApplicantPath.test(path);
+}
+
+function matchesNotificationTarget(row: InAppNotification, role: NotificationRole): boolean {
+  const path = row.target_path;
+  if (row.event_type === "new_application") {
+    const match = role === "brand" ? brandApplicantPath.exec(path) : null;
+    return match !== null && row.deal_id === null
+      && match[1].toLowerCase() === row.campaign_id.toLowerCase()
+      && match[2].toLowerCase() === row.source_message_id.toLowerCase();
+  }
+  if (row.event_type === "application_accepted") {
+    const match = role === "creator" ? creatorRoomPath.exec(path) : null;
+    return match !== null && row.deal_id !== null
+      && row.source_message_id.toLowerCase() === row.deal_id.toLowerCase()
+      && match[1].toLowerCase() === row.deal_id.toLowerCase();
+  }
+  if (row.event_type === "private_message") {
+    const match = role === "creator"
+      ? creatorPrivatePath.exec(path) : brandPrivatePath.exec(path);
+    return match !== null && row.deal_id !== null
+      && match[1].toLowerCase() === row.deal_id.toLowerCase();
+  }
+  const match = role === "creator"
+    ? creatorRoomPath.exec(path) : brandRoomPath.exec(path);
+  return match !== null && (role === "creator"
+    ? row.deal_id !== null && match[1].toLowerCase() === row.deal_id.toLowerCase()
+    : match[1].toLowerCase() === row.campaign_id.toLowerCase());
 }
 
 // Migrations thirty-one/two are local-only. The RPC hides revoked Brand rows and
@@ -88,10 +125,7 @@ export async function listMyNotificationPage(
     || (row.deal_id !== null && !uuidPattern.test(row.deal_id))
     || !events.has(row.event_type)
     || !safeNotificationPath(row.target_path, role)
-    || (row.event_type === "application_accepted" && (
-      role !== "creator" || row.source_message_id !== row.deal_id
-      || !creatorPath.test(row.target_path)
-      || !row.target_path.endsWith("/room")))
+    || !matchesNotificationTarget(row, role)
     || !Number.isFinite(Date.parse(row.created_at))
     || (row.read_at !== null && !Number.isFinite(Date.parse(row.read_at))))) {
     throw new Error("Notifications were not confirmed by the server.");
