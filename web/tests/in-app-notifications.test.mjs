@@ -11,6 +11,7 @@ const campaignId = "33333333-3333-4333-8333-333333333333";
 const dealId = "44444444-4444-4444-8444-444444444444";
 const secondId = "55555555-5555-4555-8555-555555555555";
 const workspaceId = "66666666-6666-4666-8666-666666666666";
+const deliverableId = "77777777-7777-4777-8777-777777777777";
 const createdAt = "2026-09-25T12:00:00Z";
 const row = {
   notification_id: notificationId, event_type: "private_message",
@@ -71,6 +72,37 @@ test("notification reader rejects unsafe paths and malformed results", async () 
   }) };
   await assert.rejects(listMyNotificationPage(client, "creator"), /not confirmed/);
   await assert.rejects(listMyNotificationPage(client, "creator", { limit: 50 }), /Invalid/);
+});
+
+test("deliverable notifications route only to the exact role-scoped item", async () => {
+  const creatorRow = {
+    ...row, event_type: "revision_requested",
+    target_path: `/deals/${dealId}#deliverable-${deliverableId}`,
+  };
+  const brandRow = {
+    ...row, event_type: "deliverable_submitted",
+    target_path: `/brand/inbox/${dealId}?workspace=${workspaceId}#deliverable-${deliverableId}`,
+  };
+  assert.equal(safeNotificationPath(creatorRow.target_path, "creator"), true);
+  assert.equal(safeNotificationPath(brandRow.target_path, "brand"), true);
+  assert.equal((await listMyNotificationPage({ rpc: async () => ({
+    data: [creatorRow], error: null,
+  }) }, "creator")).notifications[0].event_type, "revision_requested");
+  assert.equal((await listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...brandRow, event_type: "deliverable_approved",
+      target_path: `/deals/${dealId}#deliverable-${deliverableId}` }], error: null,
+  }) }, "creator")).notifications[0].event_type, "deliverable_approved");
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [creatorRow], error: null,
+  }) }, "brand"), /not confirmed/);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [brandRow], error: null,
+  }) }, "creator"), /not confirmed/);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...brandRow, target_path: brandRow.target_path.replace(
+      dealId, secondId
+    ) }], error: null,
+  }) }, "brand"), /not confirmed/);
 });
 
 test("unread count and mark-read require authoritative server values", async () => {

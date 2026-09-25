@@ -4,7 +4,8 @@ import type { Database } from "./database.types";
 export type NotificationRole = "creator" | "brand";
 export type NotificationEvent =
   | "private_message" | "campaign_announcement"
-  | "campaign_room_message" | "application_accepted" | "new_application";
+  | "campaign_room_message" | "application_accepted" | "new_application"
+  | "deliverable_submitted" | "revision_requested" | "deliverable_approved";
 export type InAppNotification = {
   notification_id: string;
   event_type: NotificationEvent;
@@ -58,20 +59,37 @@ const brandRoomPath = new RegExp(
 const brandApplicantPath = new RegExp(
   `^/brand/campaigns/(${uuid})/applicants/(${uuid})\\?workspace=${uuid}$`, "i"
 );
+const creatorDeliverablePath = new RegExp(
+  `^/deals/(${uuid})#deliverable-(${uuid})$`, "i"
+);
+const brandDeliverablePath = new RegExp(
+  `^/brand/inbox/(${uuid})\\?workspace=${uuid}#deliverable-(${uuid})$`, "i"
+);
 const events = new Set<NotificationEvent>([
   "private_message", "campaign_announcement", "campaign_room_message",
-  "application_accepted", "new_application",
+  "application_accepted", "new_application", "deliverable_submitted",
+  "revision_requested", "deliverable_approved",
 ]);
 
 export function safeNotificationPath(path: string, role: NotificationRole): boolean {
   return role === "creator"
     ? creatorPrivatePath.test(path) || creatorRoomPath.test(path)
+      || creatorDeliverablePath.test(path)
     : brandPrivatePath.test(path) || brandRoomPath.test(path)
-      || brandApplicantPath.test(path);
+      || brandApplicantPath.test(path) || brandDeliverablePath.test(path);
 }
 
 function matchesNotificationTarget(row: InAppNotification, role: NotificationRole): boolean {
   const path = row.target_path;
+  if (row.event_type === "deliverable_submitted"
+      || row.event_type === "revision_requested"
+      || row.event_type === "deliverable_approved") {
+    const allowedRole = row.event_type === "deliverable_submitted" ? "brand" : "creator";
+    const match = role === "creator"
+      ? creatorDeliverablePath.exec(path) : brandDeliverablePath.exec(path);
+    return role === allowedRole && match !== null && row.deal_id !== null
+      && match[1].toLowerCase() === row.deal_id.toLowerCase();
+  }
   if (row.event_type === "new_application") {
     const match = role === "brand" ? brandApplicantPath.exec(path) : null;
     return match !== null && row.deal_id === null

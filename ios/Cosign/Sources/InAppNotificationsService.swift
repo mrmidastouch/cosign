@@ -11,12 +11,17 @@ enum CosignNotificationEvent: String, Decodable {
     case campaignRoomMessage = "campaign_room_message"
     case applicationAccepted = "application_accepted"
     case newApplication = "new_application"
+    case deliverableSubmitted = "deliverable_submitted"
+    case revisionRequested = "revision_requested"
+    case deliverableApproved = "deliverable_approved"
 }
 
 enum CosignNotificationTarget: Hashable {
     case creatorMessage(dealID: UUID)
+    case creatorDeliverable(dealID: UUID, deliverableID: UUID)
     case creatorRoom(campaignID: UUID, dealID: UUID)
     case brandMessage(dealID: UUID)
+    case brandDeliverable(dealID: UUID, deliverableID: UUID, workspaceID: UUID)
     case brandRoom(campaignID: UUID, workspaceID: UUID)
     case brandApplication(applicationID: UUID, campaignID: UUID, workspaceID: UUID)
 }
@@ -34,13 +39,42 @@ struct InAppNotificationRow: Decodable, Identifiable {
     var id: UUID { notification_id }
 
     func target(for role: CosignNotificationRole) -> CosignNotificationTarget? {
-        let parts = target_path.split(separator: "?", omittingEmptySubsequences: false)
+        let anchor = target_path.split(separator: "#", omittingEmptySubsequences: false)
+        guard anchor.count <= 2 else { return nil }
+        let parts = anchor[0].split(separator: "?", omittingEmptySubsequences: false)
         let path = parts[0].split(separator: "/", omittingEmptySubsequences: false)
         func exactID(_ value: Substring) -> UUID? {
             guard let id = UUID(uuidString: String(value)),
                   id.uuidString.lowercased() == value.lowercased() else { return nil }
             return id
         }
+        if event_type == .deliverableSubmitted || event_type == .revisionRequested ||
+            event_type == .deliverableApproved {
+            guard anchor.count == 2,
+                  anchor[1].hasPrefix("deliverable-"),
+                  let deliverableID = exactID(anchor[1].dropFirst("deliverable-".count)),
+                  let dealID = deal_id else { return nil }
+            switch role {
+            case .creator:
+                guard event_type != .deliverableSubmitted,
+                      parts.count == 1, path.count == 3, path[0].isEmpty,
+                      path[1] == "deals", let targetDealID = exactID(path[2]),
+                      targetDealID == dealID else { return nil }
+                return .creatorDeliverable(dealID: dealID, deliverableID: deliverableID)
+            case .brand:
+                guard event_type == .deliverableSubmitted,
+                      parts.count == 2, parts[1].hasPrefix("workspace="),
+                      let workspaceID = exactID(parts[1].dropFirst("workspace=".count)),
+                      path.count == 4, path[0].isEmpty, path[1] == "brand",
+                      path[2] == "inbox", let targetDealID = exactID(path[3]),
+                      targetDealID == dealID else { return nil }
+                return .brandDeliverable(
+                    dealID: dealID, deliverableID: deliverableID,
+                    workspaceID: workspaceID
+                )
+            }
+        }
+        guard anchor.count == 1 else { return nil }
         switch role {
         case .creator:
             guard event_type != .newApplication,

@@ -62,6 +62,7 @@ struct CreatorDealWorkspaceView: View {
                                             in: RoundedRectangle(cornerRadius: 13))
                         }
                         briefSection(workspace)
+                        DealDeliverablesView(dealID: workspace.deal_id, role: .creator)
                         connectionSection(workspace)
                     }
                 }
@@ -223,7 +224,8 @@ struct CreatorDealWorkspaceView: View {
                 NavigationLink {
                     DealConversationView(dealID: workspace.deal_id,
                         counterpartyName: workspace.brand_display_name,
-                        campaignTitle: workspace.title ?? "Campaign")
+                        campaignTitle: workspace.title ?? "Campaign",
+                        deliverablesRole: .creator)
                 } label: {
                     Label("Open conversation", systemImage: "bubble.left.and.bubble.right")
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

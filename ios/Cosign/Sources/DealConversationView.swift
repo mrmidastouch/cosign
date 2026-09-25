@@ -7,6 +7,7 @@ struct DealConversationView: View {
     let dealID: UUID
     let counterpartyName: String
     let campaignTitle: String
+    let deliverablesRole: DealDeliverableActorRole?
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var messages: [DealMessage] = []
@@ -29,6 +30,10 @@ struct DealConversationView: View {
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
     private var readOnly: Bool {
         stage == .completed || stage == .readOnlyArchive
+    }
+    private var deliverablesReady: Bool {
+        guard let deliverablesRole else { return false }
+        return DealDeliverablesView.isEnabled(for: deliverablesRole)
     }
 
     var body: some View {
@@ -85,6 +90,18 @@ struct DealConversationView: View {
         }
         .navigationTitle("Conversation")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if deliverablesReady, let role = deliverablesRole {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        DealDeliverablesView(dealID: dealID, role: role, standalone: true)
+                    } label: {
+                        Image(systemName: "checklist")
+                    }
+                    .accessibilityLabel("Deliverables")
+                }
+            }
+        }
         .task { await refresh() }
     }
 

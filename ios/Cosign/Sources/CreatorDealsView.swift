@@ -198,7 +198,8 @@ struct CreatorDealsView: View {
                 DealConversationView(
                     dealID: card.deal_id,
                     counterpartyName: card.brand_display_name,
-                    campaignTitle: card.title ?? "Campaign"
+                    campaignTitle: card.title ?? "Campaign",
+                    deliverablesRole: .creator
                 )
                 } label: {
                     Text("Open conversation")

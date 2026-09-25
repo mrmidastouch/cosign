@@ -121,11 +121,7 @@ struct InAppNotificationsView: View {
                                 Text(title(for: row))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(ink)
-                                Text(row.event_type == .privateMessage ?
-                                     "Open the private conversation" :
-                                     row.event_type == .newApplication ?
-                                     "Review the application" :
-                                     "Open the campaign room")
+                                Text(subtitle(for: row))
                                     .font(.caption).foregroundStyle(muted)
                             }
                             Spacer(minLength: 4)
@@ -161,13 +157,19 @@ struct InAppNotificationsView: View {
         switch target {
         case .creatorMessage(let dealID):
             DealConversationView(dealID: dealID, counterpartyName: "Brand",
-                                 campaignTitle: "Campaign")
+                                 campaignTitle: "Campaign", deliverablesRole: .creator)
+        case .creatorDeliverable(let dealID, let deliverableID):
+            DealDeliverablesView(dealID: dealID, role: .creator, standalone: true,
+                                 initialDeliverableID: deliverableID)
         case .creatorRoom(let campaignID, let dealID):
             CampaignRoomView(campaignID: campaignID, workspaceID: nil,
                              dealID: dealID)
         case .brandMessage(let dealID):
             DealConversationView(dealID: dealID, counterpartyName: "Creator",
-                                 campaignTitle: "Campaign")
+                                 campaignTitle: "Campaign", deliverablesRole: .brand)
+        case .brandDeliverable(let dealID, let deliverableID, _):
+            DealDeliverablesView(dealID: dealID, role: .brand, standalone: true,
+                                 initialDeliverableID: deliverableID)
         case .brandRoom(let campaignID, let workspaceID):
             CampaignRoomView(campaignID: campaignID, workspaceID: workspaceID,
                              dealID: nil)
@@ -194,6 +196,21 @@ struct InAppNotificationsView: View {
         case .campaignRoomMessage: "New campaign room message"
         case .applicationAccepted: "Your application was accepted"
         case .newApplication: "New campaign applicant"
+        case .deliverableSubmitted: "Creator submitted a deliverable"
+        case .revisionRequested: "Brand requested a revision"
+        case .deliverableApproved: "Deliverable approved"
+        }
+    }
+
+    private func subtitle(for row: InAppNotificationRow) -> String {
+        switch row.event_type {
+        case .privateMessage: "Open the private conversation"
+        case .newApplication: "Review the application"
+        case .deliverableSubmitted: "Review the submitted link"
+        case .revisionRequested: "Open the deliverable and see Brand feedback"
+        case .deliverableApproved: "Open the approved deliverable"
+        case .campaignAnnouncement, .campaignRoomMessage, .applicationAccepted:
+            "Open the campaign room"
         }
     }
 

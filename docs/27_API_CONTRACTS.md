@@ -610,9 +610,12 @@ Migration thirty-eight adds the same `deal_origin` to `list_brand_private_inbox`
   and backfills existing deals from their pinned version. It never infers
   deliverables from the free-text campaign summary. Client writes to the
   underlying tables are revoked; callers use authenticated RPCs.
-- The Creator deal workspace and Brand inbox panel are behind the existing
-  default-off preview gates. Hosted migration and runtime verification remain
-  separate release gates.
+- The web Creator deal workspace and Brand inbox panel are behind their
+  default-off previews. Native Creator and Brand entry points also require
+  `COSIGN_ENABLE_DEAL_DELIVERABLES_PREVIEW=YES` plus the matching deal-workspace
+  or Brand Inbox preview. Role-specific notification readers accept only the
+  new event's matching role and exact deal/item target, then focus that item.
+  Hosted migration and runtime verification remain separate release gates.
 
 ## Deals.markComplete
 

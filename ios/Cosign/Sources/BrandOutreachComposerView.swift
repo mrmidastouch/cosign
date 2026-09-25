@@ -153,7 +153,8 @@ struct BrandOutreachComposerView: View {
                 DealConversationView(
                     dealID: dealID,
                     counterpartyName: creator.creator_display_name,
-                    campaignTitle: selectedCampaign?.title ?? "Campaign"
+                    campaignTitle: selectedCampaign?.title ?? "Campaign",
+                    deliverablesRole: .brand
                 )
             } label: {
                 Text("Open conversation")

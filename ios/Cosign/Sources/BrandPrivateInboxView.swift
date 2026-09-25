@@ -196,7 +196,8 @@ struct BrandPrivateInboxView: View {
             DealConversationView(
                 dealID: row.deal_id,
                 counterpartyName: row.creator_display_name,
-                campaignTitle: row.campaign_title ?? "Campaign"
+                campaignTitle: row.campaign_title ?? "Campaign",
+                deliverablesRole: .brand
             )
         } label: {
             HStack(spacing: 12) {

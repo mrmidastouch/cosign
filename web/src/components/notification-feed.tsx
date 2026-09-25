@@ -16,6 +16,9 @@ function eventCopy(event: InAppNotification["event_type"], role: NotificationRol
   }
   if (event === "application_accepted") return "Your application was accepted";
   if (event === "new_application") return "New campaign applicant";
+  if (event === "deliverable_submitted") return "A Creator submitted a deliverable";
+  if (event === "revision_requested") return "Brand requested a revision";
+  if (event === "deliverable_approved") return "Deliverable approved";
   if (event === "campaign_announcement") return "Campaign announcement";
   return "New campaign room message";
 }
@@ -121,6 +124,12 @@ export function NotificationFeed({ role, backHref }: {
                 ? "Open the private conversation"
                 : row.event_type === "new_application"
                   ? "Review the application"
+                : row.event_type === "deliverable_submitted"
+                  ? "Review the submitted link"
+                : row.event_type === "revision_requested"
+                  ? "Open the deliverable and see Brand feedback"
+                : row.event_type === "deliverable_approved"
+                  ? "Open the approved deliverable"
                 : "Open the campaign room"}</span>
             </span>
             <time dateTime={row.created_at}>
