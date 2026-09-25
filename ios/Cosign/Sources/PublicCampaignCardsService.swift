@@ -32,6 +32,11 @@ struct PublicCampaignPage {
     let nextCursor: PublicCampaignCursor?
 }
 
+struct PublicCampaignCardMedia {
+    let brandAvatarURL: URL?
+    let shopImageURL: URL?
+}
+
 enum PublicCampaignCardsError: Error {
     case invalidQuery
 }
@@ -44,8 +49,8 @@ private struct PublicCampaignCardParameters: Encodable {
     let p_limit: Int
 }
 
-// Prepared for local migration seventeen. The RPC is deliberately not invoked
-// by an app screen until the migration and real campaign publication are live.
+// Prepared for local migration seventeen. The reusable Board view is not
+// routed into the release app until the migration and publication are live.
 enum PublicCampaignCardsService {
     static func list(
         kind: CosignCampaignType? = nil,
@@ -75,5 +80,48 @@ enum PublicCampaignCardsService {
             )
         } : nil
         return PublicCampaignPage(cards: cards, nextCursor: nextCursor)
+    }
+
+    static func media(for card: PublicCampaignCard) async -> PublicCampaignCardMedia {
+        let avatarName = safeName(
+            card.brand_avatar_path,
+            bucket: "brand-public-media",
+            ownerID: card.brand_profile_id
+        )
+        let shopName = card.campaign_type == .tiktokShop
+            ? safeName(card.shop_image_path, bucket: "campaign-shop-media", ownerID: card.campaign_id)
+            : nil
+        guard let client = try? CosignBackend.publicClient else {
+            return PublicCampaignCardMedia(brandAvatarURL: nil, shopImageURL: nil)
+        }
+        let avatar: URL?
+        if let avatarName {
+            avatar = try? await client.storage.from("brand-public-media")
+                .createSignedURL(path: avatarName, expiresIn: 300)
+        } else {
+            avatar = nil
+        }
+        let product: URL?
+        if let shopName {
+            product = try? await client.storage.from("campaign-shop-media")
+                .createSignedURL(path: shopName, expiresIn: 300)
+        } else {
+            product = nil
+        }
+        return PublicCampaignCardMedia(brandAvatarURL: avatar, shopImageURL: product)
+    }
+
+    private static func safeName(_ path: String?, bucket: String, ownerID: UUID) -> String? {
+        guard let path else { return nil }
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0] == bucket,
+              UUID(uuidString: String(parts[1])) == ownerID else { return nil }
+        let filename = parts[2].split(separator: ".", omittingEmptySubsequences: false)
+        guard filename.count == 2,
+              UUID(uuidString: String(filename[0])) != nil,
+              ["jpg", "jpeg", "png", "webp"].contains(filename[1].lowercased()) else {
+            return nil
+        }
+        return String(parts[1]) + "/" + String(parts[2])
     }
 }
