@@ -15,6 +15,7 @@
 		84278B6BB95CCFFA5B4AC989 /* OnboardingDraftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */; };
 		84547BB39709E5D25C1CC8DD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9735B183010D838F2C47ECB7 /* Assets.xcassets */; };
 		A97F9D8DA1510F70D056E1B3 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 88355EB54589CB77F2DECA94 /* Supabase */; };
+		C9F3EFA3B4591D35980F3D9B /* CampaignIntakeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5416FEFD734D8BC2C4C5053 /* CampaignIntakeService.swift */; };
 		E51B4F9E69DC5A56728E9C1A /* CosignBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */; };
 		F381D6A4734EF7EBB4007654 /* CosignTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8700A372850B9D939613F8C /* CosignTheme.swift */; };
 /* End PBXBuildFile section */
@@ -30,6 +31,7 @@
 		C3CCCAEB6B85F900B0D6A7CA /* CampaignDraftService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignDraftService.swift; sourceTree = "<group>"; };
 		C8700A372850B9D939613F8C /* CosignTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignTheme.swift; sourceTree = "<group>"; };
 		D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingDraftService.swift; sourceTree = "<group>"; };
+		D5416FEFD734D8BC2C4C5053 /* CampaignIntakeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignIntakeService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -49,6 +51,7 @@
 			children = (
 				8225036FF227460C30C2FD64 /* AppearancePreferenceService.swift */,
 				C3CCCAEB6B85F900B0D6A7CA /* CampaignDraftService.swift */,
+				D5416FEFD734D8BC2C4C5053 /* CampaignIntakeService.swift */,
 				6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */,
 				6C15FB0F0FDC4833E828170F /* CosignApp.swift */,
 				54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */,
@@ -159,6 +162,7 @@
 			files = (
 				5534D2912F03F5A1DAFCC6A6 /* AppearancePreferenceService.swift in Sources */,
 				694ECDD5DE6CA4ACF351E108 /* CampaignDraftService.swift in Sources */,
+				C9F3EFA3B4591D35980F3D9B /* CampaignIntakeService.swift in Sources */,
 				35722952DFBF151C8BC3C47C /* CampaignSnapshotService.swift in Sources */,
 				28DB871F73EC7C4494EA17E7 /* CosignApp.swift in Sources */,
 				E51B4F9E69DC5A56728E9C1A /* CosignBackend.swift in Sources */,

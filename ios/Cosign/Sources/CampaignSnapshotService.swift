@@ -1,12 +1,19 @@
 import Foundation
 import Supabase
 
+enum CosignApplicationIntake: String, Codable {
+    case open
+    case paused
+    case closed
+}
+
 struct CampaignRecord: Decodable {
     let id: UUID
     let brand_workspace_id: UUID
     let kind: CosignCampaignType
     let visibility: CosignCampaignVisibility
     let state: String
+    let application_intake: CosignApplicationIntake
     let latest_version: Int
     let published_version: Int?
 }
@@ -77,7 +84,7 @@ enum CampaignSnapshotService {
     static func listWorkspaceCampaigns(workspaceID: UUID) async throws -> [CampaignRecord] {
         try await CosignBackend.client
             .from("campaigns")
-            .select("id,brand_workspace_id,kind,visibility,state,latest_version,published_version")
+            .select("id,brand_workspace_id,kind,visibility,state,application_intake,latest_version,published_version")
             .eq("brand_workspace_id", value: workspaceID.uuidString)
             .order("updated_at", ascending: false)
             .execute()
@@ -101,7 +108,7 @@ enum CampaignSnapshotService {
         let id = campaignID.uuidString
         let campaign: CampaignRecord? = try await CosignBackend.client
             .from("campaigns")
-            .select("id,brand_workspace_id,kind,visibility,state,latest_version,published_version")
+            .select("id,brand_workspace_id,kind,visibility,state,application_intake,latest_version,published_version")
             .eq("id", value: id)
             .maybeSingle()
             .execute()

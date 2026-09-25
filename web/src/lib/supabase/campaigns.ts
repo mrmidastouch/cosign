@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type CampaignType = "tiktok_shop" | "ugc" | "meta_ads";
 export type CampaignVisibility = "public" | "invite_only";
+export type CampaignApplicationIntake = "open" | "paused" | "closed";
 
 export type CreateCampaignDraftInput = {
   workspaceId: string;
@@ -150,6 +151,7 @@ export type CampaignRecord = {
   kind: CampaignType;
   visibility: CampaignVisibility;
   state: string;
+  application_intake: CampaignApplicationIntake;
   latest_version: number;
   published_version: number | null;
 };
@@ -225,7 +227,7 @@ export async function listWorkspaceCampaigns(
 ): Promise<CampaignRecord[]> {
   const { data, error } = await client
     .from("campaigns")
-    .select("id,brand_workspace_id,kind,visibility,state,latest_version,published_version")
+    .select("id,brand_workspace_id,kind,visibility,state,application_intake,latest_version,published_version")
     .eq("brand_workspace_id", workspaceId)
     .order("updated_at", { ascending: false });
   if (error) throw error;
@@ -242,7 +244,7 @@ export async function loadCampaignSnapshot(
 ): Promise<CampaignSnapshot | null> {
   const campaignResult = await client
     .from("campaigns")
-    .select("id,brand_workspace_id,kind,visibility,state,latest_version,published_version")
+    .select("id,brand_workspace_id,kind,visibility,state,application_intake,latest_version,published_version")
     .eq("id", campaignId)
     .maybeSingle();
   if (campaignResult.error) throw campaignResult.error;
@@ -315,4 +317,33 @@ export async function loadCampaignSnapshot(
       return { campaign, version, examples, kind: "meta_ads", details: detailResult.data };
     }
   }
+}
+
+export type SetCampaignIntakeInput = {
+  campaignId: string;
+  expectedPublishedVersion: number;
+  requestId: string;
+} & (
+  | { expectedIntake: "open"; nextIntake: "paused" }
+  | { expectedIntake: "paused"; nextIntake: "open" }
+);
+
+// Intake affects new applications only. Campaign state, published brief, and
+// active deals stay separate. Keep the request key stable for exact retries.
+export async function setCampaignApplicationIntake(
+  client: SupabaseClient,
+  input: SetCampaignIntakeInput,
+): Promise<"open" | "paused"> {
+  const { data, error } = await client.rpc("set_campaign_application_intake", {
+    p_campaign_id: input.campaignId,
+    p_expected_published_version: input.expectedPublishedVersion,
+    p_expected_intake: input.expectedIntake,
+    p_next_intake: input.nextIntake,
+    p_request_id: input.requestId,
+  });
+  if (error) throw error;
+  if (data !== input.nextIntake) {
+    throw new Error("Campaign application intake change was not confirmed by the server.");
+  }
+  return data;
 }

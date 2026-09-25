@@ -222,6 +222,8 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Purpose:** Pause/resume new applications independent of deals.
 
+**Prepared operation:** `set_campaign_application_intake(campaign_id, expected_published_version, expected_intake, next_intake, request_id)` accepts only `open → paused` and `paused → open` for a published campaign. It checks active brand-owner membership, serializes concurrent changes, returns the prior result for an identical retry, and audits one successful transition. The campaign state and published version remain unchanged, so a paused-intake listing stays visible while active work continues. `closed` and campaign publication are separate transitions. This RPC is local-only until the eighth migration is authorized and applied.
+
 **Required properties:**
 - Authenticated/authorized actor where applicable.
 - Input validation against current locked business rules.

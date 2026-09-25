@@ -20,7 +20,7 @@ Foundation projects created; shared identity and signup migrations are applied t
 - `web/` is a Next.js/TypeScript project. `npm run build` succeeds and prerenders the public landing, creators, brands, and how-it-works pages.
 - The project-scoped Supabase MCP connection is verified against project `hecmarjdbxnconcipnxp` with database write access. Three migrations are applied remotely: `20260924141354_identity_foundation`, `20260924141413_begin_signup`, and `20260924145802_restrict_signup_rpc`. The six new public tables have RLS enabled and were empty at verification. Anonymous users cannot execute either signup RPC; authenticated users can.
 - The live public API allows anonymous reads of explicit public profile columns. Anonymous `select=*` on profiles is denied because it includes private columns; anonymous reads of audit events and brand workspaces are denied. `scripts/check-anon-api.mjs` reproduces these checks using the publishable key.
-- Supabase CLI 2.117.0 is pinned in the repository. All seven local migrations pass tests in a disposable PostgreSQL 17 database with a Supabase Auth stand-in. The real Supabase API/Auth signup flow remains untested.
+- Supabase CLI 2.117.0 is pinned in the repository. All eight local migrations pass tests in a disposable PostgreSQL 17 database with a Supabase Auth stand-in. The real Supabase API/Auth signup flow remains untested.
 - The project dashboard shows email Auth enabled with confirmation required; Apple and Google are disabled. The website has Supabase browser/server client utilities and signup RPC calls, but no public signup route is exposed yet.
 - The iOS project now pins Supabase Swift 2.55.2 and compiles an identity service for the same signup RPCs. The unsigned generic iOS Simulator build succeeds; no runtime device test has been run.
 - The iOS launch placeholder now uses the available Cosign mark and the expanded visual contract's light canvas, logo tile, and text hierarchy. It remains a truthful prelaunch view; Auth actions are not exposed. No Simulator device is installed for runtime or screenshot review, and the final app icon asset is still missing.
@@ -29,6 +29,7 @@ Foundation projects created; shared identity and signup migrations are applied t
 - A fifth local-only migration adds an index for owner-scoped brand workspace lookup and replaces the two authenticated profile read policies with one equivalent policy while keeping anonymous published reads separate. The disposable PostgreSQL suite passes owner, outsider, and anonymous visibility checks. Neither the fourth nor fifth migration is applied to Supabase.
 - A sixth local-only migration defines one canonical campaign record with versioned briefs and separate Shop, UGC, and Meta Ads detail tables. An owner-only RPC creates idempotent drafts with an audit event. RLS hides drafts, private listings, and unpublished versions from public Board reads; a partial unique index enforces one active public listing per brand/type. Published briefs/details are immutable. Typed web and iOS draft-creation calls compile.
 - A seventh local-only migration adds owner-only, version-checked, idempotent draft saves for all three campaign types. Each successful save stores a complete new version with its category detail and one audit event. The disposable database suite verifies retries, stale edits, ownership, type matching, invalid input rollback, and unchanged public reads; web and unsigned iOS builds pass. No editor screen invokes the saves, and publication, applications, and live campaign UI are still absent.
+- An eighth local-only migration adds an owner-only, retry-safe pause/resume operation for new campaign applications. It checks the published version and current intake state, writes an audit event, and leaves the campaign listing and published brief visible. Local role, conflict, retry, and public-read tests pass; web and iOS callers compile. No application submission or live intake control UI exists yet.
 - Web and iOS can load one fixed campaign version with its examples and category details: the latest version for brand draft resume or the published version for public reading. Both clients compile, and the database suite checks version visibility through RLS. These client reads have not been exercised against the hosted API because the campaign migrations are not applied there.
 - Web and iOS now share the documented onboarding validation limits for identity, campaign types, creator niches/signature/work links, and brand details. Validation is client-side guidance; no completion operation or public onboarding screen is wired yet.
 - Signup clients now distinguish creator profile IDs from brand workspace IDs and resolve the brand profile ID through the owner-readable workspace record before draft use. The local migration test verifies that relationship; no live Auth account has exercised it end to end.
@@ -55,7 +56,7 @@ GitHub access and Supabase database writes are connected. Do not assume other ac
 
 ## Do now
 1. Exercise real Supabase email Auth and signup RPC behavior end to end in a controlled test account.
-2. Apply the four reviewed local-only migrations when authorized, then complete the role-specific web and iOS flows on the shared backend.
+2. Apply the five reviewed local-only migrations when authorized, then complete the role-specific web and iOS flows on the shared backend.
 3. Obtain the approved walkthrough screenshots and full logo pack before claiming any screen has visual parity.
 
 ## Do not do yet
@@ -69,7 +70,8 @@ GitHub access and Supabase database writes are connected. Do not assume other ac
 
 ## Open blockers
 - Live API/Auth behavior is not yet verified with a real account.
-- The fourth through seventh production migrations require authorization before they can be applied.
+- The fourth through eighth production migrations require authorization before they can be applied.
+- Campaign publication needs verified Shop product-media storage and a final server validation pass before exposing listings publicly.
 - Approved screenshot and full logo-pack access for screen parity review.
 - Apple signing and simulator device configuration for device/runtime testing and release.
 - Payment processor selection.
