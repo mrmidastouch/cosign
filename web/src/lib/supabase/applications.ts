@@ -22,7 +22,6 @@ export type CreatorSocialConnection = {
   id: string;
   creator_user_id: string;
   platform: SocialPlatform;
-  provider_account_id: string | null;
   display_handle: string | null;
   state: SocialConnectionState;
   ownership_verified_at: string | null;
@@ -35,7 +34,7 @@ export async function listCreatorConnections(
 ): Promise<CreatorSocialConnection[]> {
   const { data, error } = await client
     .from("creator_social_connections")
-    .select("id,creator_user_id,platform,provider_account_id,display_handle,state,ownership_verified_at,last_synced_at")
+    .select("id,creator_user_id,platform,display_handle,state,ownership_verified_at,last_synced_at")
     .eq("creator_user_id", creatorUserId)
     .order("created_at");
   if (error) throw error;
@@ -145,7 +144,7 @@ export async function loadSelectedApplicationAccounts(
   if (rows.length === 0) return [];
   const connections = await client
     .from("creator_social_connections")
-    .select("id,creator_user_id,platform,provider_account_id,display_handle,state,ownership_verified_at,last_synced_at")
+    .select("id,creator_user_id,platform,display_handle,state,ownership_verified_at,last_synced_at")
     .in("id", rows.map((row) => row.connection_id));
   if (connections.error) throw connections.error;
   const byId = new Map(

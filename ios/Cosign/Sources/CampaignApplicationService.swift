@@ -24,7 +24,6 @@ struct CreatorSocialConnection: Decodable {
     let id: UUID
     let creator_user_id: UUID
     let platform: CosignSocialPlatform
-    let provider_account_id: String?
     let display_handle: String?
     let state: CosignSocialConnectionState
     let ownership_verified_at: String?
@@ -83,7 +82,7 @@ enum CampaignApplicationService {
     ) async throws -> [CreatorSocialConnection] {
         try await CosignBackend.client
             .from("creator_social_connections")
-            .select("id,creator_user_id,platform,provider_account_id,display_handle,state,ownership_verified_at,last_synced_at")
+            .select("id,creator_user_id,platform,display_handle,state,ownership_verified_at,last_synced_at")
             .eq("creator_user_id", value: creatorUserID.uuidString)
             .order("created_at")
             .execute()
@@ -155,7 +154,7 @@ enum CampaignApplicationService {
         guard !selections.isEmpty else { return [] }
         let connections: [CreatorSocialConnection] = try await CosignBackend.client
             .from("creator_social_connections")
-            .select("id,creator_user_id,platform,provider_account_id,display_handle,state,ownership_verified_at,last_synced_at")
+            .select("id,creator_user_id,platform,display_handle,state,ownership_verified_at,last_synced_at")
             .in("id", values: selections.map { $0.connection_id.uuidString })
             .execute()
             .value
