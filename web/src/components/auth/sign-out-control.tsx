@@ -4,7 +4,10 @@ import { useMemo, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { signOut } from "@/lib/supabase/email-auth";
 
-export function SignOutControl({ destination }: { destination: "/auth" | "/" }) {
+export function SignOutControl({ destination, placement = "overlay" }: {
+  destination: "/auth" | "/";
+  placement?: "overlay" | "inline";
+}) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -22,7 +25,7 @@ export function SignOutControl({ destination }: { destination: "/auth" | "/" }) 
     }
   }
 
-  return <div className="onboarding-sign-out">
+  return <div className={`onboarding-sign-out${placement === "inline" ? " onboarding-sign-out--inline" : ""}`}>
     {error && <p role="alert">Couldn’t sign out. Please try again.</p>}
     <button type="button" onClick={leave} disabled={busy}>
       {busy ? "Signing out…" : "Sign out"}

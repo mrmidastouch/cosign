@@ -600,6 +600,8 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .onboarding-sign-out button { min-height: 44px; padding: 0 15px; border: 1px solid #dcd5ef; border-radius: 999px; background: #ffffffee; color: #453867; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .onboarding-sign-out button:disabled { opacity: .65; cursor: wait; }
 .onboarding-sign-out button:focus-visible { outline: 3px solid #725ddf; outline-offset: 3px; }
+.onboarding-sign-out--inline { position: static; justify-self: start; }
+.onboarding-sign-out--inline button { background: var(--editor-surface); border-color: var(--editor-border); color: var(--editor-ink); }
 
 .email-auth { min-height: 100svh; display: grid; place-items: center; padding: 54px 24px; background: radial-gradient(circle at 50% 34%, #e8defa 0, #eee8f8 22%, transparent 48%), #f8f7fb; }
 .email-auth__inner { width: min(100%, 420px); }

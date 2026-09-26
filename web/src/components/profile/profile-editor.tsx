@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { cloneElement, isValidElement, useMemo, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
+import { SignOutControl } from "@/components/auth/sign-out-control";
 import { CREATOR_NICHES, CREATIVE_SIGNATURE_TRAITS } from "@/lib/creator-profile-options";
 import { validateCreatorStep, validateIdentity } from "@/lib/onboarding-validation";
 import {
@@ -91,6 +92,17 @@ function ProfileShell({ role, title, backHref, appearance = "system", supportEna
     </header>
     <main className="role-desk__main profile-editor" aria-labelledby="profile-editor-title">
       {children}
+      <section className="profile-editor__section" aria-labelledby="profile-account-heading">
+        <h2 id="profile-account-heading">Account and policies</h2>
+        <p className="profile-editor__hint">Signing out ends this session; it does not delete your account. Account deletion is not available in this preview.</p>
+        <div className="profile-editor__support-links" aria-label="Account and policy links">
+          <Link className="profile-editor__secondary" href="/account-deletion">Account deletion status</Link>
+          <Link className="profile-editor__secondary" href="/privacy">Privacy status</Link>
+          <Link className="profile-editor__secondary" href="/terms">Terms status</Link>
+          <Link className="profile-editor__secondary" href="/community-guidelines">Community status</Link>
+        </div>
+        <SignOutControl destination="/" placement="inline"/>
+      </section>
       {supportEnabled && <section className="profile-editor__section profile-editor__support"
         aria-labelledby="profile-help-title">
         <h2 id="profile-help-title">Help and support</h2>
