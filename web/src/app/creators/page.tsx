@@ -17,7 +17,7 @@ export default function CreatorsPage() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section className="page-hero" aria-labelledby="creators-title">
           <div className="page-hero-inner">
             <p className="eyebrow">For creators</p>

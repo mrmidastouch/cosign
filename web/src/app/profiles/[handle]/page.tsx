@@ -123,7 +123,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   return <>
     <SiteHeader />
-    <main className="public-profile">
+    <main id="main-content" tabIndex={-1} className="public-profile">
       <header className="public-profile__hero">
         <div className="public-profile__avatar" aria-hidden="true">
           {avatarUrl ? <img src={avatarUrl} alt="" /> : <span>{profile.display_name.slice(0, 1).toUpperCase()}</span>}

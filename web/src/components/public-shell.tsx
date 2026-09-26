@@ -12,24 +12,27 @@ export function SiteHeader() {
   const canSignIn = emailAuthPreviewReady();
 
   return (
-    <header className="site-header">
-      <Link href="/" aria-label="Cosign home" className="wordmark-link">
-        <Image
-          src="/cosign-wordmark.png"
-          alt="Cosign"
-          width={2100}
-          height={540}
-          className="wordmark"
-          priority
-        />
-      </Link>
-      <nav className="site-nav" aria-label="Main navigation">
-        {links.map(({ href, label }) => (
-          <Link key={href} href={href}>{label}</Link>
-        ))}
-        {canSignIn && <Link className="site-nav__auth" href="/auth">Sign in</Link>}
-      </nav>
-    </header>
+    <>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <header className="site-header">
+        <Link href="/" aria-label="Cosign home" className="wordmark-link">
+          <Image
+            src="/cosign-wordmark.png"
+            alt="Cosign"
+            width={2100}
+            height={540}
+            className="wordmark"
+            priority
+          />
+        </Link>
+        <nav className="site-nav" aria-label="Main navigation">
+          {links.map(({ href, label }) => (
+            <Link key={href} href={href}>{label}</Link>
+          ))}
+          {canSignIn && <Link className="site-nav__auth" href="/auth">Sign in</Link>}
+        </nav>
+      </header>
+    </>
   );
 }
 

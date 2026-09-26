@@ -27,6 +27,7 @@ function TrackIcon({ name }: { name: (typeof plannedTracks)[number]["icon"] }) {
 
 export function CreatorTrainingLocked({ ready }: { ready: Record<string, boolean> }) {
   return <div className="creator-training-shell">
+    <a className="skip-link" href="#main-content">Skip to main content</a>
     <header className="creator-training-header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span>Creator</span>

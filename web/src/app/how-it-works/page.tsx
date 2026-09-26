@@ -11,7 +11,7 @@ export default function HowItWorksPage() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section className="page-hero page-hero--how" aria-labelledby="how-title">
           <div className="page-hero-inner">
             <p className="eyebrow">How it works</p>

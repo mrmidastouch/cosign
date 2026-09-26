@@ -11,7 +11,7 @@ export default function BrandsPage() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section className="page-hero page-hero--brand" aria-labelledby="brands-title">
           <div className="page-hero-inner">
             <p className="eyebrow">For brands</p>

@@ -10,7 +10,7 @@ export function PublicStatusPage({ title, intro, sections }: PublicStatusPagePro
   return (
     <>
       <SiteHeader />
-      <main className="public-status" aria-labelledby="public-status-title">
+      <main id="main-content" tabIndex={-1} className="public-status" aria-labelledby="public-status-title">
         <p className="eyebrow">Pre-launch status</p>
         <h1 id="public-status-title">{title}</h1>
         <div className="public-status__notice" role="note">

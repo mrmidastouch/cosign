@@ -11,7 +11,7 @@ export default function AccountDeletionPage() {
   return (
     <>
       <SiteHeader />
-      <main className="account-deletion" aria-labelledby="account-deletion-title">
+      <main id="main-content" tabIndex={-1} className="account-deletion" aria-labelledby="account-deletion-title">
         <p className="eyebrow">Pre-launch service status</p>
         <h1 id="account-deletion-title">Account deletion</h1>
         <div className="account-deletion__notice" role="note">
