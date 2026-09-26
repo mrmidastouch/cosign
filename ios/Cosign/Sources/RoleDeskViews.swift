@@ -284,6 +284,7 @@ struct CreatorDeskView: View {
         case board
         case community
         case deals
+        case training
         case profile
     }
 
@@ -364,7 +365,8 @@ struct CreatorDeskView: View {
                 case .board:
                     CreatorBoardView(
                         onOpenDesk: { path.removeAll() },
-                        onOpenDeals: dealsReady ? { path = [.deals] } : nil
+                        onOpenDeals: dealsReady ? { path = [.deals] } : nil,
+                        onOpenTraining: { path = [.training] }
                     ).preferredColorScheme(colorScheme(for: appearance))
                 case .community:
                     CreatorCommunityView()
@@ -372,7 +374,15 @@ struct CreatorDeskView: View {
                 case .deals:
                     CreatorDealsView(
                         onOpenDesk: { path.removeAll() },
-                        onOpenBoard: boardReady ? { path = [.board] } : nil
+                        onOpenBoard: boardReady ? { path = [.board] } : nil,
+                        onOpenTraining: { path = [.training] }
+                    ).preferredColorScheme(colorScheme(for: appearance))
+                case .training:
+                    CreatorTrainingView(
+                        onOpenDesk: { path.removeAll() },
+                        onOpenBoard: boardReady ? { path = [.board] } : nil,
+                        onOpenCommunity: communityReady ? { path = [.community] } : nil,
+                        onOpenDeals: dealsReady ? { path = [.deals] } : nil
                     ).preferredColorScheme(colorScheme(for: appearance))
                 case .profile:
                     CreatorProfileEditorView(appearance: appearance)
@@ -610,7 +620,9 @@ struct CreatorDeskView: View {
                     navItem("Deals", icon: "briefcase")
                 }.buttonStyle(.plain)
             } else { navItem("Deals", icon: "briefcase", disabled: true) }
-            navItem("Training", icon: "book.closed", disabled: true)
+            NavigationLink(value: Destination.training) {
+                navItem("Training", icon: "book.closed")
+            }.buttonStyle(.plain)
             navItem("Office", icon: "person.crop.circle", disabled: true)
         }
         .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 21))

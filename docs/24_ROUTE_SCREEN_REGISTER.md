@@ -25,7 +25,7 @@ This is the canonical screen/route inventory for native and web build coverage.
 | CR-007 | Creator | Deliverable detail | Deal workspace | Submit/replace link | 40-brand-conversation-and-workspace.jpg |
 | CR-008 | Creator | Contract review/sign | Deal/notification | Sign | 38-brand-contract-template-editor.jpg |
 | CR-009 | Creator | Wallet | Office/Desk | Withdraw | 14-creator-wallet.jpg |
-| CR-010 | Creator | Training | Creator bottom navigation | None / coming soon | 10-creator-training-locked.jpg |
+| CR-010 | Creator | Training | Creator bottom navigation | Locked, no lesson action until curriculum exists | 10-creator-training-locked.jpg |
 | CR-011 | Creator | Office | Creator bottom navigation | Open profile/quest/wallet | 11-creator-office-quests.jpg |
 | CR-012 | Creator | Rank path | Office | Review progress | 12-creator-rank-path-top.jpg |
 | CR-013 | Creator | Full quest list | Desk/Office | Open quest | 11-creator-office-quests.jpg |

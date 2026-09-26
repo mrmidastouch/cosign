@@ -5,10 +5,13 @@ import SwiftUI
 struct CreatorBoardView: View {
     let onOpenDesk: (() -> Void)?
     let onOpenDeals: (() -> Void)?
+    let onOpenTraining: (() -> Void)?
 
-    init(onOpenDesk: (() -> Void)? = nil, onOpenDeals: (() -> Void)? = nil) {
+    init(onOpenDesk: (() -> Void)? = nil, onOpenDeals: (() -> Void)? = nil,
+         onOpenTraining: (() -> Void)? = nil) {
         self.onOpenDesk = onOpenDesk
         self.onOpenDeals = onOpenDeals
+        self.onOpenTraining = onOpenTraining
     }
 
     private struct CardItem: Identifiable {
@@ -310,7 +313,10 @@ struct CreatorBoardView: View {
                 Button(action: onOpenDeals) { navItem("Deals", icon: "briefcase") }
                     .buttonStyle(.plain)
             } else { navItem("Deals", icon: "briefcase", disabled: true) }
-            navItem("Training", icon: "book.closed", disabled: true)
+            if let onOpenTraining {
+                Button(action: onOpenTraining) { navItem("Training", icon: "book.closed") }
+                    .buttonStyle(.plain)
+            } else { navItem("Training", icon: "book.closed", disabled: true) }
             navItem("Office", icon: "person.crop.circle", disabled: true)
         }
         .padding(6)

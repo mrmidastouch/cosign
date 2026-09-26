@@ -5,10 +5,13 @@ import SwiftUI
 struct CreatorDealsView: View {
     let onOpenDesk: (() -> Void)?
     let onOpenBoard: (() -> Void)?
+    let onOpenTraining: (() -> Void)?
 
-    init(onOpenDesk: (() -> Void)? = nil, onOpenBoard: (() -> Void)? = nil) {
+    init(onOpenDesk: (() -> Void)? = nil, onOpenBoard: (() -> Void)? = nil,
+         onOpenTraining: (() -> Void)? = nil) {
         self.onOpenDesk = onOpenDesk
         self.onOpenBoard = onOpenBoard
+        self.onOpenTraining = onOpenTraining
     }
 
     private struct DealItem: Identifiable {
@@ -276,7 +279,10 @@ struct CreatorDealsView: View {
             } else { navItem("Board", icon: "rectangle.stack", disabled: true) }
             navItem("Community", icon: "person.2", disabled: true)
             navItem("Deals", icon: "briefcase", selected: true)
-            navItem("Training", icon: "book.closed", disabled: true)
+            if let onOpenTraining {
+                Button(action: onOpenTraining) { navItem("Training", icon: "book.closed") }
+                    .buttonStyle(.plain)
+            } else { navItem("Training", icon: "book.closed", disabled: true) }
             navItem("Office", icon: "person.crop.circle", disabled: true)
         }
         .padding(6)

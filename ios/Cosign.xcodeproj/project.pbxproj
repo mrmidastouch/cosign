@@ -42,6 +42,7 @@
 		68018A366090D03EF6DACE0B /* EmailPasswordRecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C3897CE6D6840BEA44A668A /* EmailPasswordRecoveryView.swift */; };
 		694ECDD5DE6CA4ACF351E108 /* CampaignDraftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3CCCAEB6B85F900B0D6A7CA /* CampaignDraftService.swift */; };
 		6A95FC875FF6BC85A7FDB3A1 /* CreatorDealsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E404D84F6D4AD2F82F897209 /* CreatorDealsView.swift */; };
+		1A7D7B6E4A2E48F3960B41C2 /* CreatorTrainingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B8D4C5E6F70418293A5B6C7 /* CreatorTrainingView.swift */; };
 		6EC3565F7E325977A2BDAEB0 /* ProfileEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2618E63E4D1667B70150E6C5 /* ProfileEditorView.swift */; };
 		72529470741C989BAFDA93F2 /* CreatorProfileOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27B53CF6B7B2509F98B8BD9C /* CreatorProfileOptions.swift */; };
 		73E6089D2FF85E208796317B /* CampaignRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FA216DD6F290C66D0D5621D /* CampaignRoomView.swift */; };
@@ -168,6 +169,7 @@
 		D6D814C9FEF6B73CC0DAD3EB /* BrandPrivateInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandPrivateInboxView.swift; sourceTree = "<group>"; };
 		D9DF82EF5F446CC137AF2FFC /* CreatorFriendsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorFriendsService.swift; sourceTree = "<group>"; };
 		E404D84F6D4AD2F82F897209 /* CreatorDealsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorDealsView.swift; sourceTree = "<group>"; };
+		2B8D4C5E6F70418293A5B6C7 /* CreatorTrainingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorTrainingView.swift; sourceTree = "<group>"; };
 		E4F749595E1C51D65CE71390 /* InAppNotificationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InAppNotificationsView.swift; sourceTree = "<group>"; };
 		EE57BB40A374EB28FA0323ED /* CampaignIntakePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignIntakePresentation.swift; sourceTree = "<group>"; };
 		F0DF3D3C4EF0DA1F081299C3 /* SupportTicketsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportTicketsService.swift; sourceTree = "<group>"; };
@@ -230,6 +232,7 @@
 				78D23746F0ED394603E7F340 /* CreatorCommunityView.swift */,
 				CDFF4E36F9DE568BAC82BC79 /* CreatorDealsService.swift */,
 				E404D84F6D4AD2F82F897209 /* CreatorDealsView.swift */,
+				2B8D4C5E6F70418293A5B6C7 /* CreatorTrainingView.swift */,
 				4E04BF8165C173AA1D74FAEF /* CreatorDealWorkspaceService.swift */,
 				AE0BB4290FFB40CAC91FD753 /* CreatorDealWorkspaceView.swift */,
 				F129BB7C6F7BFDC9CC507B78 /* CreatorDraftAutosave.swift */,
@@ -414,6 +417,7 @@
 				D9AC626EDB7D0C15AC0D6406 /* CreatorDealWorkspaceView.swift in Sources */,
 				3DD1DE8ADE585B14D4FAEA82 /* CreatorDealsService.swift in Sources */,
 				6A95FC875FF6BC85A7FDB3A1 /* CreatorDealsView.swift in Sources */,
+				1A7D7B6E4A2E48F3960B41C2 /* CreatorTrainingView.swift in Sources */,
 				BD747359D932925F582EF174 /* CreatorDraftAutosave.swift in Sources */,
 				6481E7F89FA8845228D5D326 /* CreatorExperienceStepView.swift in Sources */,
 				B135FFE857C1BC6F2D2A1730 /* CreatorFriendConversationView.swift in Sources */,

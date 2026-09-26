@@ -42,7 +42,7 @@ export function DeskNavigation({ role, current, ready = {}, workspaceId }: {
     { label: "Board", href: ready.Board ? "/board" : undefined, icon: icons.Board },
     { label: "Community", href: ready.Community ? "/app/creator/community" : undefined, icon: icons.Community },
     { label: "Deals", href: ready.Deals ? "/deals" : undefined, icon: icons.Deals },
-    { label: "Training", icon: icons.Training },
+    { label: "Training", href: "/app/creator/training", icon: icons.Training },
     { label: "Office", icon: icons.Office },
   ];
   const brandDestinations: Destination[] = [
