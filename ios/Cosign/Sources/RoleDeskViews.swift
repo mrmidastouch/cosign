@@ -317,6 +317,10 @@ struct CreatorDeskView: View {
             && Self.flag("COSIGN_ENABLE_DEAL_CHAT_PREVIEW")
             && Self.flag("COSIGN_ENABLE_CREATOR_ROOM_PREVIEW")
     }
+    private var rankPathReady: Bool {
+        Self.flag("COSIGN_ENABLE_CREATOR_RANK_PATH_PREVIEW")
+            && Self.flag("COSIGN_ENABLE_CREATOR_DESK_PREVIEW")
+    }
     private var openDeals: [CreatorDealCard] {
         deals.filter { $0.deal_stage != .completed && $0.deal_stage != .readOnlyArchive }
     }
@@ -393,6 +397,7 @@ struct CreatorDeskView: View {
                         boardReady: boardReady,
                         communityReady: communityReady,
                         supportReady: Self.flag("COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW"),
+                        rankPathReady: rankPathReady,
                         onOpenDesk: { path.removeAll() },
                         onOpenBoard: { path = [.board] },
                         onOpenCommunity: { path = [.community] },
@@ -842,6 +847,7 @@ private struct CreatorOfficeView: View {
     let boardReady: Bool
     let communityReady: Bool
     let supportReady: Bool
+    let rankPathReady: Bool
     let onOpenDesk: () -> Void
     let onOpenBoard: () -> Void
     let onOpenCommunity: () -> Void
@@ -851,6 +857,7 @@ private struct CreatorOfficeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var progression: CreatorProgressionSnapshot?
     @State private var progressionLoaded = false
+    @State private var showRankPath = false
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -877,6 +884,17 @@ private struct CreatorOfficeView: View {
                     sectionTitle("Creator progression", title: "Rank, credits, and quests")
                     if let progression {
                         progressionCard(progression)
+                        if rankPathReady {
+                            Button { showRankPath = true } label: {
+                                actionRow("Review progress", detail: "See configured Cosign ranks and unlocks.", icon: "chart.line.uptrend.xyaxis")
+                            }
+                            .buttonStyle(.plain)
+                            .background(surface, in: RoundedRectangle(cornerRadius: 15))
+                            .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(
+                                dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+                            ))
+                            .accessibilityHint("Opens your configured Creator rank path")
+                        }
                         unavailableCard(
                             title: "Daily quests are not live yet.",
                             detail: "This balance includes only credits recorded by Cosign’s verified server ledger. Quest progress and rewards will appear after the quest system launches."
@@ -957,6 +975,11 @@ private struct CreatorOfficeView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
         .navigationBarBackButtonHidden(true)
         .preferredColorScheme(colorScheme(for: appearance))
+        .sheet(isPresented: $showRankPath) {
+            CreatorRankPathView(appearance: appearance)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
         .task { await loadProgression() }
     }
 

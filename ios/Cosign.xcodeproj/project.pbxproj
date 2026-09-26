@@ -60,11 +60,13 @@
 		851846996BBDDC6FFA404C63 /* PublicCampaignCardsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADBC4485F7C693C926F94750 /* PublicCampaignCardsService.swift */; };
 		8C3019A2DBFC65064BE52AA2 /* OnboardingAppearanceChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99238CE31A2B319E284F81FB /* OnboardingAppearanceChoiceView.swift */; };
 		8DE158FFFF0333340E5307F8 /* BrandCreatorDiscoveryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 414C0D90268BF09A1D3C08C9 /* BrandCreatorDiscoveryService.swift */; };
+		8EF6B9107147AF04BE9765D6 /* CreatorRankPathService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D6D4BBCF015D660957EF86D /* CreatorRankPathService.swift */; };
 		9CAADB1B6990C65CFF29DFCB /* BrandWorkspaceChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0249BF00532B744D0DDA4815 /* BrandWorkspaceChoiceView.swift */; };
 		9D8E64121C265BE0BF112154 /* CreatorBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A72B19DA945E2215DC86297 /* CreatorBoardView.swift */; };
 		9E018AC7260B35CA4A5CEAE0 /* BrandBusinessStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A380AA287908C53467234A9 /* BrandBusinessStepView.swift */; };
 		9F4078BF9439789BEC4ADF91 /* BrandPrivateInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D814C9FEF6B73CC0DAD3EB /* BrandPrivateInboxView.swift */; };
 		A11F6C8FDFF49A36159CA5B6 /* PublishedProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2CB357D7FA399866FF6979 /* PublishedProfileView.swift */; };
+		A605FBFD0E22F104EEDCEBEC /* CreatorRankPathView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADD137F6A1E2AE8E69A98FD7 /* CreatorRankPathView.swift */; };
 		A97F9D8DA1510F70D056E1B3 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 88355EB54589CB77F2DECA94 /* Supabase */; };
 		AA8EB7BBFB71DBC998E5C50F /* OnboardingResumeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82DE5F6619D40F075DD249A4 /* OnboardingResumeService.swift */; };
 		AC8B579AF350A91420C1AC95 /* CreatorDealWorkspaceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E04BF8165C173AA1D74FAEF /* CreatorDealWorkspaceService.swift */; };
@@ -141,6 +143,7 @@
 		6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignSnapshotService.swift; sourceTree = "<group>"; };
 		6A72B19DA945E2215DC86297 /* CreatorBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorBoardView.swift; sourceTree = "<group>"; };
 		6C15FB0F0FDC4833E828170F /* CosignApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignApp.swift; sourceTree = "<group>"; };
+		6D6D4BBCF015D660957EF86D /* CreatorRankPathService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorRankPathService.swift; sourceTree = "<group>"; };
 		703364F922B39E0EFE47B365 /* ProfileMediaService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileMediaService.swift; sourceTree = "<group>"; };
 		7077216B7FC1854A3D613185 /* DealDeliverablesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DealDeliverablesView.swift; sourceTree = "<group>"; };
 		783486735E9CD1C0DA40E139 /* OnboardingStartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStartView.swift; sourceTree = "<group>"; };
@@ -168,6 +171,7 @@
 		A9BA3221BC0740B76863D83B /* CreatorExperienceStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorExperienceStepView.swift; sourceTree = "<group>"; };
 		AC2CB357D7FA399866FF6979 /* PublishedProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublishedProfileView.swift; sourceTree = "<group>"; };
 		ADBC4485F7C693C926F94750 /* PublicCampaignCardsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicCampaignCardsService.swift; sourceTree = "<group>"; };
+		ADD137F6A1E2AE8E69A98FD7 /* CreatorRankPathView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorRankPathView.swift; sourceTree = "<group>"; };
 		AE0BB4290FFB40CAC91FD753 /* CreatorDealWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorDealWorkspaceView.swift; sourceTree = "<group>"; };
 		B4ECA47B33E3CEEE11FC7D4C /* NotificationPreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPreferencesView.swift; sourceTree = "<group>"; };
 		B511EC5CC270E401D6F8D8C8 /* OnboardingIdentityStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingIdentityStepView.swift; sourceTree = "<group>"; };
@@ -261,6 +265,8 @@
 				5B45382C0919D86284DFD80F /* CreatorProfileAccountsView.swift */,
 				27B53CF6B7B2509F98B8BD9C /* CreatorProfileOptions.swift */,
 				2F890E11C367F8EDB95C2F82 /* CreatorProgressionService.swift */,
+				6D6D4BBCF015D660957EF86D /* CreatorRankPathService.swift */,
+				ADD137F6A1E2AE8E69A98FD7 /* CreatorRankPathView.swift */,
 				FBDB2027E29386EC3D56699D /* CreatorReviewStepView.swift */,
 				841D64F1632506439693034F /* CreatorTrainingView.swift */,
 				04B75B911B5EA835D44CD2C3 /* CreatorWorkStepView.swift */,
@@ -451,6 +457,8 @@
 				F2728DB1C4F4E9D4B0D41146 /* CreatorProfileAccountsView.swift in Sources */,
 				72529470741C989BAFDA93F2 /* CreatorProfileOptions.swift in Sources */,
 				D4EABFD4A79A66BFFD494A74 /* CreatorProgressionService.swift in Sources */,
+				8EF6B9107147AF04BE9765D6 /* CreatorRankPathService.swift in Sources */,
+				A605FBFD0E22F104EEDCEBEC /* CreatorRankPathView.swift in Sources */,
 				EF7F4D5308D90CC761D05E5B /* CreatorReviewStepView.swift in Sources */,
 				C84D1981838A503CFCE9C406 /* CreatorTrainingView.swift in Sources */,
 				7E98FD78B63B2AC199F2C258 /* CreatorWorkStepView.swift in Sources */,
@@ -512,6 +520,7 @@
 				COSIGN_ENABLE_CREATOR_DEALS_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_DESK_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_RANK_PATH_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_ROOM_PREVIEW = NO;
 				COSIGN_ENABLE_DEAL_CHAT_PREVIEW = NO;
 				COSIGN_ENABLE_DEAL_DELIVERABLES_PREVIEW = NO;
@@ -677,6 +686,7 @@
 				COSIGN_ENABLE_CREATOR_DEALS_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_DESK_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_RANK_PATH_PREVIEW = NO;
 				COSIGN_ENABLE_CREATOR_ROOM_PREVIEW = NO;
 				COSIGN_ENABLE_DEAL_CHAT_PREVIEW = NO;
 				COSIGN_ENABLE_DEAL_DELIVERABLES_PREVIEW = NO;

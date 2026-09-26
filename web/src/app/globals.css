@@ -1749,6 +1749,45 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .creator-office__progress-track { height: 9px; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / 22%); }
 .creator-office__progress-track span { display: block; height: 100%; border-radius: inherit; background: #fff; transition: width 180ms ease-out; }
 .creator-office__unlock { justify-self: start; padding: 6px 10px; border: 1px solid rgb(255 255 255 / 36%); border-radius: 999px; background: rgb(255 255 255 / 12%); font-size: 11px; font-weight: 750; }
+.creator-office__rank-path-link { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 16px; border: 1px solid var(--office-border); border-radius: 15px; background: var(--office-surface); color: var(--office-ink); text-decoration: none; }
+.creator-office__rank-path-link > span:first-child { min-width: 0; display: grid; gap: 4px; }
+.creator-office__rank-path-link strong { font-size: 13px; }
+.creator-office__rank-path-link small { color: var(--office-muted); font-size: 11px; line-height: 1.4; }
+.creator-office__rank-path-link > span:last-child { flex: none; color: #7052cb; font-size: 25px; }
+.creator-office__rank-path-link:hover { border-color: #b4a1e5; }
+.creator-office__rank-path-link:focus-visible, .creator-rank-path a:focus-visible, .creator-rank-path button:focus-visible { outline: 3px solid #9c80e9; outline-offset: 3px; }
+.creator-rank-path { --office-canvas: #f8f7fb; --office-surface: #fff; --office-ink: #292535; --office-muted: #716d7a; --office-border: #e8e4ef; min-height: 100svh; padding-bottom: 42px; background: var(--office-canvas); color: var(--office-ink); }
+.creator-rank-path--dark { --office-canvas: #17151d; --office-surface: #24212c; --office-ink: #f4f0fa; --office-muted: #c0baca; --office-border: #45404f; }
+.creator-rank-path--system { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { .creator-rank-path--system { --office-canvas: #17151d; --office-surface: #24212c; --office-ink: #f4f0fa; --office-muted: #c0baca; --office-border: #45404f; } }
+.creator-rank-path .role-desk__main > h1 { color: var(--office-ink); }
+.creator-rank-path__back { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--office-border); border-radius: 999px; color: var(--office-ink); font-size: 12px; font-weight: 750; text-decoration: none; }
+.creator-rank-path__intro { max-width: 560px; margin: 8px 0 20px; color: var(--office-muted); font-size: 14px; line-height: 1.55; }
+.creator-rank-path__balance { display: grid; gap: 4px; margin-bottom: 18px; padding: 19px 21px; border: 1px solid #7558b3; border-radius: 19px; background: linear-gradient(135deg, #402673, #573591 56%, #6949a4); color: #fff; }
+.creator-rank-path__balance > span { color: #f1eaff; font-size: 12px; font-weight: 750; }
+.creator-rank-path__balance strong { font-size: clamp(38px, 10vw, 54px); line-height: 1.05; letter-spacing: -.055em; }
+.creator-rank-path__balance small { color: #e6dcf8; font-size: 12px; }
+.creator-rank-path__list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.creator-rank-path__row { min-width: 0; display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--office-border); border-radius: 16px; background: var(--office-surface); }
+.creator-rank-path__row.is-current { border: 2px solid #7052cb; padding: 13px; box-shadow: 0 0 0 2px color-mix(in srgb, #7052cb 16%, transparent); }
+.creator-rank-path__badge { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #5a3c9c; color: #fff; font-size: 13px; font-weight: 800; }
+.creator-rank-path__row:nth-child(6n + 2) .creator-rank-path__badge { background: #276b82; }
+.creator-rank-path__row:nth-child(6n + 3) .creator-rank-path__badge { background: #7e4a29; }
+.creator-rank-path__row:nth-child(6n + 4) .creator-rank-path__badge { background: #3f7045; }
+.creator-rank-path__row:nth-child(6n + 5) .creator-rank-path__badge { background: #8b3f60; }
+.creator-rank-path__row:nth-child(6n + 6) .creator-rank-path__badge { background: #535c87; }
+.creator-rank-path__rank-copy { min-width: 0; display: grid; gap: 3px; }
+.creator-rank-path__rank-copy strong { color: var(--office-ink); font-size: 15px; overflow-wrap: anywhere; }
+.creator-rank-path__rank-copy small { color: var(--office-muted); font-size: 11px; line-height: 1.4; }
+.creator-rank-path__status { white-space: nowrap; padding: 6px 9px; border-radius: 999px; background: #eeeaf8; color: #4f3a83; font-size: 10px; font-weight: 800; }
+.creator-rank-path__status.is-upcoming { background: #f0eff3; color: #5f5b68; }
+.creator-rank-path__empty, .creator-rank-path__error { margin: 0; padding: 18px; border: 1px solid var(--office-border); border-radius: 16px; background: var(--office-surface); }
+.creator-rank-path__empty strong, .creator-rank-path__error strong { color: var(--office-ink); font-size: 14px; }
+.creator-rank-path__empty p, .creator-rank-path__error p { margin: 7px 0 0; color: var(--office-muted); font-size: 12px; line-height: 1.55; }
+.creator-rank-path__error .onboarding-start__primary { margin-top: 14px; }
+.creator-rank-path__access { margin: 14px 0 0; padding: 12px 14px; border: 1px solid #7052cb; border-radius: 13px; color: var(--office-ink); font-size: 13px; font-weight: 750; }
+.creator-rank-path__footer { margin: 16px 0 0; color: var(--office-muted); font-size: 11px; line-height: 1.5; }
+@media (max-width: 480px) { .creator-rank-path__row { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; } .creator-rank-path__badge { width: 34px; height: 34px; } .creator-rank-path__status { grid-column: 2; justify-self: start; } }
 .creator-office__links { display: grid; overflow: hidden; border: 1px solid var(--office-border); border-radius: 17px; background: var(--office-surface); }
 .creator-office__links > a { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 16px; border-bottom: 1px solid var(--office-border); color: var(--office-ink); text-decoration: none; }
 .creator-office__links > a:last-child { border-bottom: 0; }

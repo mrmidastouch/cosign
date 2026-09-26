@@ -13,7 +13,7 @@ export function CreatorOffice({ profile, progression, appearance, ready }: {
   profile: CreatorOfficeProfile;
   progression: CreatorProgressionSnapshot | null;
   appearance: "light" | "dark" | "system";
-  ready: { desk: boolean; board: boolean; community: boolean; deals: boolean; support: boolean; appearance: boolean };
+  ready: { desk: boolean; board: boolean; community: boolean; deals: boolean; support: boolean; appearance: boolean; rankPath: boolean };
 }) {
   return <div className={`role-desk role-desk--creator creator-office creator-office--${appearance}`}>
     <header className="role-desk__header">
@@ -51,7 +51,13 @@ export function CreatorOffice({ profile, progression, appearance, ready }: {
             <h2 id="creator-office-progress-title">Rank, credits, and quests</h2></div>
         </div>
         {progression
-          ? <CreatorProgressionCard progression={progression}/>
+          ? <>
+            <CreatorProgressionCard progression={progression}/>
+            {ready.rankPath && <Link className="creator-office__rank-path-link" href="/app/creator/office/rank-path">
+              <span><strong>Review progress</strong><small>See every configured Cosign rank and threshold.</small></span>
+              <span aria-hidden="true">›</span>
+            </Link>}
+          </>
           : <div className="desk-unavailable creator-office__notice">
             <strong>Progress tracking is not active yet.</strong>
             <p>Credits and rank progress will appear when the verified server ledger is available. Daily quests are not live yet. No progress or rewards are estimated here.</p>

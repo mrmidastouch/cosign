@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { CreatorOffice, CreatorOfficeLoadFailure } from "@/components/desks/creator-office";
 import {
   appearanceSettingsPreviewReady, boardPreviewReady, creatorCommunityPreviewReady, creatorDealsPreviewReady,
-  creatorDeskPreviewReady, supportTicketsPreviewReady,
+  creatorDeskPreviewReady, creatorRankPathPreviewReady, supportTicketsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { loadMyCreatorProfileForEdit } from "@/lib/supabase/profile-editor";
@@ -44,6 +44,7 @@ export default async function CreatorOfficePage() {
       deals: creatorDealsPreviewReady(),
       support: supportTicketsPreviewReady(),
       appearance: appearanceSettingsPreviewReady(),
+      rankPath: creatorRankPathPreviewReady(),
     }}/>;
   } catch {
     return <CreatorOfficeLoadFailure/>;

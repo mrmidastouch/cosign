@@ -24,6 +24,13 @@ export function creatorDeskPreviewReady(): boolean {
   }
 }
 
+// The full rank path remains a separate, default-off Creator preview until the
+// owner-scoped rank-path RPC and its account states are verified together.
+export function creatorRankPathPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_CREATOR_RANK_PATH_PREVIEW === "true"
+    && creatorDeskPreviewReady();
+}
+
 export function brandDeskPreviewReady(): boolean {
   if (process.env.COSIGN_ENABLE_BRAND_DESK_PREVIEW !== "true") return false;
   try {
