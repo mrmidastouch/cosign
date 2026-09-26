@@ -12,8 +12,32 @@ enum NativeAuthCallbackURLTests {
             NativeAuthCallbackURL.make(bundleIdentifier: bundleID, path: "/signup-confirmation")?.absoluteString
                 == "com.example.cosign://auth/signup-confirmation"
         )
+        precondition(
+            NativeAuthCallbackURL.make(bundleIdentifier: bundleID, path: "/oauth")?.absoluteString
+                == "com.example.cosign://auth/oauth"
+        )
         precondition(NativeAuthCallbackURL.make(bundleIdentifier: bundleID, path: "/unknown") == nil)
         precondition(NativeAuthCallbackURL.make(bundleIdentifier: "invalid", path: "/recovery") == nil)
+        precondition(NativeAuthCallbackURL.matchesAuthorizationCallback(
+            URL(string: "com.example.cosign://auth/oauth?code=one-time-code")!,
+            bundleIdentifier: bundleID,
+            path: "/oauth"
+        ))
+        precondition(!NativeAuthCallbackURL.matchesAuthorizationCallback(
+            URL(string: "com.example.cosign://evil/oauth?code=one-time-code")!,
+            bundleIdentifier: bundleID,
+            path: "/oauth"
+        ))
+        precondition(!NativeAuthCallbackURL.matchesAuthorizationCallback(
+            URL(string: "https://cosign.example/auth/oauth?code=one-time-code")!,
+            bundleIdentifier: bundleID,
+            path: "/oauth"
+        ))
+        precondition(!NativeAuthCallbackURL.matchesAuthorizationCallback(
+            URL(string: "com.example.cosign://auth/oauth")!,
+            bundleIdentifier: bundleID,
+            path: "/oauth"
+        ))
         print("Native Auth callback URL tests passed.")
     }
 }

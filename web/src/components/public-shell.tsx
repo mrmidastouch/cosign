@@ -28,7 +28,7 @@ export function SiteHeader() {
             <Link key={href} href={href}>{label}</Link>
           ))}
           <Link className="site-nav__auth" href="/auth?mode=signin">Sign in</Link>
-          <Link className="site-nav__auth site-nav__auth--primary" href="/auth">Create account</Link>
+          <Link className="site-nav__auth site-nav__auth--primary" href="/auth?mode=signup">Create account</Link>
         </nav>
       </header>
     </>
@@ -62,7 +62,7 @@ export function PublicPrimaryAction({
 }) {
   const canStart = emailAuthPreviewReady();
   return (
-    <Link className="primary-link" href={canStart ? "/auth" : fallbackHref}>
+    <Link className="primary-link" href={canStart ? "/auth?mode=signup" : fallbackHref}>
       {canStart ? "Get started" : fallbackLabel}
     </Link>
   );

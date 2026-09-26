@@ -53,6 +53,22 @@ export function emailSignInReady(): boolean {
   }
 }
 
+// Social providers stay hidden from the active flow until their provider,
+// project redirect allowlist, and website callback have been verified.
+export function socialAuthPreviewReady(provider: "apple" | "google"): boolean {
+  const flag = provider === "apple"
+    ? "COSIGN_ENABLE_APPLE_AUTH_PREVIEW"
+    : "COSIGN_ENABLE_GOOGLE_AUTH_PREVIEW";
+  if (process.env[flag] !== "true") return false;
+  try {
+    getSupabaseConfig();
+    getSiteOrigin();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function emailAuthPreviewReady(): boolean {
   if (process.env.COSIGN_ENABLE_EMAIL_AUTH_PREVIEW !== "true"
       || !onboardingPreviewReady()) return false;

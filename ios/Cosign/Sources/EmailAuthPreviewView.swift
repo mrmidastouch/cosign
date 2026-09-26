@@ -24,17 +24,30 @@ struct EmailAuthPreviewView: View {
     private var surface: Color { isDark ? CosignTheme.darkSurface : .white }
     private var border: Color { isDark ? CosignTheme.darkBorder : CosignTheme.lavenderWash }
     private var errorInk: Color { isDark ? CosignTheme.darkErrorInk : CosignTheme.errorInk }
+    private var providerAvailabilityNote: String {
+        let unavailable = NativeSocialAuthProvider.allCases.filter {
+            !NativeSocialAuthConfiguration.isEnabled($0)
+        }
+        guard !unavailable.isEmpty else {
+            return "Google and Apple are optional Cosign sign-in methods. They don’t open Gmail or Apple Mail."
+        }
+        let status = unavailable.count == 2
+            ? "Apple and Google sign-in aren’t connected yet."
+            : "\(unavailable[0].displayName) sign-in isn’t connected yet."
+        return "Google and Apple are optional Cosign sign-in methods. They don’t open Gmail or Apple Mail. \(status)"
+    }
 
     var body: some View {
         Group {
             ZStack {
                 canvas.ignoresSafeArea()
                 GeometryReader { geometry in
+                    let compact = geometry.size.height < 760
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
-                            CosignMarkArtwork(size: 116)
-                                .padding(17)
-                                .background(.white, in: RoundedRectangle(cornerRadius: 32))
+                            CosignMarkArtwork(size: compact ? 88 : 116)
+                                .padding(compact ? 12 : 17)
+                                .background(.white, in: RoundedRectangle(cornerRadius: compact ? 26 : 32))
                                 .shadow(color: CosignTheme.purple.opacity(0.14), radius: 34, y: 18)
                                 .background {
                                     Circle()
@@ -64,15 +77,16 @@ struct EmailAuthPreviewView: View {
                                 .font(.largeTitle.weight(.bold))
                                 .tracking(-1.2)
                                 .foregroundStyle(ink)
-                                .padding(.top, showingEmailForm || showingRecoveryRequest || showingSignupForm ? 24 : 35)
+                                .padding(.top, compact ? 20
+                                    : showingEmailForm || showingRecoveryRequest || showingSignupForm ? 24 : 35)
                                 .accessibilityAddTraits(.isHeader)
 
                             Text(recoveryIntro)
                                 .font(.body)
                                 .foregroundStyle(muted)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, 14)
-                                .padding(.bottom, 30)
+                                .padding(.top, compact ? 10 : 14)
+                                .padding(.bottom, compact ? 20 : 30)
 
                             if showingRecoveryRequest {
                                 recoveryRequestForm
@@ -90,16 +104,17 @@ struct EmailAuthPreviewView: View {
                                 .frame(maxWidth: 360)
                                 .frame(maxWidth: .infinity)
                                 .multilineTextAlignment(.center)
-                                .lineSpacing(4)
+                                .lineSpacing(compact ? 2 : 4)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, 24)
-                                .padding(.bottom, 18)
+                                .padding(.top, compact ? 14 : 24)
+                                .padding(.bottom, compact ? 10 : 18)
                         }
                         .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .topLeading)
-                        .padding(.horizontal, 28)
-                        .padding(.top, 42)
-                        .padding(.bottom, 48)
-                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, compact ? 22 : 28)
+                        .padding(.top, compact ? 18 : 42)
+                        .padding(.bottom, compact ? 22 : 48)
+                        .frame(width: geometry.size.width)
+                        .frame(minHeight: geometry.size.height, alignment: .top)
                     }
                     .scrollIndicators(.hidden)
                 }
@@ -137,10 +152,26 @@ struct EmailAuthPreviewView: View {
 
     private var providerChoices: some View {
         VStack(spacing: 12) {
-            authPill("Continue with Apple", dark: true, unavailable: true) {}
-            authPill("Continue with Google", unavailable: true) {}
+            authPill("Continue with Apple", black: true,
+                     unavailable: !NativeSocialAuthConfiguration.isEnabled(.apple)) {
+                Task { await signInWithSocialProvider(.apple) }
+            }
+            .disabled(busy)
+            authPill("Continue with Google",
+                     unavailable: !NativeSocialAuthConfiguration.isEnabled(.google)) {
+                Task { await signInWithSocialProvider(.google) }
+            }
+            .disabled(busy)
             authPill("Continue with email") { showingEmailForm = true }
-            Text("Apple and Google sign-in are optional. They don’t give Cosign inbox access, and aren’t connected in this preview.")
+                .disabled(busy)
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(errorInk)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            Text(providerAvailabilityNote)
                 .font(.footnote)
                 .foregroundStyle(muted)
                 .multilineTextAlignment(.center)
@@ -154,12 +185,14 @@ struct EmailAuthPreviewView: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
             .frame(maxWidth: .infinity, minHeight: 44)
+            .disabled(busy)
             Button("See the introduction") {
                 onReplayIntroduction()
             }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(muted)
             .frame(maxWidth: .infinity, minHeight: 44)
+            .disabled(busy)
         }
     }
 
@@ -271,7 +304,7 @@ struct EmailAuthPreviewView: View {
                         Text("Email sign-up isn’t ready yet")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(ink)
-                        Text("This build isn’t connected to working email confirmation yet, so it won’t create a new account. Existing accounts can still sign in.")
+                        Text("We’re finishing the confirmation-email link so sign-up can return safely to Cosign. Existing members can sign in from the app or website.")
                             .font(.footnote)
                             .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -348,16 +381,16 @@ struct EmailAuthPreviewView: View {
         .onChange(of: passwordConfirmation) { _, _ in errorMessage = nil }
     }
 
-    private func authPill(_ title: String, dark: Bool = false, unavailable: Bool = false,
+    private func authPill(_ title: String, dark: Bool = false, black: Bool = false, unavailable: Bool = false,
                          action: @escaping () -> Void) -> some View {
         let foreground: Color = unavailable
             ? (isDark
-                ? (dark ? .white : CosignTheme.darkInk)
-                : (dark ? Color(red: 0.82, green: 0.79, blue: 0.87) : muted))
-            : (dark ? (isDark ? CosignTheme.darkCanvas : .white) : ink)
+                ? (black ? .white : CosignTheme.darkInk)
+                : (black ? Color.white.opacity(0.72) : (dark ? Color(red: 0.82, green: 0.79, blue: 0.87) : muted)))
+            : (black ? .white : (dark ? (isDark ? CosignTheme.darkCanvas : .white) : ink))
         let background: Color = unavailable
-            ? (isDark ? (dark ? .black : CosignTheme.darkSurface) : (dark ? CosignTheme.ink : surface))
-            : (dark ? (isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple) : surface)
+            ? (isDark ? (black ? .black : CosignTheme.darkSurface) : (black ? CosignTheme.ink : (dark ? CosignTheme.ink : surface)))
+            : (black ? .black : (dark ? (isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple) : surface))
 
         return Button(action: action) {
             Text(title)
@@ -481,6 +514,28 @@ private struct AuthPillButtonStyle: ButtonStyle {
             }
         } catch {
             errorMessage = "We couldn’t create your account. Check your details and try again."
+        }
+    }
+
+    @MainActor
+    private func signInWithSocialProvider(_ provider: NativeSocialAuthProvider) async {
+        guard !busy else { return }
+        guard NativeSocialAuthConfiguration.isEnabled(provider) else {
+            errorMessage = "\(provider.displayName) sign-in is not configured yet."
+            return
+        }
+
+        busy = true
+        errorMessage = nil
+        defer { busy = false }
+        do {
+            try await NativeSocialAuthService.signIn(provider)
+            password = ""
+            onAuthenticated()
+        } catch is CancellationError {
+            errorMessage = nil
+        } catch {
+            errorMessage = "We couldn’t sign you in with \(provider.displayName). Please try again."
         }
     }
 }

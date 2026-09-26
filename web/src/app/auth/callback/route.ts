@@ -4,8 +4,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getSupabaseConfig } from "../../../lib/supabase/config";
 import { getSiteOrigin } from "../../../lib/site-origin";
 import { resolveEmailAuthReturnTo } from "@/lib/supabase/email-auth";
+import { buildSocialAuthFailureRedirect } from "@/lib/supabase/social-auth";
 import {
-  emailAuthPreviewReady, passwordRecoveryPreviewReady, supportTicketsPreviewReady,
+  emailAuthPreviewReady, passwordRecoveryPreviewReady, socialAuthPreviewReady,
+  supportTicketsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
@@ -13,14 +15,18 @@ const privateHeaders = { "Cache-Control": "private, no-store" };
 // Handles PKCE auth codes only. The email template and redirect allowlist
 // still need project configuration before a public signup flow can use it.
 export async function GET(request: NextRequest) {
-  if (!emailAuthPreviewReady()) {
+  const flow = request.nextUrl.searchParams.get("flow");
+  const provider = request.nextUrl.searchParams.get("provider");
+  const isSocialFlow = flow === "oauth"
+    && (provider === "apple" || provider === "google")
+    && socialAuthPreviewReady(provider);
+  if (flow === "oauth" ? !isSocialFlow : !emailAuthPreviewReady()) {
     return NextResponse.json(
       { error: "auth_callback_unavailable" },
       { status: 404, headers: privateHeaders },
     );
   }
-  const flow = request.nextUrl.searchParams.get("flow");
-  if (flow !== null && flow !== "recovery") {
+  if (flow !== null && flow !== "recovery" && flow !== "oauth") {
     return NextResponse.json(
       { error: "invalid_auth_callback" },
       { status: 400, headers: privateHeaders },
@@ -33,6 +39,17 @@ export async function GET(request: NextRequest) {
     );
   }
   const code = request.nextUrl.searchParams.get("code");
+  const providerReturnedError = ["error", "error_code", "error_description"]
+    .some((name) => request.nextUrl.searchParams.has(name));
+  if (flow === "oauth" && providerReturnedError) {
+    const redirect = NextResponse.redirect(new URL(
+      buildSocialAuthFailureRedirect(
+        getSiteOrigin(), request.nextUrl.searchParams.get("next") ?? "/app",
+      ),
+    ), 303);
+    redirect.headers.set("Cache-Control", "private, no-store");
+    return redirect;
+  }
   if (!code || code.length > 512) {
     return NextResponse.json(
       { error: "invalid_auth_callback" },
@@ -44,6 +61,8 @@ export async function GET(request: NextRequest) {
   const safeReturnTo = resolveEmailAuthReturnTo(returnTo ?? undefined);
   const destination = flow === "recovery"
     ? "/auth/recovery/new-password"
+    : flow === "oauth"
+      ? safeReturnTo
     : safeReturnTo !== "/onboarding" && supportTicketsPreviewReady()
       ? safeReturnTo : "/onboarding";
   const response = NextResponse.redirect(new URL(destination, getSiteOrigin()), 303);

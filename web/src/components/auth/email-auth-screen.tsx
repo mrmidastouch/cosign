@@ -9,22 +9,28 @@ import {
   requestPasswordRecovery, resolveEmailAuthReturnTo, signInWithEmail, signUpWithEmail,
   type EmailSignupOutcome,
 } from "@/lib/supabase/email-auth";
+import { startSocialAuth, type SocialAuthProvider } from "@/lib/supabase/social-auth";
 
 type EmailAuthServices = {
   signUp: (email: string, password: string, redirectTo: string) => Promise<EmailSignupOutcome>;
   signIn: (email: string, password: string) => Promise<string>;
   recover: (email: string, redirectTo: string) => Promise<void>;
+  socialSignIn: (provider: SocialAuthProvider, siteOrigin: string, returnTo: string) => Promise<void>;
 };
+
+type SocialAuthProviders = Record<SocialAuthProvider, boolean>;
 
 type Props = {
   services: EmailAuthServices;
   onAuthenticated: (flow: "signup" | "signin") => void;
   recoveryReady?: boolean;
   signupReady: boolean;
+  socialAuthProviders?: SocialAuthProviders;
   siteOrigin: string | null;
   returnTo?: string;
   introCompleted?: boolean;
-  initialMode?: "intro" | "signin";
+  initialMode?: "intro" | "signin" | "signup";
+  initialError?: string | null;
 };
 
 const onboardingIntroSlides = [
@@ -39,13 +45,16 @@ const onboardingIntroSlides = [
 ];
 
 export function ConnectedEmailAuth({ siteOrigin, signupReady = false, recoveryReady = false,
-  returnTo = "/onboarding", introCompleted = false, initialMode = "intro" }: {
+  socialAuthProviders = { apple: false, google: false },
+  returnTo = "/onboarding", introCompleted = false, initialMode = "intro", initialError = null }: {
   siteOrigin: string | null;
   signupReady: boolean;
+  socialAuthProviders?: SocialAuthProviders;
   recoveryReady?: boolean;
   returnTo?: string;
   introCompleted?: boolean;
-  initialMode?: "intro" | "signin";
+  initialMode?: "intro" | "signin" | "signup";
+  initialError?: string | null;
 }) {
   const services = useMemo<EmailAuthServices>(() => {
     const client = createBrowserSupabaseClient();
@@ -53,6 +62,7 @@ export function ConnectedEmailAuth({ siteOrigin, signupReady = false, recoveryRe
       signUp: (email, password, redirectTo) => signUpWithEmail(client, email, password, redirectTo),
       signIn: (email, password) => signInWithEmail(client, email, password),
       recover: (email, redirectTo) => requestPasswordRecovery(client, email, redirectTo),
+      socialSignIn: (provider, origin, next) => startSocialAuth(client, provider, origin, next),
     };
   }, []);
   const safeReturnTo = resolveEmailAuthReturnTo(returnTo);
@@ -61,8 +71,10 @@ export function ConnectedEmailAuth({ siteOrigin, signupReady = false, recoveryRe
   return <EmailAuthScreen services={services} siteOrigin={siteOrigin}
     signupReady={signupReady}
     recoveryReady={recoveryReady}
+    socialAuthProviders={socialAuthProviders}
     introCompleted={introCompleted}
     initialMode={initialMode}
+    initialError={initialError}
     returnTo={safeReturnTo}
     onAuthenticated={(flow) => window.location.assign(
       flow === "signup" ? safeSignupReturnTo : safeReturnTo,
@@ -70,22 +82,32 @@ export function ConnectedEmailAuth({ siteOrigin, signupReady = false, recoveryRe
 }
 
 export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recoveryReady = false,
-  signupReady = false, returnTo = "/onboarding", introCompleted = false,
-  initialMode = "intro" }: Props) {
+  signupReady = false, socialAuthProviders = { apple: false, google: false },
+  returnTo = "/onboarding", introCompleted = false,
+  initialMode = "intro", initialError = null }: Props) {
   type Mode = "intro" | "welcome" | "signup" | "signin" | "recovery";
-  const [mode, setMode] = useState<Mode>(initialMode === "signin"
-    ? "signin" : introCompleted ? "welcome" : "intro");
+  const [mode, setMode] = useState<Mode>(() => {
+    if (initialMode === "signin") return "signin";
+    if (introCompleted) return initialMode === "signup" ? "signup" : "welcome";
+    return "intro";
+  });
   const [introSlideIndex, setIntroSlideIndex] = useState(0);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState(false);
   const [recoveryRequested, setRecoveryRequested] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [pendingProvider, setPendingProvider] = useState<SocialAuthProvider | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [errorField, setErrorField] = useState<"email" | "password" | null>(null);
   const introTitleRef = useRef<HTMLHeadingElement>(null);
   const welcomeTitleRef = useRef<HTMLHeadingElement>(null);
   const pendingIntroFocus = useRef<"intro" | "welcome" | null>(null);
+  const providerAvailabilityNote = [
+    "Google and Apple are optional Cosign sign-in methods. They don’t open Gmail or Apple Mail.",
+    !socialAuthProviders.apple ? "Apple sign-in isn’t connected yet." : null,
+    !socialAuthProviders.google ? "Google sign-in isn’t connected yet." : null,
+  ].filter(Boolean).join(" ");
 
   useEffect(() => {
     const target = pendingIntroFocus.current;
@@ -113,7 +135,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `${ONBOARDING_INTRO_COOKIE_NAME}=1; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
     pendingIntroFocus.current = "welcome";
-    setMode("welcome");
+    setMode(initialMode === "signup" ? "signup" : "welcome");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -182,6 +204,24 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
     }
   }
 
+  async function startProviderSignIn(provider: SocialAuthProvider) {
+    if (busy || !socialAuthProviders[provider]) return;
+    if (!siteOrigin) {
+      setError("This sign-in option is not configured yet.");
+      return;
+    }
+    setBusy(true);
+    setPendingProvider(provider);
+    setError(null);
+    try {
+      await services.socialSignIn(provider, siteOrigin, returnTo);
+    } catch {
+      setError(`We couldn’t start ${provider === "apple" ? "Apple" : "Google"} sign-in. Please try again.`);
+      setBusy(false);
+      setPendingProvider(null);
+    }
+  }
+
   function switchMode(next: Exclude<Mode, "intro">) {
     setMode(next);
     setConfirmation(false);
@@ -238,19 +278,34 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <h1 id="email-auth-title" ref={welcomeTitleRef}>Get cosigned.</h1>
           <p className="email-auth__intro">One place to connect creator and brand work, from the first brief to the final result.</p>
           <div className="email-auth__actions">
-            <button className="email-auth__pill email-auth__pill--apple" type="button" disabled>Continue with Apple</button>
-            <button className="email-auth__pill email-auth__pill--google" type="button" disabled>Continue with Google</button>
-            <button className="email-auth__pill email-auth__pill--email" type="button" onClick={() => switchMode("signin")}>Continue with email</button>
-            <p className="email-auth__provider-note">Apple and Google sign-in are optional. They don’t give Cosign inbox access, and aren’t connected in this preview.</p>
+            <button className="email-auth__pill email-auth__pill--apple" type="button"
+              disabled={busy || !socialAuthProviders.apple}
+              aria-describedby="email-auth-provider-note"
+              onClick={() => void startProviderSignIn("apple")}>
+              {pendingProvider === "apple" ? "Opening Apple sign-in…" : "Continue with Apple"}
+            </button>
+            <button className="email-auth__pill email-auth__pill--google" type="button"
+              disabled={busy || !socialAuthProviders.google}
+              aria-describedby="email-auth-provider-note"
+              onClick={() => void startProviderSignIn("google")}>
+              {pendingProvider === "google" ? "Opening Google sign-in…" : "Continue with Google"}
+            </button>
+            <button className="email-auth__pill email-auth__pill--email" type="button" disabled={busy}
+              onClick={() => switchMode("signin")}>Continue with email</button>
+            {error && <p className="email-auth__error" role="alert">{error}</p>}
+            <p id="email-auth-provider-note" className="email-auth__provider-note">
+              {providerAvailabilityNote}
+            </p>
           </div>
-          <button className="email-auth__text-action" type="button" onClick={() => switchMode("signup")}>Create an account</button>
+          <button className="email-auth__text-action" type="button" disabled={busy}
+            onClick={() => switchMode("signup")}>Create an account</button>
         </> : mode === "signup" && !signupReady ? <>
           <button className="email-auth__back" type="button" onClick={() => switchMode("welcome")}>← Back</button>
           <h1 id="email-auth-title">Create your account.</h1>
           <p className="email-auth__intro">Use email to start your Creator or Brand setup.</p>
           <div className="email-auth__gate" role="status">
-            <h2>Email sign-up isn’t ready yet.</h2>
-            <p>This build isn’t connected to working email confirmation yet, so it won’t create a new account. Existing accounts can still sign in.</p>
+            <h2>New accounts aren’t available yet.</h2>
+            <p>We’re finishing the confirmation-email link so sign-up can return safely to Cosign. Existing members can sign in from the app or website.</p>
           </div>
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : <>

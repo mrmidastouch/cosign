@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		004993540DAA7650254B2D0A /* CampaignOutreachAttemptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E81AC172E673DCE2E66F7D4 /* CampaignOutreachAttemptStore.swift */; };
+		082BE3F3C0CDCCCA22C4DFEA /* NativeSocialAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F56E2482CD5293ADB3809B5 /* NativeSocialAuthService.swift */; };
 		09E46CE58D34CC165E080FAF /* DealMessagesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FE81F90C74056B3446AF9E6 /* DealMessagesService.swift */; };
 		0B7B2AA5A5D803D6950F86E9 /* BrandCreatorDiscoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2C9CA7A5551FDAD99881EC8 /* BrandCreatorDiscoveryView.swift */; };
 		10C30C9C126A4565CBA2A6FC /* BrandIntentStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505CC7671D764D67A237CEE1 /* BrandIntentStepView.swift */; };
@@ -121,6 +122,7 @@
 		292C8E5E481866C3E741C995 /* BrandApplicantsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandApplicantsView.swift; sourceTree = "<group>"; };
 		2A22BD52E243812AE2C9259D /* CreatorAccountsStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorAccountsStepView.swift; sourceTree = "<group>"; };
 		2DABE4CF33AC34236291259D /* OnboardingValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingValidation.swift; sourceTree = "<group>"; };
+		2F56E2482CD5293ADB3809B5 /* NativeSocialAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSocialAuthService.swift; sourceTree = "<group>"; };
 		2F890E11C367F8EDB95C2F82 /* CreatorProgressionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorProgressionService.swift; sourceTree = "<group>"; };
 		315E086E4F10800B9DE26A56 /* CreatorCirclesService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorCirclesService.swift; sourceTree = "<group>"; };
 		3953DA06CA94F2547D33B7F3 /* DealMessageAttemptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DealMessageAttemptStore.swift; sourceTree = "<group>"; };
@@ -292,6 +294,7 @@
 				28567BD3B1C012BAC463CEC0 /* InAppNotificationsService.swift */,
 				E4F749595E1C51D65CE71390 /* InAppNotificationsView.swift */,
 				5FCE3A063612C39FBF39127F /* NativeAuthCallbackURL.swift */,
+				2F56E2482CD5293ADB3809B5 /* NativeSocialAuthService.swift */,
 				F1D6065FA2E3F493AA35BDDB /* NotificationPreferencesService.swift */,
 				B4ECA47B33E3CEEE11FC7D4C /* NotificationPreferencesView.swift */,
 				99238CE31A2B319E284F81FB /* OnboardingAppearanceChoiceView.swift */,
@@ -488,6 +491,7 @@
 				183CBF7D3A64F1BBFAA4847C /* InAppNotificationsService.swift in Sources */,
 				8140EAAE5100915047B4AAB1 /* InAppNotificationsView.swift in Sources */,
 				11373B87F57CEEDA52C6A5E4 /* NativeAuthCallbackURL.swift in Sources */,
+				082BE3F3C0CDCCCA22C4DFEA /* NativeSocialAuthService.swift in Sources */,
 				DB95CDAC262731AC5D40DACE /* NotificationPreferencesService.swift in Sources */,
 				DADF20435E149E6CCE01B0CC /* NotificationPreferencesView.swift in Sources */,
 				8C3019A2DBFC65064BE52AA2 /* OnboardingAppearanceChoiceView.swift in Sources */,
@@ -587,6 +591,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				COSIGN_BACKEND_ENVIRONMENT = development;
 				COSIGN_CREATOR_CIRCLES_SCHEMA_READY = NO;
+				COSIGN_ENABLE_APPLE_AUTH_PREVIEW = NO;
 				COSIGN_ENABLE_BOARD_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_BILLING_PREVIEW = NO;
@@ -609,6 +614,7 @@
 				COSIGN_ENABLE_EMAIL_AUTH_PREVIEW = NO;
 				COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW = NO;
 				COSIGN_ENABLE_EMAIL_SIGNUP_PREVIEW = NO;
+				COSIGN_ENABLE_GOOGLE_AUTH_PREVIEW = NO;
 				COSIGN_ENABLE_NOTIFICATIONS_PREVIEW = NO;
 				COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = NO;
@@ -757,6 +763,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				COSIGN_BACKEND_ENVIRONMENT = development;
 				COSIGN_CREATOR_CIRCLES_SCHEMA_READY = NO;
+				COSIGN_ENABLE_APPLE_AUTH_PREVIEW = NO;
 				COSIGN_ENABLE_BOARD_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_BILLING_PREVIEW = NO;
@@ -779,6 +786,7 @@
 				COSIGN_ENABLE_EMAIL_AUTH_PREVIEW = YES;
 				COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW = NO;
 				COSIGN_ENABLE_EMAIL_SIGNUP_PREVIEW = NO;
+				COSIGN_ENABLE_GOOGLE_AUTH_PREVIEW = NO;
 				COSIGN_ENABLE_NOTIFICATIONS_PREVIEW = NO;
 				COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = YES;
@@ -806,6 +814,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				COSIGN_BACKEND_ENVIRONMENT = development;
 				COSIGN_CREATOR_CIRCLES_SCHEMA_READY = NO;
+				COSIGN_ENABLE_APPLE_AUTH_PREVIEW = NO;
 				COSIGN_ENABLE_BOARD_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW = NO;
 				COSIGN_ENABLE_BRAND_BILLING_PREVIEW = NO;
@@ -828,6 +837,7 @@
 				COSIGN_ENABLE_EMAIL_AUTH_PREVIEW = NO;
 				COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW = NO;
 				COSIGN_ENABLE_EMAIL_SIGNUP_PREVIEW = NO;
+				COSIGN_ENABLE_GOOGLE_AUTH_PREVIEW = NO;
 				COSIGN_ENABLE_NOTIFICATIONS_PREVIEW = NO;
 				COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = NO;
