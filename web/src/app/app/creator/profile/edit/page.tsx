@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CreatorProfileEditor, ProfileEditorLoadFailure } from "@/components/profile/profile-editor";
-import { creatorDeskPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
+import { appearanceSettingsPreviewReady, creatorDeskPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
@@ -26,6 +26,7 @@ export default async function CreatorProfileEditPage() {
       ? await createProfileMediaPreviewUrl(client, profile.avatar_path).catch(() => null)
       : null;
     return <CreatorProfileEditor initial={profile} initialAvatarUrl={avatarUrl} appearance={appearance}
+      appearanceHref={appearanceSettingsPreviewReady() ? "/settings/appearance?role=creator" : undefined}
       supportEnabled={supportTicketsPreviewReady()}/>;
   } catch {
     return <ProfileEditorLoadFailure role="creator" backHref="/app/creator/desk" appearance={appearance}/>;

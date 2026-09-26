@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { appearanceSettingsBackHref } from "../src/lib/appearance-settings-route.ts";
 import { loadAppearance, saveAppearance } from "../src/lib/supabase/appearance.ts";
 
 const userId = "10000000-0000-0000-0000-000000000001";
@@ -61,4 +62,21 @@ test("appearance reads and writes stop without a signed-in user", async () => {
   await assert.rejects(loadAppearance(client), /Authentication is required/);
   await assert.rejects(saveAppearance(client, "dark"), /Authentication is required/);
   assert.equal(called, false);
+});
+
+test("appearance settings returns Creator to the Office", () => {
+  assert.equal(appearanceSettingsBackHref("creator"), "/app/creator/office");
+});
+
+test("appearance settings preserves a validated Brand workspace on return", () => {
+  const workspaceId = "10000000-0000-0000-0000-000000000001";
+  assert.equal(
+    appearanceSettingsBackHref("brand", workspaceId),
+    `/app/brand/desk?workspace=${workspaceId}`,
+  );
+});
+
+test("appearance settings never reflects an untrusted return path", () => {
+  assert.equal(appearanceSettingsBackHref("brand", "/attacker.example"), "/app/brand/desk");
+  assert.equal(appearanceSettingsBackHref("other", "/attacker.example"), "/app");
 });

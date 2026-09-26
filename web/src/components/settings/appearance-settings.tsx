@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   loadAppearance, saveAppearance, type Appearance,
@@ -18,7 +18,15 @@ const choices: { value: Appearance; label: string }[] = [
   { value: "system", label: "Device" },
 ];
 
-export function ConnectedAppearanceSettings() {
+export function ConnectedAppearanceSettings({
+  initialAppearance,
+  initialLoadError,
+  backHref,
+}: {
+  initialAppearance: Appearance | null;
+  initialLoadError: boolean;
+  backHref: string;
+}) {
   const services = useMemo<Services>(() => {
     const client = createBrowserSupabaseClient();
     return {
@@ -26,29 +34,36 @@ export function ConnectedAppearanceSettings() {
       save: (appearance) => saveAppearance(client, appearance),
     };
   }, []);
-  return <AppearanceSettings services={services} />;
+  return <AppearanceSettings services={services} initialAppearance={initialAppearance}
+    initialLoadError={initialLoadError} backHref={backHref}/>;
 }
 
-export function AppearanceSettings({ services }: { services: Services }) {
-  const [saved, setSaved] = useState<Appearance | null>(null);
-  const [selected, setSelected] = useState<Appearance>("system");
-  const [state, setState] = useState<"loading" | "ready" | "error" | "saving">("loading");
+export function AppearanceSettings({ services, initialAppearance, initialLoadError, backHref }: {
+  services: Services;
+  initialAppearance: Appearance | null;
+  initialLoadError: boolean;
+  backHref: string;
+}) {
+  const [saved, setSaved] = useState<Appearance | null>(initialAppearance);
+  const [selected, setSelected] = useState<Appearance>(initialAppearance ?? "system");
+  const [state, setState] = useState<"loading" | "ready" | "error" | "saving">(
+    initialLoadError ? "error" : "ready",
+  );
   const [message, setMessage] = useState<string | null>(null);
-  const [retry, setRetry] = useState(0);
 
-  useEffect(() => {
-    let active = true;
-    services.load().then((value) => {
-      if (!active) return;
+  async function retryLoad() {
+    if (state === "loading" || state === "saving") return;
+    setState("loading");
+    setMessage(null);
+    try {
+      const value = await services.load();
       setSaved(value);
       setSelected(value ?? "system");
-      setMessage(null);
       setState("ready");
-    }, () => {
-      if (active) setState("error");
-    });
-    return () => { active = false; };
-  }, [services, retry]);
+    } catch {
+      setState("error");
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,14 +86,14 @@ export function AppearanceSettings({ services }: { services: Services }) {
     <div className="appearance-settings__inner">
       <header>
         <img src="/cosign-wordmark.png" alt="Cosign" />
-        <Link href="/onboarding">Back</Link>
+        <Link href={backHref}>Back</Link>
       </header>
       <h1>Appearance</h1>
-      <p>Choose how Cosign looks on this device.</p>
+      <p>Choose how Cosign looks across your account.</p>
       {state === "loading" && <p role="status">Loading your preference…</p>}
       {state === "error" && <div role="alert">
         <p>Your preference couldn’t load.</p>
-        <button type="button" onClick={() => { setState("loading"); setRetry((value) => value + 1); }}>
+        <button type="button" onClick={() => { void retryLoad(); }}>
           Try again
         </button>
       </div>}
@@ -96,7 +111,9 @@ export function AppearanceSettings({ services }: { services: Services }) {
                 </label>)}
             </div>
           </fieldset>
-          <p className="appearance-settings__hint">Device follows your system setting.</p>
+          <p className="appearance-settings__hint">{selected === "system"
+            ? "Cosign follows the appearance set on your device."
+            : `Cosign is set to ${selected} across your account.`}</p>
           {message && <p className={message === "Appearance saved." ? "appearance-settings__saved" : "appearance-settings__error"}
             role={message === "Appearance saved." ? "status" : "alert"}>{message}</p>}
           <button className="appearance-settings__save" type="submit"

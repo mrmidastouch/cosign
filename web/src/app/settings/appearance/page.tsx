@@ -1,16 +1,36 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ConnectedAppearanceSettings } from "@/components/settings/appearance-settings";
+import { appearanceSettingsBackHref } from "@/lib/appearance-settings-route";
 import { appearanceSettingsPreviewReady } from "@/lib/onboarding-preview-gate";
+import { loadAppearance, type Appearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-export default async function AppearanceSettingsPage() {
+type SearchParams = Promise<{ role?: string; workspace?: string }>;
+
+export default async function AppearanceSettingsPage({
+  searchParams,
+}: { searchParams: SearchParams }) {
   if (!appearanceSettingsPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/auth");
-  return <ConnectedAppearanceSettings />;
+
+  let initialAppearance: Appearance | null = null;
+  let initialLoadError = false;
+  try {
+    initialAppearance = await loadAppearance(client);
+  } catch {
+    initialLoadError = true;
+  }
+
+  const { role, workspace } = await searchParams;
+  return <ConnectedAppearanceSettings
+    initialAppearance={initialAppearance}
+    initialLoadError={initialLoadError}
+    backHref={appearanceSettingsBackHref(role, workspace)}
+  />;
 }

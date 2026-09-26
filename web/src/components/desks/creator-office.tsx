@@ -13,7 +13,7 @@ export function CreatorOffice({ profile, progression, appearance, ready }: {
   profile: CreatorOfficeProfile;
   progression: CreatorProgressionSnapshot | null;
   appearance: "light" | "dark" | "system";
-  ready: { desk: boolean; board: boolean; community: boolean; deals: boolean; support: boolean };
+  ready: { desk: boolean; board: boolean; community: boolean; deals: boolean; support: boolean; appearance: boolean };
 }) {
   return <div className={`role-desk role-desk--creator creator-office creator-office--${appearance}`}>
     <header className="role-desk__header">
@@ -75,7 +75,7 @@ export function CreatorOffice({ profile, progression, appearance, ready }: {
         <div className="creator-office__links">
           <Link href="/app/creator/profile/edit"><span><strong>Edit profile</strong><small>Update the details and work examples saved to your Creator profile.</small></span><span aria-hidden="true">›</span></Link>
           <Link href="/app/creator/profile/accounts"><span><strong>Featured accounts</strong><small>Choose which provider-verified accounts appear on your public profile.</small></span><span aria-hidden="true">›</span></Link>
-          <Link href="/settings/appearance"><span><strong>Appearance</strong><small>Choose light, dark, or system appearance.</small></span><span aria-hidden="true">›</span></Link>
+          {ready.appearance && <Link href="/settings/appearance?role=creator"><span><strong>Appearance</strong><small>Choose light, dark, or system appearance.</small></span><span aria-hidden="true">›</span></Link>}
           <Link href="/app/creator/training"><span><strong>Training</strong><small>Training stays locked until lessons and curriculum are ready.</small></span><span aria-hidden="true">›</span></Link>
           {ready.deals && <Link href="/deals"><span><strong>Work history</strong><small>Open your server-recorded campaigns, deals, and deliverables.</small></span><span aria-hidden="true">›</span></Link>}
           <Link href="/account-deletion"><span><strong>Account and data</strong><small>Review current account deletion and data export availability.</small></span><span aria-hidden="true">›</span></Link>
