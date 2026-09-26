@@ -400,16 +400,16 @@ begin
   if room.owner_handle <> 'circle_early' or room.state <> 'active' then
     raise exception 'room did not reflect the new owner';
   end if;
-  version := public.leave_creator_circle(
-    current_setting('cosign.test.circle_public')::uuid,
-    'f4000000-0000-4000-8000-000000000069');
-  if version <> 4 then raise exception 'former owner could not leave after transfer'; end if;
   if (select count(*) from public.list_creator_circle_messages(
       current_setting('cosign.test.circle_public')::uuid,
       current_setting('cosign.test.circle_main_channel')::uuid
     ) where body = '[Message removed]' and is_redacted) <> 1 then
     raise exception 'message redaction did not hide its body';
   end if;
+  version := public.leave_creator_circle(
+    current_setting('cosign.test.circle_public')::uuid,
+    'f4000000-0000-4000-8000-000000000069');
+  if version <> 4 then raise exception 'former owner could not leave after transfer'; end if;
   begin
     perform public.leave_creator_circle(
       current_setting('cosign.test.circle_private')::uuid,
