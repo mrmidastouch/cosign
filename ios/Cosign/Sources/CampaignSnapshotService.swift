@@ -1,7 +1,7 @@
 import Foundation
 import Supabase
 
-enum CosignApplicationIntake: String, Codable {
+enum CosignApplicationIntake: String, Codable, Sendable {
     case open
     case paused
     case closed

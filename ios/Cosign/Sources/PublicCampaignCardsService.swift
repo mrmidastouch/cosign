@@ -1,7 +1,7 @@
 import Foundation
 import Supabase
 
-struct PublicCampaignCard: Decodable {
+struct PublicCampaignCard: Decodable, Sendable {
     let campaign_id: UUID
     let published_version: Int
     let published_at: String
@@ -22,7 +22,7 @@ struct PublicCampaignCard: Decodable {
     let shop_image_path: String?
 }
 
-struct PublicCampaignCursor {
+struct PublicCampaignCursor: Sendable {
     let publishedAt: String
     let campaignID: UUID
 }
@@ -39,6 +39,70 @@ struct PublicCampaignCardMedia {
 
 enum PublicCampaignCardsError: Error {
     case invalidQuery
+}
+
+struct PublicBrandCampaignPage {
+    let cards: [PublicCampaignCard]
+    let nextCursor: PublicCampaignCursor?
+}
+
+private struct PublicBrandCampaignCardParameters: Encodable {
+    let p_brand_handle: String
+    let p_before_at: String?
+    let p_before_id: UUID?
+    let p_limit: Int
+}
+
+enum PublicBrandCampaignCardsAvailability {
+    static var previewReady: Bool {
+        enabled("COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW")
+            && enabled("COSIGN_ENABLE_BOARD_PREVIEW")
+    }
+
+    private static func enabled(_ key: String) -> Bool {
+        let value = Bundle.main.object(forInfoDictionaryKey: key)
+        return value as? String == "YES" || value as? Bool == true
+    }
+}
+
+// Handle-scoped public cards use migration 48 and stay off until the Board
+// detail route and a real published campaign have both been verified.
+enum PublicBrandCampaignCardsService {
+    static func list(
+        brandHandle: String,
+        before: PublicCampaignCursor? = nil,
+        limit: Int = 12
+    ) async throws -> PublicBrandCampaignPage {
+        guard !brandHandle.isEmpty,
+              brandHandle.count <= 80,
+              brandHandle == brandHandle.trimmingCharacters(in: .whitespacesAndNewlines),
+              (1...20).contains(limit),
+              before.map({ validTimestamp($0.publishedAt) }) ?? true else {
+            throw PublicCampaignCardsError.invalidQuery
+        }
+
+        let rows: [PublicCampaignCard] = try await CosignBackend.publicClient
+            .rpc("list_public_brand_campaign_cards", params: PublicBrandCampaignCardParameters(
+                p_brand_handle: brandHandle,
+                p_before_at: before?.publishedAt,
+                p_before_id: before?.campaignID,
+                p_limit: limit + 1
+            ))
+            .execute()
+            .value
+        let cards = Array(rows.prefix(limit))
+        let nextCursor = rows.count > limit ? cards.last.map {
+            PublicCampaignCursor(publishedAt: $0.published_at, campaignID: $0.campaign_id)
+        } : nil
+        return PublicBrandCampaignPage(cards: cards, nextCursor: nextCursor)
+    }
+
+    private static func validTimestamp(_ value: String) -> Bool {
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return fractional.date(from: value) != nil
+            || ISO8601DateFormatter().date(from: value) != nil
+    }
 }
 
 private struct PublicCampaignCardParameters: Encodable {
@@ -82,12 +146,15 @@ enum PublicCampaignCardsService {
         return PublicCampaignPage(cards: cards, nextCursor: nextCursor)
     }
 
-    static func media(for card: PublicCampaignCard) async -> PublicCampaignCardMedia {
-        let avatarName = safeName(
+    static func media(
+        for card: PublicCampaignCard,
+        includeBrandAvatar: Bool = true
+    ) async -> PublicCampaignCardMedia {
+        let avatarName = includeBrandAvatar ? safeName(
             card.brand_avatar_path,
             bucket: "brand-public-media",
             ownerID: card.brand_profile_id
-        )
+        ) : nil
         let shopName = card.campaign_type == .tiktokShop
             ? safeName(card.shop_image_path, bucket: "campaign-shop-media", ownerID: card.campaign_id)
             : nil

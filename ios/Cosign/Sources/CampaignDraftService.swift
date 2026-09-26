@@ -1,7 +1,7 @@
 import Foundation
 import Supabase
 
-enum CosignCampaignType: String, Codable {
+enum CosignCampaignType: String, Codable, Sendable {
     case tiktokShop = "tiktok_shop"
     case ugc
     case metaAds = "meta_ads"
