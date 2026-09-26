@@ -18,6 +18,15 @@ do $$ begin
 end; $$;
 
 -- A fresh account sees an explicit empty path while no milestones are active.
+-- Seed this test's own ladder because the preceding Circle suite leaves a
+-- different test ladder in the shared disposable database.
+delete from cosign_private.creator_rank_milestones;
+insert into cosign_private.creator_rank_milestones (
+  rank_key, display_name, credits_required, sort_order, private_campaign_access, active
+) values
+  ('base','Base',0,1,false,true),
+  ('builder','Builder',100,2,false,true),
+  ('leader','Leader',250,3,false,true);
 update cosign_private.creator_rank_milestones set active = false;
 select set_config('request.jwt.claim.sub','c0000000-0000-0000-0000-000000000064',false);
 set role authenticated;

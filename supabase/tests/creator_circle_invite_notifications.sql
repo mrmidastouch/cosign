@@ -19,13 +19,12 @@ declare
   v_circle uuid;
   v_invitation uuid;
 begin
-  select circle.id into v_circle from public.creator_circles circle
-    where circle.owner_user_id = 'f0000000-0000-4000-8000-000000000051'
-      and circle.name = 'Private Studio' and circle.state = 'active';
+  select circle.circle_id into v_circle from public.list_my_creator_circles() circle
+    where circle.name = 'Private Studio' and circle.my_state = 'member';
   if v_circle is null then raise exception 'Circle notification fixture is missing'; end if;
   v_invitation := public.invite_creator_to_circle(
     v_circle, 'f1000000-0000-4000-8000-000000000062',
-    'f4000000-0000-4000-8000-000000000061');
+    'f4000000-0000-4000-8000-000000000077');
   perform pg_catalog.set_config(
     'cosign.test.circle_notification_invitation', v_invitation::text, false);
 end;
@@ -85,7 +84,7 @@ declare
   v_invitation uuid := current_setting('cosign.test.circle_notification_invitation')::uuid;
 begin
   perform * from public.respond_to_creator_circle_invitation(
-    v_invitation, 'decline', 'f4000000-0000-4000-8000-000000000062');
+    v_invitation, 'decline', 'f4000000-0000-4000-8000-000000000078');
   if (select count(*) from public.list_my_in_app_notifications_for_role('creator')
       where event_type = 'circle_invite') <> 0 then
     raise exception 'Resolved Circle invitation remained readable';
