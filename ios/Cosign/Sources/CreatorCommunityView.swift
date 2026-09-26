@@ -83,11 +83,18 @@ struct CreatorCommunityView: View {
 
     init(initialCircleInvitationID: UUID? = nil) {
         self.initialCircleInvitationID = initialCircleInvitationID
-        _section = State(initialValue: initialCircleInvitationID == nil ? .friends : .circles)
+        _section = State(initialValue: initialCircleInvitationID != nil
+            && CreatorCirclesAvailability.previewReady ? .circles : .friends)
     }
 
     private var friendsContent: some View {
         VStack(alignment: .leading, spacing: 18) {
+            if initialCircleInvitationID != nil && !CreatorCirclesAvailability.previewReady {
+                statusCard(
+                    "This Circle invitation can’t be opened right now. Return to Notifications to check for updates.",
+                    retry: nil
+                )
+            }
             searchCard
             if let searchFeedback {
                 statusCard(searchFeedback, retry: canRetrySearch ? .search : nil)

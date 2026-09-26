@@ -200,6 +200,11 @@ struct CreatorCirclesPanel: View {
                     Task { await loadDirectory() }
                 })
             } else {
+                if let initialInvitationID,
+                   !invitations.contains(where: { $0.invitation_id == initialInvitationID }) {
+                    infoCard(title: "This invitation isn’t available right now.",
+                        text: "It may have changed since you opened it. Check your current invitations below.")
+                }
                 if !invitations.isEmpty { invitationsSection }
                 if circles.isEmpty {
                     infoCard(title: "No circles to show yet.",

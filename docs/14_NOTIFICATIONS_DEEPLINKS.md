@@ -61,7 +61,9 @@ Creator Circle invitation notifications use the exact in-app target
 the notification source ID. The Creator app opens the Circles section and focuses
 that invitation; server authorization hides the alert after it is resolved, the
 Circle closes, or either Creator blocks the other. Push delivery remains
-unconfigured.
+unconfigured. If an old target is opened after it becomes unavailable, show a
+generic unavailable state instead of silently opening Friends or revealing why
+the invitation is no longer readable.
 
 ## Copy rules
 

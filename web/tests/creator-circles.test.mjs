@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { circleInvitationTargetStatus } from "../src/lib/circle-invitation-target.ts";
 import {
   CreatorCircleActionSession,
   getCreatorCircleAccess,
@@ -11,6 +12,21 @@ import {
 const circleId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const channelId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const requestId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+test("Circle invitation targets distinguish unavailable, stale, loading, and valid links", () => {
+  const invitationId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const base = {
+    invitationId, communityReady: true, circlesReady: true, loadState: "ready",
+    invitationIds: [invitationId.toUpperCase()],
+  };
+  assert.equal(circleInvitationTargetStatus({ ...base, communityReady: false }), "unavailable");
+  assert.equal(circleInvitationTargetStatus({ ...base, circlesReady: false }), "unavailable");
+  assert.equal(circleInvitationTargetStatus({ ...base, loadState: "loading" }), "loading");
+  assert.equal(circleInvitationTargetStatus({ ...base, loadState: "error" }), "unknown");
+  assert.equal(circleInvitationTargetStatus(base), "available");
+  assert.equal(circleInvitationTargetStatus({ ...base, invitationIds: [] }), "unavailable");
+  assert.equal(circleInvitationTargetStatus({ ...base, invitationId: null }), "none");
+});
 
 function fakeClient(responses) {
   const calls = [];

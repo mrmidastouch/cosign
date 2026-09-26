@@ -12,6 +12,7 @@ import {
   type CreatorCircleResult, type CreatorCircleRoom, type CreatorCircleCommand,
 } from "@/lib/supabase/creator-circles";
 import { searchCreatorsForFriends } from "@/lib/supabase/creator-friends";
+import { circleInvitationTargetStatus } from "@/lib/circle-invitation-target";
 
 type Props = { client: SupabaseClient<Database>; initialInvitationId?: string | null };
 type LoadState = "loading" | "ready" | "error";
@@ -100,6 +101,13 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
   const [messageDraft, setMessageDraft] = useState("");
   const [pendingCommand, setPendingCommand] = useState<CreatorCircleCommand | null>(null);
   const pendingSuccess = useRef<{ message: string; callback?: (result: CreatorCircleResult) => void } | null>(null);
+  const invitationTarget = circleInvitationTargetStatus({
+    invitationId: initialInvitationId,
+    communityReady: true,
+    circlesReady: true,
+    loadState,
+    invitationIds: invites.map((invite) => invite.invitation_id),
+  });
 
   useEffect(() => {
     let active = true;
@@ -114,8 +122,7 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
   }, [client, reload]);
 
   useEffect(() => {
-    if (loadState !== "ready" || !initialInvitationId
-        || !invites.some((invite) => invite.invitation_id === initialInvitationId)) return;
+    if (invitationTarget !== "available" || !initialInvitationId) return;
     const target = document.getElementById(`circle-invitation-${initialInvitationId}`);
     if (!target) return;
     target.focus({ preventScroll: true });
@@ -124,7 +131,7 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "auto" : "smooth",
     });
-  }, [initialInvitationId, invites, loadState]);
+  }, [initialInvitationId, invitationTarget]);
 
   useEffect(() => {
     if (!selectedCircleId) {
@@ -492,6 +499,10 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
         {busy ? "Checking…" : "Retry same action"}</button>}
       <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>Refresh</button>
     </div>}
+    {invitationTarget === "unavailable" && <p className="community-empty" role="status">
+      <strong>This invitation isn’t available right now.</strong>
+      It may have changed since you opened it. Check your current invitations below.
+    </p>}
     {invites.length > 0 && <section className="circle-invitations" aria-labelledby="circle-invites-heading">
       <h3 id="circle-invites-heading">Invitations for you</h3>
       <ul className="circle-card-list">

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { nextFriendBucket, type FriendBucket } from "@/lib/community-tab-navigation";
+import { circleInvitationTargetStatus } from "@/lib/circle-invitation-target";
 import { CreatorCirclesPanel } from "@/components/community/creator-circles";
 import {
   CreatorFriendActionSession, listBlockedCreators, listCreatorFriendPage,
@@ -207,6 +208,12 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
 
   const title = bucket === "incoming" ? "Friend requests"
     : bucket === "sent" ? "Requests you’ve sent" : "Your friends";
+  const invitationTarget = circleInvitationTargetStatus({
+    invitationId: initialCircleInvitationId,
+    communityReady: true,
+    circlesReady,
+    loadState: "loading",
+  });
 
   return <div className="role-desk role-desk--creator community-page">
     <header className="role-desk__header">
@@ -216,6 +223,10 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
     <main className="role-desk__main community-main">
       <p className="role-desk__eyebrow">Your people, your pace</p>
       <h1 className="community-title">Community</h1>
+      {invitationTarget === "unavailable" && <p className="community-empty" role="status">
+        <strong>Circle invitation unavailable</strong>
+        This invitation can’t be opened right now. Return to Notifications to check for updates.
+      </p>}
       <div className="community-segments" role="group" aria-label="Community sections">
         <button type="button" id="community-tab-friends"
           aria-controls="community-panel-friends" aria-pressed={section === "friends"}
