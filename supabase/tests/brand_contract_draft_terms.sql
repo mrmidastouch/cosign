@@ -52,7 +52,15 @@ begin
       or v_card.flat_pay_minor is null or v_card.payment_schedule is not null
       or pg_catalog.to_jsonb(v_card) ? 'commercial_terms'
       or pg_catalog.to_jsonb(v_card) ? 'selected_accounts' then
-    raise exception 'Brand contract list missed safe draft fields or leaked the snapshot';
+    raise exception 'Brand contract card mismatch (version_ok %, state_ok %, title_present %, handle_present %, fee_present %, schedule_absent %, raw_snapshot_absent %, selected_accounts_absent %)',
+      coalesce(v_card.contract_version = 1, false),
+      coalesce(v_card.contract_state = 'draft_generated', false),
+      v_card.campaign_title is not null,
+      v_card.creator_handle is not null,
+      v_card.flat_pay_minor is not null,
+      v_card.payment_schedule is null,
+      not (pg_catalog.to_jsonb(v_card) ? 'commercial_terms'),
+      not (pg_catalog.to_jsonb(v_card) ? 'selected_accounts');
   end if;
   begin
     perform * from public.list_brand_contract_cards(v_workspace, null, null, 0);

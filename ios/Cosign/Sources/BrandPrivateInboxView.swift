@@ -10,6 +10,22 @@ struct BrandPrivateInboxView: View {
     let onOpenCreators: (() -> Void)? = nil
     let onOpenContracts: (() -> Void)? = nil
 
+    init(
+        workspaceID: UUID,
+        brandName: String,
+        onOpenDesk: (() -> Void)? = nil,
+        onOpenCampaigns: (() -> Void)? = nil,
+        onOpenCreators: (() -> Void)? = nil,
+        onOpenContracts: (() -> Void)? = nil
+    ) {
+        self.workspaceID = workspaceID
+        self.brandName = brandName
+        self.onOpenDesk = onOpenDesk
+        self.onOpenCampaigns = onOpenCampaigns
+        self.onOpenCreators = onOpenCreators
+        self.onOpenContracts = onOpenContracts
+    }
+
     @Environment(\.colorScheme) private var colorScheme
     @State private var rows: [BrandPrivateInboxRow] = []
     @State private var rooms: [BrandCampaignSummary] = []
