@@ -285,6 +285,7 @@ struct CreatorDeskView: View {
         case community
         case deals
         case training
+        case office
         case profile
     }
 
@@ -383,6 +384,16 @@ struct CreatorDeskView: View {
                         onOpenBoard: boardReady ? { path = [.board] } : nil,
                         onOpenCommunity: communityReady ? { path = [.community] } : nil,
                         onOpenDeals: dealsReady ? { path = [.deals] } : nil
+                    ).preferredColorScheme(colorScheme(for: appearance))
+                case .office:
+                    CreatorOfficeView(
+                        creatorName: creatorName,
+                        appearance: appearance,
+                        dealsReady: dealsReady,
+                        supportReady: Self.flag("COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW"),
+                        onOpenDesk: { path.removeAll() },
+                        onOpenDeals: { path = [.deals] },
+                        onOpenTraining: { path = [.training] }
                     ).preferredColorScheme(colorScheme(for: appearance))
                 case .profile:
                     CreatorProfileEditorView(appearance: appearance)
@@ -623,7 +634,9 @@ struct CreatorDeskView: View {
             NavigationLink(value: Destination.training) {
                 navItem("Training", icon: "book.closed")
             }.buttonStyle(.plain)
-            navItem("Office", icon: "person.crop.circle", disabled: true)
+            NavigationLink(value: Destination.office) {
+                navItem("Office", icon: "person.crop.circle")
+            }.buttonStyle(.plain)
         }
         .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 21))
         .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(
@@ -815,6 +828,186 @@ struct CreatorDeskView: View {
     private static func flag(_ key: String) -> Bool {
         let value = Bundle.main.object(forInfoDictionaryKey: key)
         return value as? String == "YES" || value as? Bool == true
+    }
+}
+
+private struct CreatorOfficeView: View {
+    let creatorName: String
+    let appearance: CosignAppearance
+    let dealsReady: Bool
+    let supportReady: Bool
+    let onOpenDesk: () -> Void
+    let onOpenDeals: () -> Void
+    let onOpenTraining: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
+
+    var body: some View {
+        ZStack {
+            canvas.ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Button(action: onOpenDesk) {
+                        Label("Back to Desk", systemImage: "chevron.left")
+                            .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain).foregroundStyle(CosignTheme.purple)
+
+                    Text("Your Office")
+                        .font(.system(size: 32, weight: .bold)).tracking(-0.9)
+                        .foregroundStyle(ink).accessibilityAddTraits(.isHeader)
+                    profileCard
+
+                    sectionTitle("Creator progression", title: "Rank, credits, and quests")
+                    unavailableCard(
+                        title: "Progress tracking is not active yet.",
+                        detail: "Credits, rank progress, and daily quests will appear when Cosign can award them from verified server activity. No progress or rewards are estimated here."
+                    )
+
+                    sectionTitle("Payments", title: "Wallet")
+                    unavailableCard(
+                        title: "Payment services are not connected.",
+                        detail: "There is no available balance or payout destination to show. Wallet activity will appear after the payment processor and operating model are approved and verified."
+                    )
+
+                    sectionTitle("Your account", title: "Profile and settings")
+                    VStack(spacing: 0) {
+                        NavigationLink {
+                            CreatorProfileEditorView(appearance: appearance)
+                        } label: {
+                            actionRow("Edit profile", detail: "Update your saved Creator profile.", icon: "person.crop.circle")
+                        }
+                        Divider().padding(.leading, 58)
+                        NavigationLink {
+                            CreatorProfileAccountsView(appearance: appearance)
+                        } label: {
+                            actionRow("Featured accounts", detail: "Choose which verified accounts appear publicly.", icon: "link")
+                        }
+                        Divider().padding(.leading, 58)
+                        NavigationLink {
+                            AppearanceSettingsView()
+                        } label: {
+                            actionRow("Appearance", detail: "Choose light, dark, or system appearance.", icon: "circle.lefthalf.filled")
+                        }
+                        Divider().padding(.leading, 58)
+                        NavigationLink {
+                            AccountLifecycleView(appearance: appearance)
+                        } label: {
+                            actionRow("Account and data", detail: "Review account deletion and data export availability.", icon: "lock.shield")
+                        }
+                        Divider().padding(.leading, 58)
+                        Button(action: onOpenTraining) {
+                            actionRow("Training", detail: "Lessons remain locked until curriculum is ready.", icon: "book.closed")
+                        }
+                        .buttonStyle(.plain)
+                        if dealsReady {
+                            Divider().padding(.leading, 58)
+                            Button(action: onOpenDeals) {
+                                actionRow("Work history", detail: "Review your recorded campaigns and deliverables.", icon: "briefcase")
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        if supportReady {
+                            Divider().padding(.leading, 58)
+                            NavigationLink {
+                                SupportTicketsView(appearance: appearance)
+                            } label: {
+                                actionRow("Contact support", detail: "Send a private support ticket and check replies.", icon: "questionmark.circle")
+                            }
+                        }
+                    }
+                    .background(surface, in: RoundedRectangle(cornerRadius: 18))
+                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(
+                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+                    ))
+                }
+                .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
+                .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 34)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .navigationBarBackButtonHidden(true)
+        .preferredColorScheme(colorScheme(for: appearance))
+    }
+
+    private var profileCard: some View {
+        HStack(spacing: 14) {
+            Text(creatorName.trimmingCharacters(in: .whitespacesAndNewlines).first.map(String.init)?.uppercased() ?? "C")
+                .font(.title2.weight(.bold)).foregroundStyle(CosignTheme.purple)
+                .frame(width: 58, height: 58).background(CosignTheme.lavenderWash, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(creatorName.isEmpty ? "Creator" : creatorName)
+                    .font(.headline).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
+                Text("Creator account").font(.caption).foregroundStyle(muted)
+            }
+            Spacer(minLength: 0)
+            NavigationLink {
+                CreatorProfileEditorView(appearance: appearance)
+            } label: {
+                Text("Edit").font(.caption.weight(.bold)).frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel("Edit Creator profile")
+        }
+        .padding(15).background(surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(
+            dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+    }
+
+    private func sectionTitle(_ eyebrow: String, title: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(eyebrow.uppercased()).font(.system(size: 10, weight: .bold))
+                .tracking(0.8).foregroundStyle(CosignTheme.purple)
+            Text(title).font(.title3.weight(.bold)).foregroundStyle(ink)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .padding(.top, 8)
+    }
+
+    private func unavailableCard(title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+            Text(detail).font(.footnote).foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+        .background(surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
+            dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+    }
+
+    private func actionRow(_ title: String, detail: String, icon: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).font(.system(size: 18, weight: .medium))
+                .foregroundStyle(CosignTheme.purple).frame(width: 34, height: 36)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                Text(detail).font(.caption).foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 3)
+            Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                .foregroundStyle(muted).accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .contentShape(Rectangle()).padding(.horizontal, 14)
+    }
+
+    private func colorScheme(for appearance: CosignAppearance) -> ColorScheme? {
+        switch appearance {
+        case .light: .light
+        case .dark: .dark
+        case .system: nil
+        }
     }
 }
 

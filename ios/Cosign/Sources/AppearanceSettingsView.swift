@@ -11,6 +11,7 @@ struct AppearanceSettingsView: View {
     @State private var message: String?
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dismiss) private var dismiss
 
     private var dark: Bool {
         selected == .dark || (selected == .system && colorScheme == .dark)
@@ -24,6 +25,12 @@ struct AppearanceSettingsView: View {
             (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    Button { dismiss() } label: {
+                        Label("Back to settings", systemImage: "chevron.left")
+                            .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(CosignTheme.purple)
                     Image("CosignWordmark")
                         .renderingMode(dark ? .template : .original)
                         .resizable().scaledToFit().frame(width: 126)

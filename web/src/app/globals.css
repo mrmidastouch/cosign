@@ -1557,6 +1557,42 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .staff-support__toolbar button { min-height: 44px; padding: 0 15px; border: 1px solid var(--support-border); border-radius: 12px; background: var(--support-input); color: var(--support-text); font: inherit; font-weight: 700; cursor: pointer; }
 .staff-support__list { display: grid; gap: 9px; }
 .staff-support-card { text-align: left; }
+.creator-office { --office-canvas: #f8f7fb; --office-surface: #fff; --office-ink: #292535; --office-muted: #716d7a; --office-border: #e8e4ef; min-height: 100svh; padding-bottom: 112px; background: var(--office-canvas); color: var(--office-ink); }
+.creator-office--dark { --office-canvas: #17151d; --office-surface: #24212c; --office-ink: #f4f0fa; --office-muted: #c0baca; --office-border: #45404f; }
+.creator-office--system { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  .creator-office--system { --office-canvas: #17151d; --office-surface: #24212c; --office-ink: #f4f0fa; --office-muted: #c0baca; --office-border: #45404f; }
+}
+.creator-office .role-desk__main > h1 { color: var(--office-ink); }
+.creator-office__identity { min-width: 0; display: flex; align-items: center; gap: 14px; padding: 17px; border: 1px solid var(--office-border); border-radius: 18px; background: var(--office-surface); }
+.creator-office__avatar { width: 62px; height: 62px; flex: none; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--office-border); border-radius: 50%; background: #eee9f8; color: #5842ab; font-size: 23px; font-weight: 800; }
+.creator-office__avatar img { width: 100%; height: 100%; object-fit: cover; }
+.creator-office__identity-copy { min-width: 0; flex: 1; }
+.creator-office__identity-copy h2 { margin: 0; overflow-wrap: anywhere; font-size: 17px; line-height: 1.35; }
+.creator-office__identity-copy p { margin: 4px 0 0; color: var(--office-muted); font-size: 12px; overflow-wrap: anywhere; }
+.creator-office__text-link { min-height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid var(--office-border); border-radius: 999px; color: #5e44b8; font-size: 12px; font-weight: 750; text-decoration: none; }
+.creator-office__notice { margin-top: 0; border-color: var(--office-border); background: var(--office-surface); }
+.creator-office__notice strong { color: var(--office-ink); }
+.creator-office__notice p { color: var(--office-muted); }
+.creator-office__links { display: grid; overflow: hidden; border: 1px solid var(--office-border); border-radius: 17px; background: var(--office-surface); }
+.creator-office__links > a { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 16px; border-bottom: 1px solid var(--office-border); color: var(--office-ink); text-decoration: none; }
+.creator-office__links > a:last-child { border-bottom: 0; }
+.creator-office__links > a:hover { background: color-mix(in srgb, var(--office-surface) 86%, #8d75da); }
+.creator-office__links > a > span:first-child { min-width: 0; display: grid; gap: 4px; }
+.creator-office__links strong { font-size: 13px; }
+.creator-office__links small { color: var(--office-muted); font-size: 11px; line-height: 1.4; }
+.creator-office__links > a > span:last-child { flex: none; color: #7052cb; font-size: 25px; }
+.creator-office__signout { padding: 17px; border: 1px solid var(--office-border); border-radius: 17px; background: var(--office-surface); }
+.creator-office__signout h2 { margin: 0; font-size: 20px; }
+.creator-office__signout > p { margin: 8px 0 14px; color: var(--office-muted); font-size: 12px; line-height: 1.5; }
+.creator-office__signout .onboarding-sign-out button { min-height: 44px; }
+.creator-office__failure { min-height: 100svh; padding-bottom: 50px; }
+.creator-office :focus-visible { outline: 3px solid #9c80e9; outline-offset: 3px; }
+@media (max-width: 420px) {
+  .creator-office__identity { align-items: flex-start; flex-wrap: wrap; }
+  .creator-office__identity-copy { align-self: center; }
+  .creator-office__text-link { margin-left: 76px; }
+}
 @media (max-width: 760px) {
   .creator-training-header { min-height: 61px; padding: 9px 18px; }
   .creator-training { width: min(100% - 28px, 600px); padding-top: 17px; }

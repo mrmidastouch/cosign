@@ -11,6 +11,7 @@ struct AccountLifecycleView: View {
     let appearance: CosignAppearance
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dismiss) private var dismiss
 
     private var ink: Color { colorScheme == .dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { colorScheme == .dark ? CosignTheme.darkMuted : CosignTheme.muted }
@@ -20,6 +21,12 @@ struct AccountLifecycleView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                Button { dismiss() } label: {
+                    Label("Back to settings", systemImage: "chevron.left")
+                        .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(CosignTheme.purple)
                 Text("Account and data")
                     .font(.largeTitle.weight(.bold))
                     .tracking(-1)
