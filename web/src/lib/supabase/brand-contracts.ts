@@ -40,6 +40,38 @@ export type BrandContractDraftInput = {
   paymentSchedule: ContractPaymentSchedule;
   additionalTerms: string;
 };
+export type BrandContractTemplate = {
+  template_id: string;
+  name: string;
+  campaign_kind: BrandContractCard["campaign_kind"];
+  payment_schedule: ContractPaymentSchedule;
+  additional_terms: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+};
+export type BrandContractTemplateCursor = {
+  updatedAt: string;
+  templateId: string;
+};
+export type BrandContractTemplatePage = {
+  templates: BrandContractTemplate[];
+  nextCursor: BrandContractTemplateCursor | null;
+};
+export type BrandContractTemplateInput = {
+  name: string;
+  campaignKind: BrandContractCard["campaign_kind"];
+  paymentSchedule: ContractPaymentSchedule;
+  additionalTerms: string;
+};
+
+export type TemplateSaveAttempt = {
+  templateId: string | null;
+  expectedVersion: number;
+  requestId: string;
+  input: BrandContractTemplateInput;
+};
+type SendTemplateSave = (attempt: TemplateSaveAttempt) => Promise<BrandContractTemplate>;
 
 type ContractSaveRow = {
   deal_id: string;
@@ -48,11 +80,14 @@ type ContractSaveRow = {
   payment_schedule: ContractPaymentSchedule;
   additional_terms: string | null;
 };
+type TemplatePageRow = BrandContractTemplate;
+type TemplateSaveRow = BrandContractTemplate;
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
     Functions: Omit<Database["public"]["Functions"],
-      "list_brand_contract_cards" | "save_brand_contract_draft_terms"> & {
+      "list_brand_contract_cards" | "save_brand_contract_draft_terms"
+      | "list_brand_contract_templates" | "save_brand_contract_template"> & {
       list_brand_contract_cards: {
         Args: {
           p_workspace_id: string;
@@ -71,6 +106,28 @@ type PendingDatabase = Omit<Database, "public"> & {
           p_additional_terms: string;
         };
         Returns: ContractSaveRow[];
+      };
+      list_brand_contract_templates: {
+        Args: {
+          p_workspace_id: string;
+          p_before_at?: string | null;
+          p_before_id?: string | null;
+          p_limit?: number;
+        };
+        Returns: TemplatePageRow[];
+      };
+      save_brand_contract_template: {
+        Args: {
+          p_workspace_id: string;
+          p_template_id: string | null;
+          p_expected_version: number;
+          p_request_id: string;
+          p_name: string;
+          p_campaign_kind: BrandContractTemplate["campaign_kind"];
+          p_payment_schedule: ContractPaymentSchedule;
+          p_additional_terms: string;
+        };
+        Returns: TemplateSaveRow[];
       };
     };
   };
@@ -92,7 +149,19 @@ const schedules = new Set<ContractPaymentSchedule>([
   "weekly", "biweekly", "monthly", "on_completion",
 ]);
 const nullableText = (value: unknown, maximum: number): value is string | null =>
-  value === null || (typeof value === "string" && value.length <= maximum);
+  value === null || (typeof value === "string" && Array.from(value).length <= maximum);
+
+function isTemplateInput(value: unknown): value is BrandContractTemplateInput {
+  if (typeof value !== "object" || value === null) return false;
+  const row = value as Record<string, unknown>;
+  if (typeof row.name !== "string" || typeof row.additionalTerms !== "string") return false;
+  const name = row.name.trim();
+  const additionalTerms = row.additionalTerms.trim();
+  return Array.from(name).length >= 1 && Array.from(name).length <= 80
+    && typeof row.campaignKind === "string" && kinds.has(row.campaignKind)
+    && typeof row.paymentSchedule === "string" && schedules.has(row.paymentSchedule as ContractPaymentSchedule)
+    && Array.from(additionalTerms).length <= 5000;
+}
 
 function isCard(value: unknown): value is BrandContractCard {
   if (typeof value !== "object" || value === null) return false;
@@ -119,6 +188,184 @@ function isCard(value: unknown): value is BrandContractCard {
         && schedules.has(row.payment_schedule as ContractPaymentSchedule)))
     && nullableText(row.additional_terms, 5000)
     && typeof row.accepted_at === "string" && Number.isFinite(Date.parse(row.accepted_at));
+}
+
+function isTemplate(value: unknown): value is BrandContractTemplate {
+  if (typeof value !== "object" || value === null) return false;
+  const row = value as Record<string, unknown>;
+  return typeof row.template_id === "string" && uuid.test(row.template_id)
+    && typeof row.name === "string" && row.name === row.name.trim()
+    && Array.from(row.name).length >= 1 && Array.from(row.name).length <= 80
+    && typeof row.campaign_kind === "string" && kinds.has(row.campaign_kind)
+    && typeof row.payment_schedule === "string"
+    && schedules.has(row.payment_schedule as ContractPaymentSchedule)
+    && nullableText(row.additional_terms, 5000)
+    && Number.isInteger(row.version) && (row.version as number) > 0
+    && typeof row.created_at === "string" && Number.isFinite(Date.parse(row.created_at))
+    && typeof row.updated_at === "string" && Number.isFinite(Date.parse(row.updated_at));
+}
+
+export async function listBrandContractTemplates(
+  client: SupabaseClient<Database>,
+  workspaceId: string,
+  before: BrandContractTemplateCursor | null = null,
+  limit = 20,
+): Promise<BrandContractTemplatePage> {
+  if (!uuid.test(workspaceId) || !Number.isInteger(limit)
+      || limit < 1 || limit > 49
+      || (before !== null && (!uuid.test(before.templateId)
+        || !Number.isFinite(Date.parse(before.updatedAt))))) {
+    throw new Error("Invalid Brand contract template page request.");
+  }
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("list_brand_contract_templates", {
+    p_workspace_id: workspaceId.toLowerCase(),
+    p_before_at: before?.updatedAt ?? null,
+    p_before_id: before?.templateId.toLowerCase() ?? null,
+    p_limit: limit + 1,
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length > limit + 1 || data.some((row) => !isTemplate(row))) {
+    throw new Error("Brand contract templates were not confirmed by the server.");
+  }
+  const templates = data.slice(0, limit);
+  const last = templates.at(-1);
+  return {
+    templates,
+    nextCursor: data.length > limit && last
+      ? { updatedAt: last.updated_at, templateId: last.template_id }
+      : null,
+  };
+}
+
+export async function saveBrandContractTemplate(
+  client: SupabaseClient<Database>,
+  workspaceId: string,
+  attempt: TemplateSaveAttempt,
+): Promise<BrandContractTemplate> {
+  if (!attempt || typeof attempt !== "object" || !isTemplateInput(attempt.input)) {
+    throw new Error("Invalid Brand contract template.");
+  }
+  const name = attempt.input.name.trim();
+  const additionalTerms = attempt.input.additionalTerms.trim();
+  if (!uuid.test(workspaceId) || !uuid.test(attempt.requestId)
+      || (attempt.templateId !== null && !uuid.test(attempt.templateId))
+      || !Number.isInteger(attempt.expectedVersion) || attempt.expectedVersion < 0
+      || ((attempt.templateId === null) !== (attempt.expectedVersion === 0))
+      || Array.from(name).length < 1 || Array.from(name).length > 80
+      || !kinds.has(attempt.input.campaignKind)
+      || !schedules.has(attempt.input.paymentSchedule)
+      || Array.from(additionalTerms).length > 5000) {
+    throw new Error("Invalid Brand contract template.");
+  }
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("save_brand_contract_template", {
+    p_workspace_id: workspaceId.toLowerCase(),
+    p_template_id: attempt.templateId?.toLowerCase() ?? null,
+    p_expected_version: attempt.expectedVersion,
+    p_request_id: attempt.requestId.toLowerCase(),
+    p_name: name,
+    p_campaign_kind: attempt.input.campaignKind,
+    p_payment_schedule: attempt.input.paymentSchedule,
+    p_additional_terms: additionalTerms,
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length !== 1 || !isTemplate(data[0])) {
+    throw new Error("Brand contract template save was not confirmed by the server.");
+  }
+  const template = data[0];
+  if (template.template_id.toLowerCase() !== (attempt.templateId ?? template.template_id).toLowerCase()
+      || template.version !== attempt.expectedVersion + 1
+      || template.name !== name
+      || template.campaign_kind !== attempt.input.campaignKind
+      || template.payment_schedule !== attempt.input.paymentSchedule
+      || template.additional_terms !== (additionalTerms || null)) {
+    throw new Error("Brand contract template save was not confirmed by the server.");
+  }
+  return template;
+}
+
+const definitiveTemplateCodes = new Set([
+  "22023", "23505", "23514", "40001", "42501", "55000", "28000",
+]);
+
+function templateSaveWasRejected(cause: unknown): boolean {
+  return typeof cause === "object" && cause !== null && "code" in cause
+    && typeof cause.code === "string" && definitiveTemplateCodes.has(cause.code);
+}
+
+export class BrandContractTemplateSaveSession {
+  private templateId: string | null;
+  private version: number;
+  private pending: TemplateSaveAttempt | null = null;
+  private saving = false;
+  private readonly send: SendTemplateSave;
+  private readonly makeRequestId: () => string;
+
+  constructor(
+    templateId: string | null,
+    initialVersion: number,
+    send: SendTemplateSave,
+    makeRequestId: () => string = () => crypto.randomUUID(),
+  ) {
+    if ((templateId === null && initialVersion !== 0)
+        || (templateId !== null && (!uuid.test(templateId)
+          || !Number.isInteger(initialVersion) || initialVersion < 1))) {
+      throw new Error("Brand contract template version is invalid.");
+    }
+    this.templateId = templateId?.toLowerCase() ?? null;
+    this.version = initialVersion;
+    this.send = send;
+    this.makeRequestId = makeRequestId;
+  }
+
+  get hasPendingResult(): boolean { return this.pending !== null; }
+  get isSaving(): boolean { return this.saving; }
+
+  async save(input: BrandContractTemplateInput): Promise<BrandContractTemplate> {
+    if (this.pending || this.saving) {
+      throw new Error("Resolve the previous template save before saving new changes.");
+    }
+    if (!isTemplateInput(input)) throw new Error("Invalid Brand contract template.");
+    const requestId = this.makeRequestId();
+    if (!uuid.test(requestId)) throw new Error("Invalid Brand contract template request ID.");
+    this.pending = {
+      templateId: this.templateId,
+      expectedVersion: this.version,
+      requestId,
+      input: structuredClone(input),
+    };
+    return this.sendPending();
+  }
+
+  async retryPending(): Promise<BrandContractTemplate> {
+    if (!this.pending) throw new Error("There is no template save to retry.");
+    if (this.saving) throw new Error("Template save is already in progress.");
+    return this.sendPending();
+  }
+
+  private async sendPending(): Promise<BrandContractTemplate> {
+    const attempt = this.pending;
+    if (!attempt) throw new Error("There is no template save to send.");
+    this.saving = true;
+    try {
+      const saved = await this.send(attempt);
+      if (saved.version !== attempt.expectedVersion + 1
+          || (attempt.templateId !== null
+            && saved.template_id.toLowerCase() !== attempt.templateId)) {
+        throw new Error("Template save returned an unexpected version.");
+      }
+      this.templateId = saved.template_id.toLowerCase();
+      this.version = saved.version;
+      this.pending = null;
+      return saved;
+    } catch (cause) {
+      if (templateSaveWasRejected(cause)) this.pending = null;
+      throw cause;
+    } finally {
+      this.saving = false;
+    }
+  }
 }
 
 export async function listBrandContractCards(

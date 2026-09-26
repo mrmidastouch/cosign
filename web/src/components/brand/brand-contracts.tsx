@@ -6,12 +6,14 @@ import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { BrandBillingTrigger } from "@/components/brand/brand-billing";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { formatMinorCurrency } from "@/lib/money-format.mjs";
+import { BrandContractTemplatePanel } from "@/components/brand/brand-contract-template-panel";
 import {
   listBrandContractCards,
   saveBrandContractDraftTerms,
   type BrandContractCard,
   type BrandContractCursor,
   type BrandContractDraftInput,
+  type BrandContractTemplate,
   type ContractPaymentSchedule,
 } from "@/lib/supabase/brand-contracts";
 
@@ -107,6 +109,8 @@ export function BrandContracts({ workspaceId, brandName, campaignsReady = false,
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [saveFailure, setSaveFailure] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const templateUseDialogRef = useRef<HTMLDialogElement>(null);
+  const [templateToUse, setTemplateToUse] = useState<BrandContractTemplate | null>(null);
   const sessions = useRef(new Map<string, { version: number; session: SaveSession }>());
 
   function getSession(dealId: string, version: number): SaveSession {
@@ -153,6 +157,16 @@ export function BrandContracts({ workspaceId, brandName, campaignsReady = false,
   }, [selectedDealId, selected, loadState]);
 
   useEffect(() => {
+    if (templateToUse) {
+      if (templateUseDialogRef.current && !templateUseDialogRef.current.open) {
+        templateUseDialogRef.current.showModal();
+      }
+    } else if (templateUseDialogRef.current?.open) {
+      templateUseDialogRef.current.close();
+    }
+  }, [templateToUse]);
+
+  useEffect(() => {
     if (!selected || baseVersion === null || selected.contract_version === baseVersion) return;
     setBaseVersion(selected.contract_version);
     setSchedule(selected.payment_schedule ?? "");
@@ -161,13 +175,27 @@ export function BrandContracts({ workspaceId, brandName, campaignsReady = false,
     setSaveNotice("The latest saved draft is loaded. Review it before continuing.");
   }, [selected, baseVersion]);
 
-  function openEditor(card: BrandContractCard) {
+  function openEditor(card: BrandContractCard, template: BrandContractTemplate | null = null) {
     setSelectedDealId(card.deal_id);
     setBaseVersion(card.contract_version);
-    setSchedule(card.payment_schedule ?? "");
-    setAdditionalTerms(card.additional_terms ?? "");
+    setSchedule(template?.payment_schedule ?? card.payment_schedule ?? "");
+    setAdditionalTerms(template?.additional_terms ?? card.additional_terms ?? "");
     setSaveFailure(null);
-    setSaveNotice(null);
+    setSaveNotice(template
+      ? "Template values copied. Review them and save this private draft to keep the changes."
+      : null);
+  }
+
+  function openTemplateDraftPicker(template: BrandContractTemplate) {
+    setTemplateToUse(template);
+  }
+
+  function applyTemplateToDraft(card: BrandContractCard) {
+    const template = templateToUse;
+    if (!template || !canEdit(card) || card.campaign_kind !== template.campaign_kind) return;
+    templateUseDialogRef.current?.close();
+    setTemplateToUse(null);
+    openEditor(card, template);
   }
 
   async function submitDraft(event: FormEvent<HTMLFormElement>) {
@@ -230,6 +258,10 @@ export function BrandContracts({ workspaceId, brandName, campaignsReady = false,
       {billingReady && <div className="brand-contracts__billing">
         <BrandBillingTrigger appearance={appearance}/>
       </div>}
+      <BrandContractTemplatePanel workspaceId={workspaceId} onUse={openTemplateDraftPicker}/>
+      <section className="brand-contracts__accepted" aria-labelledby="brand-contracts-accepted-title">
+        <h2 id="brand-contracts-accepted-title">Accepted work</h2>
+      </section>
       {pageFailure && <div className="brand-contracts__message" role="alert">
         <p>The contract list could not refresh.</p>
         <button type="button" onClick={() => {
@@ -293,7 +325,46 @@ export function BrandContracts({ workspaceId, brandName, campaignsReady = false,
     <DeskNavigation role="brand" current="Contracts" workspaceId={workspaceId}
       ready={{ Desk: deskReady, Campaigns: campaignsReady, Creators: creatorsReady,
         Contracts: true, Inbox: inboxReady }}/>
-    {selected && <dialog ref={dialogRef} className="brand-contracts__sheet"
+    <dialog ref={templateUseDialogRef} className="brand-contracts__sheet"
+      aria-labelledby="brand-template-use-title"
+      onClose={() => setTemplateToUse(null)}>
+      {templateToUse && <>
+        <button className="brand-contracts__close" type="button"
+          aria-label="Close choose draft dialog" onClick={() => {
+            templateUseDialogRef.current?.close();
+            setTemplateToUse(null);
+          }}>×</button>
+        <p className={`brand-contracts__category-chip brand-contracts__category-chip--${templateToUse.campaign_kind}`}>
+          {kindLabels[templateToUse.campaign_kind]}
+        </p>
+        <h2 id="brand-template-use-title">Choose an unsent draft</h2>
+        <p className="brand-contracts__subtitle">
+          “{templateToUse.name}” copies only its payment schedule and extra notes. Review and save before anything changes.
+        </p>
+        <div className="brand-contract-template-picker" role="list" aria-label="Editable unsent drafts">
+          {contracts.filter((card) => canEdit(card)
+            && card.campaign_kind === templateToUse.campaign_kind).map((card) =>
+            <article className="brand-contract-template-picker__row" role="listitem" key={card.deal_id}>
+              <div>
+                <strong>{card.campaign_title || (kindLabels[card.campaign_kind] + " partnership")}</strong>
+                <span>{card.creator_display_name} · @{card.creator_handle}</span>
+              </div>
+              <button type="button" onClick={() => applyTemplateToDraft(card)}>Review draft</button>
+            </article>)}
+        </div>
+        {!contracts.some((card) => canEdit(card)
+          && card.campaign_kind === templateToUse.campaign_kind) &&
+          <p className="brand-contract-templates__empty">
+            No editable {kindLabels[templateToUse.campaign_kind]} drafts are loaded yet.
+          </p>}
+        {cursor && <button type="button" className="brand-contracts__more"
+          disabled={loadState === "more"} onClick={() => void loadMore()}>
+          {loadState === "more" ? "Loading accepted work…" : loadState === "more_error"
+            ? "Retry loading accepted work" : "Load more accepted work"}
+        </button>}
+      </>}
+    </dialog>
+      {selected && <dialog ref={dialogRef} className="brand-contracts__sheet"
       aria-labelledby="brand-contract-editor-title"
       onClose={() => setSelectedDealId(null)}
       onCancel={() => setSelectedDealId(null)}>

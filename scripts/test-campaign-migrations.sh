@@ -108,6 +108,8 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/tests/creator_rank_path.sql \
   -f supabase/migrations/20260926180000_creator_friend_analytics_sharing.sql \
   -f supabase/tests/creator_friend_analytics_sharing.sql \
+  -f supabase/migrations/20260926190000_brand_contract_templates.sql \
+  -f supabase/tests/brand_contract_templates.sql \
   -f supabase/tests/security_definer_configuration.sql
 
 bash scripts/test-accept-capacity-race.sh

@@ -33,6 +33,8 @@ struct BrandContractsView: View {
     @State private var moreFailed = false
     @State private var generation = 0
     @State private var editingCard: BrandContractCard?
+    @State private var templateDraft: BrandContractTemplate?
+    @State private var templateToApply: BrandContractTemplate?
     @State private var billingPresented = false
 
     private var dark: Bool { colorScheme == .dark }
@@ -70,6 +72,15 @@ struct BrandContractsView: View {
                         .buttonStyle(.bordered).tint(CosignTheme.purple).padding(.top, 14)
                         .sheet(isPresented: $billingPresented) { BrandBillingView() }
                     }
+                    BrandContractTemplateLibrary(workspaceID: workspaceID) { template in
+                        templateToApply = template
+                    }
+                    if let templateToApply {
+                        templateDraftPicker(templateToApply).padding(.top, 18)
+                    }
+                    Text("Accepted work")
+                        .font(.system(size: 22, weight: .bold)).foregroundStyle(ink)
+                        .accessibilityAddTraits(.isHeader).padding(.top, 22)
                     content.padding(.top, 22)
                 }
                 .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
@@ -81,13 +92,14 @@ struct BrandContractsView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task(id: workspaceID) { await refresh() }
         .sheet(item: $editingCard) { card in
-            BrandContractDraftEditor(card: card) { dealID in
+            BrandContractDraftEditor(card: card, template: templateDraft) { dealID in
                 await reloadCard(dealID)
             } onSaved: {
                 await refresh()
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
+            .onDisappear { templateDraft = nil }
         }
     }
 
@@ -153,6 +165,7 @@ struct BrandContractsView: View {
                     .font(.caption).foregroundStyle(muted)
                 Spacer()
                 Button(contract.isEditableDraft ? "Edit" : "Unavailable") {
+                    templateDraft = nil
                     editingCard = contract
                 }
                 .buttonStyle(.bordered).tint(CosignTheme.purple)
@@ -232,6 +245,66 @@ struct BrandContractsView: View {
         Button("Try again") { Task { await refresh() } }
             .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
             .frame(minHeight: 44)
+    }
+
+    private func templateDraftPicker(_ template: BrandContractTemplate) -> some View {
+        let eligible = contracts.filter {
+            $0.isEditableDraft && $0.campaign_kind == template.campaign_kind
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Choose an unsent draft")
+                        .font(.headline).foregroundStyle(ink)
+                    Text("\(template.name) copies only its schedule and extra notes. Review and save before anything changes.")
+                        .font(.caption).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Button("Cancel") { templateToApply = nil }
+                    .frame(minHeight: 44)
+            }
+            if eligible.isEmpty {
+                statePanel("No editable \(typeLabel(template.campaign_kind)) drafts are loaded yet.")
+            } else {
+                ForEach(eligible) { contract in
+                    Button {
+                        templateDraft = template
+                        editingCard = contract
+                        templateToApply = nil
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(nonempty(contract.campaign_title)
+                                ?? (typeLabel(contract.campaign_kind) + " partnership"))
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                            Text("\(contract.creator_display_name) · @\(contract.creator_handle)")
+                                .font(.caption).foregroundStyle(muted)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                        .padding(.horizontal, 13)
+                        .background(surface, in: RoundedRectangle(cornerRadius: 13))
+                        .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(
+                            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+                        ))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Review the draft with reusable term values copied in; nothing is saved yet.")
+                }
+            }
+            if cursor != nil {
+                Button(moreFailed ? "Retry loading accepted work" : "Load more accepted work") {
+                    Task { await loadMore() }
+                }
+                .buttonStyle(.bordered).tint(CosignTheme.purple)
+                .disabled(loadingMore).frame(minHeight: 44)
+            }
+        }
+        .padding(14)
+        .background(surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Apply reusable terms")
     }
 
     private func refresh() async {
@@ -356,6 +429,7 @@ struct BrandContractsView: View {
 
 private struct BrandContractDraftEditor: View {
     let card: BrandContractCard
+    let template: BrandContractTemplate?
     let onReload: (UUID) async -> BrandContractCard?
     let onSaved: () async -> Void
 
@@ -375,15 +449,22 @@ private struct BrandContractDraftEditor: View {
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
 
-    init(card: BrandContractCard,
+    init(card: BrandContractCard, template: BrandContractTemplate? = nil,
          onReload: @escaping (UUID) async -> BrandContractCard?,
          onSaved: @escaping () async -> Void) {
+        let compatibleTemplate = template.flatMap {
+            $0.campaign_kind == card.campaign_kind ? $0 : nil
+        }
         self.card = card
+        self.template = compatibleTemplate
         self.onReload = onReload
         self.onSaved = onSaved
         _baseVersion = State(initialValue: card.contract_version)
-        _schedule = State(initialValue: card.payment_schedule)
-        _additionalTerms = State(initialValue: card.additional_terms ?? "")
+        _schedule = State(initialValue: compatibleTemplate?.payment_schedule ?? card.payment_schedule)
+        _additionalTerms = State(initialValue:
+            compatibleTemplate?.additional_terms ?? card.additional_terms ?? "")
+        _notice = State(initialValue: compatibleTemplate == nil ? nil :
+            "Template values copied. Review and save this private draft to keep the changes.")
     }
 
     var body: some View {
@@ -491,8 +572,10 @@ private struct BrandContractDraftEditor: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }.frame(minWidth: 44, minHeight: 44)
+                        .disabled(pendingAttempt != nil || saving)
                 }
             }
+            .interactiveDismissDisabled(pendingAttempt != nil || saving)
         }
     }
 
@@ -580,5 +663,362 @@ private extension BrandContractCard {
         case .ugc: "UGC"
         case .metaAds: "Meta Ads"
         }
+    }
+}
+
+private extension CosignCampaignType {
+    var contractTemplateLabel: String {
+        switch self {
+        case .tiktokShop: "TikTok Shop"
+        case .ugc: "UGC"
+        case .metaAds: "Meta Ads"
+        }
+    }
+}
+
+private struct BrandContractTemplateEditorSelection: Identifiable {
+    let id: UUID
+    let template: BrandContractTemplate?
+
+    init(_ template: BrandContractTemplate?) {
+        self.id = template?.template_id ?? UUID()
+        self.template = template
+    }
+}
+
+private struct BrandContractTemplateLibrary: View {
+    let workspaceID: UUID
+    let onUse: (BrandContractTemplate) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var templates: [BrandContractTemplate] = []
+    @State private var cursor: BrandContractTemplateCursor?
+    @State private var loading = true
+    @State private var failed = false
+    @State private var loadingMore = false
+    @State private var moreFailed = false
+    @State private var generation = 0
+    @State private var editor: BrandContractTemplateEditorSelection?
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Reusable terms")
+                        .font(.system(size: 21, weight: .bold)).foregroundStyle(ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Save schedules and extra notes for future drafts.")
+                        .font(.caption).foregroundStyle(muted)
+                }
+                Spacer(minLength: 8)
+                Button {
+                    editor = BrandContractTemplateEditorSelection(nil)
+                } label: {
+                    Label("New", systemImage: "plus")
+                        .font(.caption.weight(.semibold)).frame(minHeight: 44)
+                }
+                .buttonStyle(.bordered).tint(CosignTheme.purple)
+            }
+            Text("Applying a template copies only its schedule and extra notes into a private, unsent draft. Compensation and deliverables stay tied to accepted work.")
+                .font(.caption).foregroundStyle(muted)
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(CosignTheme.lavenderWash, in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .combine)
+
+            if loading && templates.isEmpty {
+                statePanel("Loading saved terms…")
+            } else if failed && templates.isEmpty {
+                VStack(spacing: 8) {
+                    statePanel("Saved terms could not load.")
+                    Button("Try again") { Task { await refresh() } }
+                        .buttonStyle(.bordered).tint(CosignTheme.purple).frame(minHeight: 44)
+                }
+            } else if templates.isEmpty {
+                VStack(spacing: 6) {
+                    Text("No reusable terms saved")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                    Text("Create a template to reuse the schedule and extra notes you commonly prepare.")
+                        .font(.caption).foregroundStyle(muted).multilineTextAlignment(.center)
+                }
+                .padding(18).frame(maxWidth: .infinity, minHeight: 105)
+                .background(surface, in: RoundedRectangle(cornerRadius: 15))
+            } else {
+                LazyVStack(spacing: 10) {
+                    ForEach(templates) { template in templateCard(template) }
+                    if let cursor {
+                        Button(moreFailed ? "Retry loading templates" : "Load more templates") {
+                            Task { await loadMore(after: cursor) }
+                        }
+                        .buttonStyle(.bordered).tint(CosignTheme.purple)
+                        .disabled(loadingMore).frame(minHeight: 44)
+                    }
+                    if failed {
+                        Button("Retry refreshing templates") { Task { await refresh() } }
+                            .font(.caption.weight(.semibold)).frame(minHeight: 44)
+                    }
+                }
+            }
+        }
+        .padding(15)
+        .background(surface, in: RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+        .task(id: workspaceID) { await refresh() }
+        .sheet(item: $editor) { selection in
+            BrandContractTemplateEditor(workspaceID: workspaceID,
+                                        template: selection.template) {
+                await refresh()
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    private func templateCard(_ template: BrandContractTemplate) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text(template.campaign_kind.contractTemplateLabel)
+                    .font(.caption2.weight(.bold)).foregroundStyle(CosignTheme.purple)
+                    .padding(.horizontal, 9).padding(.vertical, 6)
+                    .background(CosignTheme.lavenderWash, in: Capsule())
+                Spacer()
+                Text("Version \(template.version)").font(.caption2).foregroundStyle(muted)
+            }
+            Text(template.name).font(.headline).foregroundStyle(ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Payment schedule: \(template.payment_schedule.title)")
+                .font(.caption).foregroundStyle(muted)
+            if let terms = template.additional_terms, !terms.isEmpty {
+                Text(terms).font(.caption).foregroundStyle(ink)
+                    .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 10) {
+                Button("Use in draft") { onUse(template) }
+                    .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                Button("Edit") { editor = BrandContractTemplateEditorSelection(template) }
+                    .buttonStyle(.bordered).tint(CosignTheme.purple)
+            }
+            .frame(minHeight: 44)
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(dark ? CosignTheme.darkCanvas : CosignTheme.canvas,
+                    in: RoundedRectangle(cornerRadius: 14))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func statePanel(_ message: String) -> some View {
+        Text(message).font(.subheadline).foregroundStyle(muted)
+            .frame(maxWidth: .infinity, minHeight: 88).multilineTextAlignment(.center)
+            .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    @MainActor private func refresh() async {
+        generation += 1
+        let request = generation
+        loading = true
+        failed = false
+        do {
+            let page = try await BrandContractsService.listTemplates(workspaceID: workspaceID)
+            guard request == generation else { return }
+            templates = page.templates
+            cursor = page.nextCursor
+        } catch {
+            guard request == generation else { return }
+            failed = true
+        }
+        loading = false
+    }
+
+    @MainActor private func loadMore(after currentCursor: BrandContractTemplateCursor) async {
+        guard !loadingMore else { return }
+        loadingMore = true
+        moreFailed = false
+        do {
+            let page = try await BrandContractsService.listTemplates(
+                workspaceID: workspaceID, before: currentCursor
+            )
+            let existing = Set(templates.map(\.template_id))
+            templates.append(contentsOf: page.templates.filter {
+                !existing.contains($0.template_id)
+            })
+            cursor = page.nextCursor
+        } catch {
+            moreFailed = true
+        }
+        loadingMore = false
+    }
+}
+
+private struct BrandContractTemplateEditor: View {
+    let workspaceID: UUID
+    let template: BrandContractTemplate?
+    let onSaved: () async -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var name: String
+    @State private var campaignKind: CosignCampaignType
+    @State private var paymentSchedule: BrandContractPaymentSchedule?
+    @State private var additionalTerms: String
+    @State private var pendingAttempt: BrandContractTemplateSaveAttempt?
+    @State private var saving = false
+    @State private var errorMessage: String?
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var kinds: [CosignCampaignType] { [.tiktokShop, .ugc, .metaAds] }
+    private var normalizedName: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    private var normalizedTerms: String {
+        additionalTerms.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    private var inputValid: Bool {
+        (1...80).contains(normalizedName.unicodeScalars.count)
+            && paymentSchedule != nil
+            && normalizedTerms.unicodeScalars.count <= 5000
+    }
+
+    init(workspaceID: UUID, template: BrandContractTemplate?,
+         onSaved: @escaping () async -> Void) {
+        self.workspaceID = workspaceID
+        self.template = template
+        self.onSaved = onSaved
+        _name = State(initialValue: template?.name ?? "")
+        _campaignKind = State(initialValue: template?.campaign_kind ?? .tiktokShop)
+        _paymentSchedule = State(initialValue: template?.payment_schedule)
+        _additionalTerms = State(initialValue: template?.additional_terms ?? "")
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 13) {
+                    Text(template == nil ? "Save reusable terms" : "Edit reusable terms")
+                        .font(.system(size: 27, weight: .bold)).foregroundStyle(ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("This stores a Brand term preference only. It does not create, send, or sign a contract.")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(muted)
+                        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(CosignTheme.lavenderWash, in: RoundedRectangle(cornerRadius: 12))
+
+                    fieldLabel("Template name")
+                    TextField("Example: Monthly UGC", text: $name)
+                        .textContentType(.none).textInputAutocapitalization(.sentences)
+                        .padding(.horizontal, 13).frame(minHeight: 48)
+                        .background(surface, in: RoundedRectangle(cornerRadius: 11))
+                        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(
+                            dark ? Color.white.opacity(0.18) : CosignTheme.lavenderWash, lineWidth: 1
+                        ))
+                        .disabled(pendingAttempt != nil || saving)
+                        .accessibilityLabel("Template name")
+                    Text("\(normalizedName.unicodeScalars.count)/80 characters")
+                        .font(.caption2).foregroundStyle(muted)
+
+                    fieldLabel("Campaign category")
+                    Picker("Campaign category", selection: $campaignKind) {
+                        ForEach(kinds, id: \.rawValue) { kind in
+                            Text(kind.contractTemplateLabel).tag(kind)
+                        }
+                    }
+                    .pickerStyle(.menu).disabled(pendingAttempt != nil || saving)
+                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                    .padding(.horizontal, 10).background(surface, in: RoundedRectangle(cornerRadius: 11))
+
+                    fieldLabel("Payment schedule")
+                    Picker("Payment schedule", selection: $paymentSchedule) {
+                        Text("Choose a schedule").tag(nil as BrandContractPaymentSchedule?)
+                        ForEach(BrandContractPaymentSchedule.allCases) { option in
+                            Text(option.title).tag(Optional(option))
+                        }
+                    }
+                    .pickerStyle(.menu).disabled(pendingAttempt != nil || saving)
+                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                    .padding(.horizontal, 10).background(surface, in: RoundedRectangle(cornerRadius: 11))
+
+                    fieldLabel("Extra notes")
+                    TextEditor(text: $additionalTerms)
+                        .frame(minHeight: 130).scrollContentBackground(.hidden)
+                        .padding(7).background(surface, in: RoundedRectangle(cornerRadius: 11))
+                        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(
+                            dark ? Color.white.opacity(0.18) : CosignTheme.lavenderWash, lineWidth: 1
+                        ))
+                        .disabled(pendingAttempt != nil || saving)
+                        .accessibilityLabel("Extra notes for this template")
+                    Text("\(additionalTerms.unicodeScalars.count)/5000 characters. These notes are copied into a private draft for review.")
+                        .font(.caption2).foregroundStyle(muted)
+
+                    if let errorMessage {
+                        Text(errorMessage).font(.footnote).foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12).background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                            .accessibilityAddTraits(.isStaticText)
+                    }
+                    Button { Task { await save() } } label: {
+                        HStack {
+                            if saving { ProgressView().tint(.white) }
+                            Text(saving ? "Saving…" : pendingAttempt == nil
+                                ? "Save template" : "Retry same save")
+                        }
+                        .font(.subheadline.weight(.bold)).frame(maxWidth: .infinity).frame(minHeight: 48)
+                    }
+                    .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                    .disabled(!inputValid || saving).padding(.top, 4)
+                }
+                .padding(18).frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
+            }
+            .background((dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea())
+            .navigationTitle("Reusable terms")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }.frame(minWidth: 44, minHeight: 44)
+                        .disabled(pendingAttempt != nil || saving)
+                }
+            }
+            .interactiveDismissDisabled(pendingAttempt != nil || saving)
+        }
+    }
+
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(ink).padding(.top, 3)
+    }
+
+    private func save() async {
+        guard inputValid, let paymentSchedule, !saving else { return }
+        if pendingAttempt == nil {
+            pendingAttempt = BrandContractTemplateSaveAttempt(
+                workspaceID: workspaceID,
+                templateID: template?.template_id,
+                expectedVersion: template?.version ?? 0,
+                requestID: UUID(),
+                name: normalizedName,
+                campaignKind: campaignKind,
+                paymentSchedule: paymentSchedule,
+                additionalTerms: normalizedTerms
+            )
+        }
+        guard let attempt = pendingAttempt else { return }
+        saving = true
+        errorMessage = nil
+        do {
+            _ = try await BrandContractsService.saveTemplate(attempt)
+            pendingAttempt = nil
+            await onSaved()
+            dismiss()
+        } catch {
+            let mapped = BrandContractTemplateError.mapped(error)
+            if mapped.shouldDiscardAttempt { pendingAttempt = nil }
+            errorMessage = mapped.userMessage
+        }
+        saving = false
     }
 }
