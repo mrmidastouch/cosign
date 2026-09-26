@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { ONBOARDING_INTRO_COOKIE_NAME } from "@/lib/onboarding-intro";
 import {
   requestPasswordRecovery, resolveEmailAuthReturnTo, signInWithEmail, signUpWithEmail,
   type EmailSignupOutcome,
@@ -21,12 +22,26 @@ type Props = {
   recoveryReady?: boolean;
   siteOrigin: string;
   returnTo?: string;
+  introCompleted?: boolean;
 };
 
-export function ConnectedEmailAuth({ siteOrigin, recoveryReady = false, returnTo = "/onboarding" }: {
+const onboardingIntroSlides = [
+  {
+    title: "Creator and brand work, together.",
+    description: "Keep campaign briefs, conversations, and deliverables in one shared place.",
+  },
+  {
+    title: "Start with your role.",
+    description: "Choose Creator or Brand to set up the workspace that fits how you work.",
+  },
+];
+
+export function ConnectedEmailAuth({ siteOrigin, recoveryReady = false, returnTo = "/onboarding",
+  introCompleted = false }: {
   siteOrigin: string;
   recoveryReady?: boolean;
   returnTo?: string;
+  introCompleted?: boolean;
 }) {
   const services = useMemo<EmailAuthServices>(() => {
     const client = createBrowserSupabaseClient();
@@ -39,13 +54,16 @@ export function ConnectedEmailAuth({ siteOrigin, recoveryReady = false, returnTo
   const safeReturnTo = resolveEmailAuthReturnTo(returnTo);
   return <EmailAuthScreen services={services} siteOrigin={siteOrigin}
     recoveryReady={recoveryReady}
+    introCompleted={introCompleted}
     returnTo={safeReturnTo}
     onAuthenticated={() => window.location.assign(safeReturnTo)} />;
 }
 
 export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recoveryReady = false,
-  returnTo = "/onboarding" }: Props) {
-  const [mode, setMode] = useState<"welcome" | "signup" | "signin" | "recovery">("welcome");
+  returnTo = "/onboarding", introCompleted = false }: Props) {
+  type Mode = "intro" | "welcome" | "signup" | "signin" | "recovery";
+  const [mode, setMode] = useState<Mode>(introCompleted ? "welcome" : "intro");
+  const [introSlideIndex, setIntroSlideIndex] = useState(0);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState(false);
@@ -53,6 +71,38 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<"email" | "password" | null>(null);
+  const introTitleRef = useRef<HTMLHeadingElement>(null);
+  const welcomeTitleRef = useRef<HTMLHeadingElement>(null);
+  const pendingIntroFocus = useRef<"intro" | "welcome" | null>(null);
+
+  useEffect(() => {
+    const target = pendingIntroFocus.current;
+    if (target === "intro" && mode === "intro") introTitleRef.current?.focus({ preventScroll: true });
+    if (target === "welcome" && mode === "welcome") welcomeTitleRef.current?.focus({ preventScroll: true });
+    pendingIntroFocus.current = null;
+  }, [introSlideIndex, mode]);
+
+  function advanceIntro() {
+    if (introSlideIndex >= onboardingIntroSlides.length - 1) {
+      completeIntro();
+      return;
+    }
+    pendingIntroFocus.current = "intro";
+    setIntroSlideIndex((current) => Math.min(current + 1, onboardingIntroSlides.length - 1));
+  }
+
+  function goBackInIntro() {
+    if (introSlideIndex <= 0) return;
+    pendingIntroFocus.current = "intro";
+    setIntroSlideIndex((current) => Math.max(0, current - 1));
+  }
+
+  function completeIntro() {
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${ONBOARDING_INTRO_COOKIE_NAME}=1; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    pendingIntroFocus.current = "welcome";
+    setMode("welcome");
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -119,7 +169,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
     }
   }
 
-  function switchMode(next: "welcome" | "signup" | "signin" | "recovery") {
+  function switchMode(next: Exclude<Mode, "intro">) {
     setMode(next);
     setConfirmation(false);
     setRecoveryRequested(false);
@@ -141,8 +191,35 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <h1 id="email-auth-title">Check your email.</h1>
           <p className="email-auth__intro">Open the confirmation link sent to {email.trim()}. Once confirmed, you can continue your Cosign setup.</p>
           <button className="email-auth__pill email-auth__pill--email" type="button" onClick={() => switchMode("signin")}>Sign in after confirming</button>
+        </> : mode === "intro" ? <>
+          <section className="email-auth__intro-slide" aria-label={`Introduction page ${introSlideIndex + 1} of ${onboardingIntroSlides.length}`}>
+            <h1 id="email-auth-title" ref={introTitleRef} tabIndex={-1}>
+              {onboardingIntroSlides[introSlideIndex].title}
+            </h1>
+            <p className="email-auth__intro">{onboardingIntroSlides[introSlideIndex].description}</p>
+            <p className="email-auth__intro-page" aria-hidden="true">
+              Page {introSlideIndex + 1} of {onboardingIntroSlides.length}
+            </p>
+            <div className="email-auth__intro-progress" role="progressbar"
+              aria-label="Introduction progress"
+              aria-valuemin={1}
+              aria-valuemax={onboardingIntroSlides.length}
+              aria-valuenow={introSlideIndex + 1}
+              aria-valuetext={`Page ${introSlideIndex + 1} of ${onboardingIntroSlides.length}`}>
+              <span aria-hidden="true" style={{ width: `${((introSlideIndex + 1) / onboardingIntroSlides.length) * 100}%` }} />
+            </div>
+          </section>
+          <div className="email-auth__intro-controls">
+            {introSlideIndex > 0
+              ? <button type="button" onClick={goBackInIntro}>← Back</button>
+              : <span aria-hidden="true" />}
+            <button type="button" onClick={completeIntro}>Skip introduction</button>
+          </div>
+          <button className="email-auth__pill email-auth__pill--email" type="button" onClick={advanceIntro}>
+            Continue
+          </button>
         </> : mode === "welcome" ? <>
-          <h1 id="email-auth-title">Get cosigned.</h1>
+          <h1 id="email-auth-title" ref={welcomeTitleRef}>Get cosigned.</h1>
           <p className="email-auth__intro">One place to connect creator and brand work, from the first brief to the final result.</p>
           <div className="email-auth__actions">
             <button className="email-auth__pill email-auth__pill--apple" type="button" disabled>Continue with Apple <span>Coming soon</span></button>
