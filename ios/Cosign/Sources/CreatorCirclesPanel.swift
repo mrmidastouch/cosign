@@ -856,7 +856,7 @@ struct CreatorCirclesPanel: View {
         guard let error = error as? PostgrestError else {
             return "This action was rejected. Check your access and try again."
         }
-        switch error.code {
+        return switch error.code {
         case "42501": "This action is not available for your rank or Circle membership."
         case "23505": "A Circle with that detail already exists. Refresh and try again."
         case "22023", "23514": "Check the Circle details and try again."

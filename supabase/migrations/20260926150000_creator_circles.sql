@@ -606,7 +606,7 @@ begin
   if v_membership.state = 'member' or v_membership.state = 'invited' then
     raise exception 'creator_circle_invitation_already_exists' using errcode = '23505';
   end if;
-  if exists (select 1 from public.creator_circle_invitations invitation
+  if exists (select 1 from cosign_private.creator_circle_invitations invitation
       where invitation.circle_id = p_circle_id and invitation.invited_user_id = v_target
         and invitation.status = 'pending') then
     raise exception 'creator_circle_invitation_already_exists' using errcode = '23505';
