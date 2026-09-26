@@ -61,6 +61,14 @@ export function parseCreatorProgression(value: unknown): CreatorProgressionSnaps
   const nextRankName = nullableText(nullableFields[4]);
   const nextRankCredits = nullableCount(nullableFields[5]);
   const creditsToNextRank = nullableCount(nullableFields[6]);
+  const currentRankEmpty = currentRankKey === null && currentRankName === null
+    && currentRankCredits === null;
+  const currentRankComplete = currentRankKey !== null && currentRankName !== null
+    && currentRankCredits !== null;
+  const nextRankEmpty = nextRankKey === null && nextRankName === null
+    && nextRankCredits === null;
+  const nextRankComplete = nextRankKey !== null && nextRankName !== null
+    && nextRankCredits !== null;
 
   if (creditsBalance === null || milestonesCompleted === null
       || milestonesTotal === null || typeof row.rank_configured !== "boolean"
@@ -70,8 +78,21 @@ export function parseCreatorProgression(value: unknown): CreatorProgressionSnaps
       || nextRankName === undefined || nextRankCredits === undefined
       || creditsToNextRank === undefined
       || milestonesCompleted > milestonesTotal
-      || (!row.rank_configured && (currentRankKey !== null || nextRankKey !== null
-        || row.private_campaign_access))) {
+      || (!currentRankEmpty && !currentRankComplete)
+      || (!nextRankEmpty && !nextRankComplete)
+      || (!row.rank_configured && (milestonesTotal !== 0 || milestonesCompleted !== 0
+        || !currentRankEmpty || !nextRankEmpty || creditsToNextRank !== null
+        || row.private_campaign_access))
+      || (row.rank_configured && (milestonesTotal === 0
+        || (currentRankEmpty && nextRankEmpty)))
+      || (row.private_campaign_access && currentRankEmpty)
+      || (currentRankCredits !== null && currentRankCredits > creditsBalance)
+      || (nextRankCredits !== null && nextRankCredits <= creditsBalance)
+      || (nextRankCredits === null && creditsToNextRank !== null)
+      || (nextRankCredits !== null
+        && creditsToNextRank !== nextRankCredits - creditsBalance)
+      || (currentRankCredits !== null && nextRankCredits !== null
+        && nextRankCredits <= currentRankCredits)) {
     return null;
   }
 

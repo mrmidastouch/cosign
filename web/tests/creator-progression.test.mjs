@@ -49,6 +49,27 @@ test("rejects malformed balances and ambiguous RPC results", () => {
   assert.equal(parseCreatorProgression([{ ...unconfigured, private_campaign_access: true }]), null);
 });
 
+test("rejects rank snapshots whose names, thresholds, and remaining credits disagree", () => {
+  const configured = {
+    ...unconfigured,
+    credits_balance: 125,
+    rank_configured: true,
+    current_rank_key: "builder",
+    current_rank_name: "Builder",
+    current_rank_credits: 100,
+    next_rank_key: "leader",
+    next_rank_name: "Leader",
+    next_rank_credits: 250,
+    credits_to_next_rank: 125,
+    milestones_completed: 1,
+    milestones_total: 3,
+  };
+  assert.equal(parseCreatorProgression([{ ...unconfigured, current_rank_name: "Ghost" }]), null);
+  assert.equal(parseCreatorProgression([{ ...configured, credits_to_next_rank: 99 }]), null);
+  assert.equal(parseCreatorProgression([{ ...configured, current_rank_credits: 200 }]), null);
+  assert.equal(parseCreatorProgression([{ ...configured, milestones_total: 0 }]), null);
+});
+
 test("returns the trusted single-row result and treats missing RPC as unavailable", async () => {
   const loaded = await loadMyCreatorProgression({
     rpc: async (name) => ({ data: name === "get_my_creator_progression" ? [unconfigured] : null, error: null }),

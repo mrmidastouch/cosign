@@ -16,14 +16,46 @@ struct CreatorProgressionSnapshot: Decodable {
     let private_campaign_access: Bool
 
     var isValid: Bool {
-        credits_balance >= 0
-            && milestones_completed >= 0
-            && milestones_total >= milestones_completed
-            && (rank_configured
-                || (current_rank_key == nil && current_rank_name == nil
-                    && current_rank_credits == nil && next_rank_key == nil
-                    && next_rank_name == nil && next_rank_credits == nil
-                    && credits_to_next_rank == nil && !private_campaign_access))
+        guard credits_balance >= 0,
+              milestones_completed >= 0,
+              milestones_total >= milestones_completed else { return false }
+
+        let currentRankEmpty = current_rank_key == nil && current_rank_name == nil
+            && current_rank_credits == nil
+        let currentRankComplete = current_rank_key != nil && current_rank_name != nil
+            && current_rank_credits != nil
+        let nextRankEmpty = next_rank_key == nil && next_rank_name == nil
+            && next_rank_credits == nil
+        let nextRankComplete = next_rank_key != nil && next_rank_name != nil
+            && next_rank_credits != nil
+
+        guard (currentRankEmpty || currentRankComplete),
+              (nextRankEmpty || nextRankComplete) else { return false }
+
+        if !rank_configured {
+            return milestones_total == 0 && milestones_completed == 0
+                && currentRankEmpty && nextRankEmpty
+                && credits_to_next_rank == nil && !private_campaign_access
+        }
+
+        guard milestones_total > 0,
+              !(currentRankEmpty && nextRankEmpty),
+              !private_campaign_access || !currentRankEmpty else { return false }
+        if let current_rank_credits, current_rank_credits > credits_balance {
+            return false
+        }
+        if let next_rank_credits {
+            guard next_rank_credits > credits_balance,
+                  credits_to_next_rank == next_rank_credits - credits_balance else {
+                return false
+            }
+            if let current_rank_credits, next_rank_credits <= current_rank_credits {
+                return false
+            }
+        } else if credits_to_next_rank != nil {
+            return false
+        }
+        return true
     }
 }
 
