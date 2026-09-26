@@ -390,8 +390,12 @@ struct CreatorDeskView: View {
                         creatorName: creatorName,
                         appearance: appearance,
                         dealsReady: dealsReady,
+                        boardReady: boardReady,
+                        communityReady: communityReady,
                         supportReady: Self.flag("COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW"),
                         onOpenDesk: { path.removeAll() },
+                        onOpenBoard: { path = [.board] },
+                        onOpenCommunity: { path = [.community] },
                         onOpenDeals: { path = [.deals] },
                         onOpenTraining: { path = [.training] }
                     ).preferredColorScheme(colorScheme(for: appearance))
@@ -835,8 +839,12 @@ private struct CreatorOfficeView: View {
     let creatorName: String
     let appearance: CosignAppearance
     let dealsReady: Bool
+    let boardReady: Bool
+    let communityReady: Bool
     let supportReady: Bool
     let onOpenDesk: () -> Void
+    let onOpenBoard: () -> Void
+    let onOpenCommunity: () -> Void
     let onOpenDeals: () -> Void
     let onOpenTraining: () -> Void
 
@@ -932,8 +940,52 @@ private struct CreatorOfficeView: View {
             }
             .scrollIndicators(.hidden)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
         .navigationBarBackButtonHidden(true)
         .preferredColorScheme(colorScheme(for: appearance))
+    }
+
+    private var navigationBar: some View {
+        HStack(spacing: 0) {
+            Button(action: onOpenDesk) { navItem("Desk", icon: "house") }
+                .buttonStyle(.plain)
+            if boardReady {
+                Button(action: onOpenBoard) { navItem("Board", icon: "rectangle.stack") }
+                    .buttonStyle(.plain)
+            } else { navItem("Board", icon: "rectangle.stack", disabled: true) }
+            if communityReady {
+                Button(action: onOpenCommunity) { navItem("Community", icon: "person.2") }
+                    .buttonStyle(.plain)
+            } else { navItem("Community", icon: "person.2", disabled: true) }
+            if dealsReady {
+                Button(action: onOpenDeals) { navItem("Deals", icon: "briefcase") }
+                    .buttonStyle(.plain)
+            } else { navItem("Deals", icon: "briefcase", disabled: true) }
+            Button(action: onOpenTraining) { navItem("Training", icon: "book.closed") }
+                .buttonStyle(.plain)
+            navItem("Office", icon: "person.crop.circle", selected: true)
+        }
+        .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 21))
+        .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+        .padding(.horizontal, 10).padding(.bottom, 5)
+    }
+
+    private func navItem(_ title: String, icon: String, selected: Bool = false,
+                         disabled: Bool = false) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 19))
+            Text(title).font(.system(size: 9, weight: .semibold))
+                .lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(selected ? CosignTheme.purple : muted.opacity(disabled ? 0.55 : 1))
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(selected ? CosignTheme.lavenderWash : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 15))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(disabled ? "Not available yet" : "")
     }
 
     private var profileCard: some View {
