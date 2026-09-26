@@ -8,14 +8,16 @@ export type OnboardingAppearance = "light" | "dark";
 
 type Props = {
   // Resolve the server preference before mounting this screen to avoid a theme flash.
-  initialAppearance: OnboardingAppearance | null;
-  onSave: (appearance: OnboardingAppearance) => Promise<Appearance>;
+  initialAppearance: Appearance | null;
+  deviceAppearance: OnboardingAppearance;
+  onSave: (appearance: Appearance) => Promise<Appearance>;
   onContinue: () => void;
 };
 
-const options: { value: OnboardingAppearance; title: string }[] = [
+const options: { value: Appearance; title: string }[] = [
   { value: "light", title: "Light" },
   { value: "dark", title: "Dark" },
+  { value: "system", title: "Device" },
 ];
 
 function MiniDesk({ appearance }: { appearance: OnboardingAppearance }) {
@@ -40,8 +42,8 @@ function MiniDesk({ appearance }: { appearance: OnboardingAppearance }) {
   );
 }
 
-export function AppearanceChoice({ initialAppearance, onSave, onContinue }: Props) {
-  const [selected, setSelected] = useState<OnboardingAppearance>(initialAppearance ?? "light");
+export function AppearanceChoice({ initialAppearance, deviceAppearance, onSave, onContinue }: Props) {
+  const [selected, setSelected] = useState<Appearance>(initialAppearance ?? "system");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,24 +64,25 @@ export function AppearanceChoice({ initialAppearance, onSave, onContinue }: Prop
   }
 
   return (
-    <main className={`appearance-choice appearance-choice--${selected}`} aria-labelledby="appearance-title">
+    <main className={`appearance-choice appearance-choice--${selected === "system" ? deviceAppearance : selected}`} aria-labelledby="appearance-title">
       <div className="appearance-choice__inner">
         <div className="appearance-choice__logo-tile">
           <Image src="/cosign-icon.png" alt="Cosign" width={1024} height={1024} priority />
         </div>
         <p className="appearance-choice__step">Getting started · Appearance</p>
-        <h1 id="appearance-title">Light or dark?</h1>
-        <p className="appearance-choice__intro">Choose the look that feels right for your space.</p>
+        <h1 id="appearance-title">Choose your appearance.</h1>
+        <p className="appearance-choice__intro">
+          {initialAppearance
+            ? "Cosign uses your saved appearance. You can change it now, or later in account Settings."
+            : "Cosign follows this device’s appearance by default. Choose Light or Dark here, and change it later in account Settings."}
+        </p>
 
         <form onSubmit={handleSubmit}>
           <fieldset className="appearance-choice__fieldset" disabled={busy}>
             <legend className="visually-hidden">Choose an appearance</legend>
             <div className="appearance-choice__options">
               {options.map(({ value, title }) => (
-                <label
-                  key={value}
-                  className={`appearance-choice__option${selected === value ? " appearance-choice__option--selected" : ""}`}
-                >
+                <label key={value} className={`appearance-choice__option${selected === value ? " appearance-choice__option--selected" : ""}${value === "system" ? " appearance-choice__option--device" : ""}`}>
                   <input
                     className="appearance-choice__radio"
                     type="radio"
@@ -88,11 +91,20 @@ export function AppearanceChoice({ initialAppearance, onSave, onContinue }: Prop
                     checked={selected === value}
                     onChange={() => { setSelected(value); setError(null); }}
                   />
-                  <MiniDesk appearance={value} />
-                  <span className="appearance-choice__option-footer">
-                    <strong>{title}</strong>
+                  {value === "system" ? <>
+                    <span className="appearance-choice__device-icon" aria-hidden="true">◐</span>
+                    <span className="appearance-choice__device-copy">
+                      <strong>{title}</strong>
+                      <span>Follow this device’s appearance</span>
+                    </span>
                     <span className="appearance-choice__indicator" aria-hidden="true" />
-                  </span>
+                  </> : <>
+                    <MiniDesk appearance={value} />
+                    <span className="appearance-choice__option-footer">
+                      <strong>{title}</strong>
+                      <span className="appearance-choice__indicator" aria-hidden="true" />
+                    </span>
+                  </>}
                 </label>
               ))}
             </div>
@@ -102,7 +114,7 @@ export function AppearanceChoice({ initialAppearance, onSave, onContinue }: Prop
             {busy ? "Saving…" : "Continue"}
           </button>
         </form>
-        <p className="appearance-choice__note">You can change this later in Settings.</p>
+        <p className="appearance-choice__note">You can change this later in account Settings.</p>
       </div>
     </main>
   );

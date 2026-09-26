@@ -70,6 +70,26 @@ test("appearance save requires a confirmed matching server value", async () => {
   await assert.rejects(saveAppearance(client, "unknown"), /Invalid/);
 });
 
+test("device appearance can be saved and restored as the account preference", async () => {
+  let storedAppearance = null;
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) },
+    from: () => ({
+      upsert: (payload) => {
+        storedAppearance = payload.appearance;
+        return { select: () => ({ single: async () => ({
+          data: { appearance: storedAppearance }, error: null,
+        }) }) };
+      },
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({
+        data: { appearance: storedAppearance }, error: null,
+      }) }) }),
+    }),
+  };
+  assert.equal(await saveAppearance(client, "system"), "system");
+  assert.equal(await loadAppearance(client), "system");
+});
+
 test("appearance load rejects an unknown persisted value", async () => {
   const client = {
     auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) },

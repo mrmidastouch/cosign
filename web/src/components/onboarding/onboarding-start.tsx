@@ -44,7 +44,7 @@ import { deskEntryDestination } from "@/lib/desks/desk-model";
 export type OnboardingStartServices = {
   loadAppearance: () => Promise<Appearance | null>;
   loadOwnedSignupIdentities: () => Promise<OwnedSignupIdentities>;
-  saveAppearance: (appearance: OnboardingAppearance) => Promise<Appearance>;
+  saveAppearance: (appearance: Appearance) => Promise<Appearance>;
   loadCreatorResume: () => Promise<CreatorOnboardingResume>;
   loadCreatorConnections: () => Promise<CreatorSocialConnection[]>;
   loadBrandResume: (workspaceId?: string) => Promise<BrandOnboardingResume>;
@@ -124,9 +124,22 @@ export function OnboardingStart({ services, deskReady }: {
   deskReady: { creator: boolean; brand: boolean };
 }) {
   const [stage, setStage] = useState<Stage>({ kind: "loading" });
-  const [appearance, setAppearance] = useState<OnboardingAppearance | null>(null);
+  const [appearance, setAppearance] = useState<Appearance | null>(null);
+  const [deviceAppearance, setDeviceAppearance] = useState<OnboardingAppearance>("light");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const checkToken = useRef(0);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const syncDeviceAppearance = () => setDeviceAppearance(media.matches ? "dark" : "light");
+    syncDeviceAppearance();
+    media.addEventListener("change", syncDeviceAppearance);
+    return () => media.removeEventListener("change", syncDeviceAppearance);
+  }, []);
+
+  const effectiveAppearance: OnboardingAppearance = appearance === "dark"
+    ? "dark"
+    : appearance === "light" ? "light" : deviceAppearance;
 
   useEffect(() => {
     let active = true;
@@ -138,7 +151,7 @@ export function OnboardingStart({ services, deskReady }: {
           services.loadOwnedSignupIdentities(),
         ]);
         if (!active || token !== checkToken.current) return;
-        setAppearance(stored === "dark" ? "dark" : stored === "light" ? "light" : null);
+        setAppearance(stored);
 
         if (identities.creator && identities.brands.length === 0) {
           await presentCreatorResume(await services.loadCreatorResume(), token);
@@ -257,7 +270,7 @@ export function OnboardingStart({ services, deskReady }: {
   if (stage.kind === "role") return <RoleChoice onContinue={(role) => { void chooseRole(role); }} />;
 
   if (stage.kind === "choose_workspace") return <BrandWorkspaceChoice
-    appearance={appearance ?? "light"}
+    appearance={effectiveAppearance}
     workspaces={stage.workspaces}
     onChoose={(workspaceId) => { void chooseWorkspace(workspaceId); }}
     onBack={() => setStage({ kind: "role" })}
@@ -269,6 +282,7 @@ export function OnboardingStart({ services, deskReady }: {
         <button className="onboarding-start__back" onClick={() => setStage({ kind: "role" })}>← Back</button>
         <AppearanceChoice
           initialAppearance={appearance}
+          deviceAppearance={deviceAppearance}
           onSave={async (selected) => {
             const confirmed = await services.saveAppearance(selected);
             if (confirmed === selected) setAppearance(selected);
@@ -282,7 +296,7 @@ export function OnboardingStart({ services, deskReady }: {
 
   if (stage.kind === "identity") {
     const props = {
-      appearance: appearance ?? "light",
+      appearance: effectiveAppearance,
       onCreated: () => {
         const token = ++checkToken.current;
         setStage({ kind: "checking", role: "creator" });
@@ -308,7 +322,7 @@ export function OnboardingStart({ services, deskReady }: {
 
   if (stage.kind === "creator_accounts") {
     return <CreatorAccountsStep
-      appearance={appearance ?? "light"}
+      appearance={effectiveAppearance}
       displayName={stage.displayName}
       handle={stage.handle}
       connections={stage.connections}
@@ -322,7 +336,7 @@ export function OnboardingStart({ services, deskReady }: {
 
   if (stage.kind === "creator_experience") {
     return <CreatorExperienceStep
-      appearance={appearance ?? "light"}
+      appearance={effectiveAppearance}
       draft={stage.draft}
       onSave={services.saveCreatorDraft}
       onSaved={(draft) => setStage({ kind: "creator_niches", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
@@ -331,7 +345,7 @@ export function OnboardingStart({ services, deskReady }: {
   }
 
   if (stage.kind === "creator_niches") {
-    return <CreatorNichesStep appearance={appearance ?? "light"} draft={stage.draft}
+    return <CreatorNichesStep appearance={effectiveAppearance} draft={stage.draft}
       onSave={services.saveCreatorDraft}
       onSaved={(draft) => setStage({ kind: "creator_work", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
       onBack={(draft) => setStage({ kind: "creator_experience", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
@@ -339,7 +353,7 @@ export function OnboardingStart({ services, deskReady }: {
   }
 
   if (stage.kind === "creator_work") {
-    return <CreatorWorkStep appearance={appearance ?? "light"} draft={stage.draft}
+    return <CreatorWorkStep appearance={effectiveAppearance} draft={stage.draft}
       onSave={services.saveCreatorDraft}
       onSaved={(draft) => setStage({ kind: "creator_review", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
       onBack={(draft) => setStage({ kind: "creator_niches", draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections })}
@@ -348,7 +362,7 @@ export function OnboardingStart({ services, deskReady }: {
 
   if (stage.kind === "creator_review") {
     const previous = { draft: stage.draft, displayName: stage.displayName, handle: stage.handle, connections: stage.connections };
-    return <CreatorReviewStep appearance={appearance ?? "light"} {...previous}
+    return <CreatorReviewStep appearance={effectiveAppearance} {...previous}
       onEditAccounts={() => setStage({ kind: "creator_accounts", ...previous })}
       onEditExperience={() => setStage({ kind: "creator_experience", ...previous })}
       onEditNiches={() => setStage({ kind: "creator_niches", ...previous })}
@@ -361,7 +375,7 @@ export function OnboardingStart({ services, deskReady }: {
     return (
       <div className="onboarding-start__frame">
         <BrandBusinessStep
-          appearance={appearance ?? "light"}
+          appearance={effectiveAppearance}
           brandName={stage.brandName}
           draft={stage.draft}
           onUploadLogo={services.uploadBrandLogo}
@@ -376,7 +390,7 @@ export function OnboardingStart({ services, deskReady }: {
   if (stage.kind === "brand_intent") {
     return (
       <BrandIntentStep
-        appearance={appearance ?? "light"}
+        appearance={effectiveAppearance}
         draft={stage.draft}
         onSave={services.saveBrandDraft}
         onSaved={(draft) => setStage({ kind: "brand_review", draft, brandName: stage.brandName })}
@@ -387,7 +401,7 @@ export function OnboardingStart({ services, deskReady }: {
 
   if (stage.kind === "brand_review") {
     return <BrandReviewStep
-      appearance={appearance ?? "light"}
+      appearance={effectiveAppearance}
       brandName={stage.brandName}
       draft={stage.draft}
       onEditBusiness={() => setStage({ kind: "brand_business", draft: stage.draft, brandName: stage.brandName })}

@@ -233,6 +233,12 @@ private struct OnboardingIntroView: View {
 
                             slideHighlights
                                 .padding(.top, 22)
+
+                            Text("Appearance follows your device. Change it anytime in Settings.")
+                                .font(.caption)
+                                .foregroundStyle(muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 16)
                         }
                         .padding(.top, 30)
 

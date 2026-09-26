@@ -12,7 +12,7 @@ private enum DeskRouteState {
 
 struct AuthenticatedWorkspaceRouterView: View {
     @State private var route: DeskRouteState = .checking
-    @State private var appearance: CosignAppearance = .light
+    @State private var appearance: CosignAppearance = .system
 
     private var creatorDeskEnabled: Bool {
         Self.flag("COSIGN_ENABLE_CREATOR_DESK_PREVIEW")
@@ -68,7 +68,7 @@ struct AuthenticatedWorkspaceRouterView: View {
     private func loadWorkspace() async {
         route = .checking
         do {
-            appearance = (try? await AppearancePreferenceService.load()) ?? .light
+            appearance = (try? await AppearancePreferenceService.load()) ?? .system
             let identities = try await IdentityService.loadOwnedSignupIdentities()
             if identities.creator != nil, identities.brands.isEmpty {
                 switch try await OnboardingResumeService.creator() {

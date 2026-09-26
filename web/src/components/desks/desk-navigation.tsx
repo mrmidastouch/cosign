@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { roleNavigationDestinations, type RoleNavigationLabel, type RoleNavigationRole } from "@/lib/role-navigation";
 
 type Destination = {
-  label: string;
+  label: RoleNavigationLabel;
   href?: string;
   icon: ReactNode;
 };
@@ -28,7 +29,7 @@ function Icon({ label }: { label: string }) {
 }
 
 export function DeskNavigation({ role, current, ready = {}, workspaceId }: {
-  role: "creator" | "brand";
+  role: RoleNavigationRole;
   current: string;
   ready?: Record<string, boolean>;
   workspaceId?: string;
@@ -37,22 +38,26 @@ export function DeskNavigation({ role, current, ready = {}, workspaceId }: {
     ? `/app/brand/desk?workspace=${encodeURIComponent(workspaceId)}`
     : "/app/brand/desk";
   const workspaceQuery = workspaceId ? `?workspace=${encodeURIComponent(workspaceId)}` : "";
-  const creatorDestinations: Destination[] = [
-    { label: "Desk", href: ready.Desk ? "/app/creator/desk" : undefined, icon: icons.Desk },
-    { label: "Board", href: ready.Board ? "/board" : undefined, icon: icons.Board },
-    { label: "Community", href: ready.Community ? "/app/creator/community" : undefined, icon: icons.Community },
-    { label: "Deals", href: ready.Deals ? "/deals" : undefined, icon: icons.Deals },
-    { label: "Training", href: "/app/creator/training", icon: icons.Training },
-    { label: "Office", href: "/app/creator/office", icon: icons.Office },
-  ];
-  const brandDestinations: Destination[] = [
-    { label: "Desk", href: ready.Desk ? brandDeskHref : undefined, icon: icons.Desk },
-    { label: "Campaigns", href: ready.Campaigns ? `/brand/campaigns${workspaceQuery}` : undefined, icon: icons.Campaigns },
-    { label: "Creators", href: ready.Creators ? `/brand/creators${workspaceQuery}` : undefined, icon: icons.Creators },
-    { label: "Contracts", href: ready.Contracts ? `/brand/contracts${workspaceQuery}` : undefined, icon: icons.Contracts },
-    { label: "Inbox", href: ready.Inbox ? `/brand/inbox${workspaceQuery}` : undefined, icon: icons.Inbox },
-  ];
-  const destinations = role === "creator" ? creatorDestinations : brandDestinations;
+  const creatorHrefs: Partial<Record<RoleNavigationLabel, string>> = {
+    Desk: ready.Desk ? "/app/creator/desk" : undefined,
+    Board: ready.Board ? "/board" : undefined,
+    Community: ready.Community ? "/app/creator/community" : undefined,
+    Deals: ready.Deals ? "/deals" : undefined,
+    Training: "/app/creator/training",
+    Office: "/app/creator/office",
+  };
+  const brandHrefs: Partial<Record<RoleNavigationLabel, string>> = {
+    Desk: ready.Desk ? brandDeskHref : undefined,
+    Campaigns: ready.Campaigns ? `/brand/campaigns${workspaceQuery}` : undefined,
+    Creators: ready.Creators ? `/brand/creators${workspaceQuery}` : undefined,
+    Contracts: ready.Contracts ? `/brand/contracts${workspaceQuery}` : undefined,
+    Inbox: ready.Inbox ? `/brand/inbox${workspaceQuery}` : undefined,
+  };
+  const destinations: Destination[] = roleNavigationDestinations[role].map((label) => ({
+    label,
+    href: role === "creator" ? creatorHrefs[label] : brandHrefs[label],
+    icon: icons[label],
+  }));
   return <nav className={`desk-nav desk-nav--${role}`} aria-label={`${role === "creator" ? "Creator" : "Brand"} navigation`}>
     {destinations.map((destination) => {
       const isCurrent = current === destination.label;

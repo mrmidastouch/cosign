@@ -10,27 +10,39 @@ struct CosignProductPreviewView: View {
         var id: String { rawValue }
     }
 
-    private enum Destination: String, CaseIterable, Identifiable {
-        case home = "Home"
-        case explore = "Explore"
-        case work = "Work"
+    private enum Destination: String, Identifiable {
+        case desk = "Desk"
+        case board = "Board"
+        case community = "Community"
+        case deals = "Deals"
+        case training = "Training"
+        case office = "Office"
+        case campaigns = "Campaigns"
+        case creators = "Creators"
+        case contracts = "Contracts"
         case inbox = "Inbox"
-        case profile = "Profile"
 
         var id: String { rawValue }
 
-        var symbol: String {
-            switch self {
-            case .home: "square.grid.2x2"
-            case .explore: "sparkle.magnifyingglass"
-            case .work: "briefcase"
-            case .inbox: "bubble.left.and.bubble.right"
-            case .profile: "person.crop.circle"
-            }
+        static func navigation(for workspace: Workspace) -> [Destination] {
+            workspace == .creator
+                ? [.desk, .board, .community, .deals, .training, .office]
+                : [.desk, .campaigns, .creators, .contracts, .inbox]
         }
 
-        var brandTitle: String {
-            self == .explore ? "Creators" : self == .work ? "Campaigns" : rawValue
+        var symbol: String {
+            switch self {
+            case .desk: "house"
+            case .board: "rectangle.grid.2x2"
+            case .community: "person.3"
+            case .deals: "briefcase"
+            case .training: "book.closed"
+            case .office: "building.2"
+            case .campaigns: "megaphone"
+            case .creators: "person.2"
+            case .contracts: "doc.text"
+            case .inbox: "bubble.left.and.bubble.right"
+            }
         }
     }
 
@@ -38,7 +50,7 @@ struct CosignProductPreviewView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var workspace: Workspace = .creator
-    @State private var destination: Destination = .home
+    @State private var destination: Destination = .desk
 
     private var dark: Bool { colorScheme == .dark }
     private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
@@ -46,7 +58,7 @@ struct CosignProductPreviewView: View {
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple }
-    private var border: Color { dark ? CosignTheme.darkBorder.opacity(0.42) : CosignTheme.lavenderWash }
+    private var border: Color { dark ? CosignTheme.darkBorder : CosignTheme.lavenderWash }
 
     var body: some View {
         ZStack {
@@ -56,7 +68,6 @@ struct CosignProductPreviewView: View {
                 workspacePicker
                     .padding(.horizontal, 22)
                     .padding(.top, 12)
-
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(workspace == .creator ? "CREATOR WORKSPACE" : "BRAND WORKSPACE")
@@ -94,7 +105,6 @@ struct CosignProductPreviewView: View {
                 tabBar
             }
         }
-        .preferredColorScheme(colorScheme)
     }
 
     private var header: some View {
@@ -135,13 +145,14 @@ struct CosignProductPreviewView: View {
             ForEach(Workspace.allCases) { option in
                 Button {
                     workspace = option
-                    destination = .home
+                    destination = .desk
                 } label: {
                     Text(option.rawValue)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(workspace == option ? ink : muted)
-                        .frame(maxWidth: .infinity, minHeight: 42)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(workspace == option ? surface : .clear, in: Capsule())
+                        .overlay(Capsule().stroke(workspace == option ? border : .clear, lineWidth: 1))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -149,7 +160,7 @@ struct CosignProductPreviewView: View {
             }
         }
         .padding(4)
-        .background(dark ? CosignTheme.darkSurface : CosignTheme.lavenderWash, in: Capsule())
+        .background(dark ? canvas : CosignTheme.lavenderWash, in: Capsule())
         .overlay(Capsule().stroke(border, lineWidth: 1))
     }
 
@@ -163,7 +174,7 @@ struct CosignProductPreviewView: View {
                 Text("Preview only")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(ink)
-                Text("No account is signed in. Nothing here is saved or sent.")
+                Text("No account is signed in. Example content is labeled; nothing is saved or sent.")
                     .font(.caption)
                     .foregroundStyle(muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -177,84 +188,254 @@ struct CosignProductPreviewView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var exampleBriefCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Example public brief")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(ink)
+                Spacer()
+                Text("ILLUSTRATIVE")
+                    .font(.caption2.weight(.bold))
+                    .tracking(0.8)
+                    .foregroundStyle(accent)
+            }
+            Text("Short-form product story")
+                .font(.headline)
+                .foregroundStyle(ink)
+            Text("A sample card showing where a campaign’s category, deliverables, and application requirements appear.")
+                .font(.subheadline)
+                .foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 7) {
+                previewChip("UGC")
+                previewChip("Example only")
+            }
+            Text("Fictional preview content. This is not a live offer.")
+                .font(.caption)
+                .foregroundStyle(muted)
+                .padding(.top, 4)
+        }
+        .padding(17)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(border, lineWidth: 1))
+    }
+
+    private func featureCard(
+        symbol: String,
+        eyebrow: String,
+        title: String,
+        detail: String,
+        items: [String] = [],
+        note: String? = nil
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .foregroundStyle(accent)
+                Text(eyebrow)
+                    .font(.caption2.weight(.bold))
+                    .tracking(0.9)
+                    .foregroundStyle(accent)
+                Spacer(minLength: 0)
+                Text("PREVIEW")
+                    .font(.caption2.weight(.bold))
+                    .tracking(0.6)
+                    .foregroundStyle(muted)
+            }
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(ink)
+            Text(detail)
+                .font(.subheadline)
+                .foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if !items.isEmpty {
+                VStack(alignment: .leading, spacing: 9) {
+                    ForEach(items, id: \.self) { item in
+                        HStack(alignment: .firstTextBaseline, spacing: 9) {
+                            Circle()
+                                .fill(accent)
+                                .frame(width: 6, height: 6)
+                            Text(item)
+                                .font(.subheadline)
+                                .foregroundStyle(muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .padding(.top, 2)
+            }
+            if let note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(muted)
+                    .padding(.top, 7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .top) { Rectangle().fill(border).frame(height: 1) }
+            }
+        }
+        .padding(17)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(border, lineWidth: 1))
+    }
+
+    private func previewChip(_ title: String) -> some View {
+        Text(title)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(ink)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 29)
+            .background(dark ? CosignTheme.darkCanvas : CosignTheme.canvas, in: Capsule())
+    }
+
     private var pageTitle: String {
         switch destination {
-        case .home: workspace == .creator ? "Your work, in one place." : "Your brand workspace."
-        case .explore: workspace == .creator ? "Find your next opportunity." : "Discover creators."
-        case .work: workspace == .creator ? "Your collaborations." : "Campaigns and reviews."
+        case .desk: workspace == .creator ? "Your work, in one place." : "Your brand workspace."
+        case .board: "Find your next opportunity."
+        case .community: "Your creator community."
+        case .deals: "Your collaborations."
+        case .training: "Learn at your own pace."
+        case .office: "Your Creator Office."
+        case .campaigns: "Campaigns and reviews."
+        case .creators: "Discover creators."
+        case .contracts: "Contracts, kept in context."
         case .inbox: "Conversations with context."
-        case .profile: "Your Cosign profile."
         }
     }
 
     private var pageDescription: String {
         switch destination {
-        case .home:
+        case .desk:
             workspace == .creator
                 ? "A clear view of opportunities, active work, and what needs your attention."
                 : "Campaign activity, creator conversations, and next steps for your team."
-        case .explore:
-            workspace == .creator
-                ? "Browse briefs for TikTok Shop, UGC, and Meta Ads collaborations."
-                : "Review creator profiles and organize campaign outreach."
-        case .work:
-            workspace == .creator
-                ? "Applications, accepted work, deliverables, and agreements stay connected."
-                : "Manage campaign drafts, published briefs, and applicant reviews."
+        case .board:
+            "Compare TikTok Shop, UGC, and Meta Ads briefs before you apply."
+        case .community:
+            "Build trusted connections and choose what you share with each friend."
+        case .deals:
+            "Keep accepted work, deliverables, and campaign conversations connected."
+        case .training:
+            "Training will live here when the approved lessons are ready."
+        case .office:
+            "Manage your profile and see verified progress in one place."
+        case .campaigns:
+            "Prepare briefs, publish them when ready, and review applications in context."
+        case .creators:
+            "Explore published profiles and keep outreach connected to campaign work."
+        case .contracts:
+            "Review draft terms alongside the campaign and deliverables they cover."
         case .inbox:
             "Keep messages with the campaign or collaboration they belong to."
-        case .profile:
-            workspace == .creator
-                ? "Show brands your experience, creative focus, and verified accounts."
-                : "Share your company details and the kind of partnerships you want to build."
         }
     }
 
     @ViewBuilder
     private var pageContent: some View {
         switch destination {
-        case .home:
+        case .desk:
             overviewCard
             sectionHeading(workspace == .creator ? "Next steps" : "Campaign workflow")
                 .padding(.top, 24)
             workflowCard
-            sectionHeading(workspace == .creator ? "Opportunities" : "Creator discovery")
+            sectionHeading(workspace == .creator ? "Explore the Board" : "Find creators")
                 .padding(.top, 24)
             entryCard
-        case .explore:
-            entryCard
+        case .board:
+            exampleBriefCard
             detailCard(
-                symbol: workspace == .creator ? "slider.horizontal.3" : "checklist",
-                title: workspace == .creator ? "Choose work that fits" : "Keep each brief organized",
-                detail: workspace == .creator
-                    ? "Campaign type, deliverables, and terms stay visible before you apply."
-                    : "Brief requirements and review status stay with the campaign."
+                symbol: "checklist",
+                title: "Know the scope before applying",
+                detail: "Campaign type, deliverables, rights, timing, and compensation terms belong in the brief."
             )
             .padding(.top, 12)
-        case .work:
-            workflowCard
-            detailCard(
-                symbol: "lock.shield",
-                title: "Private to your collaboration",
-                detail: "Deal details and campaign conversations are scoped to the people working together."
+        case .community:
+            featureCard(
+                symbol: "person.3",
+                eyebrow: "FRIENDS & CIRCLES",
+                title: "Connections stay under your control",
+                detail: "Choose who can see shared activity. Messaging and community features belong to your Creator workspace.",
+                items: [
+                    "Profile and activity sharing start private.",
+                    "Provider metrics appear only after an approved connection is verified.",
+                    "No real people or activity are included in this preview."
+                ]
             )
-            .padding(.top, 12)
-        case .inbox:
+        case .deals:
+            featureCard(
+                symbol: "briefcase",
+                eyebrow: "ACCEPTED WORK",
+                title: "Keep each collaboration organized",
+                detail: "A real collaboration can bring its scope, deliverables, and campaign conversation together.",
+                items: [
+                    "Review the agreed campaign scope.",
+                    "Submit a link for each deliverable.",
+                    "Keep feedback and next steps with the deal."
+                ],
+                note: "This preview does not create a deal, sign a contract, or move money."
+            )
+        case .training:
             emptyStateCard(
-                symbol: "bubble.left.and.bubble.right",
-                title: "Your inbox is ready when you are",
-                detail: "Messages appear after you start or join a real campaign. No sample messages are shown here."
+                symbol: "book.closed",
+                title: "Lessons are not available yet",
+                detail: "The Training destination is in the product navigation. Its lesson library will open when the approved curriculum is ready."
             )
-        case .profile:
+        case .office:
             profileCard
-            detailCard(
-                symbol: "checkmark.shield",
-                title: "Verified details stay clear",
-                detail: "Cosign distinguishes information you enter from connections confirmed by a provider."
+            featureCard(
+                symbol: "chart.bar",
+                eyebrow: "PROGRESS & ACCOUNT",
+                title: "Verified activity shapes your progress",
+                detail: "Rank and credits come from recorded product activity. Payment and social totals appear only when their services provide verified data.",
+                note: "No rank, balance, or performance figures are invented in this demo."
             )
             .padding(.top, 12)
             discordSupportCard
                 .padding(.top, 12)
+        case .campaigns:
+            featureCard(
+                symbol: "megaphone",
+                eyebrow: "CAMPAIGN WORKFLOW",
+                title: "From a reviewed brief to applicants",
+                detail: "Campaign tools keep the published brief version and its application review connected.",
+                items: [
+                    "Prepare and save a private draft.",
+                    "Publish when the brief is ready.",
+                    "Review applicants against the published terms."
+                ],
+                note: "No campaign records or performance totals are shown in this preview."
+            )
+        case .creators:
+            featureCard(
+                symbol: "person.2",
+                eyebrow: "CREATOR DISCOVERY",
+                title: "Find published Creator profiles",
+                detail: "Review public profile details, then keep any outreach attached to the right campaign.",
+                items: ["Niche", "Platform", "Published profile"],
+                note: "No sample people or unverified performance numbers are shown."
+            )
+        case .contracts:
+            featureCard(
+                symbol: "doc.text",
+                eyebrow: "DRAFT PREPARATION",
+                title: "Review terms before a contract is sent",
+                detail: "A draft can organize the accepted campaign scope, payment schedule, and additional notes for review.",
+                items: [
+                    "Terms stay attached to the campaign snapshot.",
+                    "Saved drafts can be reviewed and revised.",
+                    "Legal approval and signature evidence are not connected."
+                ],
+                note: "This preview does not send or sign an agreement."
+            )
+        case .inbox:
+            emptyStateCard(
+                symbol: "bubble.left.and.bubble.right",
+                title: "Your inbox is ready when you are",
+                detail: "Messages appear after a real campaign or collaboration connects people. No sample conversations are shown here."
+            )
         }
     }
 
@@ -353,7 +534,7 @@ struct CosignProductPreviewView: View {
                 }
             }
             Button {
-                destination = workspace == .creator ? .explore : .work
+                destination = workspace == .creator ? .board : .campaigns
             } label: {
                 HStack {
                     Text(workspace == .creator ? "See how discovery works" : "See campaign tools")
@@ -474,7 +655,7 @@ struct CosignProductPreviewView: View {
 
     private var tabBar: some View {
         HStack(spacing: 0) {
-            ForEach(Destination.allCases) { item in
+            ForEach(Destination.navigation(for: workspace)) { item in
                 let selected = destination == item
                 Button {
                     destination = item
@@ -482,7 +663,7 @@ struct CosignProductPreviewView: View {
                     VStack(spacing: 5) {
                         Image(systemName: item.symbol)
                             .font(.system(size: 18, weight: selected ? .semibold : .regular))
-                        Text(workspace == .creator ? item.rawValue : item.brandTitle)
+                        Text(item.rawValue)
                             .font(.caption2.weight(selected ? .bold : .medium))
                             .lineLimit(1)
                     }
@@ -491,7 +672,7 @@ struct CosignProductPreviewView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(workspace == .creator ? item.rawValue : item.brandTitle)
+                .accessibilityLabel(item.rawValue)
                 .accessibilityValue(selected ? "Selected" : "")
             }
         }
