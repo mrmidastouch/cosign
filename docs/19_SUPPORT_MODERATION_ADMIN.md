@@ -3,6 +3,11 @@
 ## Support
 Contact Support and Report a Bug must produce real tickets/messages when support infrastructure is connected. Bug report captures description, expected behavior, optional screenshot/context with consent, app/web version, and a reference ID.
 
+### Public support destination (founder-selected)
+- The public help destination is the Discord invite `https://discord.gg/GXcPAjk84h`, linked from Creator and Brand settings and `/support`.
+- Tell users Discord is public; never ask them to post passwords, payment data, or private account/campaign details. The invite does not imply a staffed response channel or an SLA.
+- This entry is separate from the private support-ticket workflow below, which remains gated until the migration and operator checks pass.
+
 ### Private ticket workflow (migration 47, local only)
 - The web preview adds Contact support and Report a bug links in Creator/Brand profile settings and Desks, `/app/support` and its single-textarea `?mode=bug` form, public `/support` and `/contact` entry points, and private `/staff/support`. The public entry says support is unavailable when the preview is closed; it never suggests an unstaffed email address or response-time promise.
 - Authenticated requesters can create, list, and reply only to their own tickets. Categories are account, technical, campaign, deal/payment, and other. A ticket records the client version and has a short case reference derived from the server ticket ID.

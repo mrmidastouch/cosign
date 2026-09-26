@@ -109,15 +109,16 @@ function ProfileShell({ role, title, backHref, appearance = "system", appearance
         </div>
         <SignOutControl destination="/" placement="inline"/>
       </section>
-      {supportEnabled && <section className="profile-editor__section profile-editor__support"
+      <section className="profile-editor__section profile-editor__support"
         aria-labelledby="profile-help-title">
         <h2 id="profile-help-title">Help and support</h2>
-        <p className="profile-editor__hint">Contact support or send a short bug report.</p>
+        <p className="profile-editor__hint">Join the Cosign Discord for help. Keep passwords and private account or campaign details out of public channels.</p>
         <div className="profile-editor__support-links">
-          <Link className="profile-editor__secondary" href="/app/support">Contact support</Link>
-          <Link className="profile-editor__secondary" href="/app/support?mode=bug">Report a bug</Link>
+          <a className="profile-editor__secondary" href="https://discord.gg/GXcPAjk84h"
+            target="_blank" rel="noopener noreferrer">Join Cosign on Discord</a>
+          {supportEnabled && <Link className="profile-editor__secondary" href="/app/support?mode=bug">Report a bug</Link>}
         </div>
-      </section>}
+      </section>
     </main>
   </div>;
 }

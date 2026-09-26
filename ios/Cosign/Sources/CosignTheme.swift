@@ -21,6 +21,10 @@ enum CosignTheme {
     static let darkBorder = Color.white.opacity(0.36)
 }
 
+enum CosignSupportLinks {
+    static let discordInviteURL = URL(string: "https://discord.gg/GXcPAjk84h")!
+}
+
 /// The transparent logo artwork has its signature above the center of the source canvas.
 /// Shift the image inside a clipped square so the visible mark is optically centered.
 struct CosignMarkArtwork: View {

@@ -3,6 +3,7 @@ import SwiftUI
 struct EmailAuthPreviewView: View {
     let onAuthenticated: () -> Void
     let onReplayIntroduction: () -> Void
+    let onShowProductPreview: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -35,6 +36,40 @@ struct EmailAuthPreviewView: View {
             ? "Apple and Google sign-in aren’t connected yet."
             : "\(unavailable[0].displayName) sign-in isn’t connected yet."
         return "Google and Apple are optional Cosign sign-in methods. They don’t open Gmail or Apple Mail. \(status)"
+    }
+
+    private var productPreviewCard: some View {
+        Button(action: onShowProductPreview) {
+            HStack(spacing: 12) {
+                Image(systemName: "rectangle.3.group")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                    .frame(width: 42, height: 42)
+                    .background(isDark ? CosignTheme.darkCanvas : CosignTheme.lavenderWash,
+                                in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Explore the app")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ink)
+                    Text("Creator and Brand workspaces · no account needed")
+                        .font(.caption)
+                        .foregroundStyle(muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(muted)
+            }
+            .padding(13)
+            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+            .background(surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(border, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens a read-only product demo. Nothing is saved.")
+        .disabled(busy)
     }
 
     var body: some View {
@@ -77,6 +112,8 @@ struct EmailAuthPreviewView: View {
                                 .font(.largeTitle.weight(.bold))
                                 .tracking(-1.2)
                                 .foregroundStyle(ink)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
                                 .padding(.top, compact ? 20
                                     : showingEmailForm || showingRecoveryRequest || showingSignupForm ? 24 : 35)
                                 .accessibilityAddTraits(.isHeader)
@@ -85,6 +122,8 @@ struct EmailAuthPreviewView: View {
                                 .font(.body)
                                 .foregroundStyle(muted)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
                                 .padding(.top, compact ? 10 : 14)
                                 .padding(.bottom, compact ? 20 : 30)
 
@@ -186,7 +225,8 @@ struct EmailAuthPreviewView: View {
             .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
             .frame(maxWidth: .infinity, minHeight: 44)
             .disabled(busy)
-            Button("See the introduction") {
+            productPreviewCard
+            Button("Replay welcome slides") {
                 onReplayIntroduction()
             }
             .font(.footnote.weight(.semibold))
@@ -360,6 +400,10 @@ struct EmailAuthPreviewView: View {
                     errorMessage = nil
                 }
                 .padding(.top, 9)
+            }
+
+            if !NativeEmailAuthConfiguration.signupEnabled {
+                productPreviewCard
             }
 
             if !signupConfirmationSent {

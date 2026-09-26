@@ -475,3 +475,11 @@
 **Implementation meaning:** Current prototype names are reference only until founder locks them.
 
 **Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
+
+## SUP-051 — LOCKED
+
+**Decision:** Cosign support is reached through the founder-provided Discord invite: `https://discord.gg/GXcPAjk84h`.
+
+**Implementation meaning:** Creator and Brand settings and the public support page may link to this Discord. State clearly that Discord is a public channel: users must not post passwords, payment information, or private campaign/account details there. Do not promise staffed coverage or response times unless those operations are confirmed. The separate private support-ticket workflow stays gated until its migration and operator requirements are met.
+
+**Agent rule:** Do not replace the invite with an unapproved email address or claim Discord is a private or staffed support channel.

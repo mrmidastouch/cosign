@@ -18,6 +18,7 @@ private struct OnboardingPreviewGateView: View {
     @AppStorage("cosign.onboardingIntro.completed.v1") private var introCompleted = false
     @State private var checked = false
     @State private var authenticated = false
+    @State private var showingProductPreview = false
     @State private var recoveryRequired = false
     @State private var showingSignOutConfirmation = false
     @State private var signingOut = false
@@ -31,7 +32,9 @@ private struct OnboardingPreviewGateView: View {
 
     var body: some View {
         Group {
-            if recoveryRequired {
+            if showingProductPreview {
+                CosignProductPreviewView(onExit: { showingProductPreview = false })
+            } else if recoveryRequired {
                 EmailPasswordRecoveryView(onCompleted: {
                     recoveryRequired = false
                     checked = true
@@ -65,7 +68,8 @@ private struct OnboardingPreviewGateView: View {
                 if introCompleted {
                     EmailAuthPreviewView(
                         onAuthenticated: { authenticated = true },
-                        onReplayIntroduction: { introCompleted = false }
+                        onReplayIntroduction: { introCompleted = false },
+                        onShowProductPreview: { showingProductPreview = true }
                     )
                 } else {
                     OnboardingIntroView { introCompleted = true }
@@ -148,16 +152,19 @@ private struct OnboardingPreviewGateView: View {
 
 private struct OnboardingIntroView: View {
     private struct Slide {
+        let eyebrow: String
         let title: String
         let description: String
     }
 
     private let slides = [
         Slide(
+            eyebrow: "ONE SHARED WORKSPACE",
             title: "Creator and brand work, together.",
             description: "Keep campaign briefs, conversations, and deliverables in one shared place."
         ),
         Slide(
+            eyebrow: "MADE FOR BOTH SIDES",
             title: "Start with your role.",
             description: "Choose Creator or Brand to set up the workspace that fits how you work."
         ),
@@ -204,22 +211,32 @@ private struct OnboardingIntroView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.top, 48)
 
-                        Text(slides[slideIndex].title)
-                            .font(.largeTitle.weight(.bold))
-                            .tracking(-1.2)
-                            .foregroundStyle(ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 34)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityFocused($titleAccessibilityFocused)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(slides[slideIndex].eyebrow)
+                                .font(.caption.weight(.bold))
+                                .tracking(1.2)
+                                .foregroundStyle(accent)
+                            Text(slides[slideIndex].title)
+                                .font(.largeTitle.weight(.bold))
+                                .tracking(-1.2)
+                                .foregroundStyle(ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 9)
+                                .accessibilityAddTraits(.isHeader)
+                                .accessibilityFocused($titleAccessibilityFocused)
 
-                        Text(slides[slideIndex].description)
-                            .font(.body)
-                            .foregroundStyle(muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 12)
+                            Text(slides[slideIndex].description)
+                                .font(.body)
+                                .foregroundStyle(muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 10)
 
-                        Spacer(minLength: 54)
+                            slideHighlights
+                                .padding(.top, 22)
+                        }
+                        .padding(.top, 30)
+
+                        Spacer(minLength: 32)
 
                         Text("Page \(slideIndex + 1) of \(slides.count)")
                             .font(.caption.weight(.semibold))
@@ -257,7 +274,7 @@ private struct OnboardingIntroView: View {
                         .padding(.top, 14)
 
                         Button(action: continueToNext) {
-                            Text("Continue")
+                            Text(slideIndex == slides.count - 1 ? "Get started" : "Continue")
                                 .font(.headline.weight(.semibold))
                                 .foregroundStyle(dark ? CosignTheme.darkCanvas : .white)
                                 .frame(maxWidth: .infinity, minHeight: 54)
@@ -275,6 +292,66 @@ private struct OnboardingIntroView: View {
             }
         }
         .onAppear { logoVisible = true }
+    }
+
+    @ViewBuilder
+    private var slideHighlights: some View {
+        if slideIndex == 0 {
+            HStack(spacing: 10) {
+                introHighlight("doc.text", title: "Briefs")
+                introHighlight("bubble.left.and.bubble.right", title: "Chat")
+                introHighlight("checkmark.seal", title: "Deliverables")
+            }
+        } else {
+            HStack(spacing: 12) {
+                roleHighlight("Creator", detail: "Find brand work", symbol: "person.crop.circle")
+                roleHighlight("Brand", detail: "Build campaigns", symbol: "building.2")
+            }
+        }
+    }
+
+    private func introHighlight(_ symbol: String, title: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(accent)
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .padding(.horizontal, 12)
+        .background(dark ? CosignTheme.darkSurface : .white.opacity(0.82), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(
+            dark ? CosignTheme.darkBorder.opacity(0.45) : CosignTheme.lavenderWash,
+            lineWidth: 1
+        ))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func roleHighlight(_ title: String, detail: String, symbol: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(accent)
+                .frame(width: 34, height: 34)
+                .background(dark ? CosignTheme.darkCanvas : CosignTheme.lavenderWash, in: RoundedRectangle(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.subheadline.weight(.bold)).foregroundStyle(ink)
+                Text(detail).font(.caption).foregroundStyle(muted).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .padding(.horizontal, 11)
+        .background(dark ? CosignTheme.darkSurface : .white.opacity(0.82), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(
+            dark ? CosignTheme.darkBorder.opacity(0.45) : CosignTheme.lavenderWash,
+            lineWidth: 1
+        ))
+        .accessibilityElement(children: .combine)
     }
 
     private func continueToNext() {

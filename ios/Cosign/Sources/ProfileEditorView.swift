@@ -399,22 +399,22 @@ struct CreatorProfileEditorView: View {
 
     @ViewBuilder
     private var supportSection: some View {
-        if SupportTicketsAvailability.previewReady {
-            editorSection("Help and support") {
-                NavigationLink {
-                    SupportTicketsView(appearance: appearance)
-                } label: {
-                    Label("Contact support", systemImage: "bubble.left.and.bubble.right")
-                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-                }
-                .accessibilityHint("Open your private support cases")
+        editorSection("Help and support") {
+            Text("Join the Cosign Discord for help. Keep passwords and private account or campaign details out of public channels.")
+                .font(.subheadline).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+            Link(destination: CosignSupportLinks.discordInviteURL) {
+                Label("Join Cosign on Discord", systemImage: "bubble.left.and.bubble.right")
+                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+            }
+            .accessibilityHint("Opens the Cosign Discord invite")
+            if SupportTicketsAvailability.previewReady {
                 NavigationLink {
                     SupportTicketsView(appearance: appearance, mode: .bugReport)
                 } label: {
                     Label("Report a bug", systemImage: "ladybug")
                         .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
                 }
-                .accessibilityHint("Send a private report to Cosign Support")
+                .accessibilityHint("Send a private bug report to Cosign")
             }
         }
     }
@@ -912,22 +912,22 @@ struct BrandProfileEditorView: View {
 
     @ViewBuilder
     private var supportSection: some View {
-        if SupportTicketsAvailability.previewReady {
-            editorSection("Help and support") {
-                NavigationLink {
-                    SupportTicketsView(appearance: appearance)
-                } label: {
-                    Label("Contact support", systemImage: "bubble.left.and.bubble.right")
-                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-                }
-                .accessibilityHint("Open your private support cases")
+        editorSection("Help and support") {
+            Text("Join the Cosign Discord for help. Keep passwords and private account or campaign details out of public channels.")
+                .font(.subheadline).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+            Link(destination: CosignSupportLinks.discordInviteURL) {
+                Label("Join Cosign on Discord", systemImage: "bubble.left.and.bubble.right")
+                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+            }
+            .accessibilityHint("Opens the Cosign Discord invite")
+            if SupportTicketsAvailability.previewReady {
                 NavigationLink {
                     SupportTicketsView(appearance: appearance, mode: .bugReport)
                 } label: {
                     Label("Report a bug", systemImage: "ladybug")
                         .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
                 }
-                .accessibilityHint("Send a private report to Cosign Support")
+                .accessibilityHint("Send a private bug report to Cosign")
             }
         }
     }

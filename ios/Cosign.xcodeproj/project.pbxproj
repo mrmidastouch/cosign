@@ -52,6 +52,7 @@
 		6EC3565F7E325977A2BDAEB0 /* ProfileEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2618E63E4D1667B70150E6C5 /* ProfileEditorView.swift */; };
 		72529470741C989BAFDA93F2 /* CreatorProfileOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27B53CF6B7B2509F98B8BD9C /* CreatorProfileOptions.swift */; };
 		73E6089D2FF85E208796317B /* CampaignRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FA216DD6F290C66D0D5621D /* CampaignRoomView.swift */; };
+		7564C0551FDA3F7E79C1B7F9 /* CosignProductPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4429571B99C356F123009453 /* CosignProductPreviewView.swift */; };
 		76E2403DC7B3B01B0AFD633F /* BrandCampaignsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A31CE1E683FB41377494DEA /* BrandCampaignsView.swift */; };
 		7E98FD78B63B2AC199F2C258 /* CreatorWorkStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04B75B911B5EA835D44CD2C3 /* CreatorWorkStepView.swift */; };
 		809B67887A641D43268152F1 /* SupportTicketsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0DF3D3C4EF0DA1F081299C3 /* SupportTicketsService.swift */; };
@@ -135,6 +136,7 @@
 		3E2BAB65D4CAFFBB56F516B8 /* BrandPrivateInboxService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandPrivateInboxService.swift; sourceTree = "<group>"; };
 		41181D261C2938E2865EE14A /* BrandReviewStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandReviewStepView.swift; sourceTree = "<group>"; };
 		414C0D90268BF09A1D3C08C9 /* BrandCreatorDiscoveryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandCreatorDiscoveryService.swift; sourceTree = "<group>"; };
+		4429571B99C356F123009453 /* CosignProductPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignProductPreviewView.swift; sourceTree = "<group>"; };
 		454A5F917D069166D033A7DC /* SupportTicketsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportTicketsView.swift; sourceTree = "<group>"; };
 		454FB30AD23DD2B8EBE80474 /* AccountLifecycleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountLifecycleView.swift; sourceTree = "<group>"; };
 		4E04BF8165C173AA1D74FAEF /* CreatorDealWorkspaceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorDealWorkspaceService.swift; sourceTree = "<group>"; };
@@ -257,6 +259,7 @@
 				6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */,
 				6C15FB0F0FDC4833E828170F /* CosignApp.swift */,
 				54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */,
+				4429571B99C356F123009453 /* CosignProductPreviewView.swift */,
 				C8700A372850B9D939613F8C /* CosignTheme.swift */,
 				2A22BD52E243812AE2C9259D /* CreatorAccountsStepView.swift */,
 				6A72B19DA945E2215DC86297 /* CreatorBoardView.swift */,
@@ -454,6 +457,7 @@
 				35722952DFBF151C8BC3C47C /* CampaignSnapshotService.swift in Sources */,
 				28DB871F73EC7C4494EA17E7 /* CosignApp.swift in Sources */,
 				E51B4F9E69DC5A56728E9C1A /* CosignBackend.swift in Sources */,
+				7564C0551FDA3F7E79C1B7F9 /* CosignProductPreviewView.swift in Sources */,
 				F381D6A4734EF7EBB4007654 /* CosignTheme.swift in Sources */,
 				C2ADB6640D832C3B6E17E149 /* CreatorAccountsStepView.swift in Sources */,
 				9D8E64121C265BE0BF112154 /* CreatorBoardView.swift in Sources */,

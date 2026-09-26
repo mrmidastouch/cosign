@@ -14,7 +14,7 @@ Canonical `/terms`. Must cover account eligibility, creator/brand responsibiliti
 Canonical `/community-guidelines`. Covers respectful conduct, spam, harassment, fraudulent campaigns, misleading media/claims, impersonation, unsafe content, reporting, enforcement/appeals, and circle/message behavior.
 
 ## Support
-Canonical `/support` and `/contact` or one unified help route. App settings link here. Show actual staffed channels only. When support workflow exists, include expected response guidance and ticket/reference behavior.
+Canonical `/support` and `/contact` or one unified help route. The founder-selected support destination is the public Discord invite `https://discord.gg/GXcPAjk84h`; app settings and the public support page link there. Explain that Discord is not private and users must not post passwords, payment details, or private account/campaign information. Do not promise staffed coverage or response times unless confirmed. Keep the separate private-ticket workflow gated until its database and operator requirements pass.
 
 ## Account deletion
 Canonical `/account-deletion`. Explain in-app/web deletion flow, what is deleted, what may be retained for legal/financial/audit reasons, and provider disconnect behavior. Must match actual implementation.

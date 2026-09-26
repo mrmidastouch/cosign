@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     },
     {
       heading: "Retention and requests",
-      body: "Cosign has not published a complete retention schedule or working account deletion and data export process. The account deletion route describes current availability. No staffed support channel or privacy contact has been published for this preview.",
+      body: "Cosign has not published a complete retention schedule or working account deletion and data export process. The account deletion route describes current availability. The Discord invite is a public community support entry, not a private channel for account or privacy requests. Do not share sensitive account, payment, or campaign information there.",
     },
     {
       heading: "Using the preview",

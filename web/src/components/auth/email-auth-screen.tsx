@@ -299,6 +299,16 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           </div>
           <button className="email-auth__text-action" type="button" disabled={busy}
             onClick={() => switchMode("signup")}>Create an account</button>
+          <Link className="email-auth__demo-link" href="/demo">
+            <span className="email-auth__demo-icon" aria-hidden="true">
+              <img src="/cosign-icon.png" alt="" />
+            </span>
+            <span className="email-auth__demo-copy">
+              <strong>Explore the app</strong>
+              <small>Creator and Brand workspaces · no account needed</small>
+            </span>
+            <span className="email-auth__demo-arrow" aria-hidden="true">›</span>
+          </Link>
         </> : mode === "signup" && !signupReady ? <>
           <button className="email-auth__back" type="button" onClick={() => switchMode("welcome")}>← Back</button>
           <h1 id="email-auth-title">Create your account.</h1>
@@ -307,6 +317,16 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
             <h2>New accounts aren’t available yet.</h2>
             <p>We’re finishing the confirmation-email link so sign-up can return safely to Cosign. Existing members can sign in from the app or website.</p>
           </div>
+          <Link className="email-auth__demo-link" href="/demo">
+            <span className="email-auth__demo-icon" aria-hidden="true">
+              <img src="/cosign-icon.png" alt="" />
+            </span>
+            <span className="email-auth__demo-copy">
+              <strong>Explore the app</strong>
+              <small>Creator and Brand workspaces · no account needed</small>
+            </span>
+            <span className="email-auth__demo-arrow" aria-hidden="true">›</span>
+          </Link>
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : <>
           <button className="email-auth__back" type="button" disabled={busy} onClick={() => switchMode("welcome")}>← Back</button>
