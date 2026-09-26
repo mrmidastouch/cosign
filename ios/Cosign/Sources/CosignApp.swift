@@ -73,7 +73,7 @@ private struct OnboardingPreviewGateView: View {
             Text(alertMessage)
         }
         .onOpenURL { url in
-            Task { await handleRecoveryURL(url) }
+            Task { await handleEmailAuthURL(url) }
         }
         .task {
             guard !checked else { return }
@@ -107,18 +107,28 @@ private struct OnboardingPreviewGateView: View {
     }
 
     @MainActor
-    private func handleRecoveryURL(_ url: URL) async {
-        guard EmailRecoveryConfiguration.accepts(url) else { return }
+    private func handleEmailAuthURL(_ url: URL) async {
+        guard let callbackKind = NativeEmailAuthConfiguration.callbackKind(for: url) else { return }
         do {
             _ = try await CosignBackend.client.auth.session(from: url)
-            authenticated = false
             checked = true
-            recoveryRequired = true
+            switch callbackKind {
+            case .recovery:
+                authenticated = false
+                recoveryRequired = true
+            case .signupConfirmation:
+                recoveryRequired = false
+                authenticated = true
+            }
         } catch {
             recoveryRequired = false
             checked = true
-            alertTitle = "Reset link unavailable"
-            alertMessage = "This reset link is invalid or expired. Return to sign in and request a new one."
+            alertTitle = callbackKind == .recovery
+                ? "Reset link unavailable"
+                : "Confirmation link unavailable"
+            alertMessage = callbackKind == .recovery
+                ? "This reset link is invalid or expired. Return to sign in and request a new one."
+                : "This confirmation link is invalid or expired. Return to sign in and request a new one."
             showingAlert = true
         }
     }

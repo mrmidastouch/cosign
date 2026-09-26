@@ -194,16 +194,39 @@ enum EmailRecoveryError: Error {
     case userMismatch
 }
 
-enum EmailRecoveryConfiguration {
-    static var isEnabled: Bool {
+enum NativeEmailAuthConfiguration {
+    enum CallbackKind: Equatable {
+        case recovery
+        case signupConfirmation
+    }
+
+    private static var authPreviewEnabled: Bool {
         let info = Bundle.main.infoDictionary ?? [:]
         return info["COSIGN_ENABLE_ONBOARDING_PREVIEW"] as? String == "YES"
             && info["COSIGN_ENABLE_EMAIL_AUTH_PREVIEW"] as? String == "YES"
-            && info["COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW"] as? String == "YES"
-            && redirectURL != nil
     }
 
-    static var redirectURL: URL? {
+    static var recoveryEnabled: Bool {
+        authPreviewEnabled
+            && Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW") as? String == "YES"
+            && recoveryRedirectURL != nil
+    }
+
+    static var signupEnabled: Bool {
+        authPreviewEnabled
+            && Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_EMAIL_SIGNUP_PREVIEW") as? String == "YES"
+            && signupConfirmationRedirectURL != nil
+    }
+
+    static var recoveryRedirectURL: URL? {
+        callbackURL(path: "/recovery")
+    }
+
+    static var signupConfirmationRedirectURL: URL? {
+        callbackURL(path: "/signup-confirmation")
+    }
+
+    private static func callbackURL(path: String) -> URL? {
         guard let bundleID = Bundle.main.bundleIdentifier,
               bundleID.range(
                 of: #"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$"#,
@@ -216,19 +239,30 @@ enum EmailRecoveryConfiguration {
         return components.url
     }
 
-    static func accepts(_ url: URL) -> Bool {
-        guard isEnabled,
-              let expected = redirectURL,
+    static func callbackKind(for url: URL) -> CallbackKind? {
+        guard authPreviewEnabled,
+              let expected = callbackURL(path: "/recovery"),
               let incoming = URLComponents(url: url, resolvingAgainstBaseURL: false),
               incoming.scheme?.lowercased() == expected.scheme?.lowercased(),
               incoming.host == expected.host,
-              incoming.path == expected.path,
               incoming.user == nil,
               incoming.password == nil,
-              incoming.fragment == nil else { return false }
+              incoming.fragment == nil else { return nil }
+        let kind: CallbackKind
+        switch incoming.path {
+        case "/recovery" where recoveryEnabled:
+            kind = .recovery
+        case "/signup-confirmation" where signupEnabled:
+            kind = .signupConfirmation
+        default:
+            return nil
+        }
         let items = incoming.queryItems ?? []
-        return items.contains { $0.name == "code" && !($0.value ?? "").isEmpty }
-            || items.contains { ["error", "error_code", "error_description"].contains($0.name) }
+        guard items.contains(where: { $0.name == "code" && !($0.value ?? "").isEmpty })
+                || items.contains(where: { ["error", "error_code", "error_description"].contains($0.name) }) else {
+            return nil
+        }
+        return kind
     }
 }
 

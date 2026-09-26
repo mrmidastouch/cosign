@@ -4,8 +4,11 @@ struct EmailAuthPreviewView: View {
     let onAuthenticated: () -> Void
 
     @State private var showingEmailForm = false
+    @State private var showingSignupForm = false
+    @State private var signupConfirmationSent = false
     @State private var email = ""
     @State private var password = ""
+    @State private var passwordConfirmation = ""
     @State private var showingRecoveryRequest = false
     @State private var recoveryEmailSent = false
     @State private var busy = false
@@ -32,12 +35,15 @@ struct EmailAuthPreviewView: View {
                             }
                             .accessibilityLabel("Cosign")
 
-                        if showingEmailForm || showingRecoveryRequest {
+                        if showingEmailForm || showingRecoveryRequest || showingSignupForm {
                             Button {
                                 showingRecoveryRequest = false
                                 recoveryEmailSent = false
+                                showingSignupForm = false
+                                signupConfirmationSent = false
                                 showingEmailForm = false
                                 password = ""
+                                passwordConfirmation = ""
                                 errorMessage = nil
                             } label: {
                                 Label("Back", systemImage: "arrow.left")
@@ -49,13 +55,11 @@ struct EmailAuthPreviewView: View {
                             .padding(.top, 30)
                         }
 
-                        Text(showingRecoveryRequest
-                             ? (recoveryEmailSent ? "Check your email." : "Reset your password.")
-                             : showingEmailForm ? "Welcome back." : "Get cosigned.")
+                        Text(screenTitle)
                             .font(.largeTitle.weight(.bold))
                             .tracking(-1.2)
                             .foregroundStyle(CosignTheme.ink)
-                            .padding(.top, showingEmailForm || showingRecoveryRequest ? 24 : 35)
+                            .padding(.top, showingEmailForm || showingRecoveryRequest || showingSignupForm ? 24 : 35)
                             .accessibilityAddTraits(.isHeader)
 
                         Text(recoveryIntro)
@@ -67,6 +71,8 @@ struct EmailAuthPreviewView: View {
 
                         if showingRecoveryRequest {
                             recoveryRequestForm
+                        } else if showingSignupForm {
+                            signupForm
                         } else if showingEmailForm {
                             emailForm
                         } else {
@@ -93,6 +99,12 @@ struct EmailAuthPreviewView: View {
     }
 
     private var recoveryIntro: String {
+        if showingSignupForm {
+            if signupConfirmationSent {
+                return "Open the confirmation link sent to \(email.trimmingCharacters(in: .whitespacesAndNewlines)) on this iPhone. After confirmation, Cosign will continue to Creator and Brand setup."
+            }
+            return "Create an account to start your Creator or Brand setup."
+        }
         if showingRecoveryRequest {
             if recoveryEmailSent {
                 return "If an account exists for \(email.trimmingCharacters(in: .whitespacesAndNewlines)), a password reset link will arrive. It may take a few minutes."
@@ -102,6 +114,16 @@ struct EmailAuthPreviewView: View {
         return showingEmailForm
             ? "Sign in to resume your saved Cosign setup."
             : "One place to connect creator and brand work, from the first brief to the final result."
+    }
+
+    private var screenTitle: String {
+        if showingSignupForm {
+            return signupConfirmationSent ? "Check your email." : "Create your account."
+        }
+        if showingRecoveryRequest {
+            return recoveryEmailSent ? "Check your email." : "Reset your password."
+        }
+        return showingEmailForm ? "Welcome back." : "Get cosigned."
     }
 
     private var providerChoices: some View {
@@ -149,10 +171,24 @@ struct EmailAuthPreviewView: View {
             .disabled(busy)
             .padding(.top, 9)
 
-            if EmailRecoveryConfiguration.isEnabled {
+            if NativeEmailAuthConfiguration.recoveryEnabled {
                 Button("Forgot password?") {
                     showingRecoveryRequest = true
                     recoveryEmailSent = false
+                    errorMessage = nil
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(CosignTheme.purple)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .disabled(busy)
+            }
+
+            if NativeEmailAuthConfiguration.signupEnabled {
+                Button("Create an account") {
+                    showingSignupForm = true
+                    signupConfirmationSent = false
+                    password = ""
+                    passwordConfirmation = ""
                     errorMessage = nil
                 }
                 .font(.subheadline.weight(.semibold))
@@ -199,6 +235,58 @@ struct EmailAuthPreviewView: View {
             }
         }
         .onChange(of: email) { _, _ in errorMessage = nil }
+    }
+
+    private var signupForm: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            if !signupConfirmationSent {
+                Text("Email address").font(.subheadline.weight(.semibold))
+                TextField("name@example.com", text: $email)
+                    .textContentType(.emailAddress)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .disabled(busy)
+                    .authField()
+
+                Text("Password").font(.subheadline.weight(.semibold)).padding(.top, 7)
+                SecureField("At least 8 characters", text: $password)
+                    .textContentType(.newPassword)
+                    .disabled(busy)
+                    .authField()
+
+                Text("Confirm password").font(.subheadline.weight(.semibold)).padding(.top, 7)
+                SecureField("Confirm password", text: $passwordConfirmation)
+                    .textContentType(.newPassword)
+                    .disabled(busy)
+                    .authField()
+
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.red)
+                        .accessibilityAddTraits(.updatesFrequently)
+                        .padding(.top, 4)
+                }
+                authPill(busy ? "Creating account…" : "Create account", dark: true) {
+                    Task { await signUp() }
+                }
+                .disabled(busy)
+                .padding(.top, 9)
+            } else {
+                authPill("Return to sign in") {
+                    showingSignupForm = false
+                    signupConfirmationSent = false
+                    password = ""
+                    passwordConfirmation = ""
+                    errorMessage = nil
+                }
+                .padding(.top, 9)
+            }
+        }
+        .onChange(of: email) { _, _ in errorMessage = nil }
+        .onChange(of: password) { _, _ in errorMessage = nil }
+        .onChange(of: passwordConfirmation) { _, _ in errorMessage = nil }
     }
 
     private func authPill(_ title: String, dark: Bool = false, action: @escaping () -> Void) -> some View {
@@ -248,8 +336,8 @@ struct EmailAuthPreviewView: View {
             errorMessage = "Enter a valid email address."
             return
         }
-        guard EmailRecoveryConfiguration.isEnabled,
-              let redirectTo = EmailRecoveryConfiguration.redirectURL else {
+        guard NativeEmailAuthConfiguration.recoveryEnabled,
+              let redirectTo = NativeEmailAuthConfiguration.recoveryRedirectURL else {
             errorMessage = "Password recovery is unavailable."
             return
         }
@@ -263,6 +351,54 @@ struct EmailAuthPreviewView: View {
             recoveryEmailSent = true
         } catch {
             errorMessage = "We couldn’t send a reset link. Please try again."
+        }
+    }
+
+    @MainActor
+    private func signUp() async {
+        guard !busy else { return }
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard address.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) != nil else {
+            errorMessage = "Enter a valid email address."
+            return
+        }
+        guard password.count >= 8 else {
+            errorMessage = "Use a password with at least 8 characters."
+            return
+        }
+        guard password == passwordConfirmation else {
+            errorMessage = "The passwords do not match."
+            return
+        }
+        guard NativeEmailAuthConfiguration.signupEnabled,
+              let redirectTo = NativeEmailAuthConfiguration.signupConfirmationRedirectURL else {
+            errorMessage = "Account creation is unavailable."
+            return
+        }
+
+        busy = true
+        errorMessage = nil
+        defer { busy = false }
+        do {
+            switch try await EmailAuthService.signUp(
+                email: address,
+                password: password,
+                redirectTo: redirectTo
+            ) {
+            case .confirmationRequired:
+                email = address
+                password = ""
+                passwordConfirmation = ""
+                signupConfirmationSent = true
+            case .authenticated(let userID):
+                let confirmedUser = try await CosignBackend.client.auth.user()
+                guard confirmedUser.id == userID else { throw SignInConfirmationError.mismatch }
+                password = ""
+                passwordConfirmation = ""
+                onAuthenticated()
+            }
+        } catch {
+            errorMessage = "We couldn’t create your account. Check your details and try again."
         }
     }
 }
