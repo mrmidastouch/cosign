@@ -48,7 +48,9 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 ## Auth.passwordRecovery
 
-**Prepared web preview:** `resetPasswordForEmail(email, redirectTo)` uses the configured Supabase Auth email flow and a fixed `/auth/callback?flow=recovery` destination. The request UI gives the same account-neutral response regardless of whether the email exists. After PKCE code exchange, the callback routes only to `/auth/recovery/new-password`; that page and its `updateUser({password})` call require a current server-confirmed user session. A returned updated user ID must match that session before success is shown. The separate `COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW` gate defaults to false pending reset-email template, redirect allowlist, and live delivery tests. Native recovery is not yet prepared.
+**Prepared web preview:** `resetPasswordForEmail(email, redirectTo)` uses the configured Supabase Auth email flow and a fixed `/auth/callback?flow=recovery` destination. The request UI gives the same account-neutral response regardless of whether the email exists. After PKCE code exchange, the callback routes only to `/auth/recovery/new-password`; that page and its `updateUser({password})` call require a current server-confirmed user session. A returned updated user ID must match that session before success is shown.
+
+**Prepared native preview:** iOS sends the recovery request through the Supabase Swift client and redirects to `<PRODUCT_BUNDLE_IDENTIFIER>://auth/recovery`. The app accepts only that scheme, host, and path, exchanges the code through its own PKCE verifier, and shows the new-password form only after exchange succeeds. Password update requires a current server-confirmed user, and the returned user ID must match it. Web and native previews use the separate `COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW` gate, defaulting off until the matching reset template, redirect allowlist, and controlled live round trip pass. The final iOS URL scheme depends on the founder's final bundle identifier.
 
 ## Auth.reserveHandle
 

@@ -165,8 +165,70 @@ enum EmailAuthService {
         return session.user.id
     }
 
+    static func requestPasswordRecovery(email: String, redirectTo: URL) async throws {
+        try await CosignBackend.client.auth.resetPasswordForEmail(
+            email.trimmingCharacters(in: .whitespacesAndNewlines),
+            redirectTo: redirectTo
+        )
+    }
+
+    static func updateRecoveredPassword(_ password: String) async throws {
+        let client = try CosignBackend.client
+        let currentUser = try await client.auth.user()
+        let updatedUser = try await client.auth.update(user: UserAttributes(password: password))
+        guard updatedUser.id == currentUser.id else {
+            throw EmailRecoveryError.userMismatch
+        }
+    }
+
     static func signOut() async throws {
         try await CosignBackend.client.auth.signOut()
+    }
+
+    static func signOutRecoverySession() async throws {
+        try await CosignBackend.client.auth.signOut(scope: .local)
+    }
+}
+
+enum EmailRecoveryError: Error {
+    case userMismatch
+}
+
+enum EmailRecoveryConfiguration {
+    static var isEnabled: Bool {
+        let info = Bundle.main.infoDictionary ?? [:]
+        return info["COSIGN_ENABLE_ONBOARDING_PREVIEW"] as? String == "YES"
+            && info["COSIGN_ENABLE_EMAIL_AUTH_PREVIEW"] as? String == "YES"
+            && info["COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW"] as? String == "YES"
+            && redirectURL != nil
+    }
+
+    static var redirectURL: URL? {
+        guard let bundleID = Bundle.main.bundleIdentifier,
+              bundleID.range(
+                of: #"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$"#,
+                options: .regularExpression
+              ) != nil else { return nil }
+        var components = URLComponents()
+        components.scheme = bundleID
+        components.host = "auth"
+        components.path = "/recovery"
+        return components.url
+    }
+
+    static func accepts(_ url: URL) -> Bool {
+        guard isEnabled,
+              let expected = redirectURL,
+              let incoming = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              incoming.scheme?.lowercased() == expected.scheme?.lowercased(),
+              incoming.host == expected.host,
+              incoming.path == expected.path,
+              incoming.user == nil,
+              incoming.password == nil,
+              incoming.fragment == nil else { return false }
+        let items = incoming.queryItems ?? []
+        return items.contains { $0.name == "code" && !($0.value ?? "").isEmpty }
+            || items.contains { ["error", "error_code", "error_description"].contains($0.name) }
     }
 }
 

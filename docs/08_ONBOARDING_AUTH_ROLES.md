@@ -47,7 +47,9 @@ Creator signup and Brand signup are separate screens and separate onboarding flo
 
 Production should support Sign in with Apple, Google, and email once configured. Do not claim any provider is active until the provider is configured end-to-end on iOS, web, Supabase, callback URLs, and production domains.
 
-The private web email preview requires a canonical `COSIGN_SITE_ORIGIN` for signup and recovery callback links. Use an HTTPS origin with no path, query, or credentials; local HTTP is allowed only for development. Register exactly that origin's `/auth/callback` URL, including the `?flow=recovery` variant, in Supabase Auth before enabling the preview. Keep both email preview switches off until the matching mail templates and a real confirmation/recovery round trip are verified.
+The private web email preview requires a canonical `COSIGN_SITE_ORIGIN` for signup and recovery callback links. Use an HTTPS origin with no path, query, or credentials; local HTTP is allowed only for development. Register exactly that origin's `/auth/callback` URL, including the `?flow=recovery` variant, in Supabase Auth before enabling the web preview.
+
+Native iOS password recovery uses Supabase's PKCE callback on the app's bundle-matched URL scheme: `<PRODUCT_BUNDLE_IDENTIFIER>://auth/recovery`. Register that exact URL in Supabase Auth after the final bundle identifier is chosen. The request and password form stay behind `COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW`, which defaults off. Do not redirect an iOS recovery request to the website callback: its PKCE verifier is held by the iOS client, so only that client can exchange the recovery code. Keep web and native recovery disabled until their reset templates, redirect allowlists, and controlled end-to-end reset tests are verified.
 
 ## Draft/resume behavior
 

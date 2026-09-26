@@ -39,6 +39,7 @@
 		5D3D74844CF6CE3C112C7A19 /* AppearanceSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 896AA81CBD25CF7B4FB73AEE /* AppearanceSettingsView.swift */; };
 		62E66B5AD138DB154D8248DE /* BrandApplicantDeepLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21131F2F0FF0737161613853 /* BrandApplicantDeepLinkView.swift */; };
 		6481E7F89FA8845228D5D326 /* CreatorExperienceStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9BA3221BC0740B76863D83B /* CreatorExperienceStepView.swift */; };
+		68018A366090D03EF6DACE0B /* EmailPasswordRecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C3897CE6D6840BEA44A668A /* EmailPasswordRecoveryView.swift */; };
 		694ECDD5DE6CA4ACF351E108 /* CampaignDraftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3CCCAEB6B85F900B0D6A7CA /* CampaignDraftService.swift */; };
 		6A95FC875FF6BC85A7FDB3A1 /* CreatorDealsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E404D84F6D4AD2F82F897209 /* CreatorDealsView.swift */; };
 		6EC3565F7E325977A2BDAEB0 /* ProfileEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2618E63E4D1667B70150E6C5 /* ProfileEditorView.swift */; };
@@ -95,6 +96,7 @@
 		03F75D00071ED638CDCEB348 /* CreatorFriendMessageAttemptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorFriendMessageAttemptStore.swift; sourceTree = "<group>"; };
 		04B75B911B5EA835D44CD2C3 /* CreatorWorkStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorWorkStepView.swift; sourceTree = "<group>"; };
 		06FC8BB38DAC7C5BD942103E /* DealConversationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DealConversationView.swift; sourceTree = "<group>"; };
+		0C3897CE6D6840BEA44A668A /* EmailPasswordRecoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailPasswordRecoveryView.swift; sourceTree = "<group>"; };
 		1E81AC172E673DCE2E66F7D4 /* CampaignOutreachAttemptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignOutreachAttemptStore.swift; sourceTree = "<group>"; };
 		208CC134A6ABA4604AE28C4E /* Cosign.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Cosign.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		21131F2F0FF0737161613853 /* BrandApplicantDeepLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandApplicantDeepLinkView.swift; sourceTree = "<group>"; };
@@ -247,6 +249,7 @@
 				3953DA06CA94F2547D33B7F3 /* DealMessageAttemptStore.swift */,
 				4FE81F90C74056B3446AF9E6 /* DealMessagesService.swift */,
 				C3D2E09AEE392E993C3473FE /* EmailAuthPreviewView.swift */,
+				0C3897CE6D6840BEA44A668A /* EmailPasswordRecoveryView.swift */,
 				28567BD3B1C012BAC463CEC0 /* InAppNotificationsService.swift */,
 				E4F749595E1C51D65CE71390 /* InAppNotificationsView.swift */,
 				99238CE31A2B319E284F81FB /* OnboardingAppearanceChoiceView.swift */,
@@ -428,6 +431,7 @@
 				30735BA0CAA17C415DB9201A /* DealMessageAttemptStore.swift in Sources */,
 				09E46CE58D34CC165E080FAF /* DealMessagesService.swift in Sources */,
 				44514F44ABDC847179C72E52 /* EmailAuthPreviewView.swift in Sources */,
+				68018A366090D03EF6DACE0B /* EmailPasswordRecoveryView.swift in Sources */,
 				183CBF7D3A64F1BBFAA4847C /* InAppNotificationsService.swift in Sources */,
 				8140EAAE5100915047B4AAB1 /* InAppNotificationsView.swift in Sources */,
 				8C3019A2DBFC65064BE52AA2 /* OnboardingAppearanceChoiceView.swift in Sources */,
@@ -478,6 +482,7 @@
 				COSIGN_ENABLE_DEAL_CHAT_PREVIEW = NO;
 				COSIGN_ENABLE_DEAL_DELIVERABLES_PREVIEW = NO;
 				COSIGN_ENABLE_EMAIL_AUTH_PREVIEW = NO;
+				COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW = NO;
 				COSIGN_ENABLE_NOTIFICATIONS_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = NO;
 				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;
@@ -639,6 +644,7 @@
 				COSIGN_ENABLE_DEAL_CHAT_PREVIEW = NO;
 				COSIGN_ENABLE_DEAL_DELIVERABLES_PREVIEW = NO;
 				COSIGN_ENABLE_EMAIL_AUTH_PREVIEW = NO;
+				COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW = NO;
 				COSIGN_ENABLE_NOTIFICATIONS_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = NO;
 				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;

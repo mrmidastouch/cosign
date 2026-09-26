@@ -17,13 +17,26 @@ struct CosignApp: App {
 private struct OnboardingPreviewGateView: View {
     @State private var checked = false
     @State private var authenticated = false
+    @State private var recoveryRequired = false
     @State private var showingSignOutConfirmation = false
     @State private var signingOut = false
-    @State private var signOutFailed = false
+    @State private var showingAlert = false
+    @State private var alertTitle = ""
+    @State private var alertMessage = ""
 
     var body: some View {
         Group {
-            if !checked {
+            if recoveryRequired {
+                EmailPasswordRecoveryView(onCompleted: {
+                    recoveryRequired = false
+                    checked = true
+                    authenticated = true
+                }, onCancelled: {
+                    recoveryRequired = false
+                    checked = true
+                    authenticated = false
+                })
+            } else if !checked {
                 ProgressView("Checking your account…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(CosignTheme.canvas)
@@ -54,13 +67,20 @@ private struct OnboardingPreviewGateView: View {
         } message: {
             Text("Changes not yet saved on this screen may be lost.")
         }
-        .alert("Couldn’t sign out", isPresented: $signOutFailed) {
+        .alert(alertTitle, isPresented: $showingAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Please try again.")
+            Text(alertMessage)
+        }
+        .onOpenURL { url in
+            Task { await handleRecoveryURL(url) }
         }
         .task {
             guard !checked else { return }
+            if recoveryRequired {
+                checked = true
+                return
+            }
             do {
                 _ = try await CosignBackend.client.auth.user()
                 authenticated = true
@@ -80,7 +100,26 @@ private struct OnboardingPreviewGateView: View {
             try await EmailAuthService.signOut()
             authenticated = false
         } catch {
-            signOutFailed = true
+            alertTitle = "Couldn’t sign out"
+            alertMessage = "Please try again."
+            showingAlert = true
+        }
+    }
+
+    @MainActor
+    private func handleRecoveryURL(_ url: URL) async {
+        guard EmailRecoveryConfiguration.accepts(url) else { return }
+        do {
+            _ = try await CosignBackend.client.auth.session(from: url)
+            authenticated = false
+            checked = true
+            recoveryRequired = true
+        } catch {
+            recoveryRequired = false
+            checked = true
+            alertTitle = "Reset link unavailable"
+            alertMessage = "This reset link is invalid or expired. Return to sign in and request a new one."
+            showingAlert = true
         }
     }
 }
