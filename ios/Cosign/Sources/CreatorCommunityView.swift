@@ -28,8 +28,31 @@ private enum CreatorCommunityRetry {
     }
 }
 
+private enum CreatorCommunitySection: String, CaseIterable, Identifiable {
+    case friends
+    case circles
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .friends: "Friends"
+        case .circles: "Circles"
+        }
+    }
+}
+
+enum CreatorCirclesAvailability {
+    static var previewReady: Bool {
+        let info = Bundle.main.infoDictionary ?? [:]
+        return info["COSIGN_ENABLE_CREATOR_COMMUNITY_PREVIEW"] as? String == "YES"
+            && info["COSIGN_ENABLE_CREATOR_CIRCLES_PREVIEW"] as? String == "YES"
+            && info["COSIGN_CREATOR_CIRCLES_SCHEMA_READY"] as? String == "YES"
+    }
+}
+
 struct CreatorCommunityView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @State private var section: CreatorCommunitySection = .friends
     @State private var bucket: CreatorFriendBucket = .incoming
     @State private var connections: [CreatorFriendConnection] = []
     @State private var nextCursor: CreatorFriendCursor?
@@ -56,6 +79,24 @@ struct CreatorCommunityView: View {
     }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
 
+    private var friendsContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            searchCard
+            if let searchFeedback {
+                statusCard(searchFeedback, retry: canRetrySearch ? .search : nil)
+            }
+            if !results.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Search result").font(.headline).foregroundStyle(ink)
+                    ForEach(results) { profile in searchResult(profile) }
+                }
+            }
+            friendList
+            if let notice { statusCard(notice, retry: noticeRetry) }
+            safetyCard
+        }
+    }
+
     var body: some View {
         ZStack {
             (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
@@ -67,29 +108,48 @@ struct CreatorCommunityView: View {
                             .foregroundStyle(linkAccent)
                         Text("Community").font(.system(size: 32, weight: .bold))
                             .tracking(-0.7).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
-                        Text("Find Creators by their exact Cosign username. Friend connections and messages stay private.")
+                        Text(section == .friends
+                            ? "Find Creators by their exact Cosign username. Friend connections and messages stay private."
+                            : "Join focused spaces where Creators share practical ideas and support.")
                             .font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
                     }
                     HStack(spacing: 7) {
-                        sectionPill("Friends", selected: true)
-                        sectionPill("Circles", selected: false, detail: "Coming later")
-                    }
-                    .accessibilityElement(children: .contain)
-                    searchCard
-                    if let searchFeedback {
-                        statusCard(searchFeedback, retry: canRetrySearch ? .search : nil)
-                    }
-                    if !results.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Search result").font(.headline).foregroundStyle(ink)
-                            ForEach(results) { profile in searchResult(profile) }
+                        ForEach(CreatorCommunitySection.allCases) { item in
+                            Button {
+                                guard item == .friends || CreatorCirclesAvailability.previewReady else { return }
+                                section = item
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Text(item.title).font(.footnote.weight(.semibold))
+                                    if item == .circles && !CreatorCirclesAvailability.previewReady {
+                                        Text("Coming later").font(.caption2)
+                                    }
+                                }
+                                .foregroundStyle(section == item ? linkAccent : muted)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(section == item ? surface : .clear,
+                                            in: RoundedRectangle(cornerRadius: 12))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(item == .circles && !CreatorCirclesAvailability.previewReady)
+                            .accessibilityAddTraits(section == item ? .isSelected : [])
                         }
                     }
-                    friendList
-                    if let notice {
-                        statusCard(notice, retry: noticeRetry)
+                    .accessibilityElement(children: .contain)
+                    if CreatorCirclesAvailability.previewReady {
+                        ZStack(alignment: .top) {
+                            CreatorCirclesPanel()
+                                .opacity(section == .circles ? 1 : 0)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: section == .circles ? nil : 0)
+                                .clipped()
+                                .allowsHitTesting(section == .circles)
+                                .accessibilityHidden(section != .circles)
+                            if section == .friends { friendsContent }
+                        }
+                    } else {
+                        friendsContent
                     }
-                    safetyCard
                 }
                 .frame(maxWidth: 650, alignment: .leading)
                 .frame(maxWidth: .infinity)
@@ -99,11 +159,15 @@ struct CreatorCommunityView: View {
         .navigationTitle("Community")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .onAppear { Task { await refresh() } }
+        .onAppear { if section == .friends { Task { await refresh() } } }
         .onChange(of: bucket) { _, _ in
+            guard section == .friends else { return }
             notice = nil
             noticeRetry = nil
             Task { await refresh() }
+        }
+        .onChange(of: section) { _, next in
+            if next == .friends { Task { await refresh() } }
         }
     }
 
@@ -214,19 +278,6 @@ struct CreatorCommunityView: View {
         case .sent: "No sent requests"
         case .friends: "Your friend list is ready"
         }
-    }
-
-    private func sectionPill(_ title: String, selected: Bool, detail: String? = nil) -> some View {
-        HStack(spacing: 5) {
-            Text(title).font(.footnote.weight(.semibold))
-            if let detail { Text(detail).font(.caption2) }
-        }
-        .foregroundStyle(selected ? linkAccent : muted)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(selected ? (dark ? CosignTheme.darkSurface : Color.white) : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 12))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder private func searchResult(_ profile: CreatorFriendProfile) -> some View {
