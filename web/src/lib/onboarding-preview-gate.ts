@@ -1,5 +1,6 @@
 import { getSupabaseConfig } from "./supabase/config";
 import { getSiteOrigin } from "./site-origin";
+import { brandBillingPreviewAllowed } from "./brand-billing-preview.mjs";
 
 export function onboardingPreviewReady(): boolean {
   if (process.env.COSIGN_ENABLE_ONBOARDING_PREVIEW !== "true") return false;
@@ -195,6 +196,15 @@ export function brandInboxPreviewReady(): boolean {
 export function brandContractsPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_BRAND_CONTRACTS_PREVIEW === "true"
     && brandCampaignPreviewReady() && brandInboxPreviewReady();
+}
+
+// Billing is a private Brand settings surface. Keep it closed until the Brand
+// Desk can authenticate and resolve an owner-scoped workspace.
+export function brandBillingPreviewReady(): boolean {
+  return brandBillingPreviewAllowed(
+    process.env.COSIGN_ENABLE_BRAND_BILLING_PREVIEW,
+    brandDeskPreviewReady(),
+  );
 }
 
 // Campaign rooms depend on Brand Inbox plus room-specific membership checks.

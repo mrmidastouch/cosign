@@ -794,6 +794,7 @@ struct BrandProfileEditorView: View {
     @State private var message: String?
     @State private var validationMessage: String?
     @State private var uploadMessage: String?
+    @State private var billingPresented = false
 
     private let campaignOptions = ["tiktok_shop", "ugc", "meta_ads"]
     private var dark: Bool { colorScheme == .dark }
@@ -935,6 +936,15 @@ struct BrandProfileEditorView: View {
         editorSection("Account and data") {
             Text("Review account deletion, export, provider, and public policy status.")
                 .font(.subheadline).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+            if BrandBillingAvailability.previewReady {
+                Button { billingPresented = true } label: {
+                    Label("Billing & plan", systemImage: "creditcard")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                }
+                .buttonStyle(.bordered).tint(accent)
+                .sheet(isPresented: $billingPresented) { BrandBillingView() }
+            }
             NavigationLink {
                 AppearanceSettingsView(onApplied: { value in
                     appearance = value

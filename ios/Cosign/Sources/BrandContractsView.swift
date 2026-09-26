@@ -33,6 +33,7 @@ struct BrandContractsView: View {
     @State private var moreFailed = false
     @State private var generation = 0
     @State private var editingCard: BrandContractCard?
+    @State private var billingPresented = false
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -60,6 +61,15 @@ struct BrandContractsView: View {
                         .accessibilityAddTraits(.isHeader).padding(.top, 26)
                     Text("Review accepted work and prepare private draft terms.")
                         .font(.subheadline).foregroundStyle(muted).padding(.top, 7)
+                    if BrandBillingAvailability.previewReady {
+                        Button { billingPresented = true } label: {
+                            Label("Billing & plan", systemImage: "creditcard")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                        }
+                        .buttonStyle(.bordered).tint(CosignTheme.purple).padding(.top, 14)
+                        .sheet(isPresented: $billingPresented) { BrandBillingView() }
+                    }
                     content.padding(.top, 22)
                 }
                 .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)

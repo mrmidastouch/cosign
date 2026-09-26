@@ -868,6 +868,37 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-contracts__chooser { width: min(100%, 660px); min-height: 100svh; margin: 0 auto; padding: 65px 18px; }
 @media (min-width: 700px) { .brand-contracts__sheet { inset: 0; border-radius: 28px; } }
 
+.brand-billing { min-height: 100svh; }
+.brand-billing__main { width: min(100%, 660px); min-height: calc(100svh - 74px); margin: 0 auto; padding: 24px 18px 90px; }
+.brand-billing__back { min-height: 44px; display: inline-flex; align-items: center; margin-bottom: 22px; color: var(--lilac-ink); font-size: 13px; font-weight: 750; text-decoration: none; }
+.brand-billing__main > h2, .brand-billing__sheet h2 { margin: 0 54px 18px 0; font-size: clamp(25px, 5vw, 31px); line-height: 1.18; letter-spacing: -.035em; }
+.brand-billing__card { padding: 19px; border: 1px solid var(--border); border-radius: 17px; background: var(--desk-card-surface, #fff); }
+.brand-billing__card h3 { margin: 0 0 7px; font-size: 17px; line-height: 1.3; }
+.brand-billing__card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.brand-billing__divider { height: 1px; margin: 17px 0; background: var(--border); }
+.brand-billing__funding h4 { margin: 0 0 6px; font-size: 14px; }
+.brand-billing__funding button { width: 100%; min-height: 46px; margin-top: 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-soft); color: var(--muted); font: inherit; font-size: 13px; font-weight: 750; }
+.brand-billing__funding button:disabled { cursor: not-allowed; }
+.brand-billing__trigger { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 15px; border: 1px solid var(--border); border-radius: 999px; background: var(--desk-card-surface, #fff); color: var(--desk-accent-ink, var(--lilac-ink)); font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+.brand-billing__sheet { position: fixed; inset: auto 0 0; width: min(100%, 620px); max-height: calc(100svh - 20px); margin: 0 auto; overflow-y: auto; padding: 30px 22px max(24px, env(safe-area-inset-bottom)); border: 1px solid var(--border); border-radius: 28px 28px 0 0; background: var(--surface); color: var(--ink); box-shadow: 0 20px 90px #1710242a; }
+.brand-billing__sheet--dark { color-scheme: dark; --ink: #f4f0fa; --muted: #c0baca; --surface: #17151d; --surface-soft: #211e29; --border: #45404f; --desk-card-surface: #24212c; --desk-accent-ink: #c8b9ff; }
+.brand-billing__trigger--dark { color-scheme: dark; --muted: #c0baca; --surface: #17151d; --surface-soft: #211e29; --border: #45404f; --desk-card-surface: #24212c; --desk-accent-ink: #c8b9ff; }
+@media (prefers-color-scheme: dark) {
+  .brand-billing__sheet--system { color-scheme: dark; --ink: #f4f0fa; --muted: #c0baca; --surface: #17151d; --surface-soft: #211e29; --border: #45404f; --desk-card-surface: #24212c; --desk-accent-ink: #c8b9ff; }
+  .brand-billing__trigger--system { color-scheme: dark; --muted: #c0baca; --surface: #17151d; --surface-soft: #211e29; --border: #45404f; --desk-card-surface: #24212c; --desk-accent-ink: #c8b9ff; }
+}
+.brand-billing__sheet::backdrop { background: #2c253d78; }
+.brand-billing__sheet form { margin: 0; }
+.brand-billing__close { position: absolute; top: 11px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--surface-soft); color: var(--muted); font: inherit; font-size: 27px; cursor: pointer; }
+.brand-billing__trigger:focus-visible, .brand-billing__close:focus-visible, .brand-billing__back:focus-visible { outline: 3px solid #987be7; outline-offset: 3px; }
+.brand-billing__failure, .brand-billing__chooser { width: min(100%, 660px); min-height: 100svh; margin: 0 auto; padding: 65px 18px; }
+.brand-billing__failure h1, .brand-billing__chooser h1 { font-size: clamp(28px, 5vw, 34px); }
+.brand-billing__failure p, .brand-billing__chooser p { color: var(--muted); line-height: 1.5; }
+.brand-billing__failure a, .brand-billing__chooser a { min-height: 44px; display: inline-flex; align-items: center; color: var(--lilac-ink); font-weight: 750; }
+.brand-billing__chooser ul { display: grid; gap: 10px; padding: 0; list-style: none; }
+.brand-billing__chooser li a { width: 100%; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--border); border-radius: 15px; background: var(--desk-card-surface, #fff); text-decoration: none; }
+@media (min-width: 700px) { .brand-billing__sheet { inset: 0; margin: auto; height: fit-content; border-radius: 28px; } }
+
 /* Default-off Brand Creator discovery preview. */
 .brand-creators { min-height: 100svh; background: var(--surface); }
 .brand-creators__main { width: min(100%, 720px); margin: 0 auto; padding: 29px 18px 120px; }

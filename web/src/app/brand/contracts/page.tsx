@@ -3,9 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { BrandContracts } from "@/components/brand/brand-contracts";
 import {
   brandCampaignPreviewReady, brandContractsPreviewReady,
-  brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
+  brandBillingPreviewReady, brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
   brandInboxPreviewReady,
 } from "@/lib/onboarding-preview-gate";
+import { loadAppearance } from "@/lib/supabase/appearance";
 import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inbox";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -24,6 +25,7 @@ export default async function BrandContractsPage({
   if (error || !data.user) redirect("/");
   const workspaces = await listActiveBrandInboxWorkspaces(client, data.user.id);
   if (workspaces.length === 0) notFound();
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   if (!workspace && workspaces.length > 1) {
     return <main className="brand-contracts__chooser">
       <h1>Choose a Brand workspace</h1>
@@ -43,5 +45,7 @@ export default async function BrandContractsPage({
     campaignsReady={brandCampaignPreviewReady()}
     creatorsReady={brandCreatorDiscoveryPreviewReady()}
     inboxReady={brandInboxPreviewReady()}
+    billingReady={brandBillingPreviewReady()}
+    appearance={appearance}
     deskReady={brandDeskPreviewReady()} />;
 }

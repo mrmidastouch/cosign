@@ -22,10 +22,11 @@ Suggested route map. Exact framework/router implementation may vary; authorizati
 | `/app/creator/training` | creator | Training |
 | `/app/creator/office` | creator | Office |
 | `/app/brand/desk` | brand | Brand Desk |
-| `/app/brand/campaigns` | brand | Campaigns |
-| `/app/brand/creators` | brand | Creators/Applicants |
-| `/app/brand/contracts` | brand | Contracts |
-| `/app/brand/inbox` | brand | Inbox |
+| `/app/brand/billing` | authenticated Brand owner, gated | Billing & plan; funding remains unavailable until a processor is selected |
+| `/brand/campaigns` | brand | Campaigns |
+| `/brand/creators` | brand | Creators/Applicants |
+| `/brand/contracts` | brand | Contracts |
+| `/brand/inbox` | brand | Inbox |
 | `/staff` | staff | Operator console |
 | `/staff/reports` | staff with report-review capability | Review private Creator safety reports |
 

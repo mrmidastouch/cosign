@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CampaignDraftSaveSession } from "@/lib/campaign-draft-save";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
+import { BrandBillingTrigger } from "@/components/brand/brand-billing";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { formatMinorCurrency } from "@/lib/money-format.mjs";
 import {
@@ -80,12 +81,15 @@ function canEdit(card: BrandContractCard): boolean {
 }
 
 export function BrandContracts({ workspaceId, brandName, campaignsReady = false,
-  creatorsReady = false, inboxReady = false, deskReady = false }: {
+  creatorsReady = false, inboxReady = false, billingReady = false,
+  appearance = "system", deskReady = false }: {
   workspaceId: string;
   brandName: string;
   campaignsReady?: boolean;
   creatorsReady?: boolean;
   inboxReady?: boolean;
+  billingReady?: boolean;
+  appearance?: "light" | "dark" | "system";
   deskReady?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
@@ -223,6 +227,9 @@ export function BrandContracts({ workspaceId, brandName, campaignsReady = false,
       <p className="brand-contracts__lede">
         Review accepted work and prepare private draft terms.
       </p>
+      {billingReady && <div className="brand-contracts__billing">
+        <BrandBillingTrigger appearance={appearance}/>
+      </div>}
       {pageFailure && <div className="brand-contracts__message" role="alert">
         <p>The contract list could not refresh.</p>
         <button type="button" onClick={() => {

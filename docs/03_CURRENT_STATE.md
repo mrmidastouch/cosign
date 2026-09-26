@@ -4,7 +4,7 @@
 
 ## Phase
 
-Cosign is a pre-launch product with a shared backend and real-data feature slices. Role-specific Creator and Brand Desk screens now exist on web and iOS, but their preview routes remain closed by default. The broader product, controlled-account acceptance testing, visual parity review, and release setup are not complete.
+Cosign is a pre-launch product with a shared backend and real-data feature slices. Role-specific Creator and Brand Desk screens now exist on web and iOS, and the Brand Billing & Plan state is implemented as a gated, provider-honest screen on both clients. Preview routes remain closed by default. The broader product, controlled-account acceptance testing, visual parity review, and release setup are not complete.
 
 ## Confirmed project direction
 
@@ -15,6 +15,8 @@ Cosign is a pre-launch product with a shared backend and real-data feature slice
 - The payment processor and top-two Creator rank thresholds remain open founder decisions.
 
 ## Verified repository and hosted state
+
+- Brand Billing & Plan now has a default-off web/iOS preview gate, a private owner-scoped web route, and a compact sheet reachable from Brand settings and Contracts. It states that no subscription is active, keeps `Configure funding` disabled while the processor is unselected, and displays no fabricated balances or payment methods. The iOS project now includes both the existing Brand Contracts flag and the new Billing flag, defaulting off. All 217 web tests, TypeScript, production build, and unsigned iOS Simulator-target build pass. The feature has no migration or production database changes; controlled-account and screenshot parity review remain outstanding.
 
 - Repository: `https://github.com/mrmidastouch/cosign.git`, branch `codex/foundation`; the checkout was clean and aligned with `origin/codex/foundation` when this state was recorded. Recent pushed work includes the gated public signup entry points and the SECURITY DEFINER regression check. Git's configured credential allows pushes; the GitHub CLI status command still reports an invalid token.
 - Supabase MCP currently reaches project `hecmarjdbxnconcipnxp` at `https://hecmarjdbxnconcipnxp.supabase.co`; a read-only check on 2026-09-26 confirmed the hosted migration history ends at migration 41 (`deal_deliverable_submissions`). The full local migration suite through 54 and the application-capacity race test passed on a disposable PostgreSQL 17 database on 2026-09-26. A fresh rerun today could not initialize its throwaway cluster because the host reported exhausted System V shared memory, even with elevated execution; this is an environment limit, not a migration failure. Migrations 42–55 remain local only. A previous hosted apply attempt for 42–43 was rejected by automatic approval review because the available approval covered migrations 4–12 and required specific approval naming 42–43; it does not authorize production application of migrations 42–55.

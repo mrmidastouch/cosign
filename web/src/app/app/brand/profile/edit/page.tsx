@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BrandProfileEditor, ProfileEditorLoadFailure } from "@/components/profile/profile-editor";
-import { appearanceSettingsPreviewReady, brandDeskPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
+import { appearanceSettingsPreviewReady, brandBillingPreviewReady, brandDeskPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
@@ -54,6 +54,7 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
       appearanceHref={appearanceSettingsPreviewReady()
         ? `/settings/appearance?role=brand&workspace=${encodeURIComponent(resume.workspaceId)}`
         : undefined}
+      billingEnabled={brandBillingPreviewReady()}
       supportEnabled={supportTicketsPreviewReady()}/>;
   } catch {
     return <ProfileEditorLoadFailure role="brand"

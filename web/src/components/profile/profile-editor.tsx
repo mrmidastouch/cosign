@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { cloneElement, isValidElement, useMemo, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { SignOutControl } from "@/components/auth/sign-out-control";
+import { BrandBillingTrigger } from "@/components/brand/brand-billing";
 import { CREATOR_NICHES, CREATIVE_SIGNATURE_TRAITS } from "@/lib/creator-profile-options";
 import { validateCreatorStep, validateIdentity } from "@/lib/onboarding-validation";
 import {
@@ -77,13 +78,14 @@ function toBrandFields(profile: BrandEditableProfile): BrandFields {
 }
 
 function ProfileShell({ role, title, backHref, appearance = "system", appearanceHref,
-  supportEnabled = false, children }: {
+  supportEnabled = false, billingEnabled = false, children }: {
   role: "creator" | "brand";
   title: string;
   backHref: string;
   appearance?: "light" | "dark" | "system";
   appearanceHref?: string;
   supportEnabled?: boolean;
+  billingEnabled?: boolean;
   children: ReactNode;
 }) {
   return <div className={`role-desk role-desk--${role} role-desk--${appearance} profile-editor-page profile-editor-page--${appearance}`}>
@@ -99,6 +101,7 @@ function ProfileShell({ role, title, backHref, appearance = "system", appearance
         <p className="profile-editor__hint">Signing out ends this session; it does not delete your account. Account deletion is not available in this preview.</p>
         <div className="profile-editor__support-links" aria-label="Account and policy links">
           {appearanceHref && <Link className="profile-editor__secondary" href={appearanceHref}>Appearance</Link>}
+          {role === "brand" && billingEnabled && <BrandBillingTrigger appearance={appearance}/>}
           <Link className="profile-editor__secondary" href="/account-deletion">Account deletion status</Link>
           <Link className="profile-editor__secondary" href="/privacy">Privacy status</Link>
           <Link className="profile-editor__secondary" href="/terms">Terms status</Link>
@@ -465,13 +468,14 @@ function ListEditor({ title, rows, placeholder, countHint, disabled, issue, onCh
 }
 
 export function BrandProfileEditor({ initial, initialAvatarUrl, workspaceId, appearance = "system",
-  appearanceHref, supportEnabled = false }: {
+  appearanceHref, supportEnabled = false, billingEnabled = false }: {
   initial: BrandEditableProfile;
   initialAvatarUrl: string | null;
   workspaceId: string;
   appearance?: "light" | "dark" | "system";
   appearanceHref?: string;
   supportEnabled?: boolean;
+  billingEnabled?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [fields, setFields] = useState(() => toBrandFields(initial));
@@ -563,7 +567,8 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, workspaceId, app
 
   return <ProfileShell role="brand" title={fields.display_name || "Brand profile"}
     backHref={`/app/brand/desk?workspace=${encodeURIComponent(workspaceId)}`}
-    appearance={appearance} appearanceHref={appearanceHref} supportEnabled={supportEnabled}>
+    appearance={appearance} appearanceHref={appearanceHref} supportEnabled={supportEnabled}
+    billingEnabled={billingEnabled}>
     <p className="role-desk__eyebrow">Your public profile</p>
     <h1 id="profile-editor-title">Brand profile</h1>
     <p className="profile-editor__intro">Update the company details Creators see. Your verified work email remains protected.</p>
