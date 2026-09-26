@@ -142,5 +142,8 @@ join public.campaigns campaign on campaign.id = deal.campaign_id
 where campaign.kind = 'tiktok_shop' and campaign.capacity = 3;
 SQL
 )"
-[[ "$result" == '3:submitted:3:3' ]]
+if [[ "$result" != '3:submitted:3:3' ]]; then
+  echo "Unexpected campaign Accept race state: $result" >&2
+  exit 1
+fi
 echo 'accept_application_capacity_race PASS'
