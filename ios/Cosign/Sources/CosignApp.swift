@@ -15,6 +15,7 @@ struct CosignApp: App {
 }
 
 private struct OnboardingPreviewGateView: View {
+    @AppStorage("cosign.onboardingIntro.completed.v1") private var introCompleted = false
     @State private var checked = false
     @State private var authenticated = false
     @State private var recoveryRequired = false
@@ -56,7 +57,11 @@ private struct OnboardingPreviewGateView: View {
                         .padding(.top, 8)
                     }
             } else if Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_EMAIL_AUTH_PREVIEW") as? String == "YES" {
-                EmailAuthPreviewView { authenticated = true }
+                if introCompleted {
+                    EmailAuthPreviewView { authenticated = true }
+                } else {
+                    OnboardingIntroView { introCompleted = true }
+                }
             } else {
                 FoundationView()
                     .preferredColorScheme(.light)
@@ -130,6 +135,147 @@ private struct OnboardingPreviewGateView: View {
                 ? "This reset link is invalid or expired. Return to sign in and request a new one."
                 : "This confirmation link is invalid or expired. Return to sign in and request a new one."
             showingAlert = true
+        }
+    }
+}
+
+private struct OnboardingIntroView: View {
+    private struct Slide {
+        let title: String
+        let description: String
+    }
+
+    private let slides = [
+        Slide(
+            title: "Creator and brand work, together.",
+            description: "Keep campaign briefs, conversations, and deliverables in one shared place."
+        ),
+        Slide(
+            title: "Start with your role.",
+            description: "Choose Creator or Brand to set up the workspace that fits how you work."
+        ),
+    ]
+
+    let onContinue: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var slideIndex = 0
+    @State private var logoVisible = false
+
+    var body: some View {
+        ZStack {
+            CosignTheme.canvas.ignoresSafeArea()
+
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Image("CosignMark")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 84, height: 84)
+                            .padding(22)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 26))
+                            .shadow(color: CosignTheme.purple.opacity(0.12), radius: 35, y: 18)
+                            .background {
+                                Circle()
+                                    .fill(CosignTheme.lavenderWash)
+                                    .frame(width: 290, height: 290)
+                                    .blur(radius: 54)
+                            }
+                            .scaleEffect(reduceMotion || logoVisible ? 1 : 0.94)
+                            .opacity(logoVisible ? 1 : 0)
+                            .animation(
+                                reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.86),
+                                value: logoVisible
+                            )
+                            .accessibilityLabel("Cosign")
+                            .padding(.top, 48)
+
+                        Text(slides[slideIndex].title)
+                            .font(.largeTitle.weight(.bold))
+                            .tracking(-1.2)
+                            .foregroundStyle(CosignTheme.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 34)
+                            .accessibilityAddTraits(.isHeader)
+
+                        Text(slides[slideIndex].description)
+                            .font(.body)
+                            .foregroundStyle(CosignTheme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 12)
+
+                        Spacer(minLength: 54)
+
+                        Text("Page \(slideIndex + 1) of \(slides.count)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(CosignTheme.muted)
+                            .accessibilityAddTraits(.updatesFrequently)
+
+                        ProgressView(value: Double(slideIndex + 1), total: Double(slides.count))
+                            .tint(CosignTheme.purple)
+                            .accessibilityLabel("Introduction progress")
+                            .accessibilityValue("Page \(slideIndex + 1) of \(slides.count)")
+                            .padding(.top, 8)
+
+                        HStack {
+                            if slideIndex > 0 {
+                                Button {
+                                    advance(to: slideIndex - 1)
+                                } label: {
+                                    Label("Back", systemImage: "arrow.left")
+                                        .font(.subheadline.weight(.semibold))
+                                        .frame(minHeight: 44)
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(CosignTheme.ink)
+                            } else {
+                                Spacer(minLength: 0)
+                            }
+
+                            Spacer()
+
+                            Button("Skip introduction", action: onContinue)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(CosignTheme.muted)
+                                .frame(minHeight: 44)
+                        }
+                        .padding(.top, 14)
+
+                        Button(action: continueToNext) {
+                            Text("Continue")
+                                .font(.headline.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity, minHeight: 54)
+                                .background(CosignTheme.purple, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 6)
+                        .padding(.bottom, 24)
+                    }
+                    .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .topLeading)
+                    .padding(.horizontal, 28)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .preferredColorScheme(.light)
+        .onAppear { logoVisible = true }
+    }
+
+    private func continueToNext() {
+        guard slideIndex < slides.count - 1 else {
+            onContinue()
+            return
+        }
+        advance(to: slideIndex + 1)
+    }
+
+    private func advance(to newIndex: Int) {
+        guard slides.indices.contains(newIndex) else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+            slideIndex = newIndex
         }
     }
 }
