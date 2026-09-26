@@ -2,6 +2,8 @@
 
 These pages are required product surfaces, not final legal text.
 
+The public Privacy, Terms, and Community Guidelines routes currently display a pre-launch status notice. They are not approved policies and must not be presented as final legal text until the relevant review is complete.
+
 ## Privacy Policy route
 Canonical `/privacy`. Must describe actual collected data, account/social integrations, metrics provenance, messages/community, campaign/deal data, payments/tax/provider sharing, analytics/diagnostics, retention, deletion/export, security practices, minors/eligibility as applicable, region rights, and contact information. Final language requires legal review and must match implementation.
 

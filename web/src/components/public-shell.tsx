@@ -41,6 +41,9 @@ export function SiteFooter() {
         {links.map(({ href, label }) => (
           <Link key={href} href={href}>{label}</Link>
         ))}
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
+        <Link href="/community-guidelines">Community guidelines</Link>
         <Link href="/support">Support</Link>
         <Link href="/account-deletion">Account deletion</Link>
       </nav>

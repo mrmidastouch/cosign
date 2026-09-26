@@ -10,9 +10,9 @@ Suggested route map. Exact framework/router implementation may vary; authorizati
 | `/how-it-works` | public | How it works |
 | `/support` | public | Support/help |
 | `/contact` | public | Contact |
-| `/privacy` | public | Privacy Policy |
-| `/terms` | public | Terms |
-| `/community-guidelines` | public | Community Guidelines |
+| `/privacy` | public | Pre-launch status; final Privacy Policy not published |
+| `/terms` | public | Pre-launch status; final Terms not published |
+| `/community-guidelines` | public | Pre-launch status; final safety policy not published |
 | `/account-deletion` | public | Pre-launch deletion status; not a deletion workflow or final retention policy |
 | `/app` | authenticated | Workspace router |
 | `/app/creator/desk` | creator | Creator Desk |
