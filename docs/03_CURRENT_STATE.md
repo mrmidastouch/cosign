@@ -2,6 +2,12 @@
 
 **Last verified:** 2026-09-26
 
+## Latest verification
+
+- The demo workspace selector now has a 44px target and boundary contrast above 3:1 in both themes (3.05:1 light, 3.21:1 dark). After this change, all 264 web tests, TypeScript, and the production build passed. Local commit: `ae08c52`.
+- The live Supabase dashboard and MCP connection were rechecked for `hecmarjdbxnconcipnxp`: Auth state and migration 41 remain unchanged. The security catalog check found all 46 public and 18 private-schema `SECURITY DEFINER` functions pin `search_path`; no hosted settings, users, migrations, or schema were changed.
+- The `codex/foundation` checkout is six commits ahead of origin. No push was attempted because an earlier push was rejected by automatic review; that rejection does not permit a workaround.
+
 ## Phase
 
 Cosign is a pre-launch product with a shared backend and real-data feature slices. Role-specific Creator and Brand Desk screens now exist on web and iOS, and the Brand Billing & Plan state is implemented as a gated, provider-honest screen on both clients. Preview routes remain closed by default. The broader product, controlled-account acceptance testing, visual parity review, and release setup are not complete.
