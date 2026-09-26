@@ -52,6 +52,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   const [recoveryRequested, setRecoveryRequested] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<"email" | "password" | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,19 +60,23 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
     const address = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
       setError("Enter a valid email address.");
+      setErrorField("email");
       return;
     }
     if (mode === "signup" && password.length < 8) {
       setError("Use a password with at least 8 characters.");
+      setErrorField("password");
       return;
     }
     if (mode !== "recovery" && !password) {
       setError("Enter your password.");
+      setErrorField("password");
       return;
     }
 
     setBusy(true);
     setError(null);
+    setErrorField(null);
     try {
       if (mode === "recovery") {
         if (!recoveryReady) throw new Error("Password recovery is unavailable.");
@@ -108,6 +113,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
         : mode === "signup"
           ? "We couldn’t create your account. Check your details and try again."
           : "We couldn’t sign you in. Check your details and try again.");
+      setErrorField(null);
     } finally {
       setBusy(false);
     }
@@ -118,6 +124,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
     setConfirmation(false);
     setRecoveryRequested(false);
     setError(null);
+    setErrorField(null);
     setPassword("");
   }
 
@@ -152,18 +159,23 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
             : mode === "recovery"
               ? "Enter your account email to request a reset link."
               : "Sign in to resume your saved Cosign setup."}</p>
-          <form className="email-auth__form" onSubmit={submit} noValidate>
+          <form className="email-auth__form" onSubmit={submit} noValidate aria-busy={busy}>
             <label htmlFor="email-auth-email">Email address</label>
-            <input id="email-auth-email" type="email" inputMode="email" autoComplete="email" value={email} disabled={busy}
-              onChange={(event) => { setEmail(event.target.value); setError(null); }} />
+            <input id="email-auth-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none"
+              autoCorrect="off" spellCheck={false} required value={email} disabled={busy}
+              aria-invalid={errorField === "email" || undefined}
+              aria-describedby={errorField === "email" ? "email-auth-error" : undefined}
+              onChange={(event) => { setEmail(event.target.value); setError(null); setErrorField(null); }} />
             {mode !== "recovery" && <>
               <label htmlFor="email-auth-password">Password</label>
               <input id="email-auth-password" type="password"
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                value={password} disabled={busy}
-                onChange={(event) => { setPassword(event.target.value); setError(null); }} />
+                required value={password} disabled={busy}
+                aria-invalid={errorField === "password" || undefined}
+                aria-describedby={errorField === "password" ? "email-auth-error" : undefined}
+                onChange={(event) => { setPassword(event.target.value); setError(null); setErrorField(null); }} />
             </>}
-            {error && <p className="email-auth__error" role="alert">{error}</p>}
+            {error && <p id="email-auth-error" className="email-auth__error" role="alert">{error}</p>}
             <button className="email-auth__pill email-auth__pill--email" type="submit" disabled={busy}>
               {busy ? "Please wait…" : mode === "signup" ? "Create account"
                 : mode === "recovery" ? "Send reset link" : "Sign in"}
