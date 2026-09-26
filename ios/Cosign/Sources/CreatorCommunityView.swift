@@ -53,6 +53,7 @@ enum CreatorCirclesAvailability {
 struct CreatorCommunityView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var unavailableInvitationFocused: Bool
     let initialCircleInvitationID: UUID?
     @State private var section: CreatorCommunitySection
     @State private var bucket: CreatorFriendBucket = .incoming
@@ -90,10 +91,13 @@ struct CreatorCommunityView: View {
     private var friendsContent: some View {
         VStack(alignment: .leading, spacing: 18) {
             if initialCircleInvitationID != nil && !CreatorCirclesAvailability.previewReady {
-                statusCard(
-                    "This Circle invitation can’t be opened right now. Return to Notifications to check for updates.",
-                    retry: nil
-                )
+                Text("This Circle invitation can’t be opened right now. Return to Notifications to check for updates.")
+                    .font(.footnote).foregroundStyle(muted).multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity).padding(15)
+                    .background(surface, in: RoundedRectangle(cornerRadius: 15))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityFocused($unavailableInvitationFocused)
+                    .accessibilityAddTraits(.updatesFrequently)
             }
             searchCard
             if let searchFeedback {
@@ -185,7 +189,12 @@ struct CreatorCommunityView: View {
             .navigationTitle("Community")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
-            .onAppear { if section == .friends { Task { await refresh() } } }
+            .onAppear {
+                if initialCircleInvitationID != nil && !CreatorCirclesAvailability.previewReady {
+                    unavailableInvitationFocused = true
+                }
+                if section == .friends { Task { await refresh() } }
+            }
             .onChange(of: bucket) { _, _ in
                 guard section == .friends else { return }
                 notice = nil

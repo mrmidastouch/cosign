@@ -58,6 +58,7 @@ struct CreatorCirclesPanel: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @AccessibilityFocusState private var focusedInvitationID: UUID?
+    @AccessibilityFocusState private var unavailableInvitationFocused: Bool
     @State private var userID: UUID?
     @State private var access: CreatorCircleAccess?
     @State private var circles: [CreatorCircle] = []
@@ -136,6 +137,12 @@ struct CreatorCirclesPanel: View {
             focusedInvitationID = initialInvitationID
             onInvitationLocated?(initialInvitationID)
         }
+        .onChange(of: directoryLoading) { _, isLoading in
+            guard !isLoading, !directoryFailed,
+                  let initialInvitationID,
+                  !invitations.contains(where: { $0.invitation_id == initialInvitationID }) else { return }
+            unavailableInvitationFocused = true
+        }
         .onChange(of: selectedChannelID) { oldValue, newValue in
             guard oldValue != newValue, selectedCircleID != nil, newValue != nil else { return }
             Task { await loadMessages() }
@@ -204,6 +211,9 @@ struct CreatorCirclesPanel: View {
                    !invitations.contains(where: { $0.invitation_id == initialInvitationID }) {
                     infoCard(title: "This invitation isn’t available right now.",
                         text: "It may have changed since you opened it. Check your current invitations below.")
+                        .accessibilityElement(children: .combine)
+                        .accessibilityFocused($unavailableInvitationFocused)
+                        .accessibilityAddTraits(.updatesFrequently)
                 }
                 if !invitations.isEmpty { invitationsSection }
                 if circles.isEmpty {
