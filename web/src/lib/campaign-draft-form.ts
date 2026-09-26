@@ -1,6 +1,7 @@
 import type {
   CampaignDraftExample, CampaignSnapshot, CampaignType, SaveCampaignDraftInput,
 } from "./supabase/campaigns";
+import { currencyFractionDigits, minorCurrencyToInput } from "./money-format.mjs";
 
 export type CampaignDraftForm = {
   kind: CampaignType;
@@ -39,21 +40,6 @@ function localDateTime(value: string | null): string {
     .toISOString().slice(0, 16);
 }
 
-function currencyDigits(currency: string): number {
-  try {
-    return new Intl.NumberFormat("en", { style: "currency", currency })
-      .resolvedOptions().maximumFractionDigits ?? 2;
-  } catch {
-    throw new Error("Currency needs a valid three-letter code.");
-  }
-}
-
-function majorAmount(minor: number | null, currency: string | null): string {
-  if (minor === null) return "";
-  const digits = currencyDigits(currency ?? "USD");
-  return (minor / 10 ** digits).toFixed(digits);
-}
-
 export function formFromSnapshot(snapshot: CampaignSnapshot): CampaignDraftForm {
   const version = snapshot.version;
   const form: CampaignDraftForm = {
@@ -67,7 +53,7 @@ export function formFromSnapshot(snapshot: CampaignSnapshot): CampaignDraftForm 
     })),
     rightsSummary: version.rights_summary ?? "",
     accountRequirements: version.account_requirements ?? "",
-    flatPay: majorAmount(version.flat_pay_minor, version.currency_code),
+    flatPay: minorCurrencyToInput(version.flat_pay_minor, version.currency_code ?? "USD"),
     currencyCode: version.currency_code ?? "USD",
     commissionTerms: version.commission_terms ?? "",
     productTerms: version.product_terms ?? "",
@@ -98,7 +84,7 @@ export function formFromSnapshot(snapshot: CampaignSnapshot): CampaignDraftForm 
       form.creativeScope = snapshot.details?.creative_scope ?? "";
       form.plannedAdBudget = snapshot.details?.planned_ad_budget_minor === null ||
         snapshot.details?.planned_ad_budget_minor === undefined ? "" :
-        majorAmount(snapshot.details.planned_ad_budget_minor,
+        minorCurrencyToInput(snapshot.details.planned_ad_budget_minor,
           snapshot.details.ad_budget_currency_code);
       form.adBudgetCurrencyCode = snapshot.details?.ad_budget_currency_code ?? "USD";
       form.usageTerms = snapshot.details?.usage_terms ?? "";
@@ -110,7 +96,7 @@ export function formFromSnapshot(snapshot: CampaignSnapshot): CampaignDraftForm 
 function moneyMinor(value: string, label: string, currency: string): number | null {
   const trimmed = value.trim();
   if (!trimmed) return null;
-  const digits = currencyDigits(currency);
+  const digits = currencyFractionDigits(currency, "en");
   const valid = digits === 0 ? /^\d+$/ : new RegExp(`^\\d+(?:\\.\\d{1,${digits}})?$`);
   if (!valid.test(trimmed)) {
     throw new Error(`${label} must be a nonnegative amount with at most ${digits} decimal places.`);

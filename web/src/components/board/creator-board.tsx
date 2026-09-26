@@ -12,6 +12,7 @@ import {
 } from "@/lib/supabase/public-campaign-cards";
 import type { CampaignType } from "@/lib/supabase/campaigns";
 import { campaignIntakeLabel, futureApplicationDeadline } from "@/lib/campaign-intake";
+import { formatMinorCurrency } from "@/lib/money-format.mjs";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 
 type CardWithMedia = PublicCampaignCard & PublicCampaignCardMedia;
@@ -35,14 +36,7 @@ const categoryLabel: Record<CampaignType, string> = {
 const emptyMedia: PublicCampaignCardMedia = { brandAvatarUrl: null, shopImageUrl: null };
 
 function money(minor: number | null, currency: string | null): string | null {
-  if (minor === null || !currency || !Number.isSafeInteger(minor) || minor < 0) return null;
-  try {
-    const formatter = new Intl.NumberFormat(undefined, { style: "currency", currency });
-    const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-    return formatter.format(minor / (10 ** digits));
-  } catch {
-    return null;
-  }
+  return formatMinorCurrency(minor, currency);
 }
 
 function paySummary(card: PublicCampaignCard): string {

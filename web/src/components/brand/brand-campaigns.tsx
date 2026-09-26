@@ -12,6 +12,7 @@ import {
   type BrandCampaignSummary,
 } from "@/lib/supabase/brand-campaign-summaries";
 import { createCampaignDraft, type CampaignType } from "@/lib/supabase/campaigns";
+import { formatMinorCurrency } from "@/lib/money-format.mjs";
 
 const kinds: { key: CampaignType; label: string }[] = [
   { key: "tiktok_shop", label: "TikTok Shop" },
@@ -25,12 +26,7 @@ export type BrandCampaignServices = {
 };
 
 function money(minor: number | null, currency: string | null): string | null {
-  if (minor === null || !currency || !Number.isSafeInteger(minor) || minor < 0) return null;
-  try {
-    const formatter = new Intl.NumberFormat(undefined, { style: "currency", currency });
-    const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-    return formatter.format(minor / (10 ** digits));
-  } catch { return null; }
+  return formatMinorCurrency(minor, currency);
 }
 
 function compensation(summary: BrandCampaignSummary): string {

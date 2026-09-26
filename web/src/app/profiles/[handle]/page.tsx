@@ -16,6 +16,7 @@ import {
   type PublicCampaignCursor,
 } from "@/lib/supabase/public-campaign-cards";
 import { listPublicBrandCampaignCards } from "@/lib/supabase/public-brand-campaigns";
+import { formatMinorCurrency } from "@/lib/money-format.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -77,19 +78,8 @@ function campaignPageHref(handle: string, cursor?: PublicCampaignCursor): string
 }
 
 function campaignCompensation(card: PublicCampaignCard): string {
-  let flat: string | null = null;
-  if (card.flat_pay_minor !== null && card.currency_code
-      && Number.isSafeInteger(card.flat_pay_minor) && card.flat_pay_minor >= 0) {
-    try {
-      const formatter = new Intl.NumberFormat(undefined, {
-        style: "currency", currency: card.currency_code,
-      });
-      const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-      flat = `${formatter.format(card.flat_pay_minor / (10 ** digits))} flat`;
-    } catch {
-      flat = null;
-    }
-  }
+  const flatAmount = formatMinorCurrency(card.flat_pay_minor, card.currency_code);
+  const flat = flatAmount ? `${flatAmount} flat` : null;
   const details = [
     flat,
     card.commission_terms?.trim() || null,

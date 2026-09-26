@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CampaignDraftSaveSession } from "@/lib/campaign-draft-save";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { formatMinorCurrency } from "@/lib/money-format.mjs";
 import {
   listBrandContractCards,
   saveBrandContractDraftTerms,
@@ -32,15 +33,7 @@ function amount(minor: number | null, currency: string | null): string {
   if (minor === null || !currency || !Number.isSafeInteger(minor) || minor < 0) {
     return "Not set on the campaign";
   }
-  try {
-    const formatter = new Intl.NumberFormat(undefined, {
-      style: "currency", currency,
-    });
-    const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-    return formatter.format(minor / 10 ** digits);
-  } catch {
-    return "Amount unavailable";
-  }
+  return formatMinorCurrency(minor, currency) ?? "Amount unavailable";
 }
 
 function deadline(value: string | null): string {

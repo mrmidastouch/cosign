@@ -12,6 +12,7 @@ import {
   getPublicCampaignDetail, getPublicCampaignDetailMedia,
   type PublicCampaignDetail,
 } from "@/lib/supabase/public-campaign-detail";
+import { formatMinorCurrency } from "@/lib/money-format.mjs";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -33,13 +34,7 @@ function safeExternalUrl(value: string | null): string | null {
 }
 
 function money(minor: number | null, currency: string | null): string | null {
-  if (minor === null || !currency || !Number.isSafeInteger(minor) || minor < 0) return null;
-  try {
-    const formatter = new Intl.NumberFormat(undefined, { style: "currency", currency });
-    return formatter.format(minor / (10 ** (formatter.resolvedOptions().maximumFractionDigits ?? 2)));
-  } catch {
-    return null;
-  }
+  return formatMinorCurrency(minor, currency);
 }
 
 function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {

@@ -5,6 +5,7 @@ import type { PublicCampaignCard } from "@/lib/supabase/public-campaign-cards";
 import { brandDeskPriorities, creatorDeskNextStep } from "@/lib/desks/desk-model";
 import { CreatorDeskGreeting } from "./creator-greeting";
 import { DeskNavigation } from "./desk-navigation";
+import { formatMinorCurrency } from "@/lib/money-format.mjs";
 
 const campaignKind: Record<PublicCampaignCard["campaign_type"], string> = {
   tiktok_shop: "TikTok Shop", ugc: "UGC", meta_ads: "Meta Ads",
@@ -31,15 +32,7 @@ const brandCampaignState: Record<BrandCampaignSummary["campaign_state"], string>
 };
 
 function formatCampaignPay(card: PublicCampaignCard): string | null {
-  const minor = card.flat_pay_minor;
-  const currency = card.currency_code;
-  if (minor === null || !currency || !Number.isSafeInteger(minor) || minor < 0) return null;
-  try {
-    const digits = new Intl.NumberFormat(undefined, { style: "currency", currency })
-      .resolvedOptions().maximumFractionDigits ?? 2;
-    return new Intl.NumberFormat(undefined, { style: "currency", currency })
-      .format(minor / 10 ** digits);
-  } catch { return null; }
+  return formatMinorCurrency(card.flat_pay_minor, card.currency_code);
 }
 
 function RetryPanel({ title }: { title: string }) {
