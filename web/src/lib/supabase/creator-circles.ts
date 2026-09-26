@@ -74,6 +74,11 @@ export type CreatorCircleMessage = {
   version: number;
   is_redacted: boolean;
 };
+export type CreatorCircleMessageCursor = { sentAt: string; messageId: string };
+export type CreatorCircleMessagePage = {
+  messages: CreatorCircleMessage[];
+  nextCursor: CreatorCircleMessageCursor | null;
+};
 
 type CircleFunctions = {
   get_my_creator_circle_access: {
@@ -309,10 +314,15 @@ export async function listCreatorCircleChannels(
 
 export async function listCreatorCircleMessages(
   client: SupabaseClient<Database>, circleId: string, channelId: string,
-): Promise<CreatorCircleMessage[]> {
-  if (!uuid.test(circleId) || !uuid.test(channelId)) throw new Error("Invalid circle channel.");
+  before?: CreatorCircleMessageCursor,
+): Promise<CreatorCircleMessagePage> {
+  if (!uuid.test(circleId) || !uuid.test(channelId)
+      || (before !== undefined && (!uuid.test(before.messageId) || !validTime(before.sentAt)))) {
+    throw new Error("Invalid circle channel history cursor.");
+  }
   const { data, error } = await rpcClient(client).rpc("list_creator_circle_messages", {
     p_circle_id: circleId.toLowerCase(), p_channel_id: channelId.toLowerCase(),
+    p_before_at: before?.sentAt ?? null, p_before_id: before?.messageId.toLowerCase() ?? null,
     p_limit: 50,
   });
   if (error) throw error;
@@ -326,7 +336,11 @@ export async function listCreatorCircleMessages(
     || (row.is_redacted && row.body !== "[Message removed]"))) {
     throw new Error("Circle messages were not confirmed by the server.");
   }
-  return data;
+  const nextCursor = data.length === 50 ? {
+    sentAt: data[data.length - 1].sent_at,
+    messageId: data[data.length - 1].message_id,
+  } : null;
+  return { messages: data, nextCursor };
 }
 
 export type CreatorCircleCommand =

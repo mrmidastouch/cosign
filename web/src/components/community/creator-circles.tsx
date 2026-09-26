@@ -83,7 +83,12 @@ export function CreatorCirclesPanel({ client }: Props) {
   const [members, setMembers] = useState<CreatorCircleMember[]>([]);
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const [messages, setMessages] = useState<CreatorCircleMessage[]>([]);
+  const [messageCursor, setMessageCursor] = useState<{
+    sentAt: string; messageId: string;
+  } | null>(null);
   const [messageState, setMessageState] = useState<LoadState>("loading");
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderMessagesError, setOlderMessagesError] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [retryPending, setRetryPending] = useState(false);
@@ -132,15 +137,33 @@ export function CreatorCirclesPanel({ client }: Props) {
 
   useEffect(() => {
     if (!selectedCircleId || !selectedChannelId) {
-      setMessages([]); setMessageState("ready"); return;
+      setMessages([]); setMessageCursor(null); setMessageState("ready"); return;
     }
     let active = true;
     setMessageState("loading");
+    setOlderMessagesError(false);
     listCreatorCircleMessages(client, selectedCircleId, selectedChannelId)
-      .then((items) => { if (active) { setMessages([...items].reverse()); setMessageState("ready"); } })
+      .then((page) => { if (active) {
+        setMessages([...page.messages].reverse()); setMessageCursor(page.nextCursor);
+        setMessageState("ready");
+      } })
       .catch(() => { if (active) setMessageState("error"); });
     return () => { active = false; };
   }, [client, selectedCircleId, selectedChannelId, reload]);
+
+  async function loadOlderMessages() {
+    if (!selectedCircleId || !selectedChannelId || !messageCursor || loadingOlder) return;
+    setLoadingOlder(true); setOlderMessagesError(false);
+    try {
+      const page = await listCreatorCircleMessages(
+        client, selectedCircleId, selectedChannelId, messageCursor,
+      );
+      setMessages((current) => [...page.messages].reverse().concat(current));
+      setMessageCursor(page.nextCursor);
+    } catch {
+      setOlderMessagesError(true);
+    } finally { setLoadingOlder(false); }
+  }
 
   function finishAction(result: CreatorCircleResult) {
     setRetryPending(false); setPendingCommand(null);
@@ -293,6 +316,11 @@ export function CreatorCirclesPanel({ client }: Props) {
             {messageState === "ready" && messages.length === 0 && <p className="community-empty">
               <strong>This section is ready.</strong> Start a useful conversation with the Circle.
             </p>}
+            {messageCursor && <button className="circle-load-older" type="button"
+              disabled={loadingOlder} onClick={() => void loadOlderMessages()}>
+              {loadingOlder ? "Loading older messages…" : olderMessagesError
+                ? "Try loading older messages" : "Load older messages"}
+            </button>}
             {messages.length > 0 && <ol className="circle-messages">
               {messages.map((message) => <li className="circle-message" key={message.message_id}>
                 <div className="circle-message__identity">

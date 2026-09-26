@@ -1310,6 +1310,8 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .circle-channel-tabs button[aria-selected="true"] { background: #fff; color: #5e44b8; box-shadow: 0 2px 8px #35245312; }
 .circle-room__conversation [role="tabpanel"] { min-height: 260px; max-height: 55svh; overflow-y: auto; padding: 13px 2px; }
 .circle-messages { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.circle-load-older { min-height: 42px; display: block; margin: 0 auto 11px; padding: 0 12px; border: 1px solid #ded8ec; border-radius: 999px; background: #fff; color: #5e44b8; font: inherit; font-size: 10px; font-weight: 750; cursor: pointer; }
+.circle-load-older:disabled { opacity: .55; cursor: default; }
 .circle-message { width: fit-content; max-width: min(94%, 520px); display: grid; gap: 7px; padding: 11px 12px; border: 1px solid #ece8f2; border-radius: 14px 14px 14px 4px; background: #f8f6fb; }
 .circle-message__identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .circle-message__identity strong { color: #4d3b86; font-size: 11px; }

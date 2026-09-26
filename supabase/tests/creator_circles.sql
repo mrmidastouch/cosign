@@ -64,6 +64,9 @@ end;
 $$;
 
 -- Empty founder-controlled configuration does not invent access.
+-- The preceding progression integration test installs rank fixtures; isolate
+-- this scenario by disabling its active milestones before reading access.
+update cosign_private.creator_rank_milestones set active = false;
 select set_config('request.jwt.claim.sub','f0000000-0000-4000-8000-000000000056',false);
 set role authenticated;
 do $$

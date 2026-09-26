@@ -104,3 +104,24 @@ test("member management loads every Circle member within its server capacity", a
     data: Array.from({ length: 501 }, () => member), error: null,
   }]), circleId), /not confirmed/);
 });
+
+test("Circle message history uses a validated before cursor to load older messages", async () => {
+  const messages = Array.from({ length: 50 }, (_, index) => ({
+    message_id: `dddddddd-dddd-4ddd-8ddd-${String(index + 1).padStart(12, "0")}`,
+    profile_id: circleId, handle: "creator", display_name: "Creator", avatar_path: null,
+    body: "Message " + index, sent_at: new Date(Date.UTC(2026, 8, 26, 0, index)).toISOString(),
+    version: 1, is_redacted: false,
+  }));
+  const client = fakeClient([{ data: messages, error: null }]);
+  const page = await listCreatorCircleMessages(client, circleId, channelId);
+  assert.equal(page.messages.length, 50);
+  assert.deepEqual(page.nextCursor, {
+    sentAt: messages[49].sent_at, messageId: messages[49].message_id,
+  });
+  assert.equal(client.calls[0][1].p_limit, 50);
+  assert.equal(client.calls[0][1].p_before_id, null);
+  await assert.rejects(listCreatorCircleMessages(client, circleId, channelId, {
+    sentAt: messages[0].sent_at, messageId: "bad-id",
+  }), /cursor/);
+  assert.equal(client.calls.length, 1);
+});
