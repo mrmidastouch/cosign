@@ -894,7 +894,8 @@ begin
     where membership.circle_id = p_circle_id and membership.user_id = v_target
       and membership.state = 'member' for update;
   if not found or v_target_membership.role = 'owner'
-      or v_target_membership.role = case when p_make_moderator then 'moderator' else 'member' end then
+      or (p_make_moderator and v_target_membership.role = 'moderator')
+      or (not p_make_moderator and v_target_membership.role = 'member') then
     raise exception 'creator_circle_moderator_unavailable' using errcode = '42501';
   end if;
   update public.creator_circle_memberships membership set
@@ -1061,7 +1062,7 @@ $$;
 revoke all on function public.get_creator_circle_room(uuid) from public, anon, authenticated;
 grant execute on function public.get_creator_circle_room(uuid) to authenticated;
 
-create function public.list_creator_circle_members(p_circle_id uuid, p_limit integer default 100)
+create function public.list_creator_circle_members(p_circle_id uuid, p_limit integer default 500)
 returns table (
   profile_id uuid, handle text, display_name text, avatar_path text,
   role text, joined_at timestamptz
@@ -1071,7 +1072,7 @@ as $$
 declare v_actor uuid := auth.uid();
 begin
   perform cosign_private.require_complete_creator(v_actor);
-  if p_circle_id is null or p_limit is null or p_limit < 1 or p_limit > 100
+  if p_circle_id is null or p_limit is null or p_limit < 1 or p_limit > 500
       or not exists (select 1 from public.creator_circle_memberships membership
         where membership.circle_id = p_circle_id and membership.user_id = v_actor
           and membership.state = 'member') then

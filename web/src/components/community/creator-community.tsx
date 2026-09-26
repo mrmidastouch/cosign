@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { nextFriendBucket, type FriendBucket } from "@/lib/community-tab-navigation";
+import { CreatorCirclesPanel } from "@/components/community/creator-circles";
 import {
   CreatorFriendActionSession, listBlockedCreators, listCreatorFriendPage,
   searchCreatorsForFriends, signedCreatorFriendPortraitUrl,
@@ -29,8 +30,8 @@ const buckets: { key: Bucket; label: string }[] = [
   { key: "friends", label: "Friends" },
 ];
 
-export function CreatorCommunity({ deskReady, boardReady, dealsReady }: {
-  deskReady: boolean; boardReady: boolean; dealsReady: boolean;
+export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsReady }: {
+  circlesReady: boolean; deskReady: boolean; boardReady: boolean; dealsReady: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const services = useMemo<CommunityServices>(() => {
@@ -42,6 +43,7 @@ export function CreatorCommunity({ deskReady, boardReady, dealsReady }: {
       actions: new CreatorFriendActionSession(client),
     };
   }, [client]);
+  const [section, setSection] = useState<"friends" | "circles">("friends");
   const [bucket, setBucket] = useState<Bucket>("incoming");
   const [rows, setRows] = useState<CreatorFriendConnection[]>([]);
   const [cursor, setCursor] = useState<{ updatedAt: string; connectionId: string } | null>(null);
@@ -207,10 +209,18 @@ export function CreatorCommunity({ deskReady, boardReady, dealsReady }: {
       <p className="role-desk__eyebrow">Your people, your pace</p>
       <h1 className="community-title">Community</h1>
       <div className="community-segments" role="group" aria-label="Community sections">
-        <span aria-current="page">Friends</span>
-        <button type="button" disabled title="Circles are not available yet">
-          Circles <span>Coming later</span></button>
+        <button type="button" id="community-tab-friends"
+          aria-controls="community-panel-friends" aria-pressed={section === "friends"}
+          onClick={() => setSection("friends")}>Friends</button>
+        <button type="button" id="community-tab-circles"
+          aria-controls="community-panel-circles" aria-pressed={section === "circles"}
+          aria-disabled={!circlesReady} disabled={!circlesReady}
+          title={!circlesReady ? "Circle preview is not enabled on this environment" : undefined}
+          onClick={() => { if (circlesReady) setSection("circles"); }}>
+          Circles {!circlesReady && <span>Coming later</span>}</button>
       </div>
+      <div id="community-panel-friends" aria-labelledby="community-tab-friends"
+        hidden={section !== "friends"}>
       <section className="community-section" aria-labelledby="community-friends-heading">
         <div className="role-desk__section-title">
           <div><p className="role-desk__eyebrow">Creator to Creator</p>
@@ -237,11 +247,11 @@ export function CreatorCommunity({ deskReady, boardReady, dealsReady }: {
       </section>
 
       <section className="community-section" aria-labelledby="community-list-heading">
-        <div className="community-list-tabs" role="tablist" aria-label="Friend lists"
-          aria-orientation="horizontal">
-          {buckets.map((item) => <button key={item.key} type="button" role="tab"
-            id={"community-subtab-" + item.key} aria-controls="community-connection-list"
-            aria-selected={bucket === item.key} tabIndex={bucket === item.key ? 0 : -1}
+        <div className="community-list-tabs" role="group" aria-label="Friend lists">
+          {buckets.map((item) => <button key={item.key} type="button"
+            id={"community-subtab-" + item.key}
+            aria-controls="community-connection-list"
+            aria-pressed={bucket === item.key}
             onClick={() => setBucket(item.key)} onKeyDown={(event) => {
               const next = nextFriendBucket(item.key, event.key);
               if (!next) return;
@@ -251,8 +261,7 @@ export function CreatorCommunity({ deskReady, boardReady, dealsReady }: {
             }}>
             {item.label}</button>)}
         </div>
-        <div id="community-connection-list" role="tabpanel"
-          aria-labelledby={"community-subtab-" + bucket} tabIndex={0}>
+        <div id="community-connection-list">
         <h2 className="community-list-title" id="community-list-heading">{title}</h2>
         {actionMessage && <div className="community-alert" role="status">
           <p>{actionMessage}</p>
@@ -289,7 +298,7 @@ export function CreatorCommunity({ deskReady, boardReady, dealsReady }: {
       <section className="community-safety" aria-labelledby="community-safety-heading">
         <p className="role-desk__eyebrow">Your privacy and safety</p>
         <h2 id="community-safety-heading">You choose what you share</h2>
-        <p>Friend connections do not reveal private deals or analytics. Direct messages stay between accepted friends. Shared analytics and Circles are not available yet.</p>
+        <p>Friend connections do not reveal private deals or analytics. Direct messages stay between accepted friends. Circle access follows Creator rank milestones.</p>
         <details>
           <summary>Blocked creators</summary>
           {blockedState === "loading" && <p role="status">Loading…</p>}
@@ -306,6 +315,11 @@ export function CreatorCommunity({ deskReady, boardReady, dealsReady }: {
           </ul>}
         </details>
       </section>
+      </div>
+      {circlesReady && <div id="community-panel-circles" aria-labelledby="community-tab-circles"
+        hidden={section !== "circles"}>
+        <CreatorCirclesPanel client={client}/>
+      </div>}
     </main>
     <DeskNavigation role="creator" current="Community"
       ready={{ Desk: deskReady, Board: boardReady, Deals: dealsReady, Community: true }}/>

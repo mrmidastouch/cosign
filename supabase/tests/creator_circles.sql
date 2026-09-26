@@ -113,7 +113,8 @@ begin
   perform pg_catalog.set_config('cosign.test.circle_public',public_id::text,false);
   perform pg_catalog.set_config('cosign.test.circle_private',private_id::text,false);
   if (select count(*) from public.list_my_creator_circles()) <> 2
-      or (select count(*) from public.list_creator_circle_channels(public_id)) <> 2 then
+      or (select count(*) from public.list_creator_circle_channels(public_id)) <> 2
+      or (select count(*) from public.list_creator_circle_members(public_id, 500)) <> 1 then
     raise exception 'new circle did not create its directory row and required channels';
   end if;
   begin

@@ -156,6 +156,14 @@ export function creatorCommunityPreviewReady(): boolean {
   }
 }
 
+// Circles require their own preview switch and explicit confirmation that the
+// forward-only Circles migration passed its production verification gate.
+export function creatorCirclesPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_CREATOR_CIRCLES_PREVIEW === "true"
+    && process.env.COSIGN_CREATOR_CIRCLES_SCHEMA_READY === "true"
+    && creatorCommunityPreviewReady();
+}
+
 // Private deal chat uses recipient-checked RPCs. Its switch stays separate
 // from the Creator Deals reader until both routes are verified.
 export function dealChatPreviewReady(): boolean {

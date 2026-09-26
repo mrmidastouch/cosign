@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CreatorCommunity } from "@/components/community/creator-community";
 import {
-  boardPreviewReady, creatorCommunityPreviewReady, creatorDealsPreviewReady,
+  boardPreviewReady, creatorCirclesPreviewReady, creatorCommunityPreviewReady, creatorDealsPreviewReady,
   creatorDeskPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
@@ -18,6 +18,7 @@ export default async function CreatorCommunityPage() {
   if (error || !data.user) redirect("/auth");
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();
-  return <CreatorCommunity deskReady={creatorDeskPreviewReady()}
+  return <CreatorCommunity circlesReady={creatorCirclesPreviewReady()}
+    deskReady={creatorDeskPreviewReady()}
     boardReady={boardPreviewReady()} dealsReady={creatorDealsPreviewReady()}/>;
 }
