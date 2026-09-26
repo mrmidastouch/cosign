@@ -79,6 +79,14 @@ export function boardPreviewReady(): boolean {
   }
 }
 
+// Public Brand campaign cards depend on the handle-scoped anonymous RPC and
+// the gated Creator campaign-detail route. Keep the profile section closed
+// until the migration and a real published-campaign read have been checked.
+export function publicBrandCampaignsPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW === "true"
+    && boardPreviewReady();
+}
+
 // Keep Brand campaign management separately gated until a real member account
 // has exercised the hosted read path and the campaign/editor screens are ready.
 export function brandCampaignPreviewReady(): boolean {
