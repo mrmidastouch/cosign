@@ -751,6 +751,9 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
   .appearance-choice, .appearance-choice__option { transition: none; }
   .creator-choices__progress span { transition: none; }
   .creator-office__progress-track span { transition: none; }
+  .notification-preferences__switch,
+  .notification-preferences__switch span,
+  .circle-access__track span { transition: none; }
   .email-auth__mark--intro, .email-auth__intro-slide { animation: none; }
   .email-auth__intro-progress span { transition: none; }
 }
