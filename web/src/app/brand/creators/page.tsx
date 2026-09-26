@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ConnectedBrandCreatorDiscovery } from "@/components/brand/brand-creator-discovery";
 import {
-  brandCampaignPreviewReady, brandCreatorDiscoveryPreviewReady,
+  brandCampaignPreviewReady, brandContractsPreviewReady, brandCreatorDiscoveryPreviewReady,
   brandDeskPreviewReady, brandInboxPreviewReady, brandOutreachPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
@@ -42,6 +42,7 @@ export default async function BrandCreatorDiscoveryPage({ searchParams }: PagePr
   return <ConnectedBrandCreatorDiscovery workspaceId={resume.workspaceId}
     brandName={resume.brandName}
     campaignsReady={brandCampaignPreviewReady()}
+    contractsReady={brandContractsPreviewReady()}
     inboxReady={brandInboxPreviewReady()}
     outreachReady={brandOutreachPreviewReady()}
     deskReady={brandDeskPreviewReady()} />;

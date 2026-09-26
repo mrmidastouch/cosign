@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BrandDeskView, DeskEntryFailure } from "@/components/desks/desk-views";
 import {
-  brandApplicantDeepLinkPreviewReady, brandCampaignPreviewReady,
+  brandApplicantDeepLinkPreviewReady, brandCampaignPreviewReady, brandContractsPreviewReady,
   brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
   brandInboxPreviewReady, brandNotificationsPreviewReady,
   supportTicketsPreviewReady,
@@ -71,6 +71,7 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
       campaigns: campaignsReady,
       creators: brandCreatorDiscoveryPreviewReady(),
       inbox: brandInboxPreviewReady(),
+      contracts: brandContractsPreviewReady(),
       notifications: notificationsReady,
       applicantLinks: campaignsReady && brandApplicantDeepLinkPreviewReady(),
       support: supportTicketsPreviewReady(),

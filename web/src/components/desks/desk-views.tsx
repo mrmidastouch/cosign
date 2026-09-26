@@ -187,7 +187,7 @@ export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
   campaignLoadFailed: boolean;
   notificationLoadFailed: boolean;
   avatarUrl?: string | null;
-  ready: { campaigns: boolean; creators: boolean; inbox: boolean; notifications: boolean; applicantLinks: boolean; support: boolean };
+  ready: { campaigns: boolean; creators: boolean; inbox: boolean; contracts: boolean; notifications: boolean; applicantLinks: boolean; support: boolean };
 }) {
   const priorities = brandDeskPriorities(campaigns);
   const counts = Object.fromEntries(Object.keys(brandCampaignKind).map((kind) => [
@@ -271,6 +271,7 @@ export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
       </section>}
     </main>
     <DeskNavigation role="brand" current="Desk" workspaceId={workspaceId}
-      ready={{ Desk: true, Campaigns: ready.campaigns, Creators: ready.creators, Inbox: ready.inbox }}/>
+      ready={{ Desk: true, Campaigns: ready.campaigns, Creators: ready.creators,
+        Contracts: ready.contracts, Inbox: ready.inbox }}/>
   </div>;
 }

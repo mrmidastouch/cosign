@@ -174,6 +174,14 @@ export function brandInboxPreviewReady(): boolean {
   }
 }
 
+// The contract draft RPC is a local migration and the accepted-work flow still
+// needs controlled-account verification. Require its own switch plus the
+// already gated Brand campaign and inbox foundation.
+export function brandContractsPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_BRAND_CONTRACTS_PREVIEW === "true"
+    && brandCampaignPreviewReady() && brandInboxPreviewReady();
+}
+
 // Campaign rooms depend on Brand Inbox plus room-specific membership checks.
 // Keep room entry separately gated until both surfaces are verified.
 export function campaignRoomPreviewReady(): boolean {

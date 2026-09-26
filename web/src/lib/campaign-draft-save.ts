@@ -20,6 +20,7 @@ const definitiveSqlCodes = new Set([
   "23514", // table constraint
   "42501", // access lost
   "55000", // campaign state no longer editable
+  "40001", // the saved version is stale and must be reloaded
   "P0001", // stale version
   "28000", // session no longer authenticated
 ]);

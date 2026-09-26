@@ -13,6 +13,7 @@ struct BrandCampaignsView: View {
     let brandName: String
     let onOpenDesk: (() -> Void)?
     let onOpenCreators: (() -> Void)?
+    let onOpenContracts: (() -> Void)?
     let onOpenInbox: (() -> Void)?
 
     init(
@@ -20,12 +21,14 @@ struct BrandCampaignsView: View {
         brandName: String,
         onOpenDesk: (() -> Void)? = nil,
         onOpenCreators: (() -> Void)? = nil,
+        onOpenContracts: (() -> Void)? = nil,
         onOpenInbox: (() -> Void)? = nil
     ) {
         self.workspaceID = workspaceID
         self.brandName = brandName
         self.onOpenDesk = onOpenDesk
         self.onOpenCreators = onOpenCreators
+        self.onOpenContracts = onOpenContracts
         self.onOpenInbox = onOpenInbox
     }
 
@@ -56,6 +59,10 @@ struct BrandCampaignsView: View {
     private var creatorDiscoveryReady: Bool {
         let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_CREATORS_PREVIEW")
         return flag as? String == "YES" || flag as? Bool == true
+    }
+    private var contractsReady: Bool {
+        let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_CONTRACTS_PREVIEW")
+        return (flag as? String == "YES" || flag as? Bool == true) && inboxReady
     }
 
     var body: some View {
@@ -459,7 +466,17 @@ struct BrandCampaignsView: View {
             } else {
                 navItem("Creators", icon: "person.2", disabled: true)
             }
-            navItem("Contracts", icon: "doc.text", disabled: true)
+            if let onOpenContracts {
+                Button(action: onOpenContracts) { navItem("Contracts", icon: "doc.text") }
+                    .buttonStyle(.plain)
+            } else if contractsReady {
+                NavigationLink {
+                    BrandContractsView(workspaceID: workspaceID, brandName: brandName)
+                } label: { navItem("Contracts", icon: "doc.text") }
+                    .buttonStyle(.plain)
+            } else {
+                navItem("Contracts", icon: "doc.text", disabled: true)
+            }
             if let onOpenInbox {
                 Button(action: onOpenInbox) { navItem("Inbox", icon: "tray") }
                     .buttonStyle(.plain)

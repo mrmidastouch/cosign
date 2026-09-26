@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BrandPrivateInbox } from "@/components/brand/brand-private-inbox";
 import {
-  brandCampaignPreviewReady, brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
+  brandCampaignPreviewReady, brandContractsPreviewReady, brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
   brandInboxPreviewReady, campaignRoomPreviewReady,
   brandNotificationsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
@@ -42,6 +42,7 @@ export default async function BrandInboxPage({
   return <BrandPrivateInbox workspaceId={selected.id} brandName={selected.name}
     campaignReady={brandCampaignPreviewReady()}
     creatorsReady={brandCreatorDiscoveryPreviewReady()}
+    contractsReady={brandContractsPreviewReady()}
     deskReady={brandDeskPreviewReady()}
     roomReady={campaignRoomPreviewReady()}
     notificationsReady={brandNotificationsPreviewReady()} />;

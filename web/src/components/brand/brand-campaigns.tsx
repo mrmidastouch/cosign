@@ -50,9 +50,9 @@ function stateLabel(summary: BrandCampaignSummary): string {
 }
 
 export function ConnectedBrandCampaigns({ workspaceId, brandName, inboxReady = false,
-  creatorsReady = false, deskReady = false }: {
+  creatorsReady = false, contractsReady = false, deskReady = false }: {
   workspaceId: string; brandName: string; inboxReady?: boolean;
-  creatorsReady?: boolean; deskReady?: boolean;
+  creatorsReady?: boolean; contractsReady?: boolean; deskReady?: boolean;
 }) {
   const services = useMemo<BrandCampaignServices>(() => {
     const client = createBrowserSupabaseClient();
@@ -65,16 +65,17 @@ export function ConnectedBrandCampaigns({ workspaceId, brandName, inboxReady = f
   }, []);
   return <BrandCampaigns workspaceId={workspaceId} brandName={brandName}
     services={services} inboxReady={inboxReady} creatorsReady={creatorsReady}
-    deskReady={deskReady} />;
+    contractsReady={contractsReady} deskReady={deskReady} />;
 }
 
 export function BrandCampaigns({ workspaceId, brandName, services, inboxReady = false,
-  creatorsReady = false, deskReady = false }: {
+  creatorsReady = false, contractsReady = false, deskReady = false }: {
   workspaceId: string;
   brandName: string;
   services: BrandCampaignServices;
   inboxReady?: boolean;
   creatorsReady?: boolean;
+  contractsReady?: boolean;
   deskReady?: boolean;
 }) {
   const [campaigns, setCampaigns] = useState<BrandCampaignSummary[]>([]);
@@ -220,7 +221,8 @@ export function BrandCampaigns({ workspaceId, brandName, services, inboxReady = 
       </button>}
     </main>
     <DeskNavigation role="brand" current="Campaigns" workspaceId={workspaceId}
-      ready={{ Desk: deskReady, Campaigns: true, Creators: creatorsReady, Inbox: inboxReady }}/>
+      ready={{ Desk: deskReady, Campaigns: true, Creators: creatorsReady,
+        Contracts: contractsReady, Inbox: inboxReady }}/>
     {selected && <dialog ref={dialogRef} className="brand-campaigns__sheet"
       aria-labelledby="brand-campaign-sheet-title" onClose={() => setSelected(null)}>
         <button type="button" className="brand-campaigns__close"

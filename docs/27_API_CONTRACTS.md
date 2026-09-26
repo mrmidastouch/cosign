@@ -441,6 +441,16 @@ Migration thirty-eight adds the same `deal_origin` to `list_brand_private_inbox`
 - On timeout/unknown result, query authoritative object state before retrying mutation.
 - Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
 
+## Contracts.listBrandDrafts and Contracts.savePrivateDraft (migration 49, local only)
+
+**Purpose:** Let an active Brand workspace review accepted work and prepare private terms on an unsent draft.
+
+**Prepared operations:** `list_brand_contract_cards(workspace_id, before_at?, before_id?, limit?)` checks active membership and returns a capped, cursor-paginated set of safe display fields rather than raw `commercial_terms`. `save_brand_contract_draft_terms(deal_id, expected_version, request_id, payment_schedule, additional_terms)` appends an immutable `draft_generated` version, keeps the accepted campaign's compensation and deliverables pinned, and records a content-free audit event. It requires an active Brand member, an editable deal stage, the current unsent draft version, a supported payment schedule, and at most 5,000 characters of additional terms. An exact retry returns its original version; reuse of the key with changed input and stale versions fail. Direct client writes to the contract or private idempotency tables are denied.
+
+**Scope boundary:** These operations do not create legal-template terms, expose drafts to Creators, send or sign contracts, or change payout/payment state. The web and native Brand Contracts screens remain default-off previews. Migration 49 has not been applied to Supabase; deployment requires separate specific approval, hosted schema/history verification, and legal review before any send/sign flow is built.
+
+**Client behavior:** Pin the request UUID and payload during uncertain saves; offer only an exact retry until the result is known. Preserve the Brand's form contents after an error, refresh on stale-version conflicts, and identify the saved version as private and unsent.
+
 ## Contracts.sendContract
 
 **Purpose:** Send version for creator review.

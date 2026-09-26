@@ -826,6 +826,7 @@ struct BrandDeskView: View {
     private enum Destination: Hashable {
         case campaigns
         case creators
+        case contracts
         case inbox
         case profile
     }
@@ -846,6 +847,9 @@ struct BrandDeskView: View {
     private var campaignManagementReady: Bool { Self.flag("COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW") }
     private var creatorsReady: Bool { Self.flag("COSIGN_ENABLE_BRAND_CREATORS_PREVIEW") }
     private var inboxReady: Bool { Self.flag("COSIGN_ENABLE_BRAND_INBOX_PREVIEW") }
+    private var contractsReady: Bool {
+        Self.flag("COSIGN_ENABLE_BRAND_CONTRACTS_PREVIEW") && campaignManagementReady && inboxReady
+    }
     private var notificationsReady: Bool {
         Self.flag("COSIGN_ENABLE_NOTIFICATIONS_PREVIEW") && inboxReady &&
         Self.flag("COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW") &&
@@ -874,9 +878,25 @@ struct BrandDeskView: View {
                         priorities.padding(.top, 12)
                         sectionHeading("Campaigns", eyebrow: "Latest activity").padding(.top, 28)
                         campaignList.padding(.top, 12)
+                        if contractsReady {
+                            NavigationLink(value: Destination.contracts) {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "doc.text").font(.title3)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Unsent contract drafts").font(.headline)
+                                        Text("Prepare private terms for accepted work.")
+                                            .font(.footnote).foregroundStyle(muted)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "arrow.right").foregroundStyle(CosignTheme.purple)
+                                }
+                                .padding(15).background(surface, in: RoundedRectangle(cornerRadius: 16))
+                            }
+                            .buttonStyle(.plain).padding(.top, 27)
+                        }
                         unavailablePanel(
-                            title: "Contracts, payouts, and verified analytics are not available yet.",
-                            detail: "Cosign has not connected approved legal templates, signature evidence, a payment processor, or social analytics providers."
+                            title: "Payouts and verified analytics are not available yet.",
+                            detail: "Cosign has not connected a payment processor or social analytics providers."
                         ).padding(.top, 27)
                     }
                     .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
@@ -894,6 +914,7 @@ struct BrandDeskView: View {
                         brandName: brandName,
                         onOpenDesk: { path.removeAll() },
                         onOpenCreators: creatorsReady ? { path = [.creators] } : nil,
+                        onOpenContracts: contractsReady ? { path = [.contracts] } : nil,
                         onOpenInbox: inboxReady ? { path = [.inbox] } : nil
                     ).preferredColorScheme(colorScheme(for: appearance))
                 case .creators:
@@ -902,10 +923,27 @@ struct BrandDeskView: View {
                         brandName: brandName,
                         onOpenDesk: { path.removeAll() },
                         onOpenCampaigns: campaignManagementReady ? { path = [.campaigns] } : nil,
+                        onOpenContracts: contractsReady ? { path = [.contracts] } : nil,
+                        onOpenInbox: inboxReady ? { path = [.inbox] } : nil
+                    ).preferredColorScheme(colorScheme(for: appearance))
+                case .contracts:
+                    BrandContractsView(
+                        workspaceID: workspaceID,
+                        brandName: brandName,
+                        onOpenDesk: { path.removeAll() },
+                        onOpenCampaigns: campaignManagementReady ? { path = [.campaigns] } : nil,
+                        onOpenCreators: creatorsReady ? { path = [.creators] } : nil,
                         onOpenInbox: inboxReady ? { path = [.inbox] } : nil
                     ).preferredColorScheme(colorScheme(for: appearance))
                 case .inbox:
-                    BrandPrivateInboxView(workspaceID: workspaceID, brandName: brandName)
+                    BrandPrivateInboxView(
+                        workspaceID: workspaceID,
+                        brandName: brandName,
+                        onOpenDesk: { path.removeAll() },
+                        onOpenCampaigns: campaignManagementReady ? { path = [.campaigns] } : nil,
+                        onOpenCreators: creatorsReady ? { path = [.creators] } : nil,
+                        onOpenContracts: contractsReady ? { path = [.contracts] } : nil
+                    )
                         .preferredColorScheme(colorScheme(for: appearance))
                 case .profile:
                     BrandProfileEditorView(workspaceID: workspaceID, appearance: appearance)
@@ -1083,7 +1121,11 @@ struct BrandDeskView: View {
                     navItem("Creators", icon: "person.2")
                 }.buttonStyle(.plain)
             } else { navItem("Creators", icon: "person.2", disabled: true) }
-            navItem("Contracts", icon: "doc.text", disabled: true)
+            if contractsReady {
+                NavigationLink(value: Destination.contracts) {
+                    navItem("Contracts", icon: "doc.text")
+                }.buttonStyle(.plain)
+            } else { navItem("Contracts", icon: "doc.text", disabled: true) }
             if inboxReady {
                 NavigationLink(value: Destination.inbox) {
                     navItem("Inbox", icon: "tray")

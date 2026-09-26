@@ -35,12 +35,13 @@ const categories: { key: CampaignType | null; label: string }[] = [
 
 export function ConnectedBrandCreatorDiscovery({ workspaceId, brandName,
   campaignsReady = false, inboxReady = false, outreachReady = false,
-  deskReady = false }: {
+  contractsReady = false, deskReady = false }: {
   workspaceId: string;
   brandName: string;
   campaignsReady?: boolean;
   inboxReady?: boolean;
   outreachReady?: boolean;
+  contractsReady?: boolean;
   deskReady?: boolean;
 }) {
   const services = useMemo<DiscoveryServices>(() => {
@@ -67,18 +68,19 @@ export function ConnectedBrandCreatorDiscovery({ workspaceId, brandName,
   }, [workspaceId]);
   return <BrandCreatorDiscovery workspaceId={workspaceId} brandName={brandName}
     services={services} campaignsReady={campaignsReady} inboxReady={inboxReady}
-    outreachReady={outreachReady} deskReady={deskReady} />;
+    outreachReady={outreachReady} contractsReady={contractsReady} deskReady={deskReady} />;
 }
 
 export function BrandCreatorDiscovery({ workspaceId, brandName, services,
   campaignsReady = false, inboxReady = false, outreachReady = false,
-  deskReady = false }: {
+  contractsReady = false, deskReady = false }: {
   workspaceId: string;
   brandName: string;
   services: DiscoveryServices;
   campaignsReady?: boolean;
   inboxReady?: boolean;
   outreachReady?: boolean;
+  contractsReady?: boolean;
   deskReady?: boolean;
 }) {
   const [draftSearch, setDraftSearch] = useState("");
@@ -202,7 +204,8 @@ export function BrandCreatorDiscovery({ workspaceId, brandName, services,
         </button>}
     </main>
     <DeskNavigation role="brand" current="Creators" workspaceId={workspaceId}
-      ready={{ Desk: deskReady, Campaigns: campaignsReady, Creators: true, Inbox: inboxReady }}/>
+      ready={{ Desk: deskReady, Campaigns: campaignsReady, Creators: true,
+        Contracts: contractsReady, Inbox: inboxReady }}/>
   </div>;
 }
 

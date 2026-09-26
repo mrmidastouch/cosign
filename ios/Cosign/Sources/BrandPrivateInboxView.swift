@@ -5,6 +5,10 @@ import SwiftUI
 struct BrandPrivateInboxView: View {
     let workspaceID: UUID
     let brandName: String
+    let onOpenDesk: (() -> Void)? = nil
+    let onOpenCampaigns: (() -> Void)? = nil
+    let onOpenCreators: (() -> Void)? = nil
+    let onOpenContracts: (() -> Void)? = nil
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var rows: [BrandPrivateInboxRow] = []
@@ -26,6 +30,14 @@ struct BrandPrivateInboxView: View {
     private var roomReady: Bool {
         let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW")
         return flag as? String == "YES" || flag as? Bool == true
+    }
+    private var contractsReady: Bool {
+        let contracts = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_CONTRACTS_PREVIEW")
+        let campaigns = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW")
+        let inbox = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_BRAND_INBOX_PREVIEW")
+        return (contracts as? String == "YES" || contracts as? Bool == true) &&
+            (campaigns as? String == "YES" || campaigns as? Bool == true) &&
+            (inbox as? String == "YES" || inbox as? Bool == true)
     }
     private var notificationsReady: Bool {
         let flag = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_NOTIFICATIONS_PREVIEW")
@@ -78,10 +90,81 @@ struct BrandPrivateInboxView: View {
             }
             .scrollIndicators(.hidden)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
         .navigationTitle("Inbox")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task(id: workspaceID) { await refresh() }
+    }
+
+    private var navigationBar: some View {
+        HStack(spacing: 2) {
+            if let onOpenDesk {
+                Button(action: onOpenDesk) { navItem("Desk", icon: "house") }
+                    .buttonStyle(.plain)
+            } else { navItem("Desk", icon: "house", disabled: true) }
+            navigationItem("Campaigns", icon: "rectangle.stack",
+                           ready: flag("COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW"),
+                           action: onOpenCampaigns) {
+                BrandCampaignsView(workspaceID: workspaceID, brandName: brandName)
+            }
+            navigationItem("Creators", icon: "person.2",
+                           ready: flag("COSIGN_ENABLE_BRAND_CREATORS_PREVIEW"),
+                           action: onOpenCreators) {
+                BrandCreatorDiscoveryView(workspaceID: workspaceID, brandName: brandName)
+            }
+            if let onOpenContracts {
+                Button(action: onOpenContracts) { navItem("Contracts", icon: "doc.text") }
+                    .buttonStyle(.plain)
+            } else if contractsReady {
+                NavigationLink {
+                    BrandContractsView(workspaceID: workspaceID, brandName: brandName)
+                } label: { navItem("Contracts", icon: "doc.text") }
+                    .buttonStyle(.plain)
+            } else { navItem("Contracts", icon: "doc.text", disabled: true) }
+            navItem("Inbox", icon: "tray", selected: true)
+        }
+        .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 21))
+        .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+        .padding(.horizontal, 10).padding(.bottom, 7)
+    }
+
+    @ViewBuilder private func navigationItem<Destination: View>(
+        _ title: String, icon: String, ready: Bool, action: (() -> Void)?,
+        @ViewBuilder destination: () -> Destination
+    ) -> some View {
+        if let action {
+            Button(action: action) { navItem(title, icon: icon) }.buttonStyle(.plain)
+        } else if ready {
+            NavigationLink(destination: destination()) {
+                navItem(title, icon: icon)
+            }.buttonStyle(.plain)
+        } else {
+            navItem(title, icon: icon, disabled: true)
+        }
+    }
+
+    private func navItem(_ title: String, icon: String,
+                         selected: Bool = false, disabled: Bool = false) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 19))
+            Text(title).font(.system(size: 9, weight: .semibold))
+                .lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(selected ? CosignTheme.purple : muted.opacity(disabled ? 0.55 : 1))
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .background(selected ? CosignTheme.lavenderWash : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 15))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(disabled ? "Not available yet" : "")
+    }
+
+    private func flag(_ key: String) -> Bool {
+        let value = Bundle.main.object(forInfoDictionaryKey: key)
+        return value as? String == "YES" || value as? Bool == true
     }
 
     @ViewBuilder private var content: some View {

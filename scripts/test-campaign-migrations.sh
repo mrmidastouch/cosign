@@ -93,6 +93,8 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260926100000_support_tickets.sql \
   -f supabase/tests/support_tickets.sql \
   -f supabase/migrations/20260926110000_public_brand_campaign_cards.sql \
-  -f supabase/tests/public_brand_campaign_cards.sql
+  -f supabase/tests/public_brand_campaign_cards.sql \
+  -f supabase/migrations/20260926120000_brand_contract_draft_terms.sql \
+  -f supabase/tests/brand_contract_draft_terms.sql
 
 bash scripts/test-accept-capacity-race.sh

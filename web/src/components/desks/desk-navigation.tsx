@@ -49,7 +49,7 @@ export function DeskNavigation({ role, current, ready = {}, workspaceId }: {
     { label: "Desk", href: ready.Desk ? brandDeskHref : undefined, icon: icons.Desk },
     { label: "Campaigns", href: ready.Campaigns ? `/brand/campaigns${workspaceQuery}` : undefined, icon: icons.Campaigns },
     { label: "Creators", href: ready.Creators ? `/brand/creators${workspaceQuery}` : undefined, icon: icons.Creators },
-    { label: "Contracts", icon: icons.Contracts },
+    { label: "Contracts", href: ready.Contracts ? `/brand/contracts${workspaceQuery}` : undefined, icon: icons.Contracts },
     { label: "Inbox", href: ready.Inbox ? `/brand/inbox${workspaceQuery}` : undefined, icon: icons.Inbox },
   ];
   const destinations = role === "creator" ? creatorDestinations : brandDestinations;

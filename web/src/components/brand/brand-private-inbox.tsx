@@ -23,9 +23,10 @@ const kinds: { key: CampaignType; label: string }[] = [
 
 export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = false,
   roomReady = false, notificationsReady = false, creatorsReady = false,
-  deskReady = false }: {
+  contractsReady = false, deskReady = false }: {
   workspaceId: string; brandName: string; campaignReady?: boolean;
   roomReady?: boolean; notificationsReady?: boolean; creatorsReady?: boolean;
+  contractsReady?: boolean;
   deskReady?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
@@ -202,6 +203,7 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
         </button>}
     </main>
     <DeskNavigation role="brand" current="Inbox" workspaceId={workspaceId}
-      ready={{ Desk: deskReady, Campaigns: campaignReady, Creators: creatorsReady, Inbox: true }}/>
+      ready={{ Desk: deskReady, Campaigns: campaignReady, Creators: creatorsReady,
+        Contracts: contractsReady, Inbox: true }}/>
   </div>;
 }

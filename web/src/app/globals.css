@@ -756,6 +756,58 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-campaigns__chooser p { color: var(--muted); }
 .brand-campaigns__chooser ul { display: grid; gap: 10px; padding: 0; list-style: none; }
 .brand-campaigns__chooser a { min-height: 50px; display: flex; align-items: center; padding: 12px 18px; border: 1px solid var(--border); border-radius: 15px; background: #fff; font-weight: 700; text-decoration: none; }
+.brand-contracts__main { width: min(100%, 720px); margin: 0 auto; padding: 28px 18px 120px; }
+.brand-contracts__eyebrow { margin: 0 0 8px; color: #725ddf; font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.brand-contracts__main h1 { margin: 0; font-size: clamp(28px, 5vw, 34px); letter-spacing: -.04em; }
+.brand-contracts__lede { margin: 8px 0 22px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.brand-contracts__list { display: grid; gap: 12px; }
+.brand-contracts__card { overflow: hidden; border: 1px solid var(--border); border-radius: 18px; background: #fff; }
+.brand-contracts__category { min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 16px; color: #604bb7; background: #eee8ff; font-size: 11px; font-weight: 750; }
+.brand-contracts__category--ugc, .brand-contracts__category-chip--ugc { color: #974b79; background: #fbe9f4; }
+.brand-contracts__category--meta_ads, .brand-contracts__category-chip--meta_ads { color: #356a88; background: #e5f2f8; }
+.brand-contracts__card-body { padding: 16px 17px 15px; }
+.brand-contracts__card h2 { margin: 0 0 7px; font-size: 19px; line-height: 1.25; }
+.brand-contracts__subtitle { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.brand-contracts__summary { margin: 8px 0 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.brand-contracts__footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #efedf3; color: var(--muted); font-size: 12px; }
+.brand-contracts__footer button { min-height: 44px; margin-left: auto; padding: 0 18px; border: 1px solid #c6bced; border-radius: 999px; background: #f7f3ff; color: #5e44b8; font: inherit; font-weight: 700; cursor: pointer; }
+.brand-contracts__footer button:disabled { opacity: .55; cursor: not-allowed; }
+.brand-contracts__more, .brand-contracts__message button { width: 100%; min-height: 46px; margin-top: 18px; border: 1px solid #c6bced; border-radius: 999px; background: #fff; color: #5e44b8; font: inherit; font-weight: 700; cursor: pointer; }
+.brand-contracts__more:disabled { opacity: .6; cursor: wait; }
+.brand-contracts__message, .brand-contracts__empty { padding: 26px 18px; border: 1px solid var(--border); border-radius: 18px; background: #fff; color: var(--muted); text-align: center; }
+.brand-contracts__message p, .brand-contracts__empty p { margin: 0; line-height: 1.5; }
+.brand-contracts__empty h2 { margin: 0 0 7px; color: var(--ink); font-size: 18px; }
+.brand-contracts__sheet { position: fixed; inset: auto 0 0; width: min(100%, 660px); max-height: calc(100svh - 20px); margin: auto; overflow-y: auto; padding: 28px 22px max(24px, env(safe-area-inset-bottom)); border: 0; border-radius: 28px 28px 0 0; background: #fff; color: var(--ink); box-shadow: 0 20px 90px #1710242a; }
+.brand-contracts__sheet::backdrop { background: #2c253d78; }
+.brand-contracts__close { position: absolute; top: 13px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f0eff6; color: #514b59; font-size: 27px; cursor: pointer; }
+.brand-contracts__category-chip { display: inline-flex; min-height: 30px; align-items: center; margin: 0 54px 10px 0; padding: 0 11px; border-radius: 999px; background: #eee8ff; color: #604bb7; font-size: 11px; font-weight: 750; }
+.brand-contracts__sheet h2 { margin: 0 54px 7px 0; font-size: clamp(25px, 5vw, 32px); line-height: 1.16; letter-spacing: -.035em; }
+.brand-contracts__privacy-note { margin: 17px 0 16px; padding: 13px 15px; border: 1px solid #dfd5f7; border-radius: 13px; background: #f7f3ff; color: #4e3b88; font-size: 13px; font-weight: 700; line-height: 1.45; }
+.brand-contracts__terms { display: grid; gap: 10px; }
+.brand-contracts__terms h3 { margin: 1px 0 0; font-size: 17px; }
+.brand-contracts__terms dl { display: grid; gap: 0; margin: 0; border: 1px solid var(--border); border-radius: 14px; }
+.brand-contracts__terms dl div { display: grid; grid-template-columns: minmax(90px, .65fr) minmax(0, 1.35fr); gap: 12px; padding: 11px 13px; }
+.brand-contracts__terms dl div + div { border-top: 1px solid var(--border); }
+.brand-contracts__terms dt { color: var(--muted); font-size: 12px; }
+.brand-contracts__terms dd { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
+.brand-contracts__terms > p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.brand-contracts__terms label { margin-top: 5px; font-size: 13px; font-weight: 750; }
+.brand-contracts__terms select, .brand-contracts__terms textarea { width: 100%; min-height: 46px; padding: 11px 13px; border: 1px solid #cbc6d5; border-radius: 11px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; }
+.brand-contracts__terms textarea { min-height: 115px; resize: vertical; line-height: 1.5; }
+.brand-contracts__terms select:disabled, .brand-contracts__terms textarea:disabled { background: #f5f4f8; color: #77717d; }
+.brand-contracts__terms .brand-contracts__field-help { margin-top: -3px; }
+.brand-contracts__save-error, .brand-contracts__save-notice { margin: 14px 0 0; padding: 12px 14px; border-radius: 11px; font-size: 13px; line-height: 1.45; }
+.brand-contracts__save-error { background: #fff0f2; color: #912d46; }
+.brand-contracts__save-notice { background: #ecf8f0; color: #24623b; }
+.brand-contracts__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.brand-contracts__actions button { min-height: 48px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 750; }
+.brand-contracts__save { border: 1px solid #7254d8; background: #7354d8; color: #fff; cursor: pointer; }
+.brand-contracts__save:disabled { opacity: .58; cursor: default; }
+.brand-contracts__send { border: 1px solid #d7d1e3; background: #f0eff6; color: #77717d; cursor: not-allowed; }
+.brand-contracts__legal-note { margin: 11px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; text-align: center; }
+.brand-contracts button:focus-visible, .brand-contracts select:focus-visible, .brand-contracts textarea:focus-visible { outline: 3px solid #987be7; outline-offset: 2px; }
+.brand-contracts__chooser { width: min(100%, 660px); min-height: 100svh; margin: 0 auto; padding: 65px 18px; }
+@media (min-width: 700px) { .brand-contracts__sheet { inset: 0; border-radius: 28px; } }
 
 /* Default-off Brand Creator discovery preview. */
 .brand-creators { min-height: 100svh; background: var(--surface); }

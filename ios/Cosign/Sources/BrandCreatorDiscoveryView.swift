@@ -13,6 +13,7 @@ struct BrandCreatorDiscoveryView: View {
     let brandName: String
     let onOpenDesk: (() -> Void)?
     let onOpenCampaigns: (() -> Void)?
+    let onOpenContracts: (() -> Void)?
     let onOpenInbox: (() -> Void)?
 
     init(
@@ -20,12 +21,14 @@ struct BrandCreatorDiscoveryView: View {
         brandName: String,
         onOpenDesk: (() -> Void)? = nil,
         onOpenCampaigns: (() -> Void)? = nil,
+        onOpenContracts: (() -> Void)? = nil,
         onOpenInbox: (() -> Void)? = nil
     ) {
         self.workspaceID = workspaceID
         self.brandName = brandName
         self.onOpenDesk = onOpenDesk
         self.onOpenCampaigns = onOpenCampaigns
+        self.onOpenContracts = onOpenContracts
         self.onOpenInbox = onOpenInbox
     }
 
@@ -280,7 +283,18 @@ struct BrandCreatorDiscoveryView: View {
                     .buttonStyle(.plain)
             } else { navItem("Campaigns", icon: "rectangle.stack", disabled: true) }
             navItem("Creators", icon: "person.2", selected: true)
-            navItem("Contracts", icon: "doc.text", disabled: true)
+            if let onOpenContracts {
+                Button(action: onOpenContracts) { navItem("Contracts", icon: "doc.text") }
+                    .buttonStyle(.plain)
+            } else if previewEnabled("COSIGN_ENABLE_BRAND_CONTRACTS_PREVIEW") &&
+                        previewEnabled("COSIGN_ENABLE_BRAND_INBOX_PREVIEW") {
+                NavigationLink {
+                    BrandContractsView(workspaceID: workspaceID, brandName: brandName)
+                } label: { navItem("Contracts", icon: "doc.text") }
+                    .buttonStyle(.plain)
+            } else {
+                navItem("Contracts", icon: "doc.text", disabled: true)
+            }
             if let onOpenInbox {
                 Button(action: onOpenInbox) { navItem("Inbox", icon: "tray") }
                     .buttonStyle(.plain)
