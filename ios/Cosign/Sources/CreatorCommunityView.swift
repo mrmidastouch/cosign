@@ -15,6 +15,19 @@ private enum CreatorFriendBucket: String, CaseIterable, Identifiable {
     }
 }
 
+private enum CreatorCommunityRetry {
+    case refreshList
+    case search
+    case loadMore
+
+    var title: String {
+        switch self {
+        case .loadMore: "Try loading more"
+        case .refreshList, .search: "Try again"
+        }
+    }
+}
+
 struct CreatorCommunityView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var bucket: CreatorFriendBucket = .incoming
@@ -24,11 +37,14 @@ struct CreatorCommunityView: View {
     @State private var blocked: [CreatorBlockedProfile] = []
     @State private var results: [CreatorFriendProfile] = []
     @State private var handle = ""
+    @State private var searchFeedback: String?
+    @State private var canRetrySearch = false
     @State private var loading = true
     @State private var failed = false
     @State private var searching = false
     @State private var busy = false
     @State private var notice: String?
+    @State private var noticeRetry: CreatorCommunityRetry?
     @State private var generation = 0
 
     private var dark: Bool { colorScheme == .dark }
@@ -60,6 +76,9 @@ struct CreatorCommunityView: View {
                     }
                     .accessibilityElement(children: .contain)
                     searchCard
+                    if let searchFeedback {
+                        statusCard(searchFeedback, retry: canRetrySearch ? .search : nil)
+                    }
                     if !results.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Search result").font(.headline).foregroundStyle(ink)
@@ -67,10 +86,10 @@ struct CreatorCommunityView: View {
                         }
                     }
                     friendList
-                    safetyCard
                     if let notice {
-                        statusCard(notice, retry: !failed)
+                        statusCard(notice, retry: noticeRetry)
                     }
+                    safetyCard
                 }
                 .frame(maxWidth: 650, alignment: .leading)
                 .frame(maxWidth: .infinity)
@@ -81,7 +100,11 @@ struct CreatorCommunityView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .onAppear { Task { await refresh() } }
-        .onChange(of: bucket) { _, _ in Task { await refresh() } }
+        .onChange(of: bucket) { _, _ in
+            notice = nil
+            noticeRetry = nil
+            Task { await refresh() }
+        }
     }
 
     private var searchCard: some View {
@@ -125,7 +148,7 @@ struct CreatorCommunityView: View {
                     .font(.footnote).foregroundStyle(muted).frame(maxWidth: .infinity, minHeight: 74)
                     .background(surface, in: RoundedRectangle(cornerRadius: 15))
             } else if failed {
-                statusCard("Your \(bucket.title.lowercased()) could not load.", retry: true)
+                statusCard("Your \(bucket.title.lowercased()) could not load.", retry: .refreshList)
             } else if connections.isEmpty {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(emptyHeading).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
@@ -293,14 +316,15 @@ struct CreatorCommunityView: View {
         }
     }
 
-    private func statusCard(_ message: String, retry: Bool) -> some View {
+    private func statusCard(_ message: String, retry: CreatorCommunityRetry?) -> some View {
         VStack(spacing: 9) {
             Text(message).font(.footnote).foregroundStyle(muted).multilineTextAlignment(.center)
                 .accessibilityAddTraits(.updatesFrequently)
-            if retry {
-                Button("Try again") { Task { await refresh() } }
+            if let retry {
+                Button(retry.title) { Task { await retryNotice(retry) } }
                     .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
                     .frame(minHeight: 44)
+                    .disabled(busy || loading || loadingMore || searching)
             }
         }
         .frame(maxWidth: .infinity).padding(15)
@@ -320,18 +344,36 @@ struct CreatorCommunityView: View {
     @MainActor private func search() async {
         guard !searching && !busy else { return }
         searching = true
-        notice = nil
+        searchFeedback = nil
+        canRetrySearch = false
         do {
             results = try await CreatorFriendsService.search(handle)
-            if results.isEmpty { notice = "No published Creator with that username is available to connect." }
-        } catch { notice = "Creator search could not load. Check the username and try again." }
+            if results.isEmpty {
+                searchFeedback = "No published Creator with that username is available to connect."
+            }
+        } catch {
+            searchFeedback = "Creator search could not load. Check the username and try again."
+            canRetrySearch = true
+        }
         searching = false
+    }
+
+    @MainActor private func retryNotice(_ action: CreatorCommunityRetry) async {
+        notice = nil
+        noticeRetry = nil
+        switch action {
+        case .refreshList: await refresh()
+        case .search: searchFeedback = nil; await search()
+        case .loadMore: await loadMore()
+        }
     }
 
     @MainActor private func perform(_ action: () async throws -> Void) async {
         guard !busy else { return }
         busy = true
         notice = nil
+        noticeRetry = nil
+        searchFeedback = nil
         do {
             try await action()
             results = []
@@ -339,6 +381,7 @@ struct CreatorCommunityView: View {
         } catch {
             results = []
             notice = "This action could not be confirmed. Refresh the friend list and check its current state."
+            noticeRetry = .refreshList
             await refresh()
         }
         busy = false
@@ -366,6 +409,8 @@ struct CreatorCommunityView: View {
 
     @MainActor private func loadMore() async {
         guard let nextCursor, !loadingMore, !busy else { return }
+        notice = nil
+        noticeRetry = nil
         loadingMore = true
         do {
             let page = try await CreatorFriendsService.page(
@@ -375,6 +420,7 @@ struct CreatorCommunityView: View {
             self.nextCursor = page.nextCursor
         } catch {
             notice = "More friends could not load. Try again."
+            noticeRetry = .loadMore
         }
         loadingMore = false
     }
