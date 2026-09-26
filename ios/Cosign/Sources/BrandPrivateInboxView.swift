@@ -5,10 +5,10 @@ import SwiftUI
 struct BrandPrivateInboxView: View {
     let workspaceID: UUID
     let brandName: String
-    let onOpenDesk: (() -> Void)? = nil
-    let onOpenCampaigns: (() -> Void)? = nil
-    let onOpenCreators: (() -> Void)? = nil
-    let onOpenContracts: (() -> Void)? = nil
+    let onOpenDesk: (() -> Void)?
+    let onOpenCampaigns: (() -> Void)?
+    let onOpenCreators: (() -> Void)?
+    let onOpenContracts: (() -> Void)?
 
     init(
         workspaceID: UUID,
