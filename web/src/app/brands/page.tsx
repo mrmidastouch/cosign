@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicPrimaryAction, SiteFooter, SiteHeader } from "@/components/public-shell";
+import { createPublicMetadata } from "@/lib/public-seo";
 
-export const metadata: Metadata = {
-  title: "For brands | Cosign",
-  description: "A closer look at the brand workspace Cosign is building for creator campaigns.",
-};
+export const metadata = createPublicMetadata(
+  "For brands | Cosign",
+  "A closer look at the brand workspace Cosign is building for creator campaigns.",
+  "/brands",
+);
 
 export default function BrandsPage() {
   return (

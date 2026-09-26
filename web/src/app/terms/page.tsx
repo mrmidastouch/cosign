@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
 import { PublicStatusPage } from "@/components/public-status-page";
+import { createPublicMetadata } from "@/lib/public-seo";
 
-export const metadata: Metadata = {
-  title: "Terms | Cosign",
-  description: "Pre-launch status of Cosign's Terms of Service.",
-};
+export const metadata = createPublicMetadata(
+  "Terms | Cosign",
+  "Pre-launch status of Cosign's Terms of Service.",
+  "/terms",
+);
 
 export default function TermsPage() {
   return <PublicStatusPage title="Terms of Service" intro="Cosign’s Terms of Service are not published or approved yet." sections={[

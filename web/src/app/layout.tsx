@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import { createPublicMetadata } from "@/lib/public-seo";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Cosign",
-  description: "A shared home for creator and brand work across TikTok Shop, UGC, and Meta Ads.",
-};
+const description = "A shared home for creator and brand work across TikTok Shop, UGC, and Meta Ads.";
+export const metadata = createPublicMetadata(
+  "Cosign | Creator and brand campaign work",
+  description,
+  "/",
+);
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

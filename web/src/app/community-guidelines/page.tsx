@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
 import { PublicStatusPage } from "@/components/public-status-page";
+import { createPublicMetadata } from "@/lib/public-seo";
 
-export const metadata: Metadata = {
-  title: "Community guidelines | Cosign",
-  description: "Pre-launch status of Cosign's community safety rules.",
-};
+export const metadata = createPublicMetadata(
+  "Community guidelines | Cosign",
+  "Pre-launch status of Cosign's community safety rules.",
+  "/community-guidelines",
+);
 
 export default function CommunityGuidelinesPage() {
   return <PublicStatusPage title="Community guidelines" intro="Cosign’s community rules and enforcement process are still being prepared." sections={[

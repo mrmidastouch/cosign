@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/public-shell";
+import { createPublicMetadata } from "@/lib/public-seo";
 
-export const metadata: Metadata = {
-  title: "Account deletion | Cosign",
-  description: "Current account deletion availability for the Cosign pre-launch preview.",
-};
+export const metadata = createPublicMetadata(
+  "Account deletion | Cosign",
+  "Current account deletion availability for the Cosign pre-launch preview.",
+  "/account-deletion",
+);
 
 export default function AccountDeletionPage() {
   return (

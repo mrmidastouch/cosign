@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicPrimaryAction, SiteFooter, SiteHeader } from "@/components/public-shell";
+import { createPublicMetadata } from "@/lib/public-seo";
 
-export const metadata: Metadata = {
-  title: "For creators | Cosign",
-  description: "A closer look at the creator experience Cosign is building for TikTok Shop, UGC, and Meta Ads work.",
-};
+export const metadata = createPublicMetadata(
+  "For creators | Cosign",
+  "A closer look at the creator experience Cosign is building for TikTok Shop, UGC, and Meta Ads work.",
+  "/creators",
+);
 
 const work = [
   { kind: "shop", title: "TikTok Shop", description: "Product-led collaborations with the Shop-specific brief, account, and content context close at hand." },

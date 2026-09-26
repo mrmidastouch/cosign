@@ -1,10 +1,14 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
+import { createPublicMetadata } from "@/lib/public-seo";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Support | Cosign" };
+export const metadata = createPublicMetadata(
+  "Support | Cosign",
+  "Current help and support availability for Cosign's pre-launch preview.",
+  "/support",
+);
 export const dynamic = "force-dynamic";
 
 export default async function SupportLandingPage() {

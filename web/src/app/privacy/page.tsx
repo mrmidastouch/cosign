@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
 import { PublicStatusPage } from "@/components/public-status-page";
+import { createPublicMetadata } from "@/lib/public-seo";
 
-export const metadata: Metadata = {
-  title: "Privacy | Cosign",
-  description: "Pre-launch status of Cosign's privacy notice.",
-};
+export const metadata = createPublicMetadata(
+  "Privacy | Cosign",
+  "Pre-launch status of Cosign's privacy notice.",
+  "/privacy",
+);
 
 export default function PrivacyPage() {
   return <PublicStatusPage title="Privacy" intro="Cosign’s final Privacy Policy has not been published." sections={[
