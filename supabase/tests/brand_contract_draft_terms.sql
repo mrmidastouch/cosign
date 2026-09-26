@@ -24,13 +24,16 @@ begin
 end;
 $$;
 
-select set_config('cosign.test.contract_deal',
-  current_setting('cosign.test.outreach_deal'), false);
+select set_config('cosign.test.contract_deal', (
+  select deal.id::text from public.deals deal
+  where deal.application_id = 'a9300000-0000-0000-0000-000000000091'
+), false);
 select set_config('cosign.test.contract_workspace',
-  current_setting('cosign.test.outreach_workspace'), false);
+  (select deal.brand_workspace_id::text from public.deals deal
+    where deal.id = current_setting('cosign.test.contract_deal')::uuid), false);
 select set_config('cosign.test.contract_original_terms', (
   select contract.commercial_terms::text from public.contract_versions contract
-  where contract.deal_id = current_setting('cosign.test.outreach_deal')::uuid
+  where contract.deal_id = current_setting('cosign.test.contract_deal')::uuid
     and contract.version = 1
 ), false);
 
@@ -120,6 +123,15 @@ begin
   exception when invalid_parameter_value then
     if sqlerrm <> 'invalid_brand_contract_draft_request' then raise; end if;
   end;
+  begin
+    perform * from public.save_brand_contract_draft_terms(
+      current_setting('cosign.test.outreach_deal')::uuid, 1,
+      'b5100000-0000-0000-0000-000000000007', 'monthly', ''
+    );
+    raise exception 'signed outreach contract remained editable';
+  exception when object_not_in_prerequisite_state then
+    if sqlerrm <> 'brand_contract_draft_not_editable' then raise; end if;
+  end;
 end;
 $$;
 reset role;
@@ -191,7 +203,7 @@ end;
 $$;
 
 select set_config('request.jwt.claim.sub',
-  '00000000-0000-0000-0000-000000000090', false);
+  '00000000-0000-0000-0000-000000000091', false);
 set role authenticated;
 do $$
 declare v_deal uuid := current_setting('cosign.test.contract_deal')::uuid;
