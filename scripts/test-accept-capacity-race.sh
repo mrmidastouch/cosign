@@ -128,7 +128,7 @@ wait "$second_pid"
 wait "$first_pid"
 [[ "$blocked" == '1' ]] || { echo 'Second Accept never waited on the campaign lock' >&2; exit 1; }
 [[ ! -f "$race_dir/second_accepted" ]] || { echo 'Concurrent Accept exceeded capacity' >&2; exit 1; }
-rg -q 'campaign_acceptance_capacity_reached' "$race_dir/second.log"
+grep -Fq 'campaign_acceptance_capacity_reached' "$race_dir/second.log"
 
 result="$(psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
 select count(*)::text || ':' ||

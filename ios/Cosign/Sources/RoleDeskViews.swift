@@ -266,9 +266,15 @@ struct SelectedRoleDeskEntryView: View {
     }
 }
 
-private struct DeskProfile: Decodable {
+private struct DeskProfile: Decodable, Sendable {
     let id: UUID
     let display_name: String
+}
+
+private func loadCreatorDeskProfile(id profileID: UUID) async throws -> DeskProfile {
+    try await CosignBackend.client
+        .from("profiles").select("id, display_name")
+        .eq("id", value: profileID.uuidString).single().execute().value
 }
 
 struct CreatorDeskView: View {
@@ -646,9 +652,7 @@ struct CreatorDeskView: View {
             guard case .ready(let profileID) = try await OnboardingResumeService.creator() else {
                 throw OnboardingResumeError.inconsistentState
             }
-            let profile: DeskProfile = try await CosignBackend.client
-                .from("profiles").select("id, display_name")
-                .eq("id", value: profileID.uuidString).single().execute().value
+            let profile = try await loadCreatorDeskProfile(id: profileID)
             guard profile.id == profileID, request == generation else { return }
             creatorName = profile.display_name
         } catch {

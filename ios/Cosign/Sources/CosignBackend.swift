@@ -114,11 +114,11 @@ enum SignupIdentityMismatchError: Error {
     case existingDetails
 }
 
-struct CreatorSignupIdentity {
+struct CreatorSignupIdentity: Sendable {
     let profileID: UUID
 }
 
-struct BrandSignupIdentity {
+struct BrandSignupIdentity: Sendable {
     let workspaceID: UUID
     let profileID: UUID
 }

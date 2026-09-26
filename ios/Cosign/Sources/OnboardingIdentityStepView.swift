@@ -31,7 +31,7 @@ struct BrandIdentityStepView: View {
     }
 }
 
-private struct IdentityStepView<Result>: View {
+private struct IdentityStepView<Result: Sendable>: View {
     let role: SignupRole
     let appearance: CosignAppearance
     let onCreate: (String, String) async throws -> Result
