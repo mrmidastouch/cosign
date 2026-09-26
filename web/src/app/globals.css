@@ -871,7 +871,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-billing { min-height: 100svh; }
 .brand-billing__main { width: min(100%, 660px); min-height: calc(100svh - 74px); margin: 0 auto; padding: 24px 18px 90px; }
 .brand-billing__back { min-height: 44px; display: inline-flex; align-items: center; margin-bottom: 22px; color: var(--lilac-ink); font-size: 13px; font-weight: 750; text-decoration: none; }
-.brand-billing__main > h2, .brand-billing__sheet h2 { margin: 0 54px 18px 0; font-size: clamp(25px, 5vw, 31px); line-height: 1.18; letter-spacing: -.035em; }
+.brand-billing__main > h1, .brand-billing__sheet h2 { margin: 0 54px 18px 0; font-size: clamp(25px, 5vw, 31px); line-height: 1.18; letter-spacing: -.035em; }
 .brand-billing__card { padding: 19px; border: 1px solid var(--border); border-radius: 17px; background: var(--desk-card-surface, #fff); }
 .brand-billing__card h3 { margin: 0 0 7px; font-size: 17px; line-height: 1.3; }
 .brand-billing__card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useId, useRef } from "react";
 
-function BillingInformation({ prefix }: { prefix: string }) {
+function BillingInformation({ prefix, headingLevel }: { prefix: string; headingLevel: "h1" | "h2" }) {
+  const Heading = headingLevel;
   return <>
-    <h2 id={`${prefix}-title`}>Billing &amp; plan</h2>
+    <Heading id={`${prefix}-title`}>Billing &amp; plan</Heading>
     <section className="brand-billing__card" aria-labelledby={`${prefix}-subscription`}>
       <h3 id={`${prefix}-subscription`}>No subscription is active</h3>
       <p>Cosign has no paid subscription plan at launch.</p>
@@ -42,7 +43,7 @@ export function BrandBillingTrigger({ label = "Billing & plan", appearance = "sy
       <form method="dialog">
         <button className="brand-billing__close" aria-label="Close billing and plan">×</button>
       </form>
-      <BillingInformation prefix={prefix}/>
+      <BillingInformation prefix={prefix} headingLevel="h2"/>
     </dialog>
   </>;
 }
@@ -61,7 +62,7 @@ export function BrandBillingPage({ workspaceId, appearance = "system" }: {
     <main className="brand-billing__main" aria-labelledby={`${prefix}-title`}>
       <Link className="brand-billing__back" href={settingsHref}>Back to Brand settings</Link>
       <p className="brand-contracts__eyebrow">Brand settings</p>
-      <BillingInformation prefix={prefix}/>
+      <BillingInformation prefix={prefix} headingLevel="h1"/>
     </main>
   </div>;
 }
