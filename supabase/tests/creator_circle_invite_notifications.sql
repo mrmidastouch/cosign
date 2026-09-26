@@ -1,14 +1,10 @@
 -- Run after migrations through 20260926160000 in the shared disposable test DB.
 insert into auth.users (id) values
-  ('f0000000-0000-4000-8000-000000000061'),
   ('f0000000-0000-4000-8000-000000000062');
 insert into public.profiles (id, kind, handle, display_name, owner_user_id) values
-  ('f1000000-0000-4000-8000-000000000061','creator','circle_notify_owner',
-    'Circle Notify Owner','f0000000-0000-4000-8000-000000000061'),
   ('f1000000-0000-4000-8000-000000000062','creator','circle_notify_target',
     'Circle Notify Target','f0000000-0000-4000-8000-000000000062');
 insert into public.creator_accounts (user_id, profile_id, onboarding_state) values
-  ('f0000000-0000-4000-8000-000000000061','f1000000-0000-4000-8000-000000000061','complete'),
   ('f0000000-0000-4000-8000-000000000062','f1000000-0000-4000-8000-000000000062','complete');
 insert into public.creator_friend_connections
   (user_low_id, user_high_id, requested_by_user_id, state) values
