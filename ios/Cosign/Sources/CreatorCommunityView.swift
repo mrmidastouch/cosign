@@ -277,7 +277,7 @@ struct CreatorCommunityView: View {
     private var safetyCard: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text("Your privacy and safety").font(.headline).foregroundStyle(ink)
-            Text("Friends cannot see private deals or analytics. Direct messages stay between accepted friends.")
+            Text("Friends never see private deals or payment details. Analytics require explicit per-friend consent. Direct messages stay between accepted friends.")
                 .font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
             if !blocked.isEmpty {
                 Divider()
@@ -526,6 +526,12 @@ struct CreatorFriendProfileView: View {
     @State private var confirmRemove = false
     @State private var confirmBlock = false
     @State private var showReport = false
+    @State private var analyticsSharing: CreatorFriendAnalyticsSharing?
+    @State private var analyticsSharingFailed = false
+    @State private var analyticsShareBusy = false
+    @State private var analyticsShareAttempt: CreatorFriendAnalyticsShareAttempt?
+    @State private var analyticsShareNotice: String?
+    @State private var userID: UUID?
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -561,9 +567,12 @@ struct CreatorFriendProfileView: View {
                         .padding(18).frame(maxWidth: .infinity)
                         .background(surface, in: RoundedRectangle(cornerRadius: 19))
                         actionPanel(profile)
+                        if profile.friendship_state == "friends" {
+                            analyticsSharingPanel(profile)
+                        }
                         VStack(alignment: .leading, spacing: 5) {
                             Text("Private by default").font(.subheadline.weight(.semibold)).foregroundStyle(ink)
-                            Text("Deal details and analytics stay private. Messages are available only while you are accepted friends.")
+                            Text("Deal and payment details stay private. Analytics are shared only with explicit permission. Messages are available while you are accepted friends.")
                                 .font(.footnote).foregroundStyle(muted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(15)
@@ -641,6 +650,51 @@ struct CreatorFriendProfileView: View {
         .background(surface, in: RoundedRectangle(cornerRadius: 15))
     }
 
+    @ViewBuilder private func analyticsSharingPanel(_ profile: CreatorFriendProfile) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Analytics sharing").font(.headline).foregroundStyle(ink)
+                .accessibilityAddTraits(.isHeader)
+            if analyticsSharingFailed {
+                Text("Sharing settings could not be confirmed. Refresh the profile to try again.")
+                    .font(.footnote).foregroundStyle(muted)
+            } else if let analyticsSharing {
+                Toggle("Share your analytics with \(profile.display_name)", isOn: Binding(
+                    get: { analyticsSharing.shared_by_me },
+                    set: { requested in Task { await setAnalyticsSharing(requested) } }
+                ))
+                .disabled(analyticsShareBusy || analyticsShareAttempt != nil)
+                .font(.subheadline.weight(.semibold)).tint(CosignTheme.purple)
+                Text(analyticsSharing.shared_by_me
+                    ? "Sharing permission is on. Verified analytics are not connected yet, so no metrics are shown."
+                    : "Sharing is off by default. Only this friend can see analytics you choose to share.")
+                    .font(.footnote).foregroundStyle(muted)
+                Text(analyticsSharing.shared_with_me
+                    ? "\(profile.display_name) has chosen to share analytics with you. Verified metrics are not connected yet."
+                    : "\(profile.display_name) has not chosen to share analytics with you.")
+                    .font(.footnote).foregroundStyle(muted)
+            } else {
+                ProgressView("Checking sharing settings…")
+                    .font(.footnote).foregroundStyle(muted)
+            }
+            if let analyticsShareAttempt {
+                Text("Your last change is still unconfirmed.")
+                    .font(.footnote).foregroundStyle(muted)
+                Button(analyticsShareBusy ? "Checking…" : "Retry same setting") {
+                    Task { await submitAnalyticsShare(analyticsShareAttempt) }
+                }
+                .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                .frame(minHeight: 44).disabled(analyticsShareBusy)
+            }
+            if let analyticsShareNotice {
+                Text(analyticsShareNotice).font(.footnote).foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+        }
+        .padding(15).frame(maxWidth: .infinity, alignment: .leading)
+        .background(surface, in: RoundedRectangle(cornerRadius: 15))
+    }
+
     @MainActor private func runProfileAction(_ action: String) async {
         guard let profile else { return }
         busy = true
@@ -680,11 +734,165 @@ struct CreatorFriendProfileView: View {
     @MainActor private func refresh() async {
         loading = true
         failed = false
+        profile = nil
+        analyticsSharing = nil
+        analyticsShareAttempt = nil
+        analyticsSharingFailed = false
+        analyticsShareNotice = nil
         do {
+            let currentUserID = try await CosignBackend.client.auth.user().id
+            userID = currentUserID
             profile = try await CreatorFriendsService.profile(profileID)
-            if profile == nil { failed = true }
-        } catch { failed = true }
+            guard let profile else {
+                failed = true
+                loading = false
+                return
+            }
+
+            let savedAttempt = try CreatorFriendAnalyticsShareAttemptStore.load(
+                userID: currentUserID, profileID: profileID
+            )
+            analyticsShareAttempt = savedAttempt
+            if profile.friendship_state == "friends" {
+                analyticsSharing = try await CreatorFriendsService.analyticsSharing(
+                    profileID: profileID
+                )
+                if analyticsSharing == nil { analyticsSharingFailed = true }
+                if savedAttempt != nil {
+                    analyticsShareNotice = "Retry the same setting to confirm whether it reached the server."
+                }
+            } else {
+                analyticsSharing = nil
+                if let savedAttempt {
+                    if clearAnalyticsShareAttempt(
+                        userID: currentUserID,
+                        attempt: savedAttempt
+                    ) {
+                        analyticsShareNotice = nil
+                    } else {
+                        notice = analyticsShareNotice
+                    }
+                }
+            }
+        } catch {
+            if profile?.friendship_state == "friends" {
+                analyticsSharingFailed = true
+            } else if profile != nil {
+                notice = "The saved analytics retry could not be checked. Refresh before changing this friendship."
+            } else {
+                failed = true
+            }
+        }
         loading = false
+    }
+
+    @MainActor private func clearAnalyticsShareAttempt(
+        userID: UUID, attempt: CreatorFriendAnalyticsShareAttempt
+    ) -> Bool {
+        do {
+            try CreatorFriendAnalyticsShareAttemptStore.clear(
+                userID: userID, profileID: profileID
+            )
+            analyticsShareAttempt = nil
+            return true
+        } catch {
+            analyticsShareAttempt = attempt
+            analyticsShareNotice = "This device could not clear the saved retry safely. Retry the same setting to reconcile it."
+            return false
+        }
+    }
+
+    @MainActor private func setAnalyticsSharing(_ shared: Bool) async {
+        guard !analyticsShareBusy, analyticsShareAttempt == nil,
+              let userID, let analyticsSharing else { return }
+        let attempt = CreatorFriendAnalyticsShareAttempt(
+            profileID: profileID, requestID: UUID(),
+            expectedVersion: analyticsSharing.my_version, shared: shared
+        )
+        await submitAnalyticsShare(attempt, userID: userID)
+    }
+
+    @MainActor private func submitAnalyticsShare(
+        _ attempt: CreatorFriendAnalyticsShareAttempt, userID suppliedUserID: UUID? = nil
+    ) async {
+        guard !analyticsShareBusy else { return }
+        let currentUserID: UUID
+        do {
+            if let suppliedUserID {
+                currentUserID = suppliedUserID
+            } else if let userID {
+                currentUserID = userID
+            } else {
+                currentUserID = try await CosignBackend.client.auth.user().id
+            }
+            try CreatorFriendAnalyticsShareAttemptStore.save(attempt, userID: currentUserID)
+        } catch {
+            analyticsShareNotice = "This device could not securely save the retry details, so nothing was sent. Try again."
+            return
+        }
+        userID = currentUserID
+        analyticsShareAttempt = attempt
+        analyticsShareBusy = true
+        analyticsShareNotice = nil
+        defer { analyticsShareBusy = false }
+        do {
+            let result = try await CreatorFriendsService.setAnalyticsSharing(attempt)
+            guard result.shared == attempt.shared else {
+                throw CreatorFriendsError.mismatchedResult
+            }
+            let cleared = clearAnalyticsShareAttempt(
+                userID: currentUserID, attempt: attempt
+            )
+            if cleared {
+                analyticsShareNotice = attempt.shared
+                    ? "You chose to share analytics with this friend."
+                    : "Analytics sharing with this friend is off."
+            }
+            analyticsSharing = try await CreatorFriendsService.analyticsSharing(profileID: profileID)
+            if analyticsSharing == nil { analyticsSharingFailed = true }
+        } catch {
+            do {
+                guard let latest = try await CreatorFriendsService.analyticsSharing(
+                    profileID: profileID
+                ) else {
+                    let cleared = clearAnalyticsShareAttempt(
+                        userID: currentUserID, attempt: attempt
+                    )
+                    analyticsSharingFailed = true
+                    if cleared {
+                        analyticsShareNotice = "This friendship is no longer available for analytics sharing."
+                    }
+                    return
+                }
+                if latest.my_version > attempt.expectedVersion,
+                   latest.shared_by_me == attempt.shared {
+                    let cleared = clearAnalyticsShareAttempt(
+                        userID: currentUserID, attempt: attempt
+                    )
+                    analyticsSharing = latest
+                    analyticsSharingFailed = false
+                    if cleared {
+                        analyticsShareNotice = "Your sharing preference is confirmed on the server."
+                    }
+                } else if latest.my_version != attempt.expectedVersion
+                            || latest.shared_by_me != (analyticsSharing?.shared_by_me ?? false) {
+                    let cleared = clearAnalyticsShareAttempt(
+                        userID: currentUserID, attempt: attempt
+                    )
+                    analyticsSharing = latest
+                    analyticsSharingFailed = false
+                    if cleared {
+                        analyticsShareNotice = "Sharing settings changed on another device. Review the current setting before changing it again."
+                    }
+                } else {
+                    analyticsShareAttempt = attempt
+                    analyticsShareNotice = "We couldn’t confirm this change. Retry the same setting or refresh the profile."
+                }
+            } catch {
+                analyticsShareAttempt = attempt
+                analyticsShareNotice = "We couldn’t confirm this change because the server could not be reached. Retry the same setting."
+            }
+        }
     }
 
 }

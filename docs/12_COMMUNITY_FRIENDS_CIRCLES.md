@@ -8,7 +8,7 @@ Friends and Creator Circles live under one Community destination. Preserve switc
 
 Search by unique Cosign username. Support incoming/sent requests, accept/decline/cancel, profile tap-through, one-to-one messaging, removal, block/report/privacy. A friend profile is not the same as the professional brand applicant profile.
 
-Friend-shared analytics are private by default and visible only with explicit creator sharing. Campaign amounts, private brands/deals, deal-tracking accounts, and non-shared analytics must not leak.
+Friend-shared analytics are private by default and visible only with explicit, per-friend creator sharing. Creators can revoke consent; ending or blocking a friendship automatically revokes both directions. Reads and mutations require an accepted, unblocked friendship and use versioned server state with an idempotent request ID. Campaign amounts, private brands/deals, deal-tracking accounts, and non-shared analytics must not leak. Consent state alone is not an analytics metric: do not display numeric analytics until a verified provider data source is connected.
 
 ## Circles
 

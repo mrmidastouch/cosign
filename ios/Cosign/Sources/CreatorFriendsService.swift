@@ -84,6 +84,25 @@ struct CreatorFriendMessageAttempt: Codable, Equatable {
     let body: String
 }
 
+struct CreatorFriendAnalyticsSharing: Decodable, Equatable {
+    let shared_by_me: Bool
+    let shared_with_me: Bool
+    let my_version: Int
+    let their_version: Int
+}
+
+struct CreatorFriendAnalyticsShareResult: Decodable, Equatable {
+    let shared: Bool
+    let version: Int
+}
+
+struct CreatorFriendAnalyticsShareAttempt: Codable, Equatable {
+    let profileID: UUID
+    let requestID: UUID
+    let expectedVersion: Int
+    let shared: Bool
+}
+
 private struct SearchParameters: Encodable { let p_handle: String }
 private struct ProfileParameters: Encodable { let p_profile_id: UUID }
 private struct ListFriendsParameters: Encodable {
@@ -111,6 +130,13 @@ private struct ReportParameters: Encodable {
     let p_target_profile_id: UUID
     let p_category: String
     let p_details: String
+    let p_request_id: UUID
+}
+private struct AnalyticsShareProfileParameters: Encodable { let p_profile_id: UUID }
+private struct SetAnalyticsShareParameters: Encodable {
+    let p_profile_id: UUID
+    let p_shared: Bool
+    let p_expected_version: Int
     let p_request_id: UUID
 }
 private struct ThreadParameters: Encodable { let p_profile_id: UUID }
@@ -165,6 +191,40 @@ enum CreatorFriendsService {
             throw CreatorFriendsError.mismatchedResult
         }
         return rows.first
+    }
+
+    static func analyticsSharing(
+        profileID: UUID
+    ) async throws -> CreatorFriendAnalyticsSharing? {
+        let rows: [CreatorFriendAnalyticsSharing] = try await CosignBackend.client
+            .rpc("get_creator_friend_analytics_sharing",
+                 params: AnalyticsShareProfileParameters(p_profile_id: profileID))
+            .execute().value
+        guard rows.count <= 1, rows.allSatisfy({ state in
+            state.my_version >= 0 && state.their_version >= 0 &&
+                (state.my_version > 0 || !state.shared_by_me) &&
+                (state.their_version > 0 || !state.shared_with_me)
+        }) else { throw CreatorFriendsError.mismatchedResult }
+        return rows.first
+    }
+
+    static func setAnalyticsSharing(
+        _ attempt: CreatorFriendAnalyticsShareAttempt
+    ) async throws -> CreatorFriendAnalyticsShareResult {
+        guard attempt.expectedVersion >= 0 else { throw CreatorFriendsError.invalidPage }
+        let rows: [CreatorFriendAnalyticsShareResult] = try await CosignBackend.client
+            .rpc("set_creator_friend_analytics_sharing", params: SetAnalyticsShareParameters(
+                p_profile_id: attempt.profileID,
+                p_shared: attempt.shared,
+                p_expected_version: attempt.expectedVersion,
+                p_request_id: attempt.requestID
+            ))
+            .execute().value
+        guard rows.count == 1, let result = rows.first,
+              result.version >= 0, result.version > 0 || !result.shared else {
+            throw CreatorFriendsError.mismatchedResult
+        }
+        return result
     }
 
     static func page(

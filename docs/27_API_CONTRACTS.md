@@ -918,6 +918,32 @@ Migration thirty-eight adds the same `deal_origin` to `list_brand_private_inbox`
 - On timeout/unknown result, query authoritative object state before retrying mutation.
 - Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
 
+## Community.getFriendAnalyticsSharing (migration 55, local only)
+
+**Purpose:** Read only the two consent directions for an accepted Creator friendship: whether the signed-in Creator shares with this friend, and whether the friend shares with the signed-in Creator. Returns current versions with the booleans. The RPC returns no metric values and returns no row when the profile is unavailable, the relationship is not accepted, or either person has blocked the other. Consent defaults to off.
+
+**Required properties:**
+- Require a completed Creator session and a published, completed Creator target.
+- Recheck an accepted friendship and absence of blocks on every call.
+- Expose only the current pair's directed consent booleans and versions; never read or return deal, payment, tracking-account, or analytics data.
+- Keep the backing state table inaccessible to client roles and protected by RLS.
+
+## Community.setFriendAnalyticsSharing (migration 55, local only)
+
+**Purpose:** Enable or revoke the signed-in Creator's analytics consent for one accepted friend.
+
+**Required properties:**
+- Require the completed Creator owner, exact friend profile, accepted friendship, and absence of blocks on every call.
+- Default off; reject stale versions; increment a version only when the consent state changes.
+- Automatically revoke both directions when a friendship ends, preserve the increased versions, and audit each active consent revocation so re-friending does not restore old access.
+- Deduplicate retries by actor and request UUID, reject a reused key with changed input, and audit every successful request without storing metric data.
+- Return only the confirmed consent boolean and version. The currently unavailable provider-backed metrics must remain absent from the response.
+
+**Client behavior:**
+- Keep the saved state until the server confirms a change. On an unknown result, retry the exact request or read the authoritative version before a new action.
+- Show that analytics metrics are unavailable until a verified provider data source exists.
+- Keep Campaign, Deal, payment, and tracking-account details private regardless of consent.
+
 ## Community.createCircle
 
 **Purpose:** Create after rank gate.

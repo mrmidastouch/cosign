@@ -12,7 +12,8 @@ import {
   CreatorFriendActionSession, listBlockedCreators, listCreatorFriendPage,
   searchCreatorsForFriends, signedCreatorFriendPortraitUrl,
   type BlockedCreator, type CreatorFriendCommand, type CreatorFriendConnection,
-  type CreatorFriendProfileDetail, type CreatorFriendSearchResult,
+  type CreatorFriendAnalyticsSharing, type CreatorFriendProfileDetail,
+  type CreatorFriendSearchResult,
 } from "@/lib/supabase/creator-friends";
 
 type Bucket = FriendBucket;
@@ -175,7 +176,7 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       const uncertain = services.actions.hasPendingResult;
       setRetryPending(uncertain);
       if (!uncertain) setPendingCommand(null);
-      setActionMessage(creatorActionFailure(error, uncertain));
+      setActionMessage(creatorActionFailure(error, uncertain, command));
       return false;
     } finally {
       setBusy(false);
@@ -200,7 +201,7 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       const uncertain = services.actions.hasPendingResult;
       setRetryPending(uncertain);
       if (!uncertain) setPendingCommand(null);
-      setActionMessage(creatorActionFailure(error, uncertain));
+      setActionMessage(creatorActionFailure(error, uncertain, pendingCommand ?? undefined));
     } finally {
       setBusy(false);
     }
@@ -317,7 +318,7 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       <section className="community-safety" aria-labelledby="community-safety-heading">
         <p className="role-desk__eyebrow">Your privacy and safety</p>
         <h2 id="community-safety-heading">You choose what you share</h2>
-        <p>Friend connections do not reveal private deals or analytics. Direct messages stay between accepted friends. Circle access follows Creator rank milestones.</p>
+        <p>Friend connections never reveal private deals or payment details. Analytics require explicit per-friend consent. Direct messages stay private to accepted friends. Circle access follows Creator rank milestones.</p>
         <details>
           <summary>Blocked creators</summary>
           {blockedState === "loading" && <p role="status">Loading…</p>}
@@ -469,7 +470,9 @@ function ReportForm({ profileId, disabled, onReport }: {
   </details>;
 }
 
-function creatorActionFailure(cause: unknown, uncertain: boolean): string {
+function creatorActionFailure(
+  cause: unknown, uncertain: boolean, command?: CreatorFriendCommand,
+): string {
   if (uncertain) {
     return "We couldn’t confirm this action. Retry the same request, or refresh the list and check its current state.";
   }
@@ -479,7 +482,9 @@ function creatorActionFailure(cause: unknown, uncertain: boolean): string {
     return "You’ve reached the limit for new friend requests in the last 24 hours. Try again later.";
   }
   if (code === "P0001") {
-    return "This relationship changed on another device. Refresh the list before trying again.";
+    return command?.operation === "share_analytics"
+      ? "This analytics-sharing setting changed on another device. Refresh the profile before trying again."
+      : "This relationship changed on another device. Refresh the list before trying again.";
   }
   if (code === "42501" || code === "28000") {
     return "This Creator or relationship is no longer available to your account.";
@@ -490,8 +495,9 @@ function creatorActionFailure(cause: unknown, uncertain: boolean): string {
   return "The action could not be completed. Refresh and check the current state.";
 }
 
-export function CreatorFriendProfileActions({ profile }: {
+export function CreatorFriendProfileActions({ profile, sharing }: {
   profile: CreatorFriendProfileDetail;
+  sharing: CreatorFriendAnalyticsSharing | null;
 }) {
   const router = useRouter();
   const session = useMemo(() => new CreatorFriendActionSession(createBrowserSupabaseClient()), []);
@@ -517,7 +523,7 @@ export function CreatorFriendProfileActions({ profile }: {
       const uncertain = session.hasPendingResult;
       setRetryPending(uncertain);
       if (!uncertain) setPendingCommand(null);
-      setMessage(creatorActionFailure(error, uncertain));
+      setMessage(creatorActionFailure(error, uncertain, command));
       return false;
     } finally {
       setBusy(false);
@@ -539,7 +545,7 @@ export function CreatorFriendProfileActions({ profile }: {
       const uncertain = session.hasPendingResult;
       setRetryPending(uncertain);
       if (!uncertain) setPendingCommand(null);
-      setMessage(creatorActionFailure(error, uncertain));
+      setMessage(creatorActionFailure(error, uncertain, pendingCommand ?? undefined));
     } finally {
       setBusy(false);
     }
@@ -574,6 +580,35 @@ export function CreatorFriendProfileActions({ profile }: {
         href={`/app/creator/community/friends/${encodeURIComponent(profile.profile_id)}/messages`}>
         Message {profile.display_name}
       </Link>
+      <section className="community-analytics-share" aria-labelledby="friend-analytics-title">
+        <h2 id="friend-analytics-title">Analytics sharing</h2>
+        {sharing === null ? <p role="status">
+          Your sharing settings could not be confirmed. Reload the profile to try again.
+        </p> : <>
+          <label>
+            <input type="checkbox" checked={sharing.shared_by_me} disabled={disabled}
+              onChange={(event) => void act({
+                operation: "share_analytics", profileId: profile.profile_id,
+                shared: event.currentTarget.checked, expectedVersion: sharing.my_version,
+              }, event.currentTarget.checked
+                ? "You chose to share analytics with this friend."
+                : "Analytics sharing with this friend is off.")}/>
+            <span><strong>Share your analytics with {profile.display_name}</strong>
+              <small>Only this friend can see analytics you choose to share. Campaign, deal, and payment details stay private.</small>
+            </span>
+          </label>
+          <p className="community-analytics-share__status" role="status">
+            {sharing.shared_by_me
+              ? "Sharing permission is on. Verified analytics are not connected yet, so no metrics are shown."
+              : "Sharing is off by default. Verified analytics are not connected yet."}
+          </p>
+          <p className="community-analytics-share__recipient" role="status">
+            {sharing.shared_with_me
+              ? `${profile.display_name} has chosen to share analytics with you. Verified metrics are not connected yet.`
+              : `${profile.display_name} has not chosen to share analytics with you.`}
+          </p>
+        </>}
+      </section>
       <details className="community-profile-manage">
         <summary>Manage friendship</summary>
         <div className="community-person__menu">

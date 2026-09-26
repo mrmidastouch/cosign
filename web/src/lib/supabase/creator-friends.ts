@@ -29,6 +29,12 @@ export type CreatorFriendProfileDetail = CreatorFriendProfile & {
   connection_version: number | null;
   connection_direction: "incoming" | "sent" | "friends" | null;
 };
+export type CreatorFriendAnalyticsSharing = {
+  shared_by_me: boolean;
+  shared_with_me: boolean;
+  my_version: number;
+  their_version: number;
+};
 export type CreatorFriendCursor = { updatedAt: string; connectionId: string };
 export type CreatorFriendPage = {
   connections: CreatorFriendConnection[];
@@ -45,6 +51,7 @@ type FriendsDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
     Functions: Omit<Database["public"]["Functions"],
       "search_creators_for_friends" | "get_creator_friend_profile"
+      | "get_creator_friend_analytics_sharing" | "set_creator_friend_analytics_sharing"
       | "list_my_creator_friend_connections" | "list_my_blocked_creators"
       | "send_creator_friend_request" | "transition_creator_friend_connection"
       | "block_creator" | "unblock_creator" | "report_creator"> & {
@@ -59,6 +66,17 @@ type FriendsDatabase = Omit<Database, "public"> & {
       get_creator_friend_profile: {
         Args: { p_profile_id: string };
         Returns: Array<CreatorFriendProfileDetail>;
+      };
+      get_creator_friend_analytics_sharing: {
+        Args: { p_profile_id: string };
+        Returns: Array<CreatorFriendAnalyticsSharing>;
+      };
+      set_creator_friend_analytics_sharing: {
+        Args: {
+          p_profile_id: string; p_shared: boolean;
+          p_expected_version: number; p_request_id: string;
+        };
+        Returns: Array<{ shared: boolean; version: number }>;
       };
       list_my_creator_friend_connections: {
         Args: {
@@ -171,6 +189,24 @@ export async function getCreatorFriendProfile(
   return data[0] ?? null;
 }
 
+export async function getCreatorFriendAnalyticsSharing(
+  client: SupabaseClient<Database>, profileId: string,
+): Promise<CreatorFriendAnalyticsSharing | null> {
+  if (!uuid.test(profileId)) throw new Error("Invalid Creator profile.");
+  const { data, error } = await pendingClient(client)
+    .rpc("get_creator_friend_analytics_sharing", { p_profile_id: profileId.toLowerCase() });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length > 1 || data.some((row) =>
+    typeof row.shared_by_me !== "boolean" || typeof row.shared_with_me !== "boolean"
+    || !Number.isInteger(row.my_version) || row.my_version < 0
+    || !Number.isInteger(row.their_version) || row.their_version < 0
+    || (row.my_version === 0 && row.shared_by_me)
+    || (row.their_version === 0 && row.shared_with_me))) {
+    throw new Error("Friend analytics sharing was not confirmed by the server.");
+  }
+  return data[0] ?? null;
+}
+
 export async function listCreatorFriendPage(
   client: SupabaseClient<Database>, options: {
     bucket?: CreatorFriendBucket; before?: CreatorFriendCursor | null; limit?: number;
@@ -240,13 +276,14 @@ export async function signedCreatorFriendPortraitUrl(
 
 export type CreatorFriendCommand =
   | { operation: "send"; profileId: string }
+  | { operation: "share_analytics"; profileId: string; shared: boolean; expectedVersion: number }
   | { operation: "transition"; connectionId: string; action: "accept" | "decline" | "cancel" | "remove"; expectedVersion: number }
   | { operation: "block" | "unblock"; profileId: string }
   | { operation: "report"; profileId: string; category: string; details: string };
 export type CreatorFriendAttempt = CreatorFriendCommand & { requestId: string };
 export type CreatorFriendResult = {
   connectionId?: string; state?: string; version?: number;
-  blocked?: boolean; removed?: boolean; reportId?: string;
+  blocked?: boolean; removed?: boolean; reportId?: string; shared?: boolean;
 };
 
 const definitiveCodes = new Set([
@@ -261,6 +298,13 @@ function validateCommand(command: CreatorFriendCommand): void {
   if (command.operation === "send" || command.operation === "block"
       || command.operation === "unblock") {
     if (!uuid.test(command.profileId)) throw new Error("Invalid Creator profile.");
+    return;
+  }
+  if (command.operation === "share_analytics") {
+    if (!uuid.test(command.profileId) || typeof command.shared !== "boolean"
+        || !Number.isInteger(command.expectedVersion) || command.expectedVersion < 0) {
+      throw new Error("Invalid friend analytics sharing state.");
+    }
     return;
   }
   if (command.operation === "transition") {
@@ -306,6 +350,24 @@ async function performFriendCommand(
       throw new Error("Friend request update was not confirmed by the server.");
     }
     return { connectionId: result.connection_id, state: result.state, version: result.version };
+  }
+  if (attempt.operation === "share_analytics") {
+    if (!uuid.test(attempt.profileId) || typeof attempt.shared !== "boolean"
+        || !Number.isInteger(attempt.expectedVersion) || attempt.expectedVersion < 0) {
+      throw new Error("Invalid friend analytics sharing state.");
+    }
+    const { data, error } = await rpc.rpc("set_creator_friend_analytics_sharing", {
+      p_profile_id: attempt.profileId.toLowerCase(), p_shared: attempt.shared,
+      p_expected_version: attempt.expectedVersion, p_request_id: attempt.requestId,
+    });
+    if (error) throw error;
+    const result = data?.[0];
+    if (!result || typeof result.shared !== "boolean"
+        || !Number.isInteger(result.version) || result.version < 0
+        || (result.version === 0 && result.shared)) {
+      throw new Error("Friend analytics sharing was not confirmed by the server.");
+    }
+    return { shared: result.shared, version: result.version };
   }
   if (attempt.operation === "block" || attempt.operation === "unblock") {
     if (!uuid.test(attempt.profileId)) throw new Error("Invalid Creator profile.");

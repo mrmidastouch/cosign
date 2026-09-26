@@ -9,7 +9,8 @@ import {
 } from "@/lib/onboarding-preview-gate";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import {
-  getCreatorFriendProfile, signedCreatorFriendPortraitUrl,
+  getCreatorFriendAnalyticsSharing, getCreatorFriendProfile,
+  signedCreatorFriendPortraitUrl,
   type CreatorFriendProfileDetail,
 } from "@/lib/supabase/creator-friends";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -53,6 +54,9 @@ export default async function CreatorFriendProfilePage({
   }
   if (!profile) notFound();
   const portrait = await signedCreatorFriendPortraitUrl(client, profile).catch(() => null);
+  const analyticsSharing = profile.friendship_state === "friends"
+    ? await getCreatorFriendAnalyticsSharing(client, profileId).catch(() => null)
+    : null;
 
   return <div className="role-desk role-desk--creator community-page">
     <header className="role-desk__header">
@@ -79,9 +83,9 @@ export default async function CreatorFriendProfilePage({
             : profile.friendship_state === "incoming_pending" ? "Friend request for you"
             : profile.friendship_state === "outgoing_pending" ? "Your request is waiting"
             : "Private by default"}</strong>
-          <p>Cosign does not share private deal details or analytics here. Private messages are available while this friendship is active.</p>
+          <p>Private deals and payment details stay private. Analytics are shared only with explicit permission. Private messages are available while this friendship is active.</p>
         </div>
-        <CreatorFriendProfileActions profile={profile}/>
+        <CreatorFriendProfileActions profile={profile} sharing={analyticsSharing}/>
       </article>
     </main>
     <DeskNavigation role="creator" current="Community" ready={{

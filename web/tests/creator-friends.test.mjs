@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   CreatorFriendActionSession,
+  getCreatorFriendAnalyticsSharing,
   getCreatorFriendProfile,
   searchCreatorsForFriends,
   signedCreatorFriendPortraitUrl,
@@ -34,6 +35,40 @@ test("friend request retries preserve the same idempotency key", async () => {
   assert.deepEqual(result, { connectionId, state: "pending", version: 1 });
   assert.equal(session.hasPendingResult, false);
   assert.equal(client.calls.length, 2);
+  assert.equal(client.calls[0][1].p_request_id, requestId);
+  assert.equal(client.calls[1][1].p_request_id, requestId);
+});
+
+test("friend analytics consent reads only validated server state", async () => {
+  const state = {
+    shared_by_me: true, shared_with_me: false, my_version: 3, their_version: 0,
+  };
+  assert.deepEqual(await getCreatorFriendAnalyticsSharing(fakeClient([
+    { data: [state], error: null },
+  ]), profileId), state);
+  assert.equal(await getCreatorFriendAnalyticsSharing(fakeClient([
+    { data: [], error: null },
+  ]), profileId), null);
+  await assert.rejects(getCreatorFriendAnalyticsSharing(fakeClient([
+    { data: [{ ...state, shared_with_me: "yes" }], error: null },
+  ]), profileId), /not confirmed/);
+  await assert.rejects(getCreatorFriendAnalyticsSharing(fakeClient([]), "bad"), /Invalid Creator profile/);
+});
+
+test("friend analytics consent retries reuse the same idempotency key", async () => {
+  const client = fakeClient([
+    { data: null, error: new Error("connection reset") },
+    { data: [{ shared: true, version: 1 }], error: null },
+  ]);
+  const session = new CreatorFriendActionSession(client, () => requestId);
+  const command = {
+    operation: "share_analytics", profileId, shared: true, expectedVersion: 0,
+  };
+  await assert.rejects(session.run(command), /connection reset/);
+  assert.equal(session.hasPendingResult, true);
+  assert.deepEqual(await session.retryPending(), { shared: true, version: 1 });
+  assert.equal(client.calls.length, 2);
+  assert.equal(client.calls[0][0], "set_creator_friend_analytics_sharing");
   assert.equal(client.calls[0][1].p_request_id, requestId);
   assert.equal(client.calls[1][1].p_request_id, requestId);
 });
