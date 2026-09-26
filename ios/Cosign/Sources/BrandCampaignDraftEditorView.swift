@@ -129,9 +129,23 @@ private struct CampaignEditorSaveAttempt {
     let requestID: UUID
 }
 
-private struct CampaignEditorMembership: Decodable {
+private struct CampaignEditorMembership: Decodable, Sendable {
     let role: String
     let revoked_at: String?
+}
+
+private func loadCampaignEditorMembership(
+    workspaceID: UUID,
+    userID: UUID
+) async throws -> CampaignEditorMembership? {
+    try await CosignBackend.client
+        .from("brand_memberships")
+        .select("role,revoked_at")
+        .eq("workspace_id", value: workspaceID.uuidString)
+        .eq("user_id", value: userID.uuidString)
+        .maybeSingle()
+        .execute()
+        .value
 }
 
 private struct PendingShopPhoto {
@@ -652,14 +666,10 @@ struct BrandCampaignDraftEditorView: View {
                 throw CampaignEditorError.invalid("This campaign draft is unavailable.")
             }
             let user = try await CosignBackend.client.auth.user()
-            let membership: CampaignEditorMembership? = try await CosignBackend.client
-                .from("brand_memberships")
-                .select("role,revoked_at")
-                .eq("workspace_id", value: workspaceID.uuidString)
-                .eq("user_id", value: user.id.uuidString)
-                .maybeSingle()
-                .execute()
-                .value
+            let membership = try await loadCampaignEditorMembership(
+                workspaceID: workspaceID,
+                userID: user.id
+            )
             guard membership?.role == "owner", membership?.revoked_at == nil else {
                 throw CampaignEditorError.invalid("You cannot edit this campaign draft.")
             }
