@@ -176,7 +176,7 @@ begin
   begin
     perform * from public.join_creator_circle(
       current_setting('cosign.test.circle_private')::uuid,
-      'f4000000-0000-4000-8000-000000000055');
+      'f4000000-0000-4000-8000-000000000070');
     raise exception 'private circle accepted a direct join';
   exception when insufficient_privilege then
     if sqlerrm <> 'creator_circle_unavailable' then raise; end if;
