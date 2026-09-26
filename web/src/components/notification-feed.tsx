@@ -24,8 +24,8 @@ function eventCopy(event: InAppNotification["event_type"], role: NotificationRol
   return "New campaign room message";
 }
 
-export function NotificationFeed({ role, backHref }: {
-  role: NotificationRole; backHref: string;
+export function NotificationFeed({ role, backHref, preferencesHref }: {
+  role: NotificationRole; backHref: string; preferencesHref?: string;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const router = useRouter();
@@ -100,6 +100,9 @@ export function NotificationFeed({ role, backHref }: {
         <p>{unread === null ? "Unread count unavailable"
           : `${unread} unread`}</p>
       </div>
+      {preferencesHref && <Link href={preferencesHref} className="notification-feed__preferences">
+        Preferences
+      </Link>}
     </header>
     <main className="notification-feed__main">
       {state === "loading" && <p className="notification-feed__status">Loading notifications…</p>}

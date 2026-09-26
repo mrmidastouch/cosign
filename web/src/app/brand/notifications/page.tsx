@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { NotificationFeed } from "@/components/notification-feed";
-import { brandNotificationsPreviewReady } from "@/lib/onboarding-preview-gate";
+import {
+  brandNotificationPreferencesPreviewReady,
+  brandNotificationsPreviewReady,
+} from "@/lib/onboarding-preview-gate";
 import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inbox";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -25,5 +28,7 @@ export default async function BrandNotificationsPage({
   const backHref = workspace
     ? `/brand/inbox?workspace=${encodeURIComponent(workspace.toLowerCase())}`
     : "/brand/inbox";
-  return <NotificationFeed role="brand" backHref={backHref} />;
+  return <NotificationFeed role="brand" backHref={backHref}
+    preferencesHref={brandNotificationPreferencesPreviewReady()
+      ? "/settings/notifications?role=brand" : undefined} />;
 }

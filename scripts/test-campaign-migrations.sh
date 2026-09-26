@@ -97,6 +97,8 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260926120000_brand_contract_draft_terms.sql \
   -f supabase/tests/brand_contract_draft_terms.sql \
   -f supabase/migrations/20260926130000_creator_progression_ledger.sql \
-  -f supabase/tests/creator_progression_ledger.sql
+  -f supabase/tests/creator_progression_ledger.sql \
+  -f supabase/migrations/20260926140000_notification_delivery_preferences.sql \
+  -f supabase/tests/notification_delivery_preferences.sql
 
 bash scripts/test-accept-capacity-race.sh

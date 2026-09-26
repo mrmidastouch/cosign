@@ -208,3 +208,15 @@ export function brandNotificationsPreviewReady(): boolean {
     && brandInboxPreviewReady() && campaignRoomPreviewReady()
     && brandApplicantDeepLinkPreviewReady();
 }
+
+// Push-preference settings need the notification preference migration in
+// addition to the role's verified in-app notification destinations.
+export function creatorNotificationPreferencesPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW === "true"
+    && creatorNotificationsPreviewReady();
+}
+
+export function brandNotificationPreferencesPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW === "true"
+    && brandNotificationsPreviewReady();
+}

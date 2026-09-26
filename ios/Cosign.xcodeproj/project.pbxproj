@@ -17,6 +17,8 @@
 		1789150E8AD4D71B13F017DE /* CampaignRoomService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A1EBFE32E26FC009E591617 /* CampaignRoomService.swift */; };
 		17A7F45CA6519B40CC6D044E /* CreatorFriendMessageAttemptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F75D00071ED638CDCEB348 /* CreatorFriendMessageAttemptStore.swift */; };
 		183CBF7D3A64F1BBFAA4847C /* InAppNotificationsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28567BD3B1C012BAC463CEC0 /* InAppNotificationsService.swift */; };
+		F7120E8235CD4BC1A8D03210 /* NotificationPreferencesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7120E8235CD4BC1A8D03213 /* NotificationPreferencesService.swift */; };
+		F7120E8235CD4BC1A8D03211 /* NotificationPreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7120E8235CD4BC1A8D03214 /* NotificationPreferencesView.swift */; };
 		1D3DF9B9DCC4734451E1F353 /* OnboardingValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DABE4CF33AC34236291259D /* OnboardingValidation.swift */; };
 		1DACCA1BA7467D91588D7F72 /* BrandReviewStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41181D261C2938E2865EE14A /* BrandReviewStepView.swift */; };
 		1E683A1031C2BCE184A52A8A /* OnboardingStartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 783486735E9CD1C0DA40E139 /* OnboardingStartView.swift */; };
@@ -177,6 +179,8 @@
 		E404D84F6D4AD2F82F897209 /* CreatorDealsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorDealsView.swift; sourceTree = "<group>"; };
 		2B8D4C5E6F70418293A5B6C7 /* CreatorTrainingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorTrainingView.swift; sourceTree = "<group>"; };
 		E4F749595E1C51D65CE71390 /* InAppNotificationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InAppNotificationsView.swift; sourceTree = "<group>"; };
+		F7120E8235CD4BC1A8D03213 /* NotificationPreferencesService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPreferencesService.swift; sourceTree = "<group>"; };
+		F7120E8235CD4BC1A8D03214 /* NotificationPreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPreferencesView.swift; sourceTree = "<group>"; };
 		EE57BB40A374EB28FA0323ED /* CampaignIntakePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignIntakePresentation.swift; sourceTree = "<group>"; };
 		F0DF3D3C4EF0DA1F081299C3 /* SupportTicketsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportTicketsService.swift; sourceTree = "<group>"; };
 		F129BB7C6F7BFDC9CC507B78 /* CreatorDraftAutosave.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorDraftAutosave.swift; sourceTree = "<group>"; };
@@ -264,6 +268,8 @@
 				0C3897CE6D6840BEA44A668A /* EmailPasswordRecoveryView.swift */,
 				28567BD3B1C012BAC463CEC0 /* InAppNotificationsService.swift */,
 				E4F749595E1C51D65CE71390 /* InAppNotificationsView.swift */,
+				F7120E8235CD4BC1A8D03213 /* NotificationPreferencesService.swift */,
+				F7120E8235CD4BC1A8D03214 /* NotificationPreferencesView.swift */,
 				99238CE31A2B319E284F81FB /* OnboardingAppearanceChoiceView.swift */,
 				D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */,
 				B511EC5CC270E401D6F8D8C8 /* OnboardingIdentityStepView.swift */,
@@ -450,6 +456,8 @@
 				68018A366090D03EF6DACE0B /* EmailPasswordRecoveryView.swift in Sources */,
 				183CBF7D3A64F1BBFAA4847C /* InAppNotificationsService.swift in Sources */,
 				8140EAAE5100915047B4AAB1 /* InAppNotificationsView.swift in Sources */,
+				F7120E8235CD4BC1A8D03210 /* NotificationPreferencesService.swift in Sources */,
+				F7120E8235CD4BC1A8D03211 /* NotificationPreferencesView.swift in Sources */,
 				8C3019A2DBFC65064BE52AA2 /* OnboardingAppearanceChoiceView.swift in Sources */,
 				84278B6BB95CCFFA5B4AC989 /* OnboardingDraftService.swift in Sources */,
 				B57060D210429DC675570468 /* OnboardingIdentityStepView.swift in Sources */,
@@ -502,6 +510,7 @@
 				COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW = NO;
 				COSIGN_ENABLE_EMAIL_SIGNUP_PREVIEW = NO;
 				COSIGN_ENABLE_NOTIFICATIONS_PREVIEW = NO;
+				COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW = NO;
 				COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = NO;
 				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;
@@ -667,6 +676,7 @@
 				COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW = NO;
 				COSIGN_ENABLE_EMAIL_SIGNUP_PREVIEW = NO;
 				COSIGN_ENABLE_NOTIFICATIONS_PREVIEW = NO;
+				COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW = NO;
 				COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = NO;
 				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;

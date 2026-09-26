@@ -81,6 +81,16 @@ struct InAppNotificationsView: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(CosignTheme.purple)
                         }
+                        if NotificationPreferencesPreviewConfiguration.enabled {
+                            NavigationLink {
+                                NotificationPreferencesView(role: role)
+                            } label: {
+                                Image(systemName: "slider.horizontal.3")
+                                    .font(.system(size: 18, weight: .semibold))
+                                    .frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel("Notification preferences")
+                        }
                     }
                     .padding(.bottom, 7)
                     content

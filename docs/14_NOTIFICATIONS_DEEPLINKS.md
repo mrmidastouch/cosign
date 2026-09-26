@@ -11,6 +11,14 @@
 - Deduplicate repeated webhook/retry events.
 - Quiet hours should suppress non-urgent push when product supports them, while in-app events still exist.
 
+## Delivery preferences
+
+- Preferences are owner-scoped and separate for Creator and Brand feeds.
+- The global push setting defaults off; category preferences default on and take effect only after the user enables push.
+- Creator categories are Campaigns, Deals, Payments, Community, Progression, and Support. Brand categories are Campaigns, Deals, Payments, and Support. Event producers map to these categories by the event matrix above.
+- These settings affect optional push only. In-app notifications and unread badges remain available. Security/account communications and email delivery use their separately configured rules.
+- Push transport and device registration are not configured yet. Saving a preference records the user's choice; it does not claim that a push was sent or delivered.
+
 ## Event matrix
 
 | Role | Event | Example intent | Push | In-app | Email | Deep link |
