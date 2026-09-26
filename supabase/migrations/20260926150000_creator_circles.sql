@@ -330,7 +330,9 @@ begin
       circle.purpose, circle.visibility, circle.invite_policy,
       (select count(*)::integer from public.creator_circle_memberships count_member
         where count_member.circle_id = circle.id and count_member.state = 'member'),
-      case when membership.state in ('member', 'invited') then membership.state else null end,
+      case when membership.state = 'member' then membership.state
+        when membership.state = 'invited' and invitation.id is not null then membership.state
+        else null end,
       case when membership.state = 'member' then membership.role else null end,
       circle.visibility = 'public'
         and v_progress.milestones_total > 0
@@ -346,8 +348,17 @@ begin
     from public.creator_circles circle
     left join public.creator_circle_memberships membership
       on membership.circle_id = circle.id and membership.user_id = v_actor
+    left join cosign_private.creator_circle_invitations invitation
+      on invitation.circle_id = circle.id and invitation.invited_user_id = v_actor
+        and invitation.status = 'pending'
+        and not exists (select 1 from public.creator_friend_blocks block
+          where (block.blocker_user_id = v_actor
+              and block.blocked_user_id = invitation.invited_by_user_id)
+             or (block.blocked_user_id = v_actor
+              and block.blocker_user_id = invitation.invited_by_user_id))
     where circle.state = 'active'
-      and (circle.visibility = 'public' or membership.state in ('member', 'invited'))
+      and (circle.visibility = 'public' or membership.state = 'member'
+        or (membership.state = 'invited' and invitation.id is not null))
     order by circle.created_at desc, circle.id desc
     limit p_limit;
 end;
@@ -684,6 +695,15 @@ begin
     where invitation.id = p_invitation_id and invitation.invited_user_id = v_actor
     for update;
   if not found or v_invitation.status <> 'pending' then
+    raise exception 'creator_circle_invitation_unavailable' using errcode = '42501';
+  end if;
+  if p_action = 'accept' and exists (
+      select 1 from public.creator_friend_blocks block
+      where (block.blocker_user_id = v_actor
+          and block.blocked_user_id = v_invitation.invited_by_user_id)
+         or (block.blocked_user_id = v_actor
+          and block.blocker_user_id = v_invitation.invited_by_user_id)
+  ) then
     raise exception 'creator_circle_invitation_unavailable' using errcode = '42501';
   end if;
   select * into v_membership from public.creator_circle_memberships membership

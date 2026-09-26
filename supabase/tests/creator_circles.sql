@@ -200,6 +200,7 @@ begin
     'f1000000-0000-4000-8000-000000000052',
     'f4000000-0000-4000-8000-000000000056');
   if retry_id <> invited_id then raise exception 'invite retry changed its id'; end if;
+  perform pg_catalog.set_config('cosign.test.circle_private_invitation',invited_id::text,false);
   begin
     perform public.invite_creator_to_circle(
       current_setting('cosign.test.circle_private')::uuid,
@@ -212,6 +213,32 @@ begin
 end;
 $$;
 reset role;
+
+insert into public.creator_friend_blocks (blocker_user_id, blocked_user_id)
+  values ('f0000000-0000-4000-8000-000000000052',
+    'f0000000-0000-4000-8000-000000000051');
+select set_config('request.jwt.claim.sub','f0000000-0000-4000-8000-000000000052',false);
+set role authenticated;
+do $$
+begin
+  if (select count(*) from public.list_my_creator_circles()) <> 1
+      or (select count(*) from public.list_my_creator_circle_invitations()) <> 0 then
+    raise exception 'blocked invitation exposed a private Circle or invitation';
+  end if;
+  begin
+    perform * from public.respond_to_creator_circle_invitation(
+      current_setting('cosign.test.circle_private_invitation')::uuid,
+      'accept','f4000000-0000-4000-8000-000000000076');
+    raise exception 'blocked Circle invitation was accepted';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'creator_circle_invitation_unavailable' then raise; end if;
+  end;
+end;
+$$;
+reset role;
+delete from public.creator_friend_blocks
+  where blocker_user_id = 'f0000000-0000-4000-8000-000000000052'
+    and blocked_user_id = 'f0000000-0000-4000-8000-000000000051';
 
 select set_config('request.jwt.claim.sub','f0000000-0000-4000-8000-000000000052',false);
 set role authenticated;
