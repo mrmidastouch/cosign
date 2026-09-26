@@ -849,6 +849,8 @@ private struct CreatorOfficeView: View {
     let onOpenTraining: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @State private var progression: CreatorProgressionSnapshot?
+    @State private var progressionLoaded = false
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -873,10 +875,22 @@ private struct CreatorOfficeView: View {
                     profileCard
 
                     sectionTitle("Creator progression", title: "Rank, credits, and quests")
-                    unavailableCard(
-                        title: "Progress tracking is not active yet.",
-                        detail: "Credits, rank progress, and daily quests will appear when Cosign can award them from verified server activity. No progress or rewards are estimated here."
-                    )
+                    if let progression {
+                        progressionCard(progression)
+                        unavailableCard(
+                            title: "Daily quests are not live yet.",
+                            detail: "This balance includes only credits recorded by Cosign’s verified server ledger. Quest progress and rewards will appear after the quest system launches."
+                        )
+                    } else if progressionLoaded {
+                        unavailableCard(
+                            title: "Progress tracking is not active yet.",
+                            detail: "Credits and rank progress will appear when the verified server ledger is available. Daily quests are not live yet. No progress or rewards are estimated here."
+                        )
+                    } else {
+                        ProgressView("Loading verified progress…")
+                            .font(.footnote).foregroundStyle(muted)
+                            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                    }
 
                     sectionTitle("Payments", title: "Wallet")
                     unavailableCard(
@@ -943,6 +957,90 @@ private struct CreatorOfficeView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
         .navigationBarBackButtonHidden(true)
         .preferredColorScheme(colorScheme(for: appearance))
+        .task { await loadProgression() }
+    }
+
+    private func loadProgression() async {
+        defer { progressionLoaded = true }
+        progression = try? await CreatorProgressionService.load()
+    }
+
+    private func progressionCard(_ snapshot: CreatorProgressionSnapshot) -> some View {
+        let start = snapshot.current_rank_credits ?? 0
+        let span = snapshot.next_rank_credits.map { max(1, $0 - start) } ?? 0
+        let progress = span == 0 ? 1 : min(1, max(0,
+            Double(snapshot.credits_balance - start) / Double(span)
+        ))
+
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Text("Cosign Credits")
+                    .font(.subheadline.weight(.bold)).foregroundStyle(Color.white.opacity(0.9))
+                Spacer(minLength: 0)
+                if let rank = snapshot.current_rank_name {
+                    Text(rank).font(.caption.weight(.bold))
+                        .lineLimit(1).padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(Color.white.opacity(0.14), in: Capsule())
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 1))
+                }
+            }
+            Text(snapshot.credits_balance.formatted())
+                .font(.system(size: 48, weight: .bold, design: .rounded))
+                .tracking(-1.5).foregroundStyle(.white)
+            Text("Earned from verified activity")
+                .font(.caption).foregroundStyle(Color.white.opacity(0.82))
+
+            if snapshot.rank_configured {
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(snapshot.current_rank_name ?? "Not ranked yet")
+                            .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                        Spacer(minLength: 8)
+                        if let nextRank = snapshot.next_rank_name,
+                           let remaining = snapshot.credits_to_next_rank {
+                            Text("\(remaining.formatted()) to \(nextRank)")
+                                .font(.caption).foregroundStyle(Color.white.opacity(0.85))
+                        } else {
+                            Text("Highest configured rank reached")
+                                .font(.caption).foregroundStyle(Color.white.opacity(0.85))
+                        }
+                    }
+                    GeometryReader { geometry in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.white.opacity(0.22))
+                            Capsule().fill(Color.white)
+                                .frame(width: geometry.size.width * progress)
+                        }
+                    }
+                    .frame(height: 8)
+                    .accessibilityElement()
+                    .accessibilityLabel("Progress to next Creator rank")
+                    .accessibilityValue("\(Int(progress * 100)) percent")
+                    Text("\(snapshot.milestones_completed) of \(snapshot.milestones_total) rank milestones completed")
+                        .font(.caption).foregroundStyle(Color.white.opacity(0.82))
+                    if snapshot.private_campaign_access {
+                        Text("Private campaign access unlocked")
+                            .font(.caption.weight(.bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(Color.white.opacity(0.14), in: Capsule())
+                    }
+                }
+                .padding(.top, 12)
+            } else {
+                Text("The rank path and award rules are not configured yet.")
+                    .font(.caption).foregroundStyle(Color.white.opacity(0.82))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(LinearGradient(
+            colors: [Color(red: 64.0 / 255.0, green: 38.0 / 255.0, blue: 115.0 / 255.0),
+                     Color(red: 97.0 / 255.0, green: 70.0 / 255.0, blue: 158.0 / 255.0)],
+            startPoint: .topLeading, endPoint: .bottomTrailing
+        ), in: RoundedRectangle(cornerRadius: 19))
+        .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
     }
 
     private var navigationBar: some View {
