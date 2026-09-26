@@ -28,6 +28,7 @@
 		330E622B2F321AA8BDBEEB98 /* CampaignApplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BB5457838125A96029E25BA /* CampaignApplicationView.swift */; };
 		3544CCF2844D7B3D89FF77FA /* CreatorNichesStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A23A8F2B940E57A744A2C4 /* CreatorNichesStepView.swift */; };
 		35722952DFBF151C8BC3C47C /* CampaignSnapshotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */; };
+		377B0026A7DE10876D0B6774 /* SignupJourneyPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87222162A00DC5B317844333 /* SignupJourneyPreviewView.swift */; };
 		37F34C540452BDEA75ABBFD8 /* OnboardingRoleChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AAF53874F5102E99399B286 /* OnboardingRoleChoiceView.swift */; };
 		3DD1DE8ADE585B14D4FAEA82 /* CreatorDealsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFF4E36F9DE568BAC82BC79 /* CreatorDealsService.swift */; };
 		40CD8E52D86B66CD490A7766 /* CreatorCirclesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 315E086E4F10800B9DE26A56 /* CreatorCirclesService.swift */; };
@@ -155,6 +156,7 @@
 		8225036FF227460C30C2FD64 /* AppearancePreferenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearancePreferenceService.swift; sourceTree = "<group>"; };
 		82DE5F6619D40F075DD249A4 /* OnboardingResumeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingResumeService.swift; sourceTree = "<group>"; };
 		841D64F1632506439693034F /* CreatorTrainingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorTrainingView.swift; sourceTree = "<group>"; };
+		87222162A00DC5B317844333 /* SignupJourneyPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignupJourneyPreviewView.swift; sourceTree = "<group>"; };
 		88A8578C61F15BD94AE09C85 /* CampaignOutreachService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignOutreachService.swift; sourceTree = "<group>"; };
 		896AA81CBD25CF7B4FB73AEE /* AppearanceSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceSettingsView.swift; sourceTree = "<group>"; };
 		8E914D285F261FD35A41C5B2 /* PublicCampaignDetailService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicCampaignDetailService.swift; sourceTree = "<group>"; };
@@ -307,6 +309,7 @@
 				AC2CB357D7FA399866FF6979 /* PublishedProfileView.swift */,
 				52B6E7B202E0288401A97398 /* RoleDeskViews.swift */,
 				54120153CA6D0B17D75340A9 /* ShopMediaService.swift */,
+				87222162A00DC5B317844333 /* SignupJourneyPreviewView.swift */,
 				9344992BF7AADEB5176E6B3F /* SupportTicketAttemptStore.swift */,
 				F0DF3D3C4EF0DA1F081299C3 /* SupportTicketsService.swift */,
 				454A5F917D069166D033A7DC /* SupportTicketsView.swift */,
@@ -502,6 +505,7 @@
 				A11F6C8FDFF49A36159CA5B6 /* PublishedProfileView.swift in Sources */,
 				E591D75BB7613FC2AC7391C7 /* RoleDeskViews.swift in Sources */,
 				CD82624E8EC95AB1C9AC8C97 /* ShopMediaService.swift in Sources */,
+				377B0026A7DE10876D0B6774 /* SignupJourneyPreviewView.swift in Sources */,
 				B9BEDFC5F6284CA580363043 /* SupportTicketAttemptStore.swift in Sources */,
 				809B67887A641D43268152F1 /* SupportTicketsService.swift in Sources */,
 				CB0BEBC33777BE42D6DFC44A /* SupportTicketsView.swift in Sources */,
@@ -511,6 +515,70 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
+		0BA1816B7C46BA47E452320D /* Preview */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Preview;
+		};
 		3B8E9F42B3218ECA51140F05 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -681,6 +749,55 @@
 			};
 			name = Release;
 		};
+		CB148599ED01EF4ECA7A249F /* Preview */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				COSIGN_BACKEND_ENVIRONMENT = development;
+				COSIGN_CREATOR_CIRCLES_SCHEMA_READY = NO;
+				COSIGN_ENABLE_BOARD_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_APPLICANT_DEEPLINK_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_BILLING_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_CAMPAIGNS_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_CONTRACTS_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_CREATORS_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_DESK_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_INBOX_PREVIEW = NO;
+				COSIGN_ENABLE_BRAND_OUTREACH_PREVIEW = NO;
+				COSIGN_ENABLE_CAMPAIGN_ROOM_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_CIRCLES_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_COMMUNITY_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_DEALS_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_DESK_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_RANK_PATH_PREVIEW = NO;
+				COSIGN_ENABLE_CREATOR_ROOM_PREVIEW = NO;
+				COSIGN_ENABLE_DEAL_CHAT_PREVIEW = NO;
+				COSIGN_ENABLE_DEAL_DELIVERABLES_PREVIEW = NO;
+				COSIGN_ENABLE_EMAIL_AUTH_PREVIEW = YES;
+				COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW = NO;
+				COSIGN_ENABLE_EMAIL_SIGNUP_PREVIEW = NO;
+				COSIGN_ENABLE_NOTIFICATIONS_PREVIEW = NO;
+				COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW = NO;
+				COSIGN_ENABLE_ONBOARDING_PREVIEW = YES;
+				COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW = NO;
+				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;
+				COSIGN_SITE_ORIGIN = "";
+				COSIGN_SUPABASE_PUBLISHABLE_KEY = "";
+				COSIGN_SUPABASE_URL = "";
+				INFOPLIST_FILE = Cosign/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.cosign;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Preview;
+		};
 		E7EAEB2ADB98AC96F50B7A02 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -737,6 +854,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				E7EAEB2ADB98AC96F50B7A02 /* Debug */,
+				CB148599ED01EF4ECA7A249F /* Preview */,
 				3B8E9F42B3218ECA51140F05 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -746,6 +864,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B08F8D0312821D5FED22BB7E /* Debug */,
+				0BA1816B7C46BA47E452320D /* Preview */,
 				BC7C5AD5C0D39386BD1A1FDC /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;

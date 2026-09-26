@@ -2,9 +2,13 @@ import SwiftUI
 
 struct EmailAuthPreviewView: View {
     let onAuthenticated: () -> Void
+    let onReplayIntroduction: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var showingEmailForm = false
     @State private var showingSignupForm = false
+    @State private var showingSignupPreview = false
     @State private var signupConfirmationSent = false
     @State private var email = ""
     @State private var password = ""
@@ -14,16 +18,27 @@ struct EmailAuthPreviewView: View {
     @State private var busy = false
     @State private var errorMessage: String?
 
+    private var isDark: Bool { colorScheme == .dark }
+    private var canvas: Color { isDark ? CosignTheme.darkCanvas : CosignTheme.canvas }
+    private var ink: Color { isDark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { isDark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var surface: Color { isDark ? CosignTheme.darkSurface : .white }
+    private var border: Color { isDark ? CosignTheme.darkBorder : CosignTheme.lavenderWash }
+    private var errorInk: Color { isDark ? CosignTheme.darkErrorInk : CosignTheme.errorInk }
+
     var body: some View {
-        ZStack {
-            CosignTheme.canvas.ignoresSafeArea()
-            GeometryReader { geometry in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Image("CosignMark")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 116, height: 116)
+        Group {
+            if showingSignupPreview {
+                SignupJourneyPreviewView {
+                    showingSignupPreview = false
+                }
+            } else {
+                ZStack {
+                    canvas.ignoresSafeArea()
+                    GeometryReader { geometry in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 0) {
+                        CosignMarkArtwork(size: 116)
                             .padding(17)
                             .background(.white, in: RoundedRectangle(cornerRadius: 32))
                             .shadow(color: CosignTheme.purple.opacity(0.14), radius: 34, y: 18)
@@ -34,6 +49,7 @@ struct EmailAuthPreviewView: View {
                                     .blur(radius: 55)
                             }
                             .accessibilityLabel("Cosign")
+                            .frame(maxWidth: .infinity, alignment: .center)
 
                         if showingEmailForm || showingRecoveryRequest || showingSignupForm {
                             Button {
@@ -58,13 +74,13 @@ struct EmailAuthPreviewView: View {
                         Text(screenTitle)
                             .font(.largeTitle.weight(.bold))
                             .tracking(-1.2)
-                            .foregroundStyle(CosignTheme.ink)
+                            .foregroundStyle(ink)
                             .padding(.top, showingEmailForm || showingRecoveryRequest || showingSignupForm ? 24 : 35)
                             .accessibilityAddTraits(.isHeader)
 
                         Text(recoveryIntro)
                             .font(.body)
-                            .foregroundStyle(CosignTheme.muted)
+                            .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 14)
                             .padding(.bottom, 30)
@@ -79,23 +95,27 @@ struct EmailAuthPreviewView: View {
                             providerChoices
                         }
 
-                        Spacer(minLength: 40)
                         Text("Final Terms and Privacy policies are not published. Account deletion is not available in this preview.")
                             .font(.caption)
-                            .foregroundStyle(CosignTheme.muted)
+                            .foregroundStyle(muted)
                             .frame(maxWidth: .infinity)
                             .multilineTextAlignment(.center)
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 26)
+                            .padding(.bottom, 14)
+                            }
+                            .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .topLeading)
+                            .padding(.horizontal, 28)
+                            .padding(.top, 42)
+                            .padding(.bottom, 48)
+                            .frame(maxWidth: .infinity)
+                        }
+                        .scrollIndicators(.hidden)
                     }
-                    .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .leading)
-                    .padding(.horizontal, 28)
-                    .padding(.top, 42)
-                    .padding(.bottom, 30)
-                    .frame(maxWidth: .infinity)
                 }
-                .scrollIndicators(.hidden)
             }
         }
-        .preferredColorScheme(.light)
     }
 
     private var recoveryIntro: String {
@@ -133,9 +153,24 @@ struct EmailAuthPreviewView: View {
             authPill("Continue with Google · Coming soon") {}
                 .disabled(true)
             authPill("Continue with email") { showingEmailForm = true }
-            Text("New account creation will open after callback setup is complete.")
+            Button("Create an account") {
+                showingEmailForm = false
+                showingSignupForm = true
+                signupConfirmationSent = false
+                errorMessage = nil
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            Button("See the introduction") {
+                onReplayIntroduction()
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(muted)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            Text("Account creation depends on email confirmation setup. You can preview the Creator and Brand setup here.")
                 .font(.footnote)
-                .foregroundStyle(CosignTheme.muted)
+                .foregroundStyle(muted)
                 .multilineTextAlignment(.center)
                 .padding(.top, 7)
         }
@@ -150,18 +185,18 @@ struct EmailAuthPreviewView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .disabled(busy)
-                .authField()
+                .authField(isDark: isDark)
 
             Text("Password").font(.subheadline.weight(.semibold)).padding(.top, 7)
             SecureField("Password", text: $password)
                 .textContentType(.password)
                 .disabled(busy)
-                .authField()
+                .authField(isDark: isDark)
 
             if let errorMessage {
                 Text(errorMessage)
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(errorInk)
                     .accessibilityAddTraits(.updatesFrequently)
                     .padding(.top, 4)
             }
@@ -178,7 +213,7 @@ struct EmailAuthPreviewView: View {
                     errorMessage = nil
                 }
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(CosignTheme.purple)
+                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .disabled(busy)
             }
@@ -192,7 +227,7 @@ struct EmailAuthPreviewView: View {
                     errorMessage = nil
                 }
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(CosignTheme.purple)
+                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .disabled(busy)
             }
@@ -211,12 +246,12 @@ struct EmailAuthPreviewView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .disabled(busy)
-                    .authField()
+                    .authField(isDark: isDark)
 
                 if let errorMessage {
                     Text(errorMessage)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(errorInk)
                         .accessibilityAddTraits(.updatesFrequently)
                         .padding(.top, 4)
                 }
@@ -239,7 +274,30 @@ struct EmailAuthPreviewView: View {
 
     private var signupForm: some View {
         VStack(alignment: .leading, spacing: 11) {
-            if !signupConfirmationSent {
+            if !NativeEmailAuthConfiguration.signupEnabled {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("Account setup is not connected yet", systemImage: "envelope.badge")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ink)
+                    Text("Email confirmation is still being configured for this build. You can explore the Creator and Brand setup flow; your entries stay on this screen and are not saved.")
+                        .font(.footnote)
+                        .foregroundStyle(muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        showingSignupPreview = true
+                    } label: {
+                        Label("Explore the setup screens", systemImage: "arrow.right")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                    .accessibilityHint("Opens a local walkthrough. Nothing is saved.")
+                }
+                .padding(16)
+                .background(surface, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(border, lineWidth: 1))
+            } else if !signupConfirmationSent {
                 Text("Email address").font(.subheadline.weight(.semibold))
                 TextField("name@example.com", text: $email)
                     .textContentType(.emailAddress)
@@ -247,24 +305,24 @@ struct EmailAuthPreviewView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .disabled(busy)
-                    .authField()
+                    .authField(isDark: isDark)
 
                 Text("Password").font(.subheadline.weight(.semibold)).padding(.top, 7)
                 SecureField("At least 8 characters", text: $password)
                     .textContentType(.newPassword)
                     .disabled(busy)
-                    .authField()
+                    .authField(isDark: isDark)
 
                 Text("Confirm password").font(.subheadline.weight(.semibold)).padding(.top, 7)
                 SecureField("Confirm password", text: $passwordConfirmation)
                     .textContentType(.newPassword)
                     .disabled(busy)
-                    .authField()
+                    .authField(isDark: isDark)
 
                 if let errorMessage {
                     Text(errorMessage)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(errorInk)
                         .accessibilityAddTraits(.updatesFrequently)
                         .padding(.top, 4)
                 }
@@ -294,9 +352,12 @@ struct EmailAuthPreviewView: View {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .foregroundStyle(dark ? .white : CosignTheme.ink)
-                .background(dark ? CosignTheme.ink : .white, in: Capsule())
-                .overlay(Capsule().stroke(Color.black.opacity(dark ? 0 : 0.08), lineWidth: 1))
+                .foregroundStyle(dark ? (isDark ? CosignTheme.darkCanvas : .white) : ink)
+                .background(
+                    dark ? (isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple) : surface,
+                    in: Capsule()
+                )
+                .overlay(Capsule().stroke(dark ? .clear : border, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -406,17 +467,20 @@ struct EmailAuthPreviewView: View {
 private enum SignInConfirmationError: Error { case mismatch }
 
 struct AuthFieldStyle: ViewModifier {
+    let isDark: Bool
+
     func body(content: Content) -> some View {
         content
             .font(.body)
-            .foregroundStyle(CosignTheme.ink)
+            .foregroundStyle(isDark ? CosignTheme.darkInk : CosignTheme.ink)
+            .tint(CosignTheme.purple)
             .padding(.horizontal, 16)
             .frame(minHeight: 54)
-            .background(.white, in: RoundedRectangle(cornerRadius: 15))
-            .overlay(RoundedRectangle(cornerRadius: 15).stroke(CosignTheme.lavenderWash, lineWidth: 1))
+            .background(isDark ? CosignTheme.darkSurface : .white, in: RoundedRectangle(cornerRadius: 15))
+            .overlay(RoundedRectangle(cornerRadius: 15).stroke(isDark ? CosignTheme.darkBorder : CosignTheme.lavenderWash, lineWidth: 1))
     }
 }
 
 extension View {
-    func authField() -> some View { modifier(AuthFieldStyle()) }
+    func authField(isDark: Bool) -> some View { modifier(AuthFieldStyle(isDark: isDark)) }
 }

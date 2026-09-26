@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OnboardingStartActions {
     let loadAppearance: () async throws -> CosignAppearance?
+    let loadOwnedSignupIdentities: () async throws -> OwnedSignupIdentities
     let saveAppearance: (CosignAppearance) async throws -> CosignAppearance
     let loadCreatorResume: () async throws -> CreatorOnboardingResume
     let loadCreatorConnections: () async throws -> [CreatorSocialConnection]
@@ -19,6 +20,7 @@ struct OnboardingStartActions {
     static var live: Self {
         .init(
             loadAppearance: { try await AppearancePreferenceService.load() },
+            loadOwnedSignupIdentities: { try await IdentityService.loadOwnedSignupIdentities() },
             saveAppearance: { try await AppearancePreferenceService.save($0) },
             loadCreatorResume: { try await OnboardingResumeService.creator() },
             loadCreatorConnections: {
@@ -73,6 +75,8 @@ struct OnboardingStartActions {
 struct OnboardingStartView: View {
     let actions: OnboardingStartActions
 
+    @Environment(\.colorScheme) private var colorScheme
+
     private enum SavedState {
         case inProgress
         case complete
@@ -101,6 +105,11 @@ struct OnboardingStartView: View {
     @State private var stage: Stage = .loading
     @State private var appearance: CosignAppearance?
     @State private var checkGeneration = 0
+
+    private var isDark: Bool { colorScheme == .dark }
+    private var canvas: Color { isDark ? CosignTheme.darkCanvas : CosignTheme.canvas }
+    private var ink: Color { isDark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { isDark ? CosignTheme.darkMuted : CosignTheme.muted }
 
     var body: some View {
         Group {
@@ -269,6 +278,15 @@ struct OnboardingStartView: View {
         stage = .loading
         do {
             appearance = try await actions.loadAppearance()
+            let identities = try await actions.loadOwnedSignupIdentities()
+            if identities.creator != nil && identities.brands.isEmpty {
+                await chooseRole(.creator)
+                return
+            }
+            if identities.creator == nil && !identities.brands.isEmpty {
+                await resumeBrand(workspaceID: nil)
+                return
+            }
             stage = .role
         } catch {
             stage = .loadError
@@ -352,17 +370,9 @@ struct OnboardingStartView: View {
     }
 
     private func backButton(action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label("Back", systemImage: "arrow.left")
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 15)
-                .frame(minHeight: 44)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(CosignTheme.ink)
-        .background(.white.opacity(0.95), in: Capsule())
-        .padding(.leading, 12)
-        .padding(.top, 8)
+        CosignBackButton(title: "Back", isDark: appearance == .dark, action: action)
+            .padding(.leading, 12)
+            .padding(.top, 8)
     }
 
     private func statusView(
@@ -372,16 +382,16 @@ struct OnboardingStartView: View {
         action: (() -> Void)? = nil
     ) -> some View {
         ZStack {
-            CosignTheme.canvas.ignoresSafeArea()
+            canvas.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 14) {
                 Text(title)
                     .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(CosignTheme.ink)
+                    .foregroundStyle(ink)
                     .accessibilityAddTraits(.isHeader)
                 if let message {
                     Text(message)
                         .font(.body)
-                        .foregroundStyle(CosignTheme.muted)
+                        .foregroundStyle(muted)
                 }
                 if let actionTitle, let action {
                     Button(actionTitle, action: action)

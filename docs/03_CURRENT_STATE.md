@@ -6,6 +6,8 @@
 
 Cosign is a pre-launch product with a shared backend and real-data feature slices. Role-specific Creator and Brand Desk screens now exist on web and iOS, and the Brand Billing & Plan state is implemented as a gated, provider-honest screen on both clients. Preview routes remain closed by default. The broader product, controlled-account acceptance testing, visual parity review, and release setup are not complete.
 
+- The Xcode `Cosign Demo` scheme now exposes the signed-out intro and a visible `Create an account` route. When email confirmation is not configured, that route opens a clearly labeled, local-only walkthrough of separate Creator/Brand choice, appearance, identity, and next-step screens; it does not create an account or persist the preview identity. The welcome screen can replay the two intro slides. The Preview build passed and was installed/launched on the iPhone 18 Pro simulator on 2026-09-26. Xcode Device Hub's window/accessibility bridge still times out, so live interaction through that window has not been verified.
+
 ## Confirmed project direction
 
 - Native iOS plus a shared responsive website; one Supabase project is the source of truth.

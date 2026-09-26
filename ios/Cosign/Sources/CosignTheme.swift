@@ -18,4 +18,62 @@ enum CosignTheme {
     static let darkSurface = Color(red: 36.0 / 255, green: 33.0 / 255, blue: 43.0 / 255)
     static let darkInk = Color(red: 246.0 / 255, green: 243.0 / 255, blue: 252.0 / 255)
     static let darkMuted = Color(red: 187.0 / 255, green: 181.0 / 255, blue: 200.0 / 255)
+    static let darkBorder = Color.white.opacity(0.24)
+}
+
+/// The transparent logo artwork has its signature above the center of the source canvas.
+/// Shift the image inside a clipped square so the visible mark is optically centered.
+struct CosignMarkArtwork: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image("CosignMark")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .offset(y: size * 0.125)
+            .frame(width: size, height: size)
+            .clipped()
+    }
+}
+
+/// Onboarding wordmarks follow a consistent centered alignment on each step.
+struct CosignCenteredWordmark: View {
+    let isDark: Bool
+    var width: CGFloat = 132
+
+    var body: some View {
+        Image("CosignWordmark")
+            .renderingMode(isDark ? .template : .original)
+            .resizable()
+            .scaledToFit()
+            .frame(width: width)
+            .foregroundStyle(isDark ? CosignTheme.darkInk : CosignTheme.ink)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .accessibilityLabel("Cosign")
+    }
+}
+
+/// Smaller visual back control with a 44-point minimum hit target.
+struct CosignBackButton: View {
+    let title: String
+    let isDark: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: "arrow.left")
+                .font(.caption2.weight(.semibold))
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(isDark ? CosignTheme.darkSurface : .white, in: Capsule())
+                .overlay {
+                    Capsule().stroke(isDark ? CosignTheme.darkBorder : CosignTheme.lavenderWash, lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(isDark ? CosignTheme.darkInk : CosignTheme.ink)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+    }
 }

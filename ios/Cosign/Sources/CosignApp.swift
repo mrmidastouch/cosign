@@ -8,13 +8,13 @@ struct CosignApp: App {
                 OnboardingPreviewGateView()
             } else {
                 FoundationView()
-                    .preferredColorScheme(.light)
             }
         }
     }
 }
 
 private struct OnboardingPreviewGateView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("cosign.onboardingIntro.completed.v1") private var introCompleted = false
     @State private var checked = false
     @State private var authenticated = false
@@ -24,6 +24,10 @@ private struct OnboardingPreviewGateView: View {
     @State private var showingAlert = false
     @State private var alertTitle = ""
     @State private var alertMessage = ""
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white.opacity(0.95) }
 
     var body: some View {
         Group {
@@ -40,7 +44,7 @@ private struct OnboardingPreviewGateView: View {
             } else if !checked {
                 ProgressView("Checking your account…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(CosignTheme.canvas)
+                    .background(dark ? CosignTheme.darkCanvas : CosignTheme.canvas)
             } else if authenticated {
                 AuthenticatedWorkspaceRouterView()
                     .overlay(alignment: .topTrailing) {
@@ -48,23 +52,26 @@ private struct OnboardingPreviewGateView: View {
                             showingSignOutConfirmation = true
                         }
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(CosignTheme.ink)
+                        .foregroundStyle(ink)
                         .frame(minHeight: 44)
                         .padding(.horizontal, 15)
-                        .background(.white.opacity(0.95), in: Capsule())
+                        .background(surface, in: Capsule())
+                        .overlay(Capsule().stroke(dark ? CosignTheme.darkBorder : CosignTheme.lavenderWash, lineWidth: 1))
                         .disabled(signingOut)
                         .padding(.trailing, 12)
                         .padding(.top, 8)
                     }
             } else if Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_EMAIL_AUTH_PREVIEW") as? String == "YES" {
                 if introCompleted {
-                    EmailAuthPreviewView { authenticated = true }
+                    EmailAuthPreviewView(
+                        onAuthenticated: { authenticated = true },
+                        onReplayIntroduction: { introCompleted = false }
+                    )
                 } else {
                     OnboardingIntroView { introCompleted = true }
                 }
             } else {
                 FoundationView()
-                    .preferredColorScheme(.light)
             }
         }
         .confirmationDialog("Sign out?", isPresented: $showingSignOutConfirmation) {
@@ -158,22 +165,26 @@ private struct OnboardingIntroView: View {
 
     let onContinue: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var titleAccessibilityFocused: Bool
     @State private var slideIndex = 0
     @State private var logoVisible = false
 
+    private var dark: Bool { colorScheme == .dark }
+    private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple }
+
     var body: some View {
         ZStack {
-            CosignTheme.canvas.ignoresSafeArea()
+            canvas.ignoresSafeArea()
 
             GeometryReader { geometry in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        Image("CosignMark")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 84, height: 84)
+                        CosignMarkArtwork(size: 84)
                             .padding(22)
                             .background(.white, in: RoundedRectangle(cornerRadius: 26))
                             .shadow(color: CosignTheme.purple.opacity(0.12), radius: 35, y: 18)
@@ -190,12 +201,13 @@ private struct OnboardingIntroView: View {
                                 value: logoVisible
                             )
                             .accessibilityLabel("Cosign")
+                            .frame(maxWidth: .infinity)
                             .padding(.top, 48)
 
                         Text(slides[slideIndex].title)
                             .font(.largeTitle.weight(.bold))
                             .tracking(-1.2)
-                            .foregroundStyle(CosignTheme.ink)
+                            .foregroundStyle(ink)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 34)
                             .accessibilityAddTraits(.isHeader)
@@ -203,7 +215,7 @@ private struct OnboardingIntroView: View {
 
                         Text(slides[slideIndex].description)
                             .font(.body)
-                            .foregroundStyle(CosignTheme.muted)
+                            .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 12)
 
@@ -211,11 +223,11 @@ private struct OnboardingIntroView: View {
 
                         Text("Page \(slideIndex + 1) of \(slides.count)")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(CosignTheme.muted)
+                            .foregroundStyle(muted)
                             .accessibilityHidden(true)
 
                         ProgressView(value: Double(slideIndex + 1), total: Double(slides.count))
-                            .tint(CosignTheme.purple)
+                            .tint(accent)
                             .accessibilityLabel("Introduction progress")
                             .accessibilityValue("Page \(slideIndex + 1) of \(slides.count)")
                             .padding(.top, 8)
@@ -230,7 +242,7 @@ private struct OnboardingIntroView: View {
                                         .frame(minHeight: 44)
                                 }
                                 .buttonStyle(.plain)
-                                .foregroundStyle(CosignTheme.ink)
+                                .foregroundStyle(ink)
                             } else {
                                 Spacer(minLength: 0)
                             }
@@ -239,7 +251,7 @@ private struct OnboardingIntroView: View {
 
                             Button("Skip introduction", action: onContinue)
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(CosignTheme.muted)
+                                .foregroundStyle(muted)
                                 .frame(minHeight: 44)
                         }
                         .padding(.top, 14)
@@ -247,9 +259,9 @@ private struct OnboardingIntroView: View {
                         Button(action: continueToNext) {
                             Text("Continue")
                                 .font(.headline.weight(.semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(dark ? CosignTheme.darkCanvas : .white)
                                 .frame(maxWidth: .infinity, minHeight: 54)
-                                .background(CosignTheme.purple, in: Capsule())
+                                .background(accent, in: Capsule())
                         }
                         .buttonStyle(.plain)
                         .padding(.top, 6)
@@ -262,7 +274,6 @@ private struct OnboardingIntroView: View {
                 .scrollIndicators(.hidden)
             }
         }
-        .preferredColorScheme(.light)
         .onAppear { logoVisible = true }
     }
 
@@ -284,19 +295,23 @@ private struct OnboardingIntroView: View {
 }
 
 private struct FoundationView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var dark: Bool { colorScheme == .dark }
+    private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+
     var body: some View {
         ZStack {
-            CosignTheme.canvas.ignoresSafeArea()
+            canvas.ignoresSafeArea()
 
             GeometryReader { geometry in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Spacer(minLength: 72)
 
-                        Image("CosignMark")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 84, height: 84)
+                        CosignMarkArtwork(size: 84)
                             .padding(22)
                             .background(.white, in: RoundedRectangle(cornerRadius: 26))
                             .shadow(color: CosignTheme.purple.opacity(0.12), radius: 35, y: 18)
@@ -307,16 +322,17 @@ private struct FoundationView: View {
                                     .blur(radius: 54)
                             }
                             .accessibilityHidden(true)
+                            .frame(maxWidth: .infinity)
 
                         Text("Get cosigned.")
                             .font(.largeTitle.weight(.bold))
                             .tracking(-1.2)
-                            .foregroundStyle(CosignTheme.ink)
+                            .foregroundStyle(ink)
                             .padding(.top, 34)
 
                         Text("A shared place for creator and brand work is on its way.")
                             .font(.body)
-                            .foregroundStyle(CosignTheme.muted)
+                            .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 12)
 
@@ -324,7 +340,7 @@ private struct FoundationView: View {
 
                         Text("Account access is being prepared.")
                             .font(.footnote)
-                            .foregroundStyle(CosignTheme.muted)
+                            .foregroundStyle(muted)
                             .padding(.bottom, 28)
                     }
                     .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .leading)

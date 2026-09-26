@@ -83,14 +83,7 @@ struct BrandIntentStepView: View {
                     .disabled(busy)
                     .padding(.bottom, 28)
 
-                    Image("CosignWordmark")
-                        .renderingMode(dark ? .template : .original)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 132)
-                        .foregroundStyle(ink)
-                        .accessibilityLabel("Cosign")
-                        .padding(.bottom, 44)
+                    CosignCenteredWordmark(isDark: dark).padding(.bottom, 44)
 
                     Text("Brand setup · 2 of 3")
                         .font(.caption.weight(.semibold))

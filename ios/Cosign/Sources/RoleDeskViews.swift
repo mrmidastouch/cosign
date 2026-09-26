@@ -39,7 +39,7 @@ struct AuthenticatedWorkspaceRouterView: View {
                 if creatorDeskEnabled {
                     CreatorDeskView(appearance: appearance, onAppearanceChanged: { appearance = $0 })
                 } else {
-                    OnboardingStartView(actions: .live)
+                    unavailableDesk("Creator")
                 }
             case .brand(let workspaceID, let brandName):
                 if brandDeskEnabled {
@@ -47,21 +47,17 @@ struct AuthenticatedWorkspaceRouterView: View {
                                   appearance: appearance,
                                   onAppearanceChanged: { appearance = $0 })
                 } else {
-                    OnboardingStartView(actions: .live)
+                    unavailableDesk("Brand")
                 }
             case .chooseBrand(let workspaces):
-                if brandDeskEnabled {
-                    BrandWorkspaceChoiceView(
-                        appearance: appearance,
-                        workspaces: workspaces,
-                        onChoose: { workspaceID in
-                            Task { await selectBrandWorkspace(workspaceID) }
-                        },
-                        onBack: { route = .onboarding }
-                    )
-                } else {
-                    OnboardingStartView(actions: .live)
-                }
+                BrandWorkspaceChoiceView(
+                    appearance: appearance,
+                    workspaces: workspaces,
+                    onChoose: { workspaceID in
+                        Task { await selectBrandWorkspace(workspaceID) }
+                    },
+                    onBack: { route = .onboarding }
+                )
             }
         }
         .preferredColorScheme(colorScheme(for: appearance))
@@ -75,7 +71,6 @@ struct AuthenticatedWorkspaceRouterView: View {
             appearance = (try? await AppearancePreferenceService.load()) ?? .light
             let identities = try await IdentityService.loadOwnedSignupIdentities()
             if identities.creator != nil, identities.brands.isEmpty {
-                guard creatorDeskEnabled else { route = .onboarding; return }
                 switch try await OnboardingResumeService.creator() {
                 case .ready: route = .creator
                 case .identityRequired, .draft: route = .onboarding
@@ -83,7 +78,6 @@ struct AuthenticatedWorkspaceRouterView: View {
                 return
             }
             if identities.creator == nil, !identities.brands.isEmpty {
-                guard brandDeskEnabled else { route = .onboarding; return }
                 switch try await OnboardingResumeService.brand() {
                 case .ready(let workspaceID, _, let name): route = .brand(workspaceID, name)
                 case .chooseWorkspace(let workspaces): route = .chooseBrand(workspaces)
@@ -117,6 +111,25 @@ struct AuthenticatedWorkspaceRouterView: View {
             CosignTheme.canvas.ignoresSafeArea()
             Text(title).font(.headline).foregroundStyle(CosignTheme.ink)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func unavailableDesk(_ role: String) -> some View {
+        ZStack {
+            (appearance == .dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 12) {
+                CosignCenteredWordmark(isDark: appearance == .dark)
+                Text("Your setup is complete.")
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(appearance == .dark ? CosignTheme.darkInk : CosignTheme.ink)
+                Text("Your information is saved. The \(role) Desk will open after its account and screen checks are complete.")
+                    .font(.subheadline)
+                    .foregroundStyle(appearance == .dark ? CosignTheme.darkMuted : CosignTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: 540, alignment: .leading)
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
     }
 
@@ -210,18 +223,17 @@ struct SelectedRoleDeskEntryView: View {
 
     @MainActor
     private func loadDesk() async {
-        guard previewEnabled else { route = .unavailable; return }
         route = .checking
         do {
             if role == .creator {
                 switch try await OnboardingResumeService.creator() {
-                case .ready: route = .creator
+                case .ready: route = previewEnabled ? .creator : .unavailable
                 case .identityRequired, .draft: route = .onboarding
                 }
             } else {
                 switch try await OnboardingResumeService.brand() {
                 case .ready(let workspaceID, _, let brandName):
-                    route = .brand(workspaceID, brandName)
+                    route = previewEnabled ? .brand(workspaceID, brandName) : .unavailable
                 case .chooseWorkspace(let workspaces):
                     route = .chooseBrand(workspaces)
                 case .identityRequired, .draft: route = .onboarding
@@ -237,7 +249,8 @@ struct SelectedRoleDeskEntryView: View {
         route = .checking
         do {
             switch try await OnboardingResumeService.brand(selectedWorkspaceID: workspaceID) {
-            case .ready(let selectedID, _, let name): route = .brand(selectedID, name)
+            case .ready(let selectedID, _, let name):
+                route = previewEnabled ? .brand(selectedID, name) : .unavailable
             case .identityRequired, .chooseWorkspace, .draft: route = .onboarding
             }
         } catch {

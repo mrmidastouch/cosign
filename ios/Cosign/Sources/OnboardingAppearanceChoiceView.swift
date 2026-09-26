@@ -37,10 +37,7 @@ struct OnboardingAppearanceChoiceView: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    Image("CosignMark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 66, height: 66)
+                    CosignMarkArtwork(size: 66)
                         .frame(width: 84, height: 84)
                         .background(
                             isDark ? CosignTheme.darkSurface : .white,

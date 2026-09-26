@@ -3,6 +3,10 @@ options:
   bundleIdPrefix: com.example
   deploymentTarget:
     iOS: "17.0"
+configs:
+  Debug: debug
+  Release: release
+  Preview: debug
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -63,6 +67,10 @@ targets:
       - package: Supabase
         product: Supabase
     settings:
+      configs:
+        Preview:
+          COSIGN_ENABLE_ONBOARDING_PREVIEW: YES
+          COSIGN_ENABLE_EMAIL_AUTH_PREVIEW: YES
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.cosign
         COSIGN_BACKEND_ENVIRONMENT: development
@@ -104,3 +112,9 @@ schemes:
     build:
       targets:
         Cosign: all
+  Cosign Demo:
+    build:
+      targets:
+        Cosign: all
+    run:
+      config: Preview

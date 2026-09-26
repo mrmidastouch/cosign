@@ -10,35 +10,38 @@ struct OnboardingRoleChoiceView: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.colorScheme) private var colorScheme
     @State private var selectedRole: SignupRole?
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var border: Color { dark ? CosignTheme.darkBorder : CosignTheme.lavenderWash }
+    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple }
 
     var body: some View {
         ZStack {
-            CosignTheme.canvas.ignoresSafeArea()
+            (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Image("CosignWordmark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 132)
-                        .accessibilityLabel("Cosign")
-                        .padding(.bottom, 46)
+                    CosignCenteredWordmark(isDark: dark).padding(.bottom, 46)
 
                     Text("Getting started · Choose your path")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(CosignTheme.muted)
+                        .foregroundStyle(muted)
                         .padding(.bottom, 16)
 
                     Text("Are you a creator or a brand?")
                         .font(.largeTitle.weight(.bold))
                         .tracking(-1.1)
-                        .foregroundStyle(CosignTheme.ink)
+                        .foregroundStyle(ink)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text("Choose the space you want to set up first.")
                         .font(.subheadline)
-                        .foregroundStyle(CosignTheme.muted)
+                        .foregroundStyle(muted)
                         .padding(.top, 12)
                         .padding(.bottom, 26)
 
@@ -52,9 +55,9 @@ struct OnboardingRoleChoiceView: View {
                             .frame(maxWidth: .infinity, minHeight: 54)
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(dark ? CosignTheme.darkCanvas : .white)
                     .background(
-                        selectedRole == nil ? CosignTheme.purple.opacity(0.52) : CosignTheme.purple,
+                        accent.opacity(selectedRole == nil ? 0.56 : 1),
                         in: Capsule()
                     )
                     .disabled(selectedRole == nil)
@@ -93,18 +96,18 @@ struct OnboardingRoleChoiceView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 18, weight: .regular))
-                    .foregroundStyle(selected ? CosignTheme.purple : CosignTheme.muted)
+                    .foregroundStyle(selected ? accent : muted)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 7) {
                     Text(role == .creator ? "Creator" : "Brand")
                         .font(.headline)
-                        .foregroundStyle(CosignTheme.ink)
+                        .foregroundStyle(ink)
                     Text(role == .creator
                          ? "Find the right work and keep your partnerships in one place."
                          : "Build campaigns and work closely with creators.")
                         .font(.footnote)
-                        .foregroundStyle(CosignTheme.muted)
+                        .foregroundStyle(muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -112,12 +115,14 @@ struct OnboardingRoleChoiceView: View {
             .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
             .padding(18)
             .background(
-                selected ? Color(red: 247.0 / 255, green: 243.0 / 255, blue: 1) : .white,
+                selected
+                    ? (dark ? CosignTheme.darkAppearanceAccent.opacity(0.16) : Color(red: 247.0 / 255, green: 243.0 / 255, blue: 1))
+                    : surface,
                 in: RoundedRectangle(cornerRadius: 18)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 18)
-                    .stroke(selected ? CosignTheme.purple : CosignTheme.lavenderWash, lineWidth: 1)
+                    .stroke(selected ? accent : border, lineWidth: 1)
             }
         }
         .buttonStyle(.plain)

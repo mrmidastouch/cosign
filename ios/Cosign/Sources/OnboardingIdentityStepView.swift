@@ -54,14 +54,7 @@ private struct IdentityStepView<Result: Sendable>: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Image("CosignWordmark")
-                        .renderingMode(isDark ? .template : .original)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 132)
-                        .foregroundStyle(ink)
-                        .accessibilityLabel("Cosign")
-                        .padding(.bottom, 46)
+                    CosignCenteredWordmark(isDark: isDark).padding(.bottom, 46)
 
                     Text("Getting started · \(isBrand ? "Brand" : "Creator")")
                         .font(.caption.weight(.semibold))
@@ -86,7 +79,12 @@ private struct IdentityStepView<Result: Sendable>: View {
                         Text(isBrand ? "Brand or company name" : "Display name")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(ink)
-                        TextField(isBrand ? "Brand or company name" : "Display name", text: $name)
+                        TextField(
+                            text: $name,
+                            prompt: Text(isBrand ? "Brand or company name" : "Display name").foregroundColor(muted)
+                        ) {
+                            Text(isBrand ? "Brand or company name" : "Display name")
+                        }
                             .textContentType(isBrand ? .organizationName : .name)
                             .textInputAutocapitalization(.words)
                             .fieldStyle(hasError: issues["displayName"] != nil, isDark: isDark)
@@ -102,7 +100,9 @@ private struct IdentityStepView<Result: Sendable>: View {
                         Text("Cosign handle")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(ink)
-                        TextField("Cosign handle", text: $handle)
+                        TextField(text: $handle, prompt: Text("Cosign handle").foregroundColor(muted)) {
+                            Text("Cosign handle")
+                        }
                             .textContentType(.nickname)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()

@@ -85,23 +85,13 @@ struct CreatorAccountsStepView: View {
             (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Button { Task { await goBack() } } label: {
-                        Label("Back", systemImage: "arrow.left")
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
+                    CosignBackButton(title: "Back", isDark: dark) {
+                        Task { await goBack() }
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(ink)
-                    .background(surface, in: Capsule())
                     .disabled(busy)
                     .padding(.bottom, 28)
 
-                    Image("CosignWordmark")
-                        .renderingMode(dark ? .template : .original)
-                        .resizable().scaledToFit().frame(width: 132)
-                        .foregroundStyle(ink).accessibilityLabel("Cosign")
-                        .padding(.bottom, 44)
+                    CosignCenteredWordmark(isDark: dark).padding(.bottom, 44)
                     Text("Creator setup · 1 of 5")
                         .font(.caption.weight(.semibold)).foregroundStyle(muted)
                         .padding(.bottom, 15)

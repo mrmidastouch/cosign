@@ -31,19 +31,10 @@ struct CreatorReviewStepView: View {
             (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Button(action: onEditWork) {
-                        Label("Back", systemImage: "arrow.left")
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14).frame(minHeight: 44)
-                    }
-                    .buttonStyle(.plain).foregroundStyle(ink)
-                    .background(surface, in: Capsule()).padding(.bottom, 28)
+                    CosignBackButton(title: "Back", isDark: dark, action: onEditWork)
+                        .padding(.bottom, 28)
 
-                    Image("CosignWordmark")
-                        .renderingMode(dark ? .template : .original)
-                        .resizable().scaledToFit().frame(width: 132)
-                        .foregroundStyle(ink).accessibilityLabel("Cosign")
-                        .padding(.bottom, 44)
+                    CosignCenteredWordmark(isDark: dark).padding(.bottom, 44)
                     Text("Creator setup · 5 of 5")
                         .font(.caption.weight(.semibold)).foregroundStyle(muted)
                         .padding(.bottom, 15)
