@@ -6,12 +6,16 @@ export type EmailSignupOutcome =
   | { kind: "authenticated"; userId: string };
 
 const emailAuthDestinations = new Set([
+  "/app",
   "/app/support",
   "/app/support?mode=bug",
 ]);
 
-export function resolveEmailAuthReturnTo(value: string | undefined): string {
-  return value && emailAuthDestinations.has(value) ? value : "/onboarding";
+export function resolveEmailAuthReturnTo(
+  value: string | undefined,
+  fallback = "/onboarding",
+): string {
+  return value && emailAuthDestinations.has(value) ? value : fallback;
 }
 
 // The caller must supply a redirect URL registered with Supabase Auth. The

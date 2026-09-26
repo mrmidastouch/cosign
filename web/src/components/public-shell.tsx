@@ -9,8 +9,6 @@ const links = [
 ];
 
 export function SiteHeader() {
-  const canSignIn = emailAuthPreviewReady();
-
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to main content</a>
@@ -29,7 +27,8 @@ export function SiteHeader() {
           {links.map(({ href, label }) => (
             <Link key={href} href={href}>{label}</Link>
           ))}
-          {canSignIn && <Link className="site-nav__auth" href="/auth">Sign in</Link>}
+          <Link className="site-nav__auth" href="/auth?mode=signin">Sign in</Link>
+          <Link className="site-nav__auth site-nav__auth--primary" href="/auth">Create account</Link>
         </nav>
       </header>
     </>

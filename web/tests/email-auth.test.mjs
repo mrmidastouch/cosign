@@ -5,10 +5,12 @@ import {
   resolveEmailAuthReturnTo, signOut, updateRecoveredPassword,
 } from "../src/lib/supabase/email-auth.ts";
 
-test("auth return targets allow only the exact gated support destinations", () => {
+test("auth return targets allow only approved same-site destinations", () => {
+  assert.equal(resolveEmailAuthReturnTo("/app"), "/app");
   assert.equal(resolveEmailAuthReturnTo("/app/support"), "/app/support");
   assert.equal(resolveEmailAuthReturnTo("/app/support?mode=bug"), "/app/support?mode=bug");
   assert.equal(resolveEmailAuthReturnTo("https://evil.example"), "/onboarding");
+  assert.equal(resolveEmailAuthReturnTo("https://evil.example", "/app"), "/app");
   assert.equal(resolveEmailAuthReturnTo("/app/support?mode=bug&next=https://evil.example"), "/onboarding");
 });
 

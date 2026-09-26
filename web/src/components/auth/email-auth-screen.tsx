@@ -18,11 +18,13 @@ type EmailAuthServices = {
 
 type Props = {
   services: EmailAuthServices;
-  onAuthenticated: () => void;
+  onAuthenticated: (flow: "signup" | "signin") => void;
   recoveryReady?: boolean;
-  siteOrigin: string;
+  signupReady: boolean;
+  siteOrigin: string | null;
   returnTo?: string;
   introCompleted?: boolean;
+  initialMode?: "intro" | "signin";
 };
 
 const onboardingIntroSlides = [
@@ -36,12 +38,14 @@ const onboardingIntroSlides = [
   },
 ];
 
-export function ConnectedEmailAuth({ siteOrigin, recoveryReady = false, returnTo = "/onboarding",
-  introCompleted = false }: {
-  siteOrigin: string;
+export function ConnectedEmailAuth({ siteOrigin, signupReady = false, recoveryReady = false,
+  returnTo = "/onboarding", introCompleted = false, initialMode = "intro" }: {
+  siteOrigin: string | null;
+  signupReady: boolean;
   recoveryReady?: boolean;
   returnTo?: string;
   introCompleted?: boolean;
+  initialMode?: "intro" | "signin";
 }) {
   const services = useMemo<EmailAuthServices>(() => {
     const client = createBrowserSupabaseClient();
@@ -52,17 +56,25 @@ export function ConnectedEmailAuth({ siteOrigin, recoveryReady = false, returnTo
     };
   }, []);
   const safeReturnTo = resolveEmailAuthReturnTo(returnTo);
+  const safeSignupReturnTo = safeReturnTo === "/app/support" || safeReturnTo === "/app/support?mode=bug"
+    ? safeReturnTo : "/onboarding";
   return <EmailAuthScreen services={services} siteOrigin={siteOrigin}
+    signupReady={signupReady}
     recoveryReady={recoveryReady}
     introCompleted={introCompleted}
+    initialMode={initialMode}
     returnTo={safeReturnTo}
-    onAuthenticated={() => window.location.assign(safeReturnTo)} />;
+    onAuthenticated={(flow) => window.location.assign(
+      flow === "signup" ? safeSignupReturnTo : safeReturnTo,
+    )} />;
 }
 
 export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recoveryReady = false,
-  returnTo = "/onboarding", introCompleted = false }: Props) {
+  signupReady = false, returnTo = "/onboarding", introCompleted = false,
+  initialMode = "intro" }: Props) {
   type Mode = "intro" | "welcome" | "signup" | "signin" | "recovery";
-  const [mode, setMode] = useState<Mode>(introCompleted ? "welcome" : "intro");
+  const [mode, setMode] = useState<Mode>(initialMode === "signin"
+    ? "signin" : introCompleted ? "welcome" : "intro");
   const [introSlideIndex, setIntroSlideIndex] = useState(0);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -129,7 +141,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
     setErrorField(null);
     try {
       if (mode === "recovery") {
-        if (!recoveryReady) throw new Error("Password recovery is unavailable.");
+        if (!recoveryReady || !siteOrigin) throw new Error("Password recovery is unavailable.");
         const redirectTo = new URL(
           "/auth/callback?flow=recovery", siteOrigin
         ).toString();
@@ -137,6 +149,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
         setPassword("");
         setRecoveryRequested(true);
       } else if (mode === "signup") {
+        if (!signupReady || !siteOrigin) throw new Error("Account creation is not available yet.");
         const callback = new URL("/auth/callback", siteOrigin);
         if (returnTo === "/app/support" || returnTo === "/app/support?mode=bug") {
           callback.searchParams.set("next", returnTo);
@@ -147,12 +160,12 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
         if (outcome.kind === "confirmation_required") {
           setConfirmation(true);
         } else {
-          onAuthenticated();
+          onAuthenticated("signup");
         }
       } else {
         await services.signIn(address, password);
         setPassword("");
-        onAuthenticated();
+        onAuthenticated("signin");
       }
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "";
@@ -230,6 +243,15 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
             <button className="email-auth__pill email-auth__pill--email" type="button" onClick={() => switchMode("signup")}>Continue with email</button>
           </div>
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
+        </> : mode === "signup" && !signupReady ? <>
+          <button className="email-auth__back" type="button" onClick={() => switchMode("welcome")}>← Back</button>
+          <h1 id="email-auth-title">Create your account.</h1>
+          <p className="email-auth__intro">Use email to start your Creator or Brand setup.</p>
+          <div className="email-auth__gate" role="status">
+            <h2>Account creation is being prepared.</h2>
+            <p>Sign-up will open after Cosign’s email confirmation and website callback settings are verified. This screen does not create or save an account yet.</p>
+          </div>
+          <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : <>
           <button className="email-auth__back" type="button" disabled={busy} onClick={() => switchMode("welcome")}>← Back</button>
           <h1 id="email-auth-title">{mode === "signup" ? "Create your account."
@@ -256,7 +278,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
                 onChange={(event) => { setPassword(event.target.value); setError(null); setErrorField(null); }} />
             </>}
             {error && <p id="email-auth-error" className="email-auth__error" role="alert">{error}</p>}
-            <button className="email-auth__pill email-auth__pill--email" type="submit" disabled={busy}>
+            <button className="email-auth__pill email-auth__pill--email" type="submit" disabled={busy || (mode === "signup" && !signupReady)}>
               {busy ? "Please wait…" : mode === "signup" ? "Create account"
                 : mode === "recovery" ? "Send reset link" : "Sign in"}
             </button>

@@ -44,6 +44,15 @@ export function brandDeskPreviewReady(): boolean {
 
 // Email signup needs a registered callback URL and confirmed mail template.
 // Keep its route closed until that separate configuration has been checked.
+export function emailSignInReady(): boolean {
+  try {
+    getSupabaseConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function emailAuthPreviewReady(): boolean {
   if (process.env.COSIGN_ENABLE_EMAIL_AUTH_PREVIEW !== "true"
       || !onboardingPreviewReady()) return false;

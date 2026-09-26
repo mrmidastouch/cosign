@@ -19,8 +19,10 @@ import { loadAppearance, saveAppearance, type Appearance } from "@/lib/supabase/
 import {
   beginBrandSignup,
   beginCreatorSignup,
+  loadOwnedSignupIdentities,
   type BrandSignupIdentity,
   type CreatorSignupIdentity,
+  type OwnedSignupIdentities,
 } from "@/lib/supabase/onboarding";
 import {
   loadBrandOnboardingResume,
@@ -41,6 +43,7 @@ import { deskEntryDestination } from "@/lib/desks/desk-model";
 
 export type OnboardingStartServices = {
   loadAppearance: () => Promise<Appearance | null>;
+  loadOwnedSignupIdentities: () => Promise<OwnedSignupIdentities>;
   saveAppearance: (appearance: OnboardingAppearance) => Promise<Appearance>;
   loadCreatorResume: () => Promise<CreatorOnboardingResume>;
   loadCreatorConnections: () => Promise<CreatorSocialConnection[]>;
@@ -81,6 +84,7 @@ export function ConnectedOnboardingStart({ deskReady }: {
     const client = createBrowserSupabaseClient();
     return {
       loadAppearance: () => loadAppearance(client),
+      loadOwnedSignupIdentities: () => loadOwnedSignupIdentities(client),
       saveAppearance: (appearance) => saveAppearance(client, appearance),
       loadCreatorResume: () => loadCreatorOnboardingResume(client),
       loadCreatorConnections: async () => {
@@ -126,15 +130,31 @@ export function OnboardingStart({ services, deskReady }: {
 
   useEffect(() => {
     let active = true;
-    services.loadAppearance().then(
-      (stored) => {
-        if (!active) return;
+    const token = ++checkToken.current;
+    void (async () => {
+      try {
+        const [stored, identities] = await Promise.all([
+          services.loadAppearance(),
+          services.loadOwnedSignupIdentities(),
+        ]);
+        if (!active || token !== checkToken.current) return;
         setAppearance(stored === "dark" ? "dark" : stored === "light" ? "light" : null);
-        setStage({ kind: "role" });
-      },
-      () => { if (active) setStage({ kind: "load_error" }); },
-    );
-    return () => { active = false; };
+
+        if (identities.creator && identities.brands.length === 0) {
+          await presentCreatorResume(await services.loadCreatorResume(), token);
+        } else if (!identities.creator && identities.brands.length > 0) {
+          await presentBrandResume(await services.loadBrandResume(), token);
+        } else {
+          setStage({ kind: "role" });
+        }
+      } catch {
+        if (active && token === checkToken.current) setStage({ kind: "load_error" });
+      }
+    })();
+    return () => {
+      active = false;
+      if (token === checkToken.current) checkToken.current++;
+    };
   }, [services, loadAttempt]);
 
   async function presentBrandResume(resume: BrandOnboardingResume, token: number) {
