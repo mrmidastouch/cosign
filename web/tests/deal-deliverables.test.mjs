@@ -38,6 +38,8 @@ function client(data, error = null) {
 test("normalizes usable HTTPS links without embedded credentials", () => {
   assert.equal(normalizeHttpsLink(" https://creator.example/video "), "https://creator.example/video");
   assert.equal(normalizeHttpsLink("https://creator.example"), "https://creator.example/");
+  assert.equal(normalizeHttpsLink("https://a.co"), "https://a.co/");
+  assert.equal(normalizeHttpsLink("https://a.c"), null);
   assert.equal(normalizeHttpsLink("http://creator.example/video"), null);
   assert.equal(normalizeHttpsLink("javascript:alert(1)"), null);
   assert.equal(normalizeHttpsLink("https://user:secret@creator.example/video"), null);

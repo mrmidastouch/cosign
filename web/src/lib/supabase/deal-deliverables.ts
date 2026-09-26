@@ -150,7 +150,7 @@ function isDeliverable(value: unknown): value is DealDeliverable {
 export function normalizeHttpsLink(value: string): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
-  if (trimmed.length < 16 || trimmed.length > 2048) return null;
+  if (trimmed.length < 12 || trimmed.length > 2048) return null;
   try {
     const url = new URL(trimmed);
     if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
