@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SiteFooter, SiteHeader } from "@/components/public-shell";
+import { PublicPrimaryAction, SiteFooter, SiteHeader } from "@/components/public-shell";
 
 export const metadata: Metadata = {
   title: "For creators | Cosign",
@@ -23,7 +23,10 @@ export default function CreatorsPage() {
             <p className="eyebrow">For creators</p>
             <h1 id="creators-title">Find the work. Keep the work together.</h1>
             <p className="hero-lede">Cosign is being built for creator partnerships where the brief, conversations, agreed terms, delivery links, and payment status belong in one place.</p>
-            <Link className="primary-link" href="/how-it-works">Explore the creator path</Link>
+            <div className="hero-actions">
+              <PublicPrimaryAction fallbackHref="/how-it-works" fallbackLabel="Explore the creator path" />
+              <Link className="text-link" href="/how-it-works">How it works</Link>
+            </div>
           </div>
         </section>
 

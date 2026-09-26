@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { SiteFooter, SiteHeader } from "@/components/public-shell";
+import { PublicPrimaryAction, SiteFooter, SiteHeader } from "@/components/public-shell";
 
 const workTypes = [
   { name: "TikTok Shop", detail: "Shop campaigns and creator partnerships" },
@@ -20,7 +20,11 @@ export default function Home() {
             <p className="hero-lede">
               Cosign is being built to bring campaign work, conversations, contracts, deliverables, and progress into one shared place.
             </p>
-            <Link className="primary-link" href="/how-it-works">See how it works</Link>
+            <div className="hero-actions">
+              <PublicPrimaryAction fallbackHref="/how-it-works" fallbackLabel="See how it works" />
+              <Link className="text-link" href="/creators">For creators</Link>
+              <Link className="text-link" href="/brands">For brands</Link>
+            </div>
           </div>
           <div className="hero-mark" aria-hidden="true">
             <Image src="/cosign-icon.png" alt="" width={1024} height={1024} />

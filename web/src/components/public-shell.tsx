@@ -53,3 +53,18 @@ export function SiteFooter() {
     </footer>
   );
 }
+
+export function PublicPrimaryAction({
+  fallbackHref,
+  fallbackLabel,
+}: {
+  fallbackHref: string;
+  fallbackLabel: string;
+}) {
+  const canStart = emailAuthPreviewReady();
+  return (
+    <Link className="primary-link" href={canStart ? "/auth" : fallbackHref}>
+      {canStart ? "Get started" : fallbackLabel}
+    </Link>
+  );
+}
