@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const route = readFileSync(new URL("../src/app/app/creator/community/friends/[profileId]/analytics/page.tsx", import.meta.url), "utf8");
+const profile = readFileSync(new URL("../src/components/community/creator-community.tsx", import.meta.url), "utf8");
+const screen = readFileSync(new URL("../src/components/community/creator-friend-shared-analytics.tsx", import.meta.url), "utf8");
+const native = readFileSync(new URL("../../ios/Cosign/Sources/CreatorCommunityView.swift", import.meta.url), "utf8");
+const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+
+test("shared analytics route is private and only reads consent for accepted friends", () => {
+  assert.match(route, /export const dynamic = "force-dynamic";/);
+  assert.match(route, /robots: \{ index: false, follow: false \}/);
+  assert.match(route, /if \(!creatorCommunityPreviewReady\(\)\) notFound\(\);/);
+  assert.match(route, /if \(authError \|\| !auth\.user\) redirect\("\/auth"\);/);
+  assert.match(route, /resume\.kind !== "creator_ready"/);
+  assert.match(route, /if \(profile\.friendship_state === "friends"\) \{/);
+  assert.match(route, /sharing\.shared_with_me \? "consented_unavailable" : "not_shared"/);
+});
+
+test("friend profiles link to a consent-aware state and never invent metric values", () => {
+  assert.match(profile, /\/analytics`}>\s*View shared analytics/);
+  assert.match(screen, /Only analytics this Creator explicitly shares with you can appear here\./);
+  assert.match(screen, /sharing permission is off\. No analytics are shown\./);
+  assert.match(screen, /verified provider source to display metrics yet/);
+  assert.match(screen, /Campaign, deal, payment, and connected-account details stay private\./);
+  assert.match(screen, /href=\{analyticsHref\}>Reload sharing permission/);
+  assert.match(screen, /state === "sharing_error"/);
+  assert.match(css, /\.community-shared-analytics__state\s*\{[^}]*background:\s*var\(--desk-subtle-surface\)/);
+});
+
+test("native profile exposes the same shared analytics states", () => {
+  assert.match(native, /CreatorFriendSharedAnalyticsView\(profileID: profile\.profile_id\)/);
+  assert.match(native, /sharing\.shared_with_me/);
+  assert.match(native, /Verified metrics aren’t connected yet\./);
+  assert.match(native, /This Creator’s sharing permission is off\. No analytics are shown\./);
+  assert.match(native, /Campaign, deal, payment, and connected-account details stay private\./);
+});

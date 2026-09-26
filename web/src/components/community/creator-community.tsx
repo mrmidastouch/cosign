@@ -580,6 +580,10 @@ export function CreatorFriendProfileActions({ profile, sharing }: {
         href={`/app/creator/community/friends/${encodeURIComponent(profile.profile_id)}/messages`}>
         Message {profile.display_name}
       </Link>
+      <Link className="community-secondary community-message-link"
+        href={`/app/creator/community/friends/${encodeURIComponent(profile.profile_id)}/analytics`}>
+        View shared analytics
+      </Link>
       <section className="community-analytics-share" aria-labelledby="friend-analytics-title">
         <h2 id="friend-analytics-title">Analytics sharing</h2>
         {sharing === null ? <>

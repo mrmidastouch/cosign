@@ -1403,6 +1403,15 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .community-profile-manage .community-person__menu { position: static; width: 100%; margin-top: 7px; box-shadow: none; }
 .community-profile-note { width: 100%; margin-top: 12px; padding: 14px; border-radius: 13px; background: #f7f5fc; color: #5a5662; font-size: 12px; line-height: 1.5; text-align: left; }
 .community-message-link { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.community-shared-analytics { background: var(--desk-card-surface); color: var(--ink); }
+.community-shared-analytics h1 { margin: 0; color: var(--ink); font-size: clamp(27px, 5vw, 34px); letter-spacing: -.04em; }
+.community-shared-analytics__creator { margin: 8px 0 0; color: var(--desk-accent-ink); font-size: 13px; font-weight: 750; }
+.community-shared-analytics__intro { margin: 15px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.community-shared-analytics__state { display: grid; gap: 8px; margin-top: 19px; padding: 17px; border: 1px solid var(--desk-line); border-radius: 15px; background: var(--desk-subtle-surface); }
+.community-shared-analytics__state h2 { margin: 0; color: var(--ink); font-size: 15px; line-height: 1.4; }
+.community-shared-analytics__state p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.community-shared-analytics__state .community-message-link { justify-self: start; padding: 0 15px; color: var(--ink); border-color: var(--desk-line); background: var(--desk-card-surface); }
+.community-shared-analytics__privacy { margin: 15px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .creator-circles { min-width: 0; }
 .creator-circles__heading { align-items: center; }
 .creator-circles__heading h2 { margin: 0; font-size: clamp(21px, 4vw, 25px); letter-spacing: -.03em; }

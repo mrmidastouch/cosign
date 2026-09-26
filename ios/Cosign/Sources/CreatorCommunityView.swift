@@ -625,6 +625,13 @@ struct CreatorFriendProfileView: View {
                         .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                NavigationLink {
+                    CreatorFriendSharedAnalyticsView(profileID: profile.profile_id)
+                } label: {
+                    Label("View shared analytics", systemImage: "chart.bar")
+                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 46)
+                }
+                .buttonStyle(.bordered)
             default:
                 EmptyView()
             }
@@ -993,5 +1000,123 @@ private struct CreatorFriendReportSheet: View {
             self.error = "Your report was not confirmed. Retry to check the same request."
         }
         sending = false
+    }
+}
+
+private struct CreatorFriendSharedAnalyticsView: View {
+    let profileID: UUID
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var profile: CreatorFriendProfile?
+    @State private var sharing: CreatorFriendAnalyticsSharing?
+    @State private var loading = true
+    @State private var profileFailed = false
+    @State private var sharingFailed = false
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+
+    var body: some View {
+        ZStack {
+            canvas.ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("CREATOR TO CREATOR").font(.caption2.weight(.bold))
+                        .tracking(1.1).foregroundStyle(CosignTheme.purple)
+                    Text("Shared analytics").font(.system(size: 31, weight: .bold))
+                        .tracking(-0.7).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
+                    Text("Only analytics this Creator explicitly shares with you can appear here.")
+                        .font(.subheadline).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+
+                    if loading {
+                        ProgressView("Checking sharing permission…")
+                            .frame(maxWidth: .infinity, minHeight: 110)
+                    } else if profileFailed {
+                        stateCard(
+                            title: "Shared analytics couldn’t load.",
+                            detail: "No analytics are shown. Retry to check the current permission."
+                        )
+                        Button("Try again") { Task { await refresh() } }
+                            .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                            .frame(minHeight: 44)
+                    } else if let profile, profile.friendship_state == "friends" {
+                        if sharingFailed {
+                            stateCard(
+                                title: "Sharing permission couldn’t be confirmed.",
+                                detail: "No analytics are shown. Retry to check the current permission."
+                            )
+                            Button("Try again") { Task { await refresh() } }
+                                .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                                .frame(minHeight: 44)
+                        } else if let sharing, sharing.shared_with_me {
+                            stateCard(
+                                title: "Verified metrics aren’t connected yet.",
+                                detail: "\(profile.display_name) chose to share analytics with you, but Cosign doesn’t have a verified provider source to display metrics yet."
+                            )
+                        } else {
+                            stateCard(
+                                title: "Analytics haven’t been shared with you.",
+                                detail: "This Creator’s sharing permission is off. No analytics are shown."
+                            )
+                        }
+                    } else {
+                        stateCard(
+                            title: "Shared analytics aren’t available.",
+                            detail: "This view is available only while you and the Creator are accepted friends. No analytics are shown."
+                        )
+                    }
+
+                    Text("Campaign, deal, payment, and connected-account details stay private.")
+                        .font(.caption).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: 560, alignment: .leading).frame(maxWidth: .infinity)
+                .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 30)
+            }
+            .refreshable { await refresh() }
+        }
+        .navigationTitle("Shared analytics")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await refresh() }
+    }
+
+    private func stateCard(title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                .accessibilityAddTraits(.isHeader)
+            Text(detail).font(.footnote).foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+        .background(surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
+            dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    @MainActor private func refresh() async {
+        loading = true
+        profileFailed = false
+        sharingFailed = false
+        profile = nil
+        sharing = nil
+        do {
+            profile = try await CreatorFriendsService.profile(profileID)
+            if let profile, profile.friendship_state == "friends" {
+                do {
+                    sharing = try await CreatorFriendsService.analyticsSharing(profileID: profileID)
+                    sharingFailed = sharing == nil
+                } catch {
+                    sharingFailed = true
+                }
+            }
+        } catch {
+            profileFailed = true
+        }
+        loading = false
     }
 }
