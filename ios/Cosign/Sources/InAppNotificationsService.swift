@@ -7,6 +7,8 @@ enum CosignNotificationRole: String, Encodable {
 
 enum CosignNotificationEvent: String, Decodable {
     case privateMessage = "private_message"
+    case creatorFriendMessage = "creator_friend_message"
+    case circleInvite = "circle_invite"
     case campaignAnnouncement = "campaign_announcement"
     case campaignRoomMessage = "campaign_room_message"
     case applicationAccepted = "application_accepted"
@@ -18,6 +20,8 @@ enum CosignNotificationEvent: String, Decodable {
 
 enum CosignNotificationTarget: Hashable {
     case creatorMessage(dealID: UUID)
+    case creatorFriendMessage(profileID: UUID)
+    case creatorCircleInvite(invitationID: UUID)
     case creatorDeliverable(dealID: UUID, deliverableID: UUID)
     case creatorRoom(campaignID: UUID, dealID: UUID)
     case brandMessage(dealID: UUID)
@@ -30,7 +34,7 @@ struct InAppNotificationRow: Decodable, Identifiable {
     let notification_id: UUID
     let event_type: CosignNotificationEvent
     let source_message_id: UUID
-    let campaign_id: UUID
+    let campaign_id: UUID?
     let deal_id: UUID?
     let target_path: String
     let created_at: String
@@ -77,6 +81,23 @@ struct InAppNotificationRow: Decodable, Identifiable {
         guard anchor.count == 1 else { return nil }
         switch role {
         case .creator:
+            if event_type == .creatorFriendMessage {
+                guard parts.count == 1, path.count == 7, path[0].isEmpty,
+                      path[1] == "app", path[2] == "creator",
+                      path[3] == "community", path[4] == "friends",
+                      let profileID = exactID(path[5]), path[6] == "messages",
+                      campaign_id == nil, deal_id == nil else { return nil }
+                return .creatorFriendMessage(profileID: profileID)
+            }
+            if event_type == .circleInvite {
+                guard parts.count == 2, path.count == 4, path[0].isEmpty,
+                      path[1] == "app", path[2] == "creator", path[3] == "community",
+                      parts[1].hasPrefix("circleInvite="),
+                      let invitationID = exactID(parts[1].dropFirst("circleInvite=".count)),
+                      invitationID == source_message_id,
+                      campaign_id == nil, deal_id == nil else { return nil }
+                return .creatorCircleInvite(invitationID: invitationID)
+            }
             guard event_type != .newApplication,
                   parts.count == 1, path.count == 4, path[0].isEmpty,
                   path[1] == "deals", let id = exactID(path[2]),
@@ -85,7 +106,8 @@ struct InAppNotificationRow: Decodable, Identifiable {
                 return .creatorMessage(dealID: id)
             }
             if path[3] == "room", event_type != .privateMessage {
-                return .creatorRoom(campaignID: campaign_id, dealID: id)
+                guard let campaignID = campaign_id else { return nil }
+                return .creatorRoom(campaignID: campaignID, dealID: id)
             }
         case .brand:
             guard event_type != .applicationAccepted, parts.count == 2,
@@ -96,9 +118,10 @@ struct InAppNotificationRow: Decodable, Identifiable {
             if event_type == .newApplication {
                 guard path.count == 6, path[2] == "campaigns",
                       path[4] == "applicants", deal_id == nil,
+                      let notificationCampaignID = campaign_id,
                       let campaignID = exactID(path[3]),
                       let applicationID = exactID(path[5]),
-                      campaignID == campaign_id,
+                      campaignID == notificationCampaignID,
                       applicationID == source_message_id else { return nil }
                 return .brandApplication(
                     applicationID: applicationID, campaignID: campaignID,
@@ -111,7 +134,8 @@ struct InAppNotificationRow: Decodable, Identifiable {
                 return .brandMessage(dealID: id)
             }
             if path.count == 5, path[3] == "room",
-               let id = exactID(path[4]), id == campaign_id,
+               let notificationCampaignID = campaign_id,
+               let id = exactID(path[4]), id == notificationCampaignID,
                event_type != .privateMessage {
                 return .brandRoom(campaignID: id, workspaceID: workspaceID)
             }

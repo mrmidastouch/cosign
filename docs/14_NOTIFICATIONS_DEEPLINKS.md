@@ -40,7 +40,7 @@
 | Creator | friend_request | Friend request | Optional | Yes | No | Request |
 | Creator | friend_accepted | Friend request accepted | Optional | Yes | No | Friend profile/chat |
 | Creator | creator_friend_message | Friend sent a private message | Not configured | Yes | Not configured | Exact friend conversation |
-| Creator | circle_invite | Circle invite | Optional | Yes | No | Circle invite/room |
+| Creator | circle_invite | Circle invite | Optional | Yes | No | Creator Community invitation |
 | Creator | circle_mention | Circle mention/reply | Configurable | Yes | No | Exact message |
 | Creator | rank_unlocked | New rank unlocked | Yes | Yes | No | Rank path |
 | Creator | quest_completed | Quest complete | Configurable | Yes | No | Quest list |
@@ -55,6 +55,13 @@
 | Brand | support_reply | Support replied | Optional | Yes | Optional email | Support ticket |
 | Shared | security_event | Security/account change | Yes | Yes | Email when appropriate | Security/account settings |
 | Shared | support_reply | Support replied | Optional | Yes | Optional email | Support ticket |
+
+Creator Circle invitation notifications use the exact in-app target
+`/app/creator/community?circleInvite={invitation_id}`. The invitation ID matches
+the notification source ID. The Creator app opens the Circles section and focuses
+that invitation; server authorization hides the alert after it is resolved, the
+Circle closes, or either Creator blocks the other. Push delivery remains
+unconfigured.
 
 ## Copy rules
 

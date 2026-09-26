@@ -45,7 +45,19 @@ private enum CreatorCircleConfirmation {
 }
 
 struct CreatorCirclesPanel: View {
+    let initialInvitationID: UUID?
+    let onInvitationLocated: ((UUID) -> Void)?
+
+    init(
+        initialInvitationID: UUID? = nil,
+        onInvitationLocated: ((UUID) -> Void)? = nil
+    ) {
+        self.initialInvitationID = initialInvitationID
+        self.onInvitationLocated = onInvitationLocated
+    }
+
     @Environment(\.colorScheme) private var colorScheme
+    @AccessibilityFocusState private var focusedInvitationID: UUID?
     @State private var userID: UUID?
     @State private var access: CreatorCircleAccess?
     @State private var circles: [CreatorCircle] = []
@@ -81,6 +93,7 @@ struct CreatorCirclesPanel: View {
     @State private var inviteHandle = ""
     @State private var inviteNotice: String?
     @State private var messageDraft = ""
+    @State private var didLocateInitialInvitation = false
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -115,6 +128,14 @@ struct CreatorCirclesPanel: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task { await initialize() }
+        .onChange(of: invitations.map(\.invitation_id)) { _, invitationIDs in
+            guard !didLocateInitialInvitation,
+                  let initialInvitationID,
+                  invitationIDs.contains(initialInvitationID) else { return }
+            didLocateInitialInvitation = true
+            focusedInvitationID = initialInvitationID
+            onInvitationLocated?(initialInvitationID)
+        }
         .onChange(of: selectedChannelID) { oldValue, newValue in
             guard oldValue != newValue, selectedCircleID != nil, newValue != nil else { return }
             Task { await loadMessages() }
@@ -206,6 +227,9 @@ struct CreatorCirclesPanel: View {
                         CircleMark(name: invitation.circle_name, tint: accent)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(invitation.circle_name).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                                .accessibilityFocused(
+                                    $focusedInvitationID, equals: invitation.invitation_id
+                                )
                             Text("\(focusTitle(invitation.focus, other: nil)) · invited by @\(invitation.inviter_handle)")
                                 .font(.caption).foregroundStyle(muted)
                             Text(invitation.purpose).font(.footnote).foregroundStyle(muted)
@@ -230,6 +254,15 @@ struct CreatorCirclesPanel: View {
                     }
                 }
                 .padding(12).background(canvas, in: RoundedRectangle(cornerRadius: 13))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 13)
+                        .strokeBorder(
+                            initialInvitationID == invitation.invitation_id
+                                ? accent : Color.clear,
+                            lineWidth: 2
+                        )
+                }
+                .id(invitation.invitation_id)
             }
         }
     }

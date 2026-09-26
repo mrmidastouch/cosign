@@ -101,6 +101,8 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260926140000_notification_delivery_preferences.sql \
   -f supabase/tests/notification_delivery_preferences.sql \
   -f supabase/migrations/20260926150000_creator_circles.sql \
-  -f supabase/tests/creator_circles.sql
+  -f supabase/tests/creator_circles.sql \
+  -f supabase/migrations/20260926160000_creator_circle_invite_notifications.sql \
+  -f supabase/tests/creator_circle_invite_notifications.sql
 
 bash scripts/test-accept-capacity-race.sh

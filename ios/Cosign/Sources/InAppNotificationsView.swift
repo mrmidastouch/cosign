@@ -168,6 +168,10 @@ struct InAppNotificationsView: View {
         case .creatorMessage(let dealID):
             DealConversationView(dealID: dealID, counterpartyName: "Brand",
                                  campaignTitle: "Campaign", deliverablesRole: .creator)
+        case .creatorFriendMessage(let profileID):
+            CreatorFriendConversationView(profileID: profileID)
+        case .creatorCircleInvite(let invitationID):
+            CreatorCommunityView(initialCircleInvitationID: invitationID)
         case .creatorDeliverable(let dealID, let deliverableID):
             DealDeliverablesView(dealID: dealID, role: .creator, standalone: true,
                                  initialDeliverableID: deliverableID)
@@ -202,6 +206,8 @@ struct InAppNotificationsView: View {
         switch row.event_type {
         case .privateMessage:
             role == .creator ? "New Brand message" : "New private reply"
+        case .creatorFriendMessage: "New friend message"
+        case .circleInvite: "Circle invitation"
         case .campaignAnnouncement: "Campaign announcement"
         case .campaignRoomMessage: "New campaign room message"
         case .applicationAccepted: "Your application was accepted"
@@ -215,6 +221,8 @@ struct InAppNotificationsView: View {
     private func subtitle(for row: InAppNotificationRow) -> String {
         switch row.event_type {
         case .privateMessage: "Open the private conversation"
+        case .creatorFriendMessage: "Open your private friend conversation"
+        case .circleInvite: "Review and respond to your Circle invitation"
         case .newApplication: "Review the application"
         case .deliverableSubmitted: "Review the submitted link"
         case .revisionRequested: "Open the deliverable and see Brand feedback"

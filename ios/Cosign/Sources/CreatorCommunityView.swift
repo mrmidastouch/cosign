@@ -52,7 +52,9 @@ enum CreatorCirclesAvailability {
 
 struct CreatorCommunityView: View {
     @Environment(\.colorScheme) private var colorScheme
-    @State private var section: CreatorCommunitySection = .friends
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let initialCircleInvitationID: UUID?
+    @State private var section: CreatorCommunitySection
     @State private var bucket: CreatorFriendBucket = .incoming
     @State private var connections: [CreatorFriendConnection] = []
     @State private var nextCursor: CreatorFriendCursor?
@@ -79,6 +81,11 @@ struct CreatorCommunityView: View {
     }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
 
+    init(initialCircleInvitationID: UUID? = nil) {
+        self.initialCircleInvitationID = initialCircleInvitationID
+        _section = State(initialValue: initialCircleInvitationID == nil ? .friends : .circles)
+    }
+
     private var friendsContent: some View {
         VStack(alignment: .leading, spacing: 18) {
             searchCard
@@ -98,76 +105,89 @@ struct CreatorCommunityView: View {
     }
 
     var body: some View {
-        ZStack {
-            (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("CREATOR TO CREATOR")
-                            .font(.caption2.weight(.bold)).tracking(1.1)
-                            .foregroundStyle(linkAccent)
-                        Text("Community").font(.system(size: 32, weight: .bold))
-                            .tracking(-0.7).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
-                        Text(section == .friends
-                            ? "Find Creators by their exact Cosign username. Friend connections and messages stay private."
-                            : "Join focused spaces where Creators share practical ideas and support.")
-                            .font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
-                    }
-                    HStack(spacing: 7) {
-                        ForEach(CreatorCommunitySection.allCases) { item in
-                            Button {
-                                guard item == .friends || CreatorCirclesAvailability.previewReady else { return }
-                                section = item
-                            } label: {
-                                HStack(spacing: 5) {
-                                    Text(item.title).font(.footnote.weight(.semibold))
-                                    if item == .circles && !CreatorCirclesAvailability.previewReady {
-                                        Text("Coming later").font(.caption2)
-                                    }
-                                }
-                                .foregroundStyle(section == item ? linkAccent : muted)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(section == item ? surface : .clear,
-                                            in: RoundedRectangle(cornerRadius: 12))
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(item == .circles && !CreatorCirclesAvailability.previewReady)
-                            .accessibilityAddTraits(section == item ? .isSelected : [])
+        ScrollViewReader { scrollProxy in
+            ZStack {
+                (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("CREATOR TO CREATOR")
+                                .font(.caption2.weight(.bold)).tracking(1.1)
+                                .foregroundStyle(linkAccent)
+                            Text("Community").font(.system(size: 32, weight: .bold))
+                                .tracking(-0.7).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
+                            Text(section == .friends
+                                ? "Find Creators by their exact Cosign username. Friend connections and messages stay private."
+                                : "Join focused spaces where Creators share practical ideas and support.")
+                                .font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
                         }
-                    }
-                    .accessibilityElement(children: .contain)
-                    if CreatorCirclesAvailability.previewReady {
-                        ZStack(alignment: .top) {
-                            CreatorCirclesPanel()
+                        HStack(spacing: 7) {
+                            ForEach(CreatorCommunitySection.allCases) { item in
+                                Button {
+                                    guard item == .friends || CreatorCirclesAvailability.previewReady else { return }
+                                    section = item
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Text(item.title).font(.footnote.weight(.semibold))
+                                        if item == .circles && !CreatorCirclesAvailability.previewReady {
+                                            Text("Coming later").font(.caption2)
+                                        }
+                                    }
+                                    .foregroundStyle(section == item ? linkAccent : muted)
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .background(section == item ? surface : .clear,
+                                                in: RoundedRectangle(cornerRadius: 12))
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(item == .circles && !CreatorCirclesAvailability.previewReady)
+                                .accessibilityAddTraits(section == item ? .isSelected : [])
+                            }
+                        }
+                        .accessibilityElement(children: .contain)
+                        if CreatorCirclesAvailability.previewReady {
+                            ZStack(alignment: .top) {
+                                CreatorCirclesPanel(
+                                    initialInvitationID: initialCircleInvitationID,
+                                    onInvitationLocated: { invitationID in
+                                        if reduceMotion {
+                                            scrollProxy.scrollTo(invitationID, anchor: .center)
+                                        } else {
+                                            withAnimation(.easeInOut(duration: 0.25)) {
+                                                scrollProxy.scrollTo(invitationID, anchor: .center)
+                                            }
+                                        }
+                                    }
+                                )
                                 .opacity(section == .circles ? 1 : 0)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: section == .circles ? nil : 0)
                                 .clipped()
                                 .allowsHitTesting(section == .circles)
                                 .accessibilityHidden(section != .circles)
-                            if section == .friends { friendsContent }
+                                if section == .friends { friendsContent }
+                            }
+                        } else {
+                            friendsContent
                         }
-                    } else {
-                        friendsContent
                     }
+                    .frame(maxWidth: 650, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 30)
                 }
-                .frame(maxWidth: 650, alignment: .leading)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 30)
             }
-        }
-        .navigationTitle("Community")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .onAppear { if section == .friends { Task { await refresh() } } }
-        .onChange(of: bucket) { _, _ in
-            guard section == .friends else { return }
-            notice = nil
-            noticeRetry = nil
-            Task { await refresh() }
-        }
-        .onChange(of: section) { _, next in
-            if next == .friends { Task { await refresh() } }
+            .navigationTitle("Community")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
+            .onAppear { if section == .friends { Task { await refresh() } } }
+            .onChange(of: bucket) { _, _ in
+                guard section == .friends else { return }
+                notice = nil
+                noticeRetry = nil
+                Task { await refresh() }
+            }
+            .onChange(of: section) { _, next in
+                if next == .friends { Task { await refresh() } }
+            }
         }
     }
 

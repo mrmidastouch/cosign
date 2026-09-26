@@ -12,6 +12,7 @@ import {
 
 function eventCopy(event: InAppNotification["event_type"], role: NotificationRole): string {
   if (event === "creator_friend_message") return "New friend message";
+  if (event === "circle_invite") return "Circle invitation";
   if (event === "private_message") {
     return role === "creator" ? "New Brand message" : "New private reply";
   }
@@ -126,6 +127,8 @@ export function NotificationFeed({ role, backHref, preferencesHref }: {
               <strong>{eventCopy(row.event_type, role)}</strong>
               <span>{row.event_type === "creator_friend_message"
                 ? "Open your private friend conversation"
+                : row.event_type === "circle_invite"
+                ? "Review and respond to your Circle invitation"
                 : row.event_type === "private_message"
                 ? "Open the private conversation"
                 : row.event_type === "new_application"

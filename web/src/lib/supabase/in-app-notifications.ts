@@ -6,7 +6,7 @@ export type NotificationEvent =
   | "private_message" | "campaign_announcement"
   | "campaign_room_message" | "application_accepted" | "new_application"
   | "deliverable_submitted" | "revision_requested" | "deliverable_approved"
-  | "creator_friend_message";
+  | "creator_friend_message" | "circle_invite";
 export type InAppNotification = {
   notification_id: string;
   event_type: NotificationEvent;
@@ -54,6 +54,9 @@ const creatorRoomPath = new RegExp(`^/deals/(${uuid})/room$`, "i");
 const creatorFriendMessagePath = new RegExp(
   `^/app/creator/community/friends/(${uuid})/messages$`, "i"
 );
+const creatorCircleInvitePath = new RegExp(
+  `^/app/creator/community\\?circleInvite=(${uuid})$`, "i"
+);
 const brandPrivatePath = new RegExp(
   `^/brand/inbox/(${uuid})\\?workspace=${uuid}$`, "i"
 );
@@ -73,12 +76,14 @@ const events = new Set<NotificationEvent>([
   "private_message", "campaign_announcement", "campaign_room_message",
   "application_accepted", "new_application", "deliverable_submitted",
   "revision_requested", "deliverable_approved", "creator_friend_message",
+  "circle_invite",
 ]);
 
 export function safeNotificationPath(path: string, role: NotificationRole): boolean {
   return role === "creator"
     ? creatorPrivatePath.test(path) || creatorRoomPath.test(path)
       || creatorDeliverablePath.test(path) || creatorFriendMessagePath.test(path)
+      || creatorCircleInvitePath.test(path)
     : brandPrivatePath.test(path) || brandRoomPath.test(path)
       || brandApplicantPath.test(path) || brandDeliverablePath.test(path);
 }
@@ -88,6 +93,11 @@ function matchesNotificationTarget(row: InAppNotification, role: NotificationRol
   if (row.event_type === "creator_friend_message") {
     return role === "creator" && creatorFriendMessagePath.test(path)
       && row.campaign_id === null && row.deal_id === null;
+  }
+  if (row.event_type === "circle_invite") {
+    const match = role === "creator" ? creatorCircleInvitePath.exec(path) : null;
+    return match !== null && row.campaign_id === null && row.deal_id === null
+      && match[1].toLowerCase() === row.source_message_id.toLowerCase();
   }
   if (row.event_type === "deliverable_submitted"
       || row.event_type === "revision_requested"
@@ -149,7 +159,9 @@ export async function listMyNotificationPage(
     !uuidPattern.test(row.notification_id)
     || !uuidPattern.test(row.source_message_id)
     || (row.campaign_id !== null && !uuidPattern.test(row.campaign_id))
-    || (row.campaign_id === null && row.event_type !== "creator_friend_message")
+    || (row.campaign_id === null
+      && row.event_type !== "creator_friend_message"
+      && row.event_type !== "circle_invite")
     || (row.deal_id !== null && !uuidPattern.test(row.deal_id))
     || !events.has(row.event_type)
     || !safeNotificationPath(row.target_path, role)

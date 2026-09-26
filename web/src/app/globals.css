@@ -1303,6 +1303,8 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .circle-invitations h3 { margin: 0 0 10px; font-size: 16px; }
 .circle-card-list { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
 .circle-card { min-width: 0; display: grid; grid-template-columns: 45px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: #fff; box-shadow: 0 4px 16px #35245308; }
+.circle-card--notification-target { border-color: #7052cb; box-shadow: 0 0 0 2px rgba(112, 82, 203, .18); }
+.circle-card--notification-target:focus { outline: 3px solid #7052cb; outline-offset: 3px; }
 .circle-mark { width: 45px; height: 45px; display: grid; flex: none; place-items: center; border: 1px solid #e7def9; border-radius: 15px; background: linear-gradient(145deg, #eee8ff, #faf8ff); color: #6245bf; font-size: 18px; font-weight: 800; }
 .circle-mark--blue { border-color: #d7e7f6; background: linear-gradient(145deg, #e3f1ff, #f8fbff); color: #3c71a8; }
 .circle-mark--gold { border-color: #f0e4c8; background: linear-gradient(145deg, #fff1d1, #fffaf0); color: #92661b; }

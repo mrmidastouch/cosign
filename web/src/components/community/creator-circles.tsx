@@ -13,7 +13,7 @@ import {
 } from "@/lib/supabase/creator-circles";
 import { searchCreatorsForFriends } from "@/lib/supabase/creator-friends";
 
-type Props = { client: SupabaseClient<Database> };
+type Props = { client: SupabaseClient<Database>; initialInvitationId?: string | null };
 type LoadState = "loading" | "ready" | "error";
 const focusLabels: Record<CircleFocus, string> = {
   shop: "Shop", ugc: "UGC", meta: "Meta", all: "All creator work", other: "Other",
@@ -69,7 +69,7 @@ function ProgressCard({ access }: { access: CreatorCircleAccess }) {
   </section>;
 }
 
-export function CreatorCirclesPanel({ client }: Props) {
+export function CreatorCirclesPanel({ client, initialInvitationId = null }: Props) {
   const actions = useMemo(() => new CreatorCircleActionSession(client), [client]);
   const [access, setAccess] = useState<CreatorCircleAccess | null>(null);
   const [circles, setCircles] = useState<CreatorCircle[]>([]);
@@ -112,6 +112,19 @@ export function CreatorCirclesPanel({ client }: Props) {
     }).catch(() => { if (active) setLoadState("error"); });
     return () => { active = false; };
   }, [client, reload]);
+
+  useEffect(() => {
+    if (loadState !== "ready" || !initialInvitationId
+        || !invites.some((invite) => invite.invitation_id === initialInvitationId)) return;
+    const target = document.getElementById(`circle-invitation-${initialInvitationId}`);
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({
+      block: "center",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto" : "smooth",
+    });
+  }, [initialInvitationId, invites, loadState]);
 
   useEffect(() => {
     if (!selectedCircleId) {
@@ -482,10 +495,14 @@ export function CreatorCirclesPanel({ client }: Props) {
     {invites.length > 0 && <section className="circle-invitations" aria-labelledby="circle-invites-heading">
       <h3 id="circle-invites-heading">Invitations for you</h3>
       <ul className="circle-card-list">
-        {invites.map((invite) => <li key={invite.invitation_id} className="circle-card">
+        {invites.map((invite) => <li key={invite.invitation_id}
+          id={`circle-invitation-${invite.invitation_id}`} tabIndex={-1}
+          aria-labelledby={`circle-invitation-name-${invite.invitation_id}`}
+          className={`circle-card${initialInvitationId === invite.invitation_id
+            ? " circle-card--notification-target" : ""}`}>
           <span className="circle-mark circle-mark--violet" aria-hidden="true">
             {invite.circle_name.slice(0, 1).toUpperCase()}</span>
-          <div className="circle-card__body"><h4>{invite.circle_name}</h4>
+          <div className="circle-card__body"><h4 id={`circle-invitation-name-${invite.invitation_id}`}>{invite.circle_name}</h4>
             <p>{focusLabel(invite.focus, null)} · invited by @{invite.inviter_handle}</p>
             <small>{invite.purpose}</small></div>
           <div className="circle-card__actions">

@@ -30,8 +30,10 @@ const buckets: { key: Bucket; label: string }[] = [
   { key: "friends", label: "Friends" },
 ];
 
-export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsReady }: {
+export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsReady,
+  initialCircleInvitationId = null }: {
   circlesReady: boolean; deskReady: boolean; boardReady: boolean; dealsReady: boolean;
+  initialCircleInvitationId?: string | null;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const services = useMemo<CommunityServices>(() => {
@@ -43,7 +45,9 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       actions: new CreatorFriendActionSession(client),
     };
   }, [client]);
-  const [section, setSection] = useState<"friends" | "circles">("friends");
+  const [section, setSection] = useState<"friends" | "circles">(
+    initialCircleInvitationId && circlesReady ? "circles" : "friends",
+  );
   const [bucket, setBucket] = useState<Bucket>("incoming");
   const [rows, setRows] = useState<CreatorFriendConnection[]>([]);
   const [cursor, setCursor] = useState<{ updatedAt: string; connectionId: string } | null>(null);
@@ -62,6 +66,10 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
   const [pendingCommand, setPendingCommand] = useState<CreatorFriendCommand | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const generation = useRef(0);
+
+  useEffect(() => {
+    if (initialCircleInvitationId && circlesReady) setSection("circles");
+  }, [circlesReady, initialCircleInvitationId]);
 
   useEffect(() => {
     let active = true;
@@ -318,7 +326,7 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       </div>
       {circlesReady && <div id="community-panel-circles" aria-labelledby="community-tab-circles"
         hidden={section !== "circles"}>
-        <CreatorCirclesPanel client={client}/>
+        <CreatorCirclesPanel client={client} initialInvitationId={initialCircleInvitationId}/>
       </div>}
     </main>
     <DeskNavigation role="creator" current="Community"

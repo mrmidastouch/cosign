@@ -13,6 +13,7 @@ const secondId = "55555555-5555-4555-8555-555555555555";
 const workspaceId = "66666666-6666-4666-8666-666666666666";
 const deliverableId = "77777777-7777-4777-8777-777777777777";
 const friendProfileId = "88888888-8888-4888-8888-888888888888";
+const circleInvitationId = "99999999-9999-4999-8999-999999999999";
 const createdAt = "2026-09-25T12:00:00Z";
 const row = {
   notification_id: notificationId, event_type: "private_message",
@@ -126,6 +127,28 @@ test("friend message notifications accept only private Creator conversation path
   await assert.rejects(listMyNotificationPage({ rpc: async () => ({
     data: [friendRow], error: null,
   }) }, "brand"), /not confirmed/);
+});
+
+test("Circle invite notifications accept only the exact pending invitation target", async () => {
+  const target = `/app/creator/community?circleInvite=${circleInvitationId}`;
+  const circleRow = {
+    ...row, event_type: "circle_invite", source_message_id: circleInvitationId,
+    campaign_id: null, deal_id: null, target_path: target,
+  };
+  assert.equal(safeNotificationPath(target, "creator"), true);
+  assert.equal(safeNotificationPath(target, "brand"), false);
+  assert.equal((await listMyNotificationPage({ rpc: async () => ({
+    data: [circleRow], error: null,
+  }) }, "creator")).notifications[0].target_path, target);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...circleRow, source_message_id: secondId }], error: null,
+  }) }, "creator"), /not confirmed/);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [circleRow], error: null,
+  }) }, "brand"), /not confirmed/);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...circleRow, target_path: target + "&next=https://example.com" }], error: null,
+  }) }, "creator"), /not confirmed/);
 });
 
 test("unread count and mark-read require authoritative server values", async () => {
