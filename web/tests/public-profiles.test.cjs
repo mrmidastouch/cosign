@@ -8,6 +8,10 @@ function mockClient(rows) {
   const calls = [];
   return {
     calls,
+    async rpc(name, args) {
+      calls.push({ rpc: name, args });
+      return { data: [], error: null };
+    },
     from(table) {
       const call = { table };
       calls.push(call);
@@ -62,6 +66,11 @@ test("published Creator uses explicit public columns and fixed detail ID", async
     columns: "experience,campaign_types,niches,creative_signature,work_example_urls",
     profile_id: "profile-id",
   });
+  assert.deepEqual(client.calls[2], {
+    rpc: "list_public_creator_featured_accounts",
+    args: { p_handle: "creator" },
+  });
+  assert.deepEqual(profile.details.featured_accounts, []);
 });
 
 test("published Brand requires finalized details; database failures are not 404s", async () => {

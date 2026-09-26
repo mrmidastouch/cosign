@@ -287,6 +287,7 @@ struct CreatorProfileEditorView: View {
                         creativeSection
                         saveControls
                     }
+                    supportSection
                 }
                 .frame(maxWidth: 620, alignment: .leading)
                 .frame(maxWidth: .infinity)
@@ -388,6 +389,28 @@ struct CreatorProfileEditorView: View {
             }
             .buttonStyle(.bordered).tint(CosignTheme.purple)
             .accessibilityHint("Choose which verified accounts appear on your public profile")
+        }
+    }
+
+    @ViewBuilder
+    private var supportSection: some View {
+        if SupportTicketsAvailability.previewReady {
+            editorSection("Help and support") {
+                NavigationLink {
+                    SupportTicketsView(appearance: appearance)
+                } label: {
+                    Label("Contact support", systemImage: "bubble.left.and.bubble.right")
+                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                }
+                .accessibilityHint("Open your private support cases")
+                NavigationLink {
+                    SupportTicketsView(appearance: appearance, mode: .bugReport)
+                } label: {
+                    Label("Report a bug", systemImage: "ladybug")
+                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                }
+                .accessibilityHint("Send a private report to Cosign Support")
+            }
         }
     }
 
@@ -773,6 +796,7 @@ struct BrandProfileEditorView: View {
                         businessSection
                         saveControls
                     }
+                    supportSection
                 }
                 .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
                 .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 34)
@@ -850,6 +874,28 @@ struct BrandProfileEditorView: View {
             choiceGrid("Campaign types", values: campaignOptions, selected: fields.campaignTypes,
                        labels: ["tiktok_shop": "TikTok Shop", "ugc": "UGC", "meta_ads": "Meta Ads"],
                        minimum: 1, maximum: 3) { toggleCampaign($0) }
+        }
+    }
+
+    @ViewBuilder
+    private var supportSection: some View {
+        if SupportTicketsAvailability.previewReady {
+            editorSection("Help and support") {
+                NavigationLink {
+                    SupportTicketsView(appearance: appearance)
+                } label: {
+                    Label("Contact support", systemImage: "bubble.left.and.bubble.right")
+                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                }
+                .accessibilityHint("Open your private support cases")
+                NavigationLink {
+                    SupportTicketsView(appearance: appearance, mode: .bugReport)
+                } label: {
+                    Label("Report a bug", systemImage: "ladybug")
+                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                }
+                .accessibilityHint("Send a private report to Cosign Support")
+            }
         }
     }
 

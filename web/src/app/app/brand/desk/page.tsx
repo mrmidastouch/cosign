@@ -5,6 +5,7 @@ import {
   brandApplicantDeepLinkPreviewReady, brandCampaignPreviewReady,
   brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
   brandInboxPreviewReady, brandNotificationsPreviewReady,
+  supportTicketsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { listBrandCampaignSummaries } from "@/lib/supabase/brand-campaign-summaries";
 import { countMyUnreadNotifications } from "@/lib/supabase/in-app-notifications";
@@ -72,6 +73,7 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
       inbox: brandInboxPreviewReady(),
       notifications: notificationsReady,
       applicantLinks: campaignsReady && brandApplicantDeepLinkPreviewReady(),
+      support: supportTicketsPreviewReady(),
     }}
   />;
 }

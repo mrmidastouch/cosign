@@ -2,8 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   requestPasswordRecovery, signInWithEmail, signUpWithEmail,
-  signOut, updateRecoveredPassword,
+  resolveEmailAuthReturnTo, signOut, updateRecoveredPassword,
 } from "../src/lib/supabase/email-auth.ts";
+
+test("auth return targets allow only the exact gated support destinations", () => {
+  assert.equal(resolveEmailAuthReturnTo("/app/support"), "/app/support");
+  assert.equal(resolveEmailAuthReturnTo("/app/support?mode=bug"), "/app/support?mode=bug");
+  assert.equal(resolveEmailAuthReturnTo("https://evil.example"), "/onboarding");
+  assert.equal(resolveEmailAuthReturnTo("/app/support?mode=bug&next=https://evil.example"), "/onboarding");
+});
 
 test("email signup preserves callback and waits for required confirmation", async () => {
   let submitted;

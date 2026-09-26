@@ -75,11 +75,12 @@ function toBrandFields(profile: BrandEditableProfile): BrandFields {
   };
 }
 
-function ProfileShell({ role, title, backHref, appearance = "system", children }: {
+function ProfileShell({ role, title, backHref, appearance = "system", supportEnabled = false, children }: {
   role: "creator" | "brand";
   title: string;
   backHref: string;
   appearance?: "light" | "dark" | "system";
+  supportEnabled?: boolean;
   children: ReactNode;
 }) {
   return <div className={`role-desk role-desk--${role} profile-editor-page profile-editor-page--${appearance}`}>
@@ -90,6 +91,15 @@ function ProfileShell({ role, title, backHref, appearance = "system", children }
     </header>
     <main className="role-desk__main profile-editor" aria-labelledby="profile-editor-title">
       {children}
+      {supportEnabled && <section className="profile-editor__section profile-editor__support"
+        aria-labelledby="profile-help-title">
+        <h2 id="profile-help-title">Help and support</h2>
+        <p className="profile-editor__hint">Contact support or send a short bug report.</p>
+        <div className="profile-editor__support-links">
+          <Link className="profile-editor__secondary" href="/app/support">Contact support</Link>
+          <Link className="profile-editor__secondary" href="/app/support?mode=bug">Report a bug</Link>
+        </div>
+      </section>}
     </main>
   </div>;
 }
@@ -217,10 +227,11 @@ function AvatarField({ profileId, kind, path, previewUrl, required, busy,
   </div>;
 }
 
-export function CreatorProfileEditor({ initial, initialAvatarUrl, appearance = "system" }: {
+export function CreatorProfileEditor({ initial, initialAvatarUrl, appearance = "system", supportEnabled = false }: {
   initial: CreatorEditableProfile;
   initialAvatarUrl: string | null;
   appearance?: "light" | "dark" | "system";
+  supportEnabled?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [fields, setFields] = useState(() => toCreatorFields(initial));
@@ -320,7 +331,8 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, appearance = "
   const nicheOptions = [...CREATOR_NICHES, ...fields.niches.filter((item) => !(CREATOR_NICHES as readonly string[]).includes(item))];
   const traitOptions = [...CREATIVE_SIGNATURE_TRAITS, ...fields.creative_signature.filter((item) => !(CREATIVE_SIGNATURE_TRAITS as readonly string[]).includes(item))];
 
-  return <ProfileShell role="creator" title="Creator profile" backHref="/app/creator/desk" appearance={appearance}>
+  return <ProfileShell role="creator" title="Creator profile" backHref="/app/creator/desk"
+    appearance={appearance} supportEnabled={supportEnabled}>
     <p className="role-desk__eyebrow">Your public profile</p>
     <h1 id="profile-editor-title">Edit your profile</h1>
     <p className="profile-editor__intro">Changes save to the same profile Brands see on Cosign.</p>
@@ -435,11 +447,12 @@ function ListEditor({ title, rows, placeholder, countHint, disabled, issue, onCh
   </fieldset>;
 }
 
-export function BrandProfileEditor({ initial, initialAvatarUrl, workspaceId, appearance = "system" }: {
+export function BrandProfileEditor({ initial, initialAvatarUrl, workspaceId, appearance = "system", supportEnabled = false }: {
   initial: BrandEditableProfile;
   initialAvatarUrl: string | null;
   workspaceId: string;
   appearance?: "light" | "dark" | "system";
+  supportEnabled?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [fields, setFields] = useState(() => toBrandFields(initial));
@@ -530,7 +543,8 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, workspaceId, app
   }
 
   return <ProfileShell role="brand" title={fields.display_name || "Brand profile"}
-    backHref={`/app/brand/desk?workspace=${encodeURIComponent(workspaceId)}`} appearance={appearance}>
+    backHref={`/app/brand/desk?workspace=${encodeURIComponent(workspaceId)}`}
+    appearance={appearance} supportEnabled={supportEnabled}>
     <p className="role-desk__eyebrow">Your public profile</p>
     <h1 id="profile-editor-title">Brand profile</h1>
     <p className="profile-editor__intro">Update the company details Creators see. Your verified work email remains protected.</p>

@@ -4,6 +4,7 @@ import { CreatorDeskView, DeskEntryFailure } from "@/components/desks/desk-views
 import {
   boardPreviewReady, creatorDealWorkspacePreviewReady, creatorDealsPreviewReady,
   creatorCommunityPreviewReady, creatorDeskPreviewReady, creatorNotificationsPreviewReady,
+  supportTicketsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { listCreatorDealPage } from "@/lib/supabase/creator-deals";
 import { listPublicCampaignCards } from "@/lib/supabase/public-campaign-cards";
@@ -60,6 +61,7 @@ export default async function CreatorDeskPage() {
       workspace: creatorDealWorkspacePreviewReady(),
       notifications: notificationsReady,
       community: creatorCommunityPreviewReady(),
+      support: supportTicketsPreviewReady(),
     }}
   />;
 }

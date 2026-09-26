@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useMemo, useState, type FormEvent } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
-  requestPasswordRecovery, signInWithEmail, signUpWithEmail,
+  requestPasswordRecovery, resolveEmailAuthReturnTo, signInWithEmail, signUpWithEmail,
   type EmailSignupOutcome,
 } from "@/lib/supabase/email-auth";
 
@@ -19,11 +19,13 @@ type Props = {
   onAuthenticated: () => void;
   recoveryReady?: boolean;
   siteOrigin: string;
+  returnTo?: string;
 };
 
-export function ConnectedEmailAuth({ siteOrigin, recoveryReady = false }: {
+export function ConnectedEmailAuth({ siteOrigin, recoveryReady = false, returnTo = "/onboarding" }: {
   siteOrigin: string;
   recoveryReady?: boolean;
+  returnTo?: string;
 }) {
   const services = useMemo<EmailAuthServices>(() => {
     const client = createBrowserSupabaseClient();
@@ -33,12 +35,15 @@ export function ConnectedEmailAuth({ siteOrigin, recoveryReady = false }: {
       recover: (email, redirectTo) => requestPasswordRecovery(client, email, redirectTo),
     };
   }, []);
+  const safeReturnTo = resolveEmailAuthReturnTo(returnTo);
   return <EmailAuthScreen services={services} siteOrigin={siteOrigin}
     recoveryReady={recoveryReady}
-    onAuthenticated={() => window.location.assign("/onboarding")} />;
+    returnTo={safeReturnTo}
+    onAuthenticated={() => window.location.assign(safeReturnTo)} />;
 }
 
-export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recoveryReady = false }: Props) {
+export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recoveryReady = false,
+  returnTo = "/onboarding" }: Props) {
   const [mode, setMode] = useState<"welcome" | "signup" | "signin" | "recovery">("welcome");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -76,7 +81,11 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
         setPassword("");
         setRecoveryRequested(true);
       } else if (mode === "signup") {
-        const redirectTo = new URL("/auth/callback", siteOrigin).toString();
+        const callback = new URL("/auth/callback", siteOrigin);
+        if (returnTo === "/app/support" || returnTo === "/app/support?mode=bug") {
+          callback.searchParams.set("next", returnTo);
+        }
+        const redirectTo = callback.toString();
         const outcome = await services.signUp(address, password, redirectTo);
         setPassword("");
         if (outcome.kind === "confirmation_required") {

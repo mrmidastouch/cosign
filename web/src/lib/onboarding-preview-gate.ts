@@ -60,6 +60,13 @@ export function appearanceSettingsPreviewReady(): boolean {
     && onboardingPreviewReady();
 }
 
+// Support tickets remain separately gated until their local migration is
+// approved/applied and an MFA-enabled support operator is provisioned.
+export function supportTicketsPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW === "true"
+    && emailAuthPreviewReady();
+}
+
 // The Board RPC is prepared locally but not deployed. Keep the route closed
 // until that migration and a real published campaign have been verified.
 export function boardPreviewReady(): boolean {

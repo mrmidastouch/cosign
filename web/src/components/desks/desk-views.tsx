@@ -87,7 +87,7 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
   profileLoadFailed: boolean;
   notificationLoadFailed: boolean;
   avatarUrl?: string | null;
-  ready: { board: boolean; deals: boolean; workspace: boolean; notifications: boolean; community: boolean };
+  ready: { board: boolean; deals: boolean; workspace: boolean; notifications: boolean; community: boolean; support: boolean };
 }) {
   const next = creatorDeskNextStep(deals, {
     boardReady: ready.board, dealsReady: ready.deals, workspaceReady: ready.workspace,
@@ -165,6 +165,14 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
         <div><p className="role-desk__eyebrow">Coming later</p><h2 id="creator-services-heading">Wallet and verified analytics</h2></div>
         <UnavailablePanel title="These services are not connected yet." detail="Cosign will show payment records and provider-verified performance once the processor and social platform integrations are approved and tested."/>
       </section>
+      {ready.support && <section className="role-desk__section desk-support-entry" aria-labelledby="creator-support-heading">
+        <div><p className="role-desk__eyebrow">Account help</p><h2 id="creator-support-heading">Need a hand?</h2></div>
+        <p>Send a private message to Cosign Support and keep replies with your account.</p>
+        <div className="desk-support-entry__actions">
+          <Link href="/app/support">Contact support</Link>
+          <Link href="/app/support?mode=bug">Report a bug</Link>
+        </div>
+      </section>}
     </main>
     <DeskNavigation role="creator" current="Desk" ready={{ Desk: true, Board: ready.board, Deals: ready.deals, Community: ready.community }}/>
   </div>;
@@ -179,7 +187,7 @@ export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
   campaignLoadFailed: boolean;
   notificationLoadFailed: boolean;
   avatarUrl?: string | null;
-  ready: { campaigns: boolean; creators: boolean; inbox: boolean; notifications: boolean; applicantLinks: boolean };
+  ready: { campaigns: boolean; creators: boolean; inbox: boolean; notifications: boolean; applicantLinks: boolean; support: boolean };
 }) {
   const priorities = brandDeskPriorities(campaigns);
   const counts = Object.fromEntries(Object.keys(brandCampaignKind).map((kind) => [
@@ -253,6 +261,14 @@ export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
             })}</div>}
       </section>
       <section className="role-desk__section"><UnavailablePanel title="Contracts, payouts, and verified analytics are not available yet." detail="Contract sending and payment activity will appear after approved legal terms, signature evidence, and a payment processor are in place."/></section>
+      {ready.support && <section className="role-desk__section desk-support-entry" aria-labelledby="brand-support-heading">
+        <div><p className="role-desk__eyebrow">Account help</p><h2 id="brand-support-heading">Need a hand?</h2></div>
+        <p>Send a private message to Cosign Support and keep replies with your account.</p>
+        <div className="desk-support-entry__actions">
+          <Link href="/app/support">Contact support</Link>
+          <Link href="/app/support?mode=bug">Report a bug</Link>
+        </div>
+      </section>}
     </main>
     <DeskNavigation role="brand" current="Desk" workspaceId={workspaceId}
       ready={{ Desk: true, Campaigns: ready.campaigns, Creators: ready.creators, Inbox: ready.inbox }}/>

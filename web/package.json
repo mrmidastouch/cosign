@@ -16,6 +16,7 @@
     "test:profile-editor": "node --experimental-strip-types --test tests/profile-editor.test.mjs",
     "test:profile-accounts": "node --experimental-strip-types --test tests/creator-profile-accounts.test.mjs",
     "test:staff-reports": "node --experimental-strip-types --test tests/creator-safety-reports.test.mjs",
+    "test:support": "node --experimental-strip-types --test tests/support-tickets.test.mjs",
     "test:config": "node --experimental-strip-types --test tests/supabase-config.test.mjs tests/site-origin.test.mjs",
     "test:public-profiles": "bash scripts/test-public-profiles.sh",
     "test:shop-media": "node --experimental-strip-types --test tests/shop-media.test.mjs",

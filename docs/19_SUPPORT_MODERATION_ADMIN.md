@@ -3,6 +3,15 @@
 ## Support
 Contact Support and Report a Bug must produce real tickets/messages when support infrastructure is connected. Bug report captures description, expected behavior, optional screenshot/context with consent, app/web version, and a reference ID.
 
+### Private ticket workflow (migration 47, local only)
+- The web preview adds Contact support and Report a bug links in Creator/Brand profile settings and Desks, `/app/support` and its single-textarea `?mode=bug` form, public `/support` and `/contact` entry points, and private `/staff/support`. The public entry says support is unavailable when the preview is closed; it never suggests an unstaffed email address or response-time promise.
+- Authenticated requesters can create, list, and reply only to their own tickets. Categories are account, technical, campaign, deal/payment, and other. A ticket records the client version and has a short case reference derived from the server ticket ID.
+- Bug details preserve the reference form's one-textarea simplicity; helper text prompts what happened, expected behavior, and the steps that led to it. The technical category and short subject are generated from the private body. Screenshot attachment is not implemented; the UI does not request or upload one. Do not claim screenshot/context attachment support until an explicit consent and private-storage flow exists.
+- Messages are visible only through audited owner/staff RPCs. The tables have RLS enabled and no direct client grants. Server writes validate fields, use actor-scoped idempotency keys and a ticket version, and write content-free audit events.
+- Staff reads, replies, and status changes require the private `support_tickets:review` capability and Auth assurance `aal2`. Capability grants are not seeded. Verify the operator and provision the capability through trusted administration only after migration approval.
+- Requester replies set `awaiting_support`; staff replies set `awaiting_user`; a requester reply reopens a resolved case. Staff may mark a case waiting for the requester or resolved. Email/push, automatic assignments, escalation, SLA commitments, and an external support system are not connected.
+- Keep the preview closed until migration 47 is approved/applied, the support operator and response process exist, and privacy/retention language is approved. Auth-user deletion cascades ticket history; do not advertise an account-deletion policy until its retention behavior is reviewed.
+
 ## Reporting surfaces
 Support reporting for campaigns, users, messages, circle content, fraud/suspicious offers, and payment/contract issues. Preserve reporter privacy as appropriate and route to an operator queue.
 

@@ -3,8 +3,9 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { getSupabaseConfig } from "../../../lib/supabase/config";
 import { getSiteOrigin } from "../../../lib/site-origin";
+import { resolveEmailAuthReturnTo } from "@/lib/supabase/email-auth";
 import {
-  emailAuthPreviewReady, passwordRecoveryPreviewReady,
+  emailAuthPreviewReady, passwordRecoveryPreviewReady, supportTicketsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
@@ -39,8 +40,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const returnTo = request.nextUrl.searchParams.get("next");
+  const safeReturnTo = resolveEmailAuthReturnTo(returnTo ?? undefined);
   const destination = flow === "recovery"
-    ? "/auth/recovery/new-password" : "/onboarding";
+    ? "/auth/recovery/new-password"
+    : safeReturnTo !== "/onboarding" && supportTicketsPreviewReady()
+      ? safeReturnTo : "/onboarding";
   const response = NextResponse.redirect(new URL(destination, getSiteOrigin()), 303);
   response.headers.set("Cache-Control", "private, no-store");
   const { url, publishableKey } = getSupabaseConfig();

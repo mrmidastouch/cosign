@@ -5,6 +5,15 @@ export type EmailSignupOutcome =
   | { kind: "confirmation_required" }
   | { kind: "authenticated"; userId: string };
 
+const emailAuthDestinations = new Set([
+  "/app/support",
+  "/app/support?mode=bug",
+]);
+
+export function resolveEmailAuthReturnTo(value: string | undefined): string {
+  return value && emailAuthDestinations.has(value) ? value : "/onboarding";
+}
+
 // The caller must supply a redirect URL registered with Supabase Auth. The
 // website does not expose this operation until its callback route is ready.
 export async function signUpWithEmail(
