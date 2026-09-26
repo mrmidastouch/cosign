@@ -159,6 +159,7 @@ private struct OnboardingIntroView: View {
     let onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var titleAccessibilityFocused: Bool
     @State private var slideIndex = 0
     @State private var logoVisible = false
 
@@ -198,6 +199,7 @@ private struct OnboardingIntroView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 34)
                             .accessibilityAddTraits(.isHeader)
+                            .accessibilityFocused($titleAccessibilityFocused)
 
                         Text(slides[slideIndex].description)
                             .font(.body)
@@ -210,7 +212,7 @@ private struct OnboardingIntroView: View {
                         Text("Page \(slideIndex + 1) of \(slides.count)")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(CosignTheme.muted)
-                            .accessibilityAddTraits(.updatesFrequently)
+                            .accessibilityHidden(true)
 
                         ProgressView(value: Double(slideIndex + 1), total: Double(slides.count))
                             .tint(CosignTheme.purple)
@@ -277,6 +279,7 @@ private struct OnboardingIntroView: View {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
             slideIndex = newIndex
         }
+        titleAccessibilityFocused = true
     }
 }
 
