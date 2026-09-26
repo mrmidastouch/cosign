@@ -241,7 +241,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
             <button className="email-auth__pill email-auth__pill--apple" type="button" disabled>Continue with Apple</button>
             <button className="email-auth__pill email-auth__pill--google" type="button" disabled>Continue with Google</button>
             <button className="email-auth__pill email-auth__pill--email" type="button" onClick={() => switchMode("signup")}>Continue with email</button>
-            <p className="email-auth__provider-note">Apple and Google sign-in need provider setup before they can be enabled.</p>
+            <p className="email-auth__provider-note">Google and Apple only share sign-in details; Cosign cannot read your inbox. Setup isn’t complete yet.</p>
           </div>
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : mode === "signup" && !signupReady ? <>

@@ -26,15 +26,7 @@ struct BrandReviewStepView: View {
             (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Button(action: onEditIntent) {
-                        Label("Back", systemImage: "arrow.left")
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(ink)
-                    .background(surface, in: Capsule())
+                    CosignBackButton(title: "Back", isDark: dark, action: onEditIntent)
                     .padding(.bottom, 28)
 
                     CosignCenteredWordmark(isDark: dark).padding(.bottom, 44)

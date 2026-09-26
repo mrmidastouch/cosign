@@ -46,7 +46,7 @@ struct EmailAuthPreviewView: View {
                                 .frame(maxWidth: .infinity, alignment: .center)
 
                             if showingEmailForm || showingRecoveryRequest || showingSignupForm {
-                                Button {
+                                CosignBackButton(title: "Back", isDark: isDark) {
                                     showingRecoveryRequest = false
                                     recoveryEmailSent = false
                                     showingSignupForm = false
@@ -55,14 +55,9 @@ struct EmailAuthPreviewView: View {
                                     password = ""
                                     passwordConfirmation = ""
                                     errorMessage = nil
-                                } label: {
-                                    Label("Back", systemImage: "arrow.left")
-                                        .font(.subheadline.weight(.semibold))
-                                        .frame(minHeight: 44)
                                 }
-                                .buttonStyle(.plain)
                                 .disabled(busy)
-                                .padding(.top, 30)
+                                .padding(.top, 24)
                             }
 
                             Text(screenTitle)
@@ -90,14 +85,15 @@ struct EmailAuthPreviewView: View {
                             }
 
                             Text("Final Terms and Privacy policies are not published. Account deletion is not available in this preview.")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(muted)
+                                .frame(maxWidth: 360)
                                 .frame(maxWidth: .infinity)
                                 .multilineTextAlignment(.center)
-                                .lineSpacing(3)
+                                .lineSpacing(4)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, 26)
-                                .padding(.bottom, 14)
+                                .padding(.top, 24)
+                                .padding(.bottom, 18)
                         }
                         .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .topLeading)
                         .padding(.horizontal, 28)
@@ -141,12 +137,10 @@ struct EmailAuthPreviewView: View {
 
     private var providerChoices: some View {
         VStack(spacing: 12) {
-            authPill("Continue with Apple", dark: true) {}
-                .disabled(true)
-            authPill("Continue with Google") {}
-                .disabled(true)
+            authPill("Continue with Apple", dark: true, unavailable: true) {}
+            authPill("Continue with Google", unavailable: true) {}
             authPill("Continue with email") { showingEmailForm = true }
-            Text("Apple and Google sign-in need provider setup before they can be enabled.")
+            Text("Google and Apple only share sign-in details; Cosign cannot read your inbox. Setup isn’t complete yet.")
                 .font(.footnote)
                 .foregroundStyle(muted)
                 .multilineTextAlignment(.center)
@@ -336,19 +330,28 @@ struct EmailAuthPreviewView: View {
         .onChange(of: passwordConfirmation) { _, _ in errorMessage = nil }
     }
 
-    private func authPill(_ title: String, dark: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func authPill(_ title: String, dark: Bool = false, unavailable: Bool = false,
+                         action: @escaping () -> Void) -> some View {
+        let foreground: Color = unavailable
+            ? (isDark
+                ? CosignTheme.darkMuted
+                : (dark ? Color(red: 0.82, green: 0.79, blue: 0.87) : muted))
+            : (dark ? (isDark ? CosignTheme.darkCanvas : .white) : ink)
+        let background: Color = unavailable
+            ? (isDark ? CosignTheme.darkSurface : (dark ? CosignTheme.ink : surface))
+            : (dark ? (isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple) : surface)
+
+        return Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .foregroundStyle(dark ? (isDark ? CosignTheme.darkCanvas : .white) : ink)
-                .background(
-                    dark ? (isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple) : surface,
-                    in: Capsule()
-                )
-                .overlay(Capsule().stroke(dark ? .clear : border, lineWidth: 1))
+                .foregroundStyle(foreground)
+                .background(background, in: Capsule())
+                .overlay(Capsule().stroke(dark && !unavailable ? .clear : border, lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(AuthPillButtonStyle())
+        .disabled(unavailable)
+        .accessibilityHint(unavailable ? "This sign-in option is not configured yet." : "")
     }
 
     @MainActor
@@ -376,9 +379,20 @@ struct EmailAuthPreviewView: View {
         } catch {
             errorMessage = "We couldn’t sign you in. Check your details and try again."
         }
-    }
+}
 
-    @MainActor
+private struct AuthPillButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed && isEnabled ? 0.88 : 1)
+            .scaleEffect(configuration.isPressed && isEnabled ? 0.99 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+@MainActor
     private func requestRecovery() async {
         guard !busy else { return }
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
