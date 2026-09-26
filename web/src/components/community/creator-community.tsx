@@ -582,9 +582,13 @@ export function CreatorFriendProfileActions({ profile, sharing }: {
       </Link>
       <section className="community-analytics-share" aria-labelledby="friend-analytics-title">
         <h2 id="friend-analytics-title">Analytics sharing</h2>
-        {sharing === null ? <p role="status">
-          Your sharing settings could not be confirmed. Reload the profile to try again.
-        </p> : <>
+        {sharing === null ? <>
+          <p role="status">
+            Your sharing settings could not be confirmed. Reload the profile to try again.
+          </p>
+          <button className="community-secondary" type="button" disabled={disabled}
+            onClick={() => router.refresh()}>Reload sharing settings</button>
+        </> : <>
           <label>
             <input type="checkbox" checked={sharing.shared_by_me} disabled={disabled}
               onChange={(event) => void act({

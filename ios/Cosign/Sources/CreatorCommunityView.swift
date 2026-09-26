@@ -657,6 +657,8 @@ struct CreatorFriendProfileView: View {
             if analyticsSharingFailed {
                 Text("Sharing settings could not be confirmed. Refresh the profile to try again.")
                     .font(.footnote).foregroundStyle(muted)
+                Button("Refresh sharing settings") { Task { await refresh() } }
+                    .font(.footnote.weight(.semibold)).frame(minHeight: 44)
             } else if let analyticsSharing {
                 Toggle("Share your analytics with \(profile.display_name)", isOn: Binding(
                     get: { analyticsSharing.shared_by_me },
