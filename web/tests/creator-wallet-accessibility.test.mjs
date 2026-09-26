@@ -4,6 +4,7 @@ import test from "node:test";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 const component = readFileSync(new URL("../src/components/desks/creator-wallet.tsx", import.meta.url), "utf8");
+const route = readFileSync(new URL("../src/app/app/creator/office/wallet/page.tsx", import.meta.url), "utf8");
 
 function contrastRatio(first, second) {
   const luminance = (hex) => {
@@ -53,4 +54,12 @@ test("unavailable withdrawals expose a disabled control and its reason", () => {
   assert.match(component, /No verified balance is available to show\./);
   assert.match(component, /No transaction or withdrawal records are shown until Cosign can verify them\./);
   assert.match(component, /The minimum withdrawal is \$15 once withdrawals become available\./);
+});
+
+test("Creator Wallet stays private and requires an authenticated, completed Creator Desk", () => {
+  assert.match(route, /export const dynamic = "force-dynamic";/);
+  assert.match(route, /robots: \{ index: false, follow: false \}/);
+  assert.match(route, /if \(!creatorDeskPreviewReady\(\)\) notFound\(\);/);
+  assert.match(route, /if \(authError \|\| !auth\.user\) redirect\("\/auth"\);/);
+  assert.match(route, /if \(!resume \|\| resume\.kind !== "creator_ready"\) notFound\(\);/);
 });
