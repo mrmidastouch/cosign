@@ -181,7 +181,9 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   return (
     <main className="email-auth" aria-labelledby="email-auth-title">
       <div className="email-auth__inner">
-        <div className="email-auth__mark"><Image src="/cosign-icon.png" alt="Cosign" width={142} height={142} priority /></div>
+        <div className={`email-auth__mark${mode === "intro" ? " email-auth__mark--intro" : ""}`}>
+          <Image src="/cosign-icon.png" alt="Cosign" width={142} height={142} priority />
+        </div>
         {recoveryRequested ? <>
           <h1 id="email-auth-title">Check your email.</h1>
           <p className="email-auth__intro">If an account exists for {email.trim()}, a password reset link will arrive. It may take a few minutes.</p>
@@ -192,7 +194,8 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <p className="email-auth__intro">Open the confirmation link sent to {email.trim()}. Once confirmed, you can continue your Cosign setup.</p>
           <button className="email-auth__pill email-auth__pill--email" type="button" onClick={() => switchMode("signin")}>Sign in after confirming</button>
         </> : mode === "intro" ? <>
-          <section className="email-auth__intro-slide" aria-label={`Introduction page ${introSlideIndex + 1} of ${onboardingIntroSlides.length}`}>
+          <section key={introSlideIndex} className="email-auth__intro-slide"
+            aria-label={`Introduction page ${introSlideIndex + 1} of ${onboardingIntroSlides.length}`}>
             <h1 id="email-auth-title" ref={introTitleRef} tabIndex={-1}>
               {onboardingIntroSlides[introSlideIndex].title}
             </h1>
