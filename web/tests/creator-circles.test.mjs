@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { circleInvitationTargetStatus } from "../src/lib/circle-invitation-target.ts";
 import {
@@ -12,6 +13,24 @@ import {
 const circleId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const channelId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const requestId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+test("Circle interactive controls meet the 44-pixel touch target minimum", () => {
+  const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+  const selectors = [
+    ".circle-card__actions .community-primary, .circle-card__actions .community-secondary",
+    ".circle-channel-tabs button",
+    ".circle-load-older",
+    ".circle-message__actions > summary",
+    ".circle-add-channel > summary",
+    ".circle-member-actions button",
+  ];
+
+  for (const selector of selectors) {
+    const rule = css.split("\n").find((line) => line.startsWith(`${selector} {`));
+    assert.ok(rule, `missing Circle control style for ${selector}`);
+    assert.match(rule, /min-height:\s*44px/, `${selector} must remain at least 44px high`);
+  }
+});
 
 test("Circle invitation targets distinguish unavailable, stale, loading, and valid links", () => {
   const invitationId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";

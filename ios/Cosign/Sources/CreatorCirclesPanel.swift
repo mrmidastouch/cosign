@@ -189,7 +189,7 @@ struct CreatorCirclesPanel: View {
                 if access?.create_unlocked == true {
                     Button { activeSheet = .create } label: {
                         Label("Create", systemImage: "plus")
-                            .font(.footnote.weight(.bold)).frame(minHeight: 42)
+                            .font(.footnote.weight(.bold)).frame(minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
                     .disabled(isActionLocked)
@@ -339,7 +339,7 @@ struct CreatorCirclesPanel: View {
             Button { selectedCircleID = nil; room = nil } label: {
                 Label("All circles", systemImage: "chevron.left")
                     .font(.footnote.weight(.semibold))
-            }.buttonStyle(.plain).foregroundStyle(accent).frame(minHeight: 40, alignment: .leading)
+            }.buttonStyle(.plain).foregroundStyle(accent).frame(minHeight: 44, alignment: .leading)
             if roomLoading {
                 loadingCard("Loading Circle room…")
             } else if roomFailed || room == nil {

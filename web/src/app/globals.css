@@ -1426,7 +1426,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .circle-card__body p, .circle-card__body small { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
 .circle-card__meta { color: #77717d; font-size: 10px; }
 .circle-card__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
-.circle-card__actions .community-primary, .circle-card__actions .community-secondary { min-height: 42px; padding-inline: 13px; }
+.circle-card__actions .community-primary, .circle-card__actions .community-secondary { min-height: 44px; padding-inline: 13px; }
 .circle-card__locked { color: #716b7d; font-size: 10px; font-weight: 700; }
 .circle-safety-note { margin-top: 19px; padding: 0 13px; border: 1px solid var(--border); border-radius: 14px; background: #fbfaff; }
 .circle-safety-note summary { min-height: 46px; display: flex; align-items: center; color: #5e44b8; font-size: 12px; font-weight: 750; cursor: pointer; }
@@ -1440,11 +1440,11 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .circle-room__grid { display: grid; grid-template-columns: minmax(0, 1fr) 225px; align-items: start; gap: 14px; margin-top: 14px; }
 .circle-room__conversation, .circle-room__people { min-width: 0; padding: 13px; border: 1px solid var(--border); border-radius: 16px; background: #fff; }
 .circle-channel-tabs { display: flex; gap: 5px; overflow-x: auto; padding: 4px; border: 1px solid var(--border); border-radius: 13px; background: #f4f2f7; }
-.circle-channel-tabs button { min-height: 40px; flex: none; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: #6b6674; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.circle-channel-tabs button { min-height: 44px; flex: none; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: #6b6674; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
 .circle-channel-tabs button[aria-selected="true"] { background: #fff; color: #5e44b8; box-shadow: 0 2px 8px #35245312; }
 .circle-room__conversation [role="tabpanel"] { min-height: 260px; max-height: 55svh; overflow-y: auto; padding: 13px 2px; }
 .circle-messages { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.circle-load-older { min-height: 42px; display: block; margin: 0 auto 11px; padding: 0 12px; border: 1px solid #ded8ec; border-radius: 999px; background: #fff; color: #5e44b8; font: inherit; font-size: 10px; font-weight: 750; cursor: pointer; }
+.circle-load-older { min-height: 44px; display: block; margin: 0 auto 11px; padding: 0 12px; border: 1px solid #ded8ec; border-radius: 999px; background: #fff; color: #5e44b8; font: inherit; font-size: 10px; font-weight: 750; cursor: pointer; }
 .circle-load-older:disabled { opacity: .55; cursor: default; }
 .circle-message { width: fit-content; max-width: min(94%, 520px); display: grid; gap: 7px; padding: 11px 12px; border: 1px solid #ece8f2; border-radius: 14px 14px 14px 4px; background: #f8f6fb; }
 .circle-message__identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
@@ -1452,10 +1452,10 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .circle-message__identity span, .circle-message time { color: var(--muted); font-size: 10px; }
 .circle-message p { margin: 0; color: var(--ink); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .circle-message time { justify-self: end; }
-.circle-message__actions > summary { min-height: 38px; display: flex; align-items: center; color: #5e44b8; font-size: 10px; font-weight: 700; cursor: pointer; }
+.circle-message__actions > summary { min-height: 44px; display: flex; align-items: center; color: #5e44b8; font-size: 10px; font-weight: 700; cursor: pointer; }
 .circle-message__actions > div { display: grid; gap: 7px; }
 .circle-add-channel, .circle-invite-form { margin-top: 11px; padding-top: 11px; border-top: 1px solid #efedf3; }
-.circle-add-channel > summary { min-height: 42px; display: flex; align-items: center; color: #5e44b8; font-size: 11px; font-weight: 750; cursor: pointer; }
+.circle-add-channel > summary { min-height: 44px; display: flex; align-items: center; color: #5e44b8; font-size: 11px; font-weight: 750; cursor: pointer; }
 .circle-add-channel form, .circle-invite-form { display: grid; gap: 8px; }
 .circle-add-channel label, .circle-invite-form label, .circle-composer label { font-size: 11px; font-weight: 750; }
 .circle-add-channel input, .circle-invite-form input, .circle-composer input, .circle-create-dialog input, .circle-create-dialog select, .circle-create-dialog textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #dedbe5; border-radius: 11px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
@@ -1474,7 +1474,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .circle-members__identity small { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; }
 .circle-role { color: #756b8f; font-size: 9px; font-weight: 750; text-transform: capitalize; }
 .circle-member-actions { grid-column: 1 / -1; display: grid; gap: 5px; }
-.circle-member-actions button { min-height: 38px; padding: 0 9px; border: 1px solid #ded8ec; border-radius: 9px; background: #fff; color: #5e44b8; font: inherit; font-size: 10px; font-weight: 700; text-align: left; cursor: pointer; }
+.circle-member-actions button { min-height: 44px; padding: 0 9px; border: 1px solid #ded8ec; border-radius: 9px; background: #fff; color: #5e44b8; font: inherit; font-size: 10px; font-weight: 700; text-align: left; cursor: pointer; }
 .circle-close { width: 100%; margin-top: 10px; }
 .circle-create-dialog { width: min(calc(100% - 24px), 500px); max-height: min(88svh, 760px); overflow-y: auto; padding: 0; border: 1px solid #e2ddea; border-radius: 22px; background: #fff; color: #25212d; box-shadow: 0 22px 80px #160d2c35; }
 .circle-create-dialog::backdrop { background: #18132275; backdrop-filter: blur(3px); }
