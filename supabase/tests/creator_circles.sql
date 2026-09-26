@@ -346,6 +346,16 @@ begin
     'f1000000-0000-4000-8000-000000000051',null,'spam',
     'Please review this Circle behavior.',
     'f4000000-0000-4000-8000-000000000066');
+  begin
+    perform public.report_creator_circle(
+      current_setting('cosign.test.circle_public')::uuid,
+      'f1000000-0000-4000-8000-000000000054',null,'spam',
+      'This creator is not part of the Circle.',
+      'f4000000-0000-4000-8000-000000000075');
+    raise exception 'Circle report accepted an unrelated Creator target';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'creator_circle_report_unavailable' then raise; end if;
+  end;
   for i in 1..29 loop
     perform * from public.send_creator_circle_message(
       current_setting('cosign.test.circle_public')::uuid,

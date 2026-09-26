@@ -1455,6 +1455,14 @@ begin
   elsif p_target_profile_id is not null then
     select profile.owner_user_id into v_target from public.profiles profile
       where profile.id = p_target_profile_id and profile.kind = 'creator';
+    if v_target is null or not exists (
+        select 1 from public.creator_circle_memberships target_membership
+        where target_membership.circle_id = p_circle_id
+          and target_membership.user_id = v_target
+          and target_membership.state = 'member'
+    ) then
+      raise exception 'creator_circle_report_unavailable' using errcode = '42501';
+    end if;
   else
     v_target := v_circle.owner_user_id;
   end if;
