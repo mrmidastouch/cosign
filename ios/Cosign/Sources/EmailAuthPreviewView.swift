@@ -140,7 +140,7 @@ struct EmailAuthPreviewView: View {
             authPill("Continue with Apple", dark: true, unavailable: true) {}
             authPill("Continue with Google", unavailable: true) {}
             authPill("Continue with email") { showingEmailForm = true }
-            Text("Google and Apple only share sign-in details; Cosign cannot read your inbox. Setup isn’t complete yet.")
+            Text("Apple and Google sign-in are optional. They don’t give Cosign inbox access, and aren’t connected in this preview.")
                 .font(.footnote)
                 .foregroundStyle(muted)
                 .multilineTextAlignment(.center)
@@ -262,24 +262,28 @@ struct EmailAuthPreviewView: View {
     private var signupForm: some View {
         VStack(alignment: .leading, spacing: 11) {
             if !NativeEmailAuthConfiguration.signupEnabled {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("Email sign-up isn’t available yet", systemImage: "envelope.badge")
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "envelope.badge")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(ink)
-                    Text("Cosign needs email confirmation and the app callback verified before it can safely create accounts. Nothing entered here creates or saves an account.")
-                        .font(.footnote)
-                        .foregroundStyle(muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Label("Confirmation email delivery and template", systemImage: "circle")
-                        Label("App callback URL in Supabase Auth", systemImage: "circle")
+                        .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                        .padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("Email sign-up isn’t ready yet")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(ink)
+                        Text("This build isn’t connected to working email confirmation yet, so it won’t create a new account. Existing accounts can still sign in.")
+                            .font(.footnote)
+                            .foregroundStyle(muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .font(.caption)
-                    .foregroundStyle(muted)
                 }
-                .padding(16)
-                .background(surface, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(border, lineWidth: 1))
+                .padding(.leading, 14)
+                .overlay(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                        .frame(width: 2)
+                }
+                .padding(.vertical, 8)
             } else if !signupConfirmationSent {
                 Text("Email address").font(.subheadline.weight(.semibold))
                 TextField("name@example.com", text: $email)
@@ -324,6 +328,20 @@ struct EmailAuthPreviewView: View {
                 }
                 .padding(.top, 9)
             }
+
+            if !signupConfirmationSent {
+                Button("Already have an account? Sign in") {
+                    showingSignupForm = false
+                    showingEmailForm = true
+                    password = ""
+                    passwordConfirmation = ""
+                    errorMessage = nil
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .disabled(busy)
+            }
         }
         .onChange(of: email) { _, _ in errorMessage = nil }
         .onChange(of: password) { _, _ in errorMessage = nil }
@@ -334,11 +352,11 @@ struct EmailAuthPreviewView: View {
                          action: @escaping () -> Void) -> some View {
         let foreground: Color = unavailable
             ? (isDark
-                ? CosignTheme.darkMuted
+                ? (dark ? .white : CosignTheme.darkInk)
                 : (dark ? Color(red: 0.82, green: 0.79, blue: 0.87) : muted))
             : (dark ? (isDark ? CosignTheme.darkCanvas : .white) : ink)
         let background: Color = unavailable
-            ? (isDark ? CosignTheme.darkSurface : (dark ? CosignTheme.ink : surface))
+            ? (isDark ? (dark ? .black : CosignTheme.darkSurface) : (dark ? CosignTheme.ink : surface))
             : (dark ? (isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple) : surface)
 
         return Button(action: action) {

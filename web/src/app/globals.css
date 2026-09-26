@@ -696,10 +696,9 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .email-auth__form .email-auth__pill:hover:not(:disabled) { background: #624bce; }
 .email-auth__form .email-auth__pill:disabled { background: #9586d1; }
 .email-auth__error { margin: 0; color: var(--auth-error); font-size: 14px; line-height: 1.4; }
-.email-auth__gate { padding: 18px; border: 1px solid var(--auth-input-border); border-radius: 18px; background: var(--auth-surface); }
+.email-auth__gate { padding: 8px 0 8px 16px; border-left: 2px solid var(--auth-link); }
 .email-auth__gate h2 { margin: 0; color: var(--auth-ink); font-size: 18px; line-height: 1.25; }
 .email-auth__gate p { margin: 9px 0 0; color: var(--auth-muted); font-size: 14px; line-height: 1.5; }
-.email-auth__gate ul { margin: 12px 0 0; padding-left: 19px; color: var(--auth-muted); font-size: 13px; line-height: 1.55; }
 .email-auth__legal { max-width: 48ch; margin: 23px auto 0; color: var(--auth-muted); font-size: 12px; line-height: 1.6; text-align: center; }
 .email-auth__legal a { color: var(--auth-link); font-weight: 700; text-underline-offset: 2px; }
 
@@ -717,7 +716,8 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
     color-scheme: dark;
     background: radial-gradient(circle at 50% 34%, #28203e 0, transparent 48%), var(--auth-canvas);
   }
-  .email-auth__pill--apple { border-color: var(--auth-border); background: #24212b; color: var(--auth-ink); }
+  .email-auth__pill--apple { border-color: #000; background: #000; color: #fff; }
+  .email-auth__pill--google:disabled { color: var(--auth-ink); }
   .email-auth__pill--email:hover:not(:disabled) { border-color: #8a73ed; background: #342a4d; }
   .email-auth__form .email-auth__pill { background: #725ddf; border-color: #725ddf; color: #fff; }
   .email-auth__form .email-auth__pill:disabled { background: #6d5ca7; border-color: #6d5ca7; }

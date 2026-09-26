@@ -241,7 +241,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
             <button className="email-auth__pill email-auth__pill--apple" type="button" disabled>Continue with Apple</button>
             <button className="email-auth__pill email-auth__pill--google" type="button" disabled>Continue with Google</button>
             <button className="email-auth__pill email-auth__pill--email" type="button" onClick={() => switchMode("signin")}>Continue with email</button>
-            <p className="email-auth__provider-note">Google and Apple only share sign-in details; Cosign cannot read your inbox. Setup isn’t complete yet.</p>
+            <p className="email-auth__provider-note">Apple and Google sign-in are optional. They don’t give Cosign inbox access, and aren’t connected in this preview.</p>
           </div>
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signup")}>Create an account</button>
         </> : mode === "signup" && !signupReady ? <>
@@ -249,12 +249,8 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <h1 id="email-auth-title">Create your account.</h1>
           <p className="email-auth__intro">Use email to start your Creator or Brand setup.</p>
           <div className="email-auth__gate" role="status">
-            <h2>Email sign-up isn’t available yet.</h2>
-            <p>Cosign needs the email confirmation and website callback settings verified before it can safely create accounts. Nothing entered here creates or saves an account.</p>
-            <ul>
-              <li>Confirmation email delivery and template</li>
-              <li>Website callback URL in Supabase Auth</li>
-            </ul>
+            <h2>Email sign-up isn’t ready yet.</h2>
+            <p>This build isn’t connected to working email confirmation yet, so it won’t create a new account. Existing accounts can still sign in.</p>
           </div>
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : <>
