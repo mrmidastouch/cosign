@@ -288,6 +288,7 @@ struct CreatorProfileEditorView: View {
                         saveControls
                     }
                     supportSection
+                    accountSection
                 }
                 .frame(maxWidth: 620, alignment: .leading)
                 .frame(maxWidth: .infinity)
@@ -411,6 +412,20 @@ struct CreatorProfileEditorView: View {
                 }
                 .accessibilityHint("Send a private report to Cosign Support")
             }
+        }
+    }
+
+    private var accountSection: some View {
+        editorSection("Account and data") {
+            Text("Review account deletion, export, provider, and public policy status.")
+                .font(.subheadline).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+            NavigationLink {
+                AccountLifecycleView(appearance: appearance)
+            } label: {
+                Label("Manage account", systemImage: "person.crop.circle")
+                    .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 46)
+            }
+            .buttonStyle(.bordered).tint(CosignTheme.purple)
         }
     }
 
@@ -797,6 +812,7 @@ struct BrandProfileEditorView: View {
                         saveControls
                     }
                     supportSection
+                    accountSection
                 }
                 .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
                 .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 34)
@@ -896,6 +912,20 @@ struct BrandProfileEditorView: View {
                 }
                 .accessibilityHint("Send a private report to Cosign Support")
             }
+        }
+    }
+
+    private var accountSection: some View {
+        editorSection("Account and data") {
+            Text("Review account deletion, export, provider, and public policy status.")
+                .font(.subheadline).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+            NavigationLink {
+                AccountLifecycleView(appearance: appearance)
+            } label: {
+                Label("Manage account", systemImage: "person.crop.circle")
+                    .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 46)
+            }
+            .buttonStyle(.bordered).tint(CosignTheme.purple)
         }
     }
 
