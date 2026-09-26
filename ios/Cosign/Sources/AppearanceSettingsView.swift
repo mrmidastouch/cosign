@@ -1,8 +1,9 @@
 import SwiftUI
 
-// Settings preview for the existing owner-scoped preference. It is not routed
-// until a signed-in device has exercised the save and appearance transition.
+// Settings preview for the existing owner-scoped preference. The owning Desk
+// changes theme only after the server confirms the saved value.
 struct AppearanceSettingsView: View {
+    var onApplied: (CosignAppearance) -> Void = { _ in }
     @State private var saved: CosignAppearance?
     @State private var selected: CosignAppearance = .system
     @State private var loading = true
@@ -159,6 +160,7 @@ struct AppearanceSettingsView: View {
                 throw AppearancePreferenceError.unconfirmed
             }
             saved = confirmed
+            onApplied(confirmed)
             message = "Appearance saved."
         } catch {
             message = "Couldn’t save your appearance. Try again."

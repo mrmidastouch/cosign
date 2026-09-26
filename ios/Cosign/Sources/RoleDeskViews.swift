@@ -37,14 +37,15 @@ struct AuthenticatedWorkspaceRouterView: View {
                 OnboardingStartView(actions: .live)
             case .creator:
                 if creatorDeskEnabled {
-                    CreatorDeskView(appearance: appearance)
+                    CreatorDeskView(appearance: appearance, onAppearanceChanged: { appearance = $0 })
                 } else {
                     OnboardingStartView(actions: .live)
                 }
             case .brand(let workspaceID, let brandName):
                 if brandDeskEnabled {
                     BrandDeskView(workspaceID: workspaceID, brandName: brandName,
-                                  appearance: appearance)
+                                  appearance: appearance,
+                                  onAppearanceChanged: { appearance = $0 })
                 } else {
                     OnboardingStartView(actions: .live)
                 }
@@ -147,9 +148,14 @@ private enum SelectedDeskEntryRoute {
 /// The release gate stays closed until the matching account flow is verified.
 struct SelectedRoleDeskEntryView: View {
     let role: SignupRole
-    let appearance: CosignAppearance
+    @State private var appearance: CosignAppearance
 
     @State private var route: SelectedDeskEntryRoute = .checking
+
+    init(role: SignupRole, appearance: CosignAppearance) {
+        self.role = role
+        _appearance = State(initialValue: appearance)
+    }
 
     private var previewEnabled: Bool {
         let key = role == .creator
@@ -182,10 +188,11 @@ struct SelectedRoleDeskEntryView: View {
             case .onboarding:
                 OnboardingStartView(actions: .live)
             case .creator:
-                CreatorDeskView(appearance: appearance)
+                CreatorDeskView(appearance: appearance, onAppearanceChanged: { appearance = $0 })
             case .brand(let workspaceID, let brandName):
                 BrandDeskView(workspaceID: workspaceID, brandName: brandName,
-                              appearance: appearance)
+                              appearance: appearance,
+                              onAppearanceChanged: { appearance = $0 })
             case .chooseBrand(let workspaces):
                 BrandWorkspaceChoiceView(
                     appearance: appearance,
@@ -278,7 +285,14 @@ private func loadCreatorDeskProfile(id profileID: UUID) async throws -> DeskProf
 }
 
 struct CreatorDeskView: View {
-    let appearance: CosignAppearance
+    @State private var appearance: CosignAppearance
+    let onAppearanceChanged: (CosignAppearance) -> Void
+
+    init(appearance: CosignAppearance,
+         onAppearanceChanged: @escaping (CosignAppearance) -> Void = { _ in }) {
+        _appearance = State(initialValue: appearance)
+        self.onAppearanceChanged = onAppearanceChanged
+    }
 
     private enum Destination: Hashable {
         case board
@@ -398,6 +412,10 @@ struct CreatorDeskView: View {
                         communityReady: communityReady,
                         supportReady: Self.flag("COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW"),
                         rankPathReady: rankPathReady,
+                        onAppearanceChanged: { value in
+                            appearance = value
+                            onAppearanceChanged(value)
+                        },
                         onOpenDesk: { path.removeAll() },
                         onOpenBoard: { path = [.board] },
                         onOpenCommunity: { path = [.community] },
@@ -848,6 +866,7 @@ private struct CreatorOfficeView: View {
     let communityReady: Bool
     let supportReady: Bool
     let rankPathReady: Bool
+    let onAppearanceChanged: (CosignAppearance) -> Void
     let onOpenDesk: () -> Void
     let onOpenBoard: () -> Void
     let onOpenCommunity: () -> Void
@@ -931,7 +950,7 @@ private struct CreatorOfficeView: View {
                         }
                         Divider().padding(.leading, 58)
                         NavigationLink {
-                            AppearanceSettingsView()
+                            AppearanceSettingsView(onApplied: onAppearanceChanged)
                         } label: {
                             actionRow("Appearance", detail: "Choose light, dark, or system appearance.", icon: "circle.lefthalf.filled")
                         }
@@ -1187,7 +1206,16 @@ private struct CreatorOfficeView: View {
 struct BrandDeskView: View {
     let workspaceID: UUID
     let brandName: String
-    let appearance: CosignAppearance
+    @State private var appearance: CosignAppearance
+    let onAppearanceChanged: (CosignAppearance) -> Void
+
+    init(workspaceID: UUID, brandName: String, appearance: CosignAppearance,
+         onAppearanceChanged: @escaping (CosignAppearance) -> Void = { _ in }) {
+        self.workspaceID = workspaceID
+        self.brandName = brandName
+        _appearance = State(initialValue: appearance)
+        self.onAppearanceChanged = onAppearanceChanged
+    }
 
     private enum Destination: Hashable {
         case campaigns
@@ -1312,7 +1340,14 @@ struct BrandDeskView: View {
                     )
                         .preferredColorScheme(colorScheme(for: appearance))
                 case .profile:
-                    BrandProfileEditorView(workspaceID: workspaceID, appearance: appearance)
+                    BrandProfileEditorView(
+                        workspaceID: workspaceID,
+                        appearance: appearance,
+                        onAppearanceChanged: { value in
+                            appearance = value
+                            onAppearanceChanged(value)
+                        }
+                    )
                         .preferredColorScheme(colorScheme(for: appearance))
                 }
             }

@@ -756,7 +756,15 @@ struct CreatorProfileEditorView: View {
 
 struct BrandProfileEditorView: View {
     let workspaceID: UUID
-    let appearance: CosignAppearance
+    @State private var appearance: CosignAppearance
+    let onAppearanceChanged: (CosignAppearance) -> Void
+
+    init(workspaceID: UUID, appearance: CosignAppearance,
+         onAppearanceChanged: @escaping (CosignAppearance) -> Void = { _ in }) {
+        self.workspaceID = workspaceID
+        _appearance = State(initialValue: appearance)
+        self.onAppearanceChanged = onAppearanceChanged
+    }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -919,6 +927,16 @@ struct BrandProfileEditorView: View {
         editorSection("Account and data") {
             Text("Review account deletion, export, provider, and public policy status.")
                 .font(.subheadline).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+            NavigationLink {
+                AppearanceSettingsView(onApplied: { value in
+                    appearance = value
+                    onAppearanceChanged(value)
+                })
+            } label: {
+                Label("Appearance", systemImage: "circle.lefthalf.filled")
+                    .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 46)
+            }
+            .buttonStyle(.bordered).tint(CosignTheme.purple)
             NavigationLink {
                 AccountLifecycleView(appearance: appearance)
             } label: {
