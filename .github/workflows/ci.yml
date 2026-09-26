@@ -63,6 +63,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
+      - name: Verify native Auth callback URLs
+        run: sh ios/scripts/test-auth-callback-urls.sh
       - name: Build unsigned iOS Simulator app
         run: >-
           xcodebuild

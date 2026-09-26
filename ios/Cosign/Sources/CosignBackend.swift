@@ -227,16 +227,10 @@ enum NativeEmailAuthConfiguration {
     }
 
     private static func callbackURL(path: String) -> URL? {
-        guard let bundleID = Bundle.main.bundleIdentifier,
-              bundleID.range(
-                of: #"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$"#,
-                options: .regularExpression
-              ) != nil else { return nil }
-        var components = URLComponents()
-        components.scheme = bundleID
-        components.host = "auth"
-        components.path = "/recovery"
-        return components.url
+        NativeAuthCallbackURL.make(
+            bundleIdentifier: Bundle.main.bundleIdentifier,
+            path: path
+        )
     }
 
     static func callbackKind(for url: URL) -> CallbackKind? {

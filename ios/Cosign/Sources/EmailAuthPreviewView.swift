@@ -8,7 +8,6 @@ struct EmailAuthPreviewView: View {
 
     @State private var showingEmailForm = false
     @State private var showingSignupForm = false
-    @State private var showingSignupPreview = false
     @State private var signupConfirmationSent = false
     @State private var email = ""
     @State private var password = ""
@@ -28,91 +27,85 @@ struct EmailAuthPreviewView: View {
 
     var body: some View {
         Group {
-            if showingSignupPreview {
-                SignupJourneyPreviewView {
-                    showingSignupPreview = false
-                }
-            } else {
-                ZStack {
-                    canvas.ignoresSafeArea()
-                    GeometryReader { geometry in
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 0) {
-                        CosignMarkArtwork(size: 116)
-                            .padding(17)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 32))
-                            .shadow(color: CosignTheme.purple.opacity(0.14), radius: 34, y: 18)
-                            .background {
-                                Circle()
-                                    .fill(CosignTheme.lavenderWash)
-                                    .frame(width: 290, height: 290)
-                                    .blur(radius: 55)
+            ZStack {
+                canvas.ignoresSafeArea()
+                GeometryReader { geometry in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            CosignMarkArtwork(size: 116)
+                                .padding(17)
+                                .background(.white, in: RoundedRectangle(cornerRadius: 32))
+                                .shadow(color: CosignTheme.purple.opacity(0.14), radius: 34, y: 18)
+                                .background {
+                                    Circle()
+                                        .fill(CosignTheme.lavenderWash)
+                                        .frame(width: 290, height: 290)
+                                        .blur(radius: 55)
+                                }
+                                .accessibilityLabel("Cosign")
+                                .frame(maxWidth: .infinity, alignment: .center)
+
+                            if showingEmailForm || showingRecoveryRequest || showingSignupForm {
+                                Button {
+                                    showingRecoveryRequest = false
+                                    recoveryEmailSent = false
+                                    showingSignupForm = false
+                                    signupConfirmationSent = false
+                                    showingEmailForm = false
+                                    password = ""
+                                    passwordConfirmation = ""
+                                    errorMessage = nil
+                                } label: {
+                                    Label("Back", systemImage: "arrow.left")
+                                        .font(.subheadline.weight(.semibold))
+                                        .frame(minHeight: 44)
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(busy)
+                                .padding(.top, 30)
                             }
-                            .accessibilityLabel("Cosign")
-                            .frame(maxWidth: .infinity, alignment: .center)
 
-                        if showingEmailForm || showingRecoveryRequest || showingSignupForm {
-                            Button {
-                                showingRecoveryRequest = false
-                                recoveryEmailSent = false
-                                showingSignupForm = false
-                                signupConfirmationSent = false
-                                showingEmailForm = false
-                                password = ""
-                                passwordConfirmation = ""
-                                errorMessage = nil
-                            } label: {
-                                Label("Back", systemImage: "arrow.left")
-                                    .font(.subheadline.weight(.semibold))
-                                    .frame(minHeight: 44)
+                            Text(screenTitle)
+                                .font(.largeTitle.weight(.bold))
+                                .tracking(-1.2)
+                                .foregroundStyle(ink)
+                                .padding(.top, showingEmailForm || showingRecoveryRequest || showingSignupForm ? 24 : 35)
+                                .accessibilityAddTraits(.isHeader)
+
+                            Text(recoveryIntro)
+                                .font(.body)
+                                .foregroundStyle(muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 14)
+                                .padding(.bottom, 30)
+
+                            if showingRecoveryRequest {
+                                recoveryRequestForm
+                            } else if showingSignupForm {
+                                signupForm
+                            } else if showingEmailForm {
+                                emailForm
+                            } else {
+                                providerChoices
                             }
-                            .buttonStyle(.plain)
-                            .disabled(busy)
-                            .padding(.top, 30)
+
+                            Text("Final Terms and Privacy policies are not published. Account deletion is not available in this preview.")
+                                .font(.caption)
+                                .foregroundStyle(muted)
+                                .frame(maxWidth: .infinity)
+                                .multilineTextAlignment(.center)
+                                .lineSpacing(3)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 26)
+                                .padding(.bottom, 14)
                         }
-
-                        Text(screenTitle)
-                            .font(.largeTitle.weight(.bold))
-                            .tracking(-1.2)
-                            .foregroundStyle(ink)
-                            .padding(.top, showingEmailForm || showingRecoveryRequest || showingSignupForm ? 24 : 35)
-                            .accessibilityAddTraits(.isHeader)
-
-                        Text(recoveryIntro)
-                            .font(.body)
-                            .foregroundStyle(muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 14)
-                            .padding(.bottom, 30)
-
-                        if showingRecoveryRequest {
-                            recoveryRequestForm
-                        } else if showingSignupForm {
-                            signupForm
-                        } else if showingEmailForm {
-                            emailForm
-                        } else {
-                            providerChoices
-                        }
-
-                        Text("Final Terms and Privacy policies are not published. Account deletion is not available in this preview.")
-                            .font(.caption)
-                            .foregroundStyle(muted)
-                            .frame(maxWidth: .infinity)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(3)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 26)
-                            .padding(.bottom, 14)
-                            }
-                            .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .topLeading)
-                            .padding(.horizontal, 28)
-                            .padding(.top, 42)
-                            .padding(.bottom, 48)
-                            .frame(maxWidth: .infinity)
-                        }
-                        .scrollIndicators(.hidden)
+                        .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .topLeading)
+                        .padding(.horizontal, 28)
+                        .padding(.top, 42)
+                        .padding(.bottom, 48)
+                        .frame(maxWidth: .infinity)
                     }
+                    .scrollIndicators(.hidden)
                 }
             }
         }
@@ -148,11 +141,16 @@ struct EmailAuthPreviewView: View {
 
     private var providerChoices: some View {
         VStack(spacing: 12) {
-            authPill("Continue with Apple · Coming soon", dark: true) {}
+            authPill("Continue with Apple", dark: true) {}
                 .disabled(true)
-            authPill("Continue with Google · Coming soon") {}
+            authPill("Continue with Google") {}
                 .disabled(true)
             authPill("Continue with email") { showingEmailForm = true }
+            Text("Apple and Google sign-in need provider setup before they can be enabled.")
+                .font(.footnote)
+                .foregroundStyle(muted)
+                .multilineTextAlignment(.center)
+                .padding(.top, 2)
             Button("Create an account") {
                 showingEmailForm = false
                 showingSignupForm = true
@@ -168,11 +166,6 @@ struct EmailAuthPreviewView: View {
             .font(.footnote.weight(.semibold))
             .foregroundStyle(muted)
             .frame(maxWidth: .infinity, minHeight: 44)
-            Text("Account creation depends on email confirmation setup. You can preview the Creator and Brand setup here.")
-                .font(.footnote)
-                .foregroundStyle(muted)
-                .multilineTextAlignment(.center)
-                .padding(.top, 7)
         }
     }
 
@@ -276,23 +269,19 @@ struct EmailAuthPreviewView: View {
         VStack(alignment: .leading, spacing: 11) {
             if !NativeEmailAuthConfiguration.signupEnabled {
                 VStack(alignment: .leading, spacing: 10) {
-                    Label("Account setup is not connected yet", systemImage: "envelope.badge")
+                    Label("Email sign-up isn’t available yet", systemImage: "envelope.badge")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(ink)
-                    Text("Email confirmation is still being configured for this build. You can explore the Creator and Brand setup flow; your entries stay on this screen and are not saved.")
+                    Text("Cosign needs email confirmation and the app callback verified before it can safely create accounts. Nothing entered here creates or saves an account.")
                         .font(.footnote)
                         .foregroundStyle(muted)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button {
-                        showingSignupPreview = true
-                    } label: {
-                        Label("Explore the setup screens", systemImage: "arrow.right")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Label("Confirmation email delivery and template", systemImage: "circle")
+                        Label("App callback URL in Supabase Auth", systemImage: "circle")
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
-                    .accessibilityHint("Opens a local walkthrough. Nothing is saved.")
+                    .font(.caption)
+                    .foregroundStyle(muted)
                 }
                 .padding(16)
                 .background(surface, in: RoundedRectangle(cornerRadius: 16))

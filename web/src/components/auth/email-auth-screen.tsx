@@ -238,9 +238,10 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <h1 id="email-auth-title" ref={welcomeTitleRef}>Get cosigned.</h1>
           <p className="email-auth__intro">One place to connect creator and brand work, from the first brief to the final result.</p>
           <div className="email-auth__actions">
-            <button className="email-auth__pill email-auth__pill--apple" type="button" disabled>Continue with Apple <span>Coming soon</span></button>
-            <button className="email-auth__pill email-auth__pill--google" type="button" disabled>Continue with Google <span>Coming soon</span></button>
+            <button className="email-auth__pill email-auth__pill--apple" type="button" disabled>Continue with Apple</button>
+            <button className="email-auth__pill email-auth__pill--google" type="button" disabled>Continue with Google</button>
             <button className="email-auth__pill email-auth__pill--email" type="button" onClick={() => switchMode("signup")}>Continue with email</button>
+            <p className="email-auth__provider-note">Apple and Google sign-in need provider setup before they can be enabled.</p>
           </div>
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : mode === "signup" && !signupReady ? <>
@@ -248,8 +249,12 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <h1 id="email-auth-title">Create your account.</h1>
           <p className="email-auth__intro">Use email to start your Creator or Brand setup.</p>
           <div className="email-auth__gate" role="status">
-            <h2>Account creation is being prepared.</h2>
-            <p>Sign-up will open after Cosign’s email confirmation and website callback settings are verified. This screen does not create or save an account yet.</p>
+            <h2>Email sign-up isn’t available yet.</h2>
+            <p>Cosign needs the email confirmation and website callback settings verified before it can safely create accounts. Nothing entered here creates or saves an account.</p>
+            <ul>
+              <li>Confirmation email delivery and template</li>
+              <li>Website callback URL in Supabase Auth</li>
+            </ul>
           </div>
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : <>
