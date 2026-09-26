@@ -102,7 +102,7 @@ struct AccountLifecycleView: View {
 
     private var publicPolicyLinks: [AccountPolicyLink]? {
         guard let rawOrigin = Bundle.main.object(forInfoDictionaryKey: "COSIGN_SITE_ORIGIN") as? String,
-              var components = URLComponents(string: rawOrigin.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let components = URLComponents(string: rawOrigin.trimmingCharacters(in: .whitespacesAndNewlines)),
               components.scheme?.lowercased() == "https",
               components.host != nil,
               components.user == nil,
