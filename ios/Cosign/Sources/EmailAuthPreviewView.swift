@@ -68,7 +68,7 @@ struct EmailAuthPreviewView: View {
                         }
 
                         Spacer(minLength: 40)
-                        Text("Terms and Privacy pages are being finalized before public signup.")
+                        Text("Final Terms and Privacy policies are not published. Account deletion is not available in this preview.")
                             .font(.caption)
                             .foregroundStyle(CosignTheme.muted)
                             .frame(maxWidth: .infinity)

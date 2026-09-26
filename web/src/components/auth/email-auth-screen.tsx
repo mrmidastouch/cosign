@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
@@ -179,7 +180,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
                 : "New to Cosign? Create an account"}
           </button>
         </>}
-        <p className="email-auth__legal">Terms and Privacy pages are being finalized before public signup.</p>
+        <p className="email-auth__legal">Final policies are not published yet. Read the current <Link href="/privacy">privacy status</Link>, <Link href="/terms">terms status</Link>, <Link href="/community-guidelines">community status</Link>, and <Link href="/account-deletion">account-deletion status</Link>.</p>
       </div>
     </main>
   );
