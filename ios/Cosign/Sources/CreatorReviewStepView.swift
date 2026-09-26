@@ -10,6 +10,7 @@ struct CreatorReviewStepView: View {
     let onEditExperience: () -> Void
     let onEditNiches: () -> Void
     let onEditWork: () -> Void
+    let onSaveProgress: () -> Void
 
     private var dark: Bool { appearance == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -75,7 +76,7 @@ struct CreatorReviewStepView: View {
 
                     Text(hasVerifiedAccount
                          ? "Your details are saved. Creator Desk entry is being prepared."
-                         : "Connect a provider-verified account before finishing. New connections are being set up.")
+                         : "Your profile is saved. Come back after you connect a verified social account to finish setup.")
                         .font(.subheadline)
                         .foregroundStyle(dark ? CosignTheme.darkInk : Color(red: 64/255, green: 52/255, blue: 110/255))
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -87,6 +88,16 @@ struct CreatorReviewStepView: View {
                         .buttonStyle(.plain).foregroundStyle(.white)
                         .background(CosignTheme.purple, in: Capsule())
                         .disabled(true).padding(.top, 20)
+                    Button(action: onSaveProgress) {
+                        Text("Save progress and leave setup")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .foregroundStyle(ink)
+                            .background(surface, in: Capsule())
+                            .overlay(Capsule().stroke(muted.opacity(0.35), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 9)
                 }
                 .frame(maxWidth: 540, alignment: .leading).frame(maxWidth: .infinity)
                 .padding(.horizontal, 24).padding(.top, 54).padding(.bottom, 70)

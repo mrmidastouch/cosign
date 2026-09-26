@@ -230,7 +230,8 @@ struct OnboardingStartView: View {
                     },
                     onEditWork: {
                         stage = .creatorWork(name: name, handle: handle, connections: connections, draft: draft)
-                    }
+                    },
+                    onSaveProgress: { stage = .saved(.creator, .inProgress) }
                 )
             case .brandBusiness(let name, let draft):
                 BrandBusinessStepView(
@@ -256,14 +257,17 @@ struct OnboardingStartView: View {
                     brandName: name,
                     draft: draft,
                     onEditBusiness: { stage = .brandBusiness(name: name, draft: draft) },
-                    onEditIntent: { stage = .brandIntent(name: name, draft: draft) }
+                    onEditIntent: { stage = .brandIntent(name: name, draft: draft) },
+                    onSaveProgress: { stage = .saved(.brand, .inProgress) }
                 )
             case .saved(let role, .complete):
                 SelectedRoleDeskEntryView(role: role, appearance: appearance ?? .light)
             case .saved(let role, .inProgress):
                 statusView(
                     title: role == .creator ? "Creator setup" : "Brand setup",
-                    message: "Your identity is saved. The remaining setup steps are being prepared.",
+                    message: role == .creator
+                        ? "Your Creator profile is saved. Continue from the review step when your verified social account is ready."
+                        : "Your Brand profile is saved. Continue from the review step when your work email is verified.",
                     actionTitle: "Continue setup"
                 ) { Task { await chooseRole(role) } }
             }

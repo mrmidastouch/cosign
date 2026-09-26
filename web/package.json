@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs && npm run test:resume && npm run test:signup && npm run test:drafts && npm run test:public-profiles",
     "test:onboarding": "node --experimental-strip-types --test tests/onboarding-validation.test.mjs",
     "test:resume": "bash scripts/test-onboarding-resume.sh",
     "test:signup": "bash scripts/test-signup-identity.sh",

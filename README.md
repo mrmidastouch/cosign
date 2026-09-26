@@ -6,13 +6,13 @@ Cosign is a creator and brand work platform with a native iOS app, a shared webs
 
 This repository is **not launch-ready**. It contains a tested foundation and substantial gated product flows:
 
-- Hosted Supabase migration history is verified through migration 41. Migrations 42–54 are local only. The earlier authorization covered migrations 4–12, not these later production changes, so dependent feature gates remain off.
-- The complete local PostgreSQL 17 migration suite through 54 and the application-capacity race test passed on 2026-09-26. The last fully green hosted CI run, [36230641887](https://github.com/mrmidastouch/cosign/actions/runs/36230641887), covered migrations 42–52; a later run did not start because GitHub reported an Actions billing/spending-limit problem. A fresh local DB rerun is currently blocked before startup by exhausted host System V shared memory.
-- The web app currently passes all 205 Node tests, onboarding resume/signup/draft and public-profile suites, TypeScript, and production build. Public routes have page-specific share metadata, sitemap and crawler rules; absolute URLs require a trusted `COSIGN_SITE_ORIGIN` at build time.
+- The last read-only hosted Supabase check confirmed migration history through migration 41. Migrations 42–56 are local only. The earlier authorization covered migrations 4–12, not these later production changes, so dependent feature gates remain off. The current Supabase MCP connection in this task requires authentication.
+- The complete local PostgreSQL 17 migration suite through 56 and the application-capacity race test passed on 2026-09-26 using a disposable cluster configured for mmap shared memory. The last fully green hosted CI run, [36230641887](https://github.com/mrmidastouch/cosign/actions/runs/36230641887), covered migrations 42–52; a later run did not start because GitHub reported an Actions billing/spending-limit problem.
+- The web app has a single `npm test` command for its Node and onboarding/auth/profile test suites, plus separate TypeScript and production-build checks. Public routes have page-specific share metadata, sitemap and crawler rules; absolute URLs require a trusted `COSIGN_SITE_ORIGIN` at build time.
 - The unsigned iOS app builds for the generic Simulator destination. Interactive Simulator and VoiceOver checks, Apple signing, and screenshot-based design review have not been completed.
 - Product routes that depend on unhosted migrations or unverified setup remain disabled by default. Do not enable them for production until hosted schema, controlled-account behavior, and release checks pass.
 
-Hosted email signup, onboarding, media, campaign, deal, and notification flows still need controlled-account acceptance. The local Creator Community, Circles, support/report review, contract drafts, profile editors, and rank screens are implemented but gated where their migrations or operator setup are not hosted. The Supabase MCP connection is currently connected in this Codex task to Cosign (`hecmarjdbxnconcipnxp`); no reconnection is needed right now. If it expires, open the project-scoped [Supabase MCP link](https://mcp.supabase.com/mcp?project_ref=hecmarjdbxnconcipnxp&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching), select Codex, sign into Supabase if prompted, authorize access to the Cosign project, then return to this task and say “done”.
+Hosted email signup, onboarding, media, campaign, deal, and notification flows still need controlled-account acceptance. The local Creator Community, Circles, support/report review, contract drafts, profile editors, and rank screens are implemented but gated where their migrations or operator setup are not hosted. The Supabase MCP connection in this task currently requires authentication. To reconnect it, open the project-scoped [Supabase MCP link](https://mcp.supabase.com/mcp?project_ref=hecmarjdbxnconcipnxp&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching), choose Codex, sign into Supabase if prompted, authorize the Cosign project, then return to this task and say “done”.
 
 Other launch gates include verified Brand work email, social-provider access, push/email delivery, approved reference screenshots and logo assets, a configured site domain, Apple Developer setup, final legal copy, and the payment processor/legal model. Do not claim these are live or decide open business questions in code.
 
@@ -21,13 +21,13 @@ Other launch gates include verified Brand work email, social-provider access, pu
 ```sh
 cd web
 npm ci
+npm test
 npm run typecheck
 npm run build
-node --experimental-strip-types --test tests/*.test.mjs
 npm run dev
 ```
 
-The full web test command runs the `.mjs` tests directly with Node 24. Keep the onboarding, Auth, campaign, inbox, and deal preview flags off until their prerequisites are verified. Configure local Supabase values in the ignored `web/.env.local` using a development or staging project; the browser must use a publishable key, never a service-role key. See [`web/.env.example`](web/.env.example).
+The full web test command runs the `.mjs` suite and compiles the onboarding, resume, signup, draft, and public-profile contract tests. Keep the onboarding, Auth, campaign, inbox, and deal preview flags off until their prerequisites are verified. Configure local Supabase values in the ignored `web/.env.local` using a development or staging project; the browser must use a publishable key, never a service-role key. See [`web/.env.example`](web/.env.example).
 
 ## Database tests
 
@@ -37,7 +37,7 @@ Use a new, empty, disposable PostgreSQL 17 database. The migration tests install
 COSIGN_TEST_DATABASE_URL='postgresql://user:password@localhost:5432/empty_cosign_test' npm run db:test:campaign
 ```
 
-`db:test:campaign` runs the identity, campaign, product, and security-definer suites through migration 55, then tests a concurrent application-capacity race on the disposable database. `db:test:identity` runs the smaller identity-only suite. `scripts/check-anon-api.mjs` is a read-only hosted smoke check; run it only with the intended project's URL and publishable key:
+`db:test:campaign` runs the identity, campaign, product, and security-definer suites through migration 56, then tests a concurrent application-capacity race on the disposable database. `db:test:identity` runs the smaller identity-only suite. `scripts/check-anon-api.mjs` is a read-only hosted smoke check; run it only with the intended project's URL and publishable key:
 
 ```sh
 node --env-file=web/.env.local scripts/check-anon-api.mjs

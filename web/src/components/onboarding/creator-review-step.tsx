@@ -19,10 +19,11 @@ type Props = {
   onEditExperience: () => void;
   onEditNiches: () => void;
   onEditWork: () => void;
+  onSaveProgress: () => void;
 };
 
 export function CreatorReviewStep({ appearance, displayName, handle, connections, draft,
-  onEditAccounts, onEditExperience, onEditNiches, onEditWork }: Props) {
+  onEditAccounts, onEditExperience, onEditNiches, onEditWork, onSaveProgress }: Props) {
   const hasVerifiedAccount = connections.some((connection) =>
     connection.ownership_verified_at !== null &&
     ["connected", "sync_pending", "healthy", "permission_limited"].includes(connection.state));
@@ -68,8 +69,11 @@ export function CreatorReviewStep({ appearance, displayName, handle, connections
       </section>
       <p className="brand-review__notice" role="status">{hasVerifiedAccount
         ? "Your details are saved. Creator Desk entry is being prepared."
-        : "Connect a provider-verified account before finishing. New connections are being set up."}</p>
+        : "Your profile is saved. Come back after you connect a verified social account to finish setup."}</p>
       <button className="brand-business__continue" type="button" disabled>Finish setup</button>
+      <button className="brand-business__save-later" type="button" onClick={onSaveProgress}>
+        Save progress and leave setup
+      </button>
     </div>
   </main>;
 }

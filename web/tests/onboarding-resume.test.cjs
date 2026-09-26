@@ -79,6 +79,18 @@ test("creator resumes the saved server draft and exact screen", async () => {
   });
 });
 
+test("creator saved at review resumes at the final review screen", async () => {
+  const draft = { profile_id: "creator-1", current_screen: "CON-ONB-005", revision: 7 };
+  const { client } = fakeClient({
+    creator: { profile_id: "creator-1", onboarding_state: "in_progress" },
+    profiles: { "creator-1": { id: "creator-1", published_at: null, display_name: "Creator One", handle: "creator_one" } },
+    creatorDrafts: { "creator-1": draft },
+  });
+  assert.deepEqual(await loadCreatorOnboardingResume(client), {
+    kind: "creator_draft", profileId: "creator-1", displayName: "Creator One", handle: "creator_one", screen: "CON-ONB-005", draft,
+  });
+});
+
 test("creator without an identity starts the creator flow", async () => {
   const { client } = fakeClient();
   assert.deepEqual(await loadCreatorOnboardingResume(client), {
@@ -140,4 +152,17 @@ test("brand resumes its own saved draft or opens its completed workspace", async
     kind: "brand_ready", workspaceId: "workspace-1", profileId: "brand-1", brandName: "Lumen Skin",
   });
   assert.equal(complete.calls.some(({ table }) => table === "brand_onboarding_drafts"), false);
+});
+
+test("brand saved at review resumes at the final review screen", async () => {
+  const draft = { profile_id: "brand-1", current_screen: "BR-ONB-003", revision: 8 };
+  const { client } = fakeClient({
+    brands: [{ id: "workspace-1", profile_id: "brand-1" }],
+    profiles: { "brand-1": { id: "brand-1", published_at: null, display_name: "Lumen Skin" } },
+    brandDrafts: { "brand-1": draft },
+  });
+  assert.deepEqual(await loadBrandOnboardingResume(client), {
+    kind: "brand_draft", workspaceId: "workspace-1", profileId: "brand-1", brandName: "Lumen Skin",
+    screen: "BR-ONB-003", draft,
+  });
 });

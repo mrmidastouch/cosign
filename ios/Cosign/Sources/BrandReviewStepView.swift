@@ -6,6 +6,7 @@ struct BrandReviewStepView: View {
     let draft: BrandOnboardingDraft
     let onEditBusiness: () -> Void
     let onEditIntent: () -> Void
+    let onSaveProgress: () -> Void
 
     private var dark: Bool { appearance == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -64,7 +65,7 @@ struct BrandReviewStepView: View {
                         reviewRow("Success goal", draft.partnership_goal ?? "Not added")
                     }
 
-                    Text("Work email verification must be available before this setup can finish. Your draft is saved and will be here when you return.")
+                    Text("Your Brand draft is saved. Come back after you verify your work email to finish setup.")
                         .font(.subheadline)
                         .foregroundStyle(dark ? CosignTheme.darkInk : Color(red: 64/255, green: 52/255, blue: 110/255))
                         .padding(16)
@@ -81,6 +82,16 @@ struct BrandReviewStepView: View {
                         .background(CosignTheme.purple, in: Capsule())
                         .disabled(true)
                         .padding(.top, 20)
+                    Button(action: onSaveProgress) {
+                        Text("Save progress and leave setup")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .foregroundStyle(ink)
+                            .background(surface, in: Capsule())
+                            .overlay(Capsule().stroke(muted.opacity(0.35), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 9)
                 }
                 .frame(maxWidth: 540, alignment: .leading)
                 .frame(maxWidth: .infinity)

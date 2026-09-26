@@ -16,9 +16,11 @@ type Props = {
   draft: BrandDraft;
   onEditBusiness: () => void;
   onEditIntent: () => void;
+  onSaveProgress: () => void;
 };
 
-export function BrandReviewStep({ appearance, brandName, draft, onEditBusiness, onEditIntent }: Props) {
+export function BrandReviewStep({ appearance, brandName, draft, onEditBusiness, onEditIntent,
+  onSaveProgress }: Props) {
   return (
     <main className={`brand-business brand-business--${appearance}`} aria-labelledby="brand-review-title">
       <div className="brand-business__inner">
@@ -53,9 +55,12 @@ export function BrandReviewStep({ appearance, brandName, draft, onEditBusiness, 
           </dl>
         </section>
         <p className="brand-review__notice" role="status">
-          Work email verification must be available before this setup can finish. Your draft is saved and will be here when you return.
+          Your Brand draft is saved. Come back after you verify your work email to finish setup.
         </p>
         <button className="brand-business__continue" type="button" disabled>Finish setup</button>
+        <button className="brand-business__save-later" type="button" onClick={onSaveProgress}>
+          Save progress and leave setup
+        </button>
       </div>
     </main>
   );

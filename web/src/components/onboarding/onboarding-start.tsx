@@ -353,6 +353,7 @@ export function OnboardingStart({ services, deskReady }: {
       onEditExperience={() => setStage({ kind: "creator_experience", ...previous })}
       onEditNiches={() => setStage({ kind: "creator_niches", ...previous })}
       onEditWork={() => setStage({ kind: "creator_work", ...previous })}
+      onSaveProgress={() => setStage({ kind: "saved", role: "creator", state: "in_progress" })}
     />;
   }
 
@@ -391,6 +392,7 @@ export function OnboardingStart({ services, deskReady }: {
       draft={stage.draft}
       onEditBusiness={() => setStage({ kind: "brand_business", draft: stage.draft, brandName: stage.brandName })}
       onEditIntent={() => setStage({ kind: "brand_intent", draft: stage.draft, brandName: stage.brandName })}
+      onSaveProgress={() => setStage({ kind: "saved", role: "brand", state: "in_progress" })}
     />;
   }
 
@@ -401,7 +403,9 @@ export function OnboardingStart({ services, deskReady }: {
     ? deskHref
       ? "Your profile is ready. Open your role-specific Desk to see what’s next."
       : "Your profile is ready and your information is saved. Your Desk will open after its preview checks are complete."
-    : "Your identity is saved. The remaining setup steps are being prepared.";
+    : stage.role === "creator"
+      ? "Your Creator profile is saved. Return to the review step when your verified social account is ready."
+      : "Your Brand profile is saved. Return to the review step when your work email is verified.";
   return (
     <main className="onboarding-start__status">
       <h1>{stage.role === "creator" ? "Creator setup" : "Brand setup"}</h1>
@@ -410,7 +414,7 @@ export function OnboardingStart({ services, deskReady }: {
         ? <Link className="onboarding-start__primary" href={deskHref}>Open {stage.role === "creator" ? "Creator" : "Brand"} Desk</Link>
         : stage.state === "complete"
           ? <p role="status">Your setup is saved.</p>
-          : <button className="onboarding-start__secondary" onClick={() => setStage({ kind: "role" })}>Continue setup</button>}
+          : <button className="onboarding-start__secondary" onClick={() => { void chooseRole(stage.role); }}>Return to review</button>}
     </main>
   );
 }
