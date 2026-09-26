@@ -2162,15 +2162,15 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
   .creator-training__track-lock svg { width: 17px; height: 17px; }
 }
 
-.product-demo { --demo-canvas: #f7f6fb; --demo-surface: #fff; --demo-ink: #17151c; --demo-muted: #676370; --demo-border: #d7d0e7; --demo-accent: #5841b0; --demo-tint: #f0ebfa; min-height: 100svh; color: var(--demo-ink); background: radial-gradient(circle at 82% 8%, #e8defa 0, transparent 35%), var(--demo-canvas); }
+.product-demo { --demo-canvas: #f7f6fb; --demo-surface: #fff; --demo-ink: #17151c; --demo-muted: #676370; --demo-border: #d7d0e7; --demo-control-border: #8f82a4; --demo-accent: #5841b0; --demo-tint: #f0ebfa; min-height: 100svh; color: var(--demo-ink); background: radial-gradient(circle at 82% 8%, #e8defa 0, transparent 35%), var(--demo-canvas); }
 .product-demo__header { width: min(100% - 40px, 760px); min-height: 70px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 0 auto; }
 .product-demo__back { min-height: 44px; display: inline-flex; align-items: center; justify-self: start; gap: 6px; color: var(--demo-ink); font-size: 14px; font-weight: 700; text-decoration: none; }
 .product-demo__wordmark { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
 .product-demo__wordmark img { width: 142px; height: auto; }
 .product-demo__badge { min-height: 30px; display: inline-flex; align-items: center; justify-self: end; padding: 0 12px; border: 1px solid var(--demo-border); border-radius: 999px; background: var(--demo-surface); color: var(--demo-accent); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
-.product-demo__switch { width: min(100% - 40px, 380px); display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 7px auto 0; padding: 4px; border: 1px solid var(--demo-border); border-radius: 999px; background: var(--demo-tint); }
-.product-demo__switch button { min-height: 42px; border: 0; border-radius: 999px; background: transparent; color: var(--demo-muted); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.product-demo__switch button[aria-pressed="true"] { background: var(--demo-surface); color: var(--demo-ink); box-shadow: 0 2px 8px #30205212; }
+.product-demo__switch { width: min(100% - 40px, 380px); display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 7px auto 0; padding: 4px; border: 1px solid var(--demo-control-border); border-radius: 999px; background: var(--demo-tint); }
+.product-demo__switch button { min-height: 44px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--demo-muted); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.product-demo__switch button[aria-pressed="true"] { border-color: var(--demo-control-border); background: var(--demo-surface); color: var(--demo-ink); box-shadow: 0 2px 8px #30205212; }
 .product-demo__switch button:focus-visible, .product-demo__tabs button:focus-visible, .product-demo__text-action:focus-visible { outline: 3px solid var(--demo-accent); outline-offset: 3px; }
 .product-demo__content { width: min(100% - 40px, 680px); min-height: calc(100svh - 198px); margin: 0 auto; padding: 29px 0 35px; }
 .product-demo__eyebrow { margin: 0 0 8px; color: var(--demo-accent); font-size: 11px; font-weight: 800; letter-spacing: .14em; }
@@ -2213,7 +2213,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .product-demo__tabs button[aria-current="page"] { background: var(--demo-tint); color: var(--demo-accent); font-weight: 800; }
 .product-demo__tabs button span { font-size: 18px; line-height: 1; }
 @media (prefers-color-scheme: dark) {
-  .product-demo { --demo-canvas: #0e0d12; --demo-surface: #24212b; --demo-ink: #f6f3fc; --demo-muted: #c1b9ca; --demo-border: #675b79; --demo-accent: #c8b9ff; --demo-tint: #302a3a; color-scheme: dark; background: radial-gradient(circle at 82% 8%, #28203e 0, transparent 35%), var(--demo-canvas); }
+  .product-demo { --demo-canvas: #0e0d12; --demo-surface: #24212b; --demo-ink: #f6f3fc; --demo-muted: #c1b9ca; --demo-border: #675b79; --demo-control-border: #81758f; --demo-accent: #c8b9ff; --demo-tint: #302a3a; color-scheme: dark; background: radial-gradient(circle at 82% 8%, #28203e 0, transparent 35%), var(--demo-canvas); }
   .product-demo__wordmark img { filter: brightness(0) invert(1); }
 }
 @media (max-width: 560px) {
