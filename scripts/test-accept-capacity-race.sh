@@ -71,6 +71,18 @@ update public.brand_memberships set revoked_at = null
     );
 SQL
 
+baseline="$(psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
+select
+  (select count(*)::text from public.deals deal
+    join public.campaigns campaign on campaign.id = deal.campaign_id
+    where campaign.kind = 'tiktok_shop' and campaign.capacity = 3)
+  || ':' || (select count(*)::text from public.deal_private_threads)
+  || ':' || (select count(*)::text from public.in_app_notifications
+    where event_type = 'application_accepted');
+SQL
+)"
+IFS=':' read -r baseline_deals baseline_threads baseline_notifications <<< "$baseline"
+
 # Session A keeps its successful Accept uncommitted while B calls Accept.
 # The campaign-row lock must make B wait, then see the committed slot use.
 psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 \
@@ -133,6 +145,8 @@ grep -Fq 'campaign_acceptance_capacity_reached' "$race_dir/second.log"
 result="$(psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
 select count(*)::text || ':' ||
   (select state::text from public.campaign_applications
+    where id = '96000000-0000-0000-0000-000000000008') || ':' ||
+  (select state::text from public.campaign_applications
     where id = '96000000-0000-0000-0000-000000000009') || ':' ||
   (select count(*)::text from public.deal_private_threads) || ':' ||
   (select count(*)::text from public.in_app_notifications
@@ -142,8 +156,9 @@ join public.campaigns campaign on campaign.id = deal.campaign_id
 where campaign.kind = 'tiktok_shop' and campaign.capacity = 3;
 SQL
 )"
-if [[ "$result" != '3:submitted:3:3' ]]; then
-  echo "Unexpected campaign Accept race state: $result" >&2
+expected="$((baseline_deals + 1)):accepted:submitted:$((baseline_threads + 1)):$((baseline_notifications + 1))"
+if [[ "$result" != "$expected" ]]; then
+  echo "Unexpected campaign Accept race state; expected $expected, got $result" >&2
   exit 1
 fi
 echo 'accept_application_capacity_race PASS'
