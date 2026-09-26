@@ -58,6 +58,9 @@ test("invalid Brand and cursor arguments stop before RPC", async () => {
   await assert.rejects(listPublicBrandCampaignCards(client, "brand", {
     before: { publishedAt: "", campaignId: "00000000-0000-0000-0000-000000000001" },
   }), /cursor is incomplete/);
+  await assert.rejects(listPublicBrandCampaignCards(client, "brand", {
+    before: { publishedAt: "not a date", campaignId: "bad-id" },
+  }), /cursor is invalid/);
   assert.equal(calls, 0);
 });
 

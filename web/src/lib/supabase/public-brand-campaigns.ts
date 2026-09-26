@@ -40,6 +40,11 @@ export async function listPublicBrandCampaignCards(
   if (query.before && (!query.before.publishedAt || !query.before.campaignId)) {
     throw new Error("The Brand campaign cursor is incomplete.");
   }
+  if (query.before && (!Number.isFinite(Date.parse(query.before.publishedAt))
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+        .test(query.before.campaignId))) {
+    throw new Error("The Brand campaign cursor is invalid.");
+  }
 
   const pendingClient = client as unknown as SupabaseClient<BrandCampaignDatabase>;
   const { data, error } = await pendingClient.rpc("list_public_brand_campaign_cards", {

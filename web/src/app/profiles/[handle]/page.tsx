@@ -56,9 +56,13 @@ function ChipList({ values }: { values: string[] }) {
 
 function campaignCursorFromSearch(query: Awaited<PageProps["searchParams"]>): PublicCampaignCursor | undefined {
   if (query.before_at === undefined && query.before_id === undefined) return undefined;
+  if (typeof query.before_at !== "string" || typeof query.before_id !== "string"
+      || !Number.isFinite(Date.parse(query.before_at))
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+        .test(query.before_id)) return undefined;
   return {
-    publishedAt: typeof query.before_at === "string" ? query.before_at : "",
-    campaignId: typeof query.before_id === "string" ? query.before_id : "",
+    publishedAt: query.before_at,
+    campaignId: query.before_id,
   };
 }
 
@@ -265,7 +269,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
         const page = await listPublicBrandCampaignCards(client, profile.handle, { before: cursor });
         const cards = await Promise.all(page.cards.map(async (campaign) => ({
           ...campaign,
-          ...await getPublicCampaignCardMedia(client, campaign),
+          ...await getPublicCampaignCardMedia(client, campaign, { brandAvatarUrl: avatarUrl }),
         })));
         brandCampaigns = {
           kind: "loaded", cards, nextCursor: page.nextCursor,

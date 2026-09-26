@@ -50,6 +50,7 @@ function publicMediaStorageName(path: string | null, bucket: string, ownerId: st
 export async function getPublicCampaignCardMedia(
   client: SupabaseClient<Database>,
   card: PublicCampaignCard,
+  options: { brandAvatarUrl?: string | null } = {},
 ): Promise<PublicCampaignCardMedia> {
   async function sign(bucket: string, name: string | null): Promise<string | null> {
     if (!name) return null;
@@ -61,9 +62,11 @@ export async function getPublicCampaignCardMedia(
     }
   }
   const [brandAvatarUrl, shopImageUrl] = await Promise.all([
-    sign("brand-public-media", publicMediaStorageName(
-      card.brand_avatar_path, "brand-public-media", card.brand_profile_id,
-    )),
+    "brandAvatarUrl" in options
+      ? Promise.resolve(options.brandAvatarUrl ?? null)
+      : sign("brand-public-media", publicMediaStorageName(
+        card.brand_avatar_path, "brand-public-media", card.brand_profile_id,
+      )),
     sign("campaign-shop-media", card.campaign_type === "tiktok_shop"
       ? publicMediaStorageName(card.shop_image_path, "campaign-shop-media", card.campaign_id)
       : null),

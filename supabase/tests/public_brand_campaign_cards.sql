@@ -125,9 +125,9 @@ where id = current_setting('cosign.test.public_brand_campaign')::uuid;
 set role anon;
 do $$
 begin
-  if (select count(*) from public.list_public_brand_campaign_cards(
+  if exists (select 1 from public.list_public_brand_campaign_cards(
       p_brand_handle => 'shop_media_brand'
-    )) <> 0 then
+    ) where campaign_id = current_setting('cosign.test.public_brand_campaign')::uuid) then
     raise exception 'invite-only campaign appeared on public Brand profile';
   end if;
 end;

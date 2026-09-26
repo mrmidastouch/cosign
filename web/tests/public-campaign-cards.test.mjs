@@ -83,3 +83,24 @@ test("Board media signs only paths under the returned Brand and campaign", async
   assert.deepEqual(invalid, { brandAvatarUrl: null, shopImageUrl: null });
   assert.equal(calls.length, 0);
 });
+
+test("Brand profile campaign cards reuse the already signed profile avatar", async () => {
+  const calls = [];
+  const client = { storage: { from: (bucket) => ({ createSignedUrl: async (name) => {
+    calls.push({ bucket, name });
+    return { data: { signedUrl: `${bucket}/${name}` }, error: null };
+  } }) } };
+  const card = {
+    ...first,
+    brand_profile_id: "22222222-2222-2222-2222-222222222222",
+    brand_avatar_path: "brand-public-media/22222222-2222-2222-2222-222222222222/33333333-3333-3333-3333-333333333333.png",
+    shop_image_path: "campaign-shop-media/11111111-1111-1111-1111-111111111111/44444444-4444-4444-4444-444444444444.jpg",
+  };
+  const media = await getPublicCampaignCardMedia(client, card, {
+    brandAvatarUrl: "already-signed-brand-avatar",
+  });
+  assert.equal(media.brandAvatarUrl, "already-signed-brand-avatar");
+  assert.equal(media.shopImageUrl, calls[0].bucket + "/" + calls[0].name);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].bucket, "campaign-shop-media");
+});
