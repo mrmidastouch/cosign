@@ -893,6 +893,7 @@ private struct CreatorOfficeView: View {
     @State private var progression: CreatorProgressionSnapshot?
     @State private var progressionLoaded = false
     @State private var showRankPath = false
+    @State private var showQuestList = false
 
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -944,6 +945,15 @@ private struct CreatorOfficeView: View {
                             .font(.footnote).foregroundStyle(muted)
                             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                     }
+                    Button { showQuestList = true } label: {
+                        actionRow("Quest status", detail: "See whether daily quests and awards are available.", icon: "checklist")
+                    }
+                    .buttonStyle(.plain)
+                    .background(surface, in: RoundedRectangle(cornerRadius: 15))
+                    .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(
+                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+                    ))
+                    .accessibilityHint("Opens the current availability status for daily quests")
 
                     sectionTitle("Payments", title: "Wallet")
                     unavailableCard(
@@ -1021,6 +1031,11 @@ private struct CreatorOfficeView: View {
         .preferredColorScheme(colorScheme(for: appearance))
         .sheet(isPresented: $showRankPath) {
             CreatorRankPathView(appearance: appearance)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showQuestList) {
+            CreatorQuestListView(appearance: appearance)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }

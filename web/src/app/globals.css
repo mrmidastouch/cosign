@@ -1917,6 +1917,13 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .creator-office__rank-path-link > span:last-child { flex: none; color: #7052cb; font-size: 25px; }
 .creator-office__rank-path-link:hover { border-color: #b4a1e5; }
 .creator-office__rank-path-link:focus-visible, .creator-rank-path a:focus-visible, .creator-rank-path button:focus-visible { outline: 3px solid #9c80e9; outline-offset: 3px; }
+.creator-office__quest-link { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 16px; border: 1px solid var(--office-border); border-radius: 15px; background: var(--office-surface); color: var(--office-ink); text-decoration: none; }
+.creator-office__quest-link > span:first-child { min-width: 0; display: grid; gap: 4px; }
+.creator-office__quest-link strong { font-size: 13px; }
+.creator-office__quest-link small { color: var(--office-muted); font-size: 11px; line-height: 1.4; }
+.creator-office__quest-link > span:last-child { flex: none; color: #7052cb; font-size: 25px; }
+.creator-office__quest-link:hover { border-color: #b4a1e5; }
+.creator-office__quest-link:focus-visible, .creator-quests a:focus-visible { outline: 3px solid #9c80e9; outline-offset: 3px; }
 .creator-rank-path { --office-canvas: #f8f7fb; --office-surface: #fff; --office-ink: #292535; --office-muted: #716d7a; --office-border: #e8e4ef; min-height: 100svh; padding-bottom: 42px; background: var(--office-canvas); color: var(--office-ink); }
 .creator-rank-path--dark { --office-canvas: #17151d; --office-surface: #24212c; --office-ink: #f4f0fa; --office-muted: #c0baca; --office-border: #45404f; }
 .creator-rank-path--system { color-scheme: light dark; }
@@ -1949,6 +1956,19 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .creator-rank-path__access { margin: 14px 0 0; padding: 12px 14px; border: 1px solid #7052cb; border-radius: 13px; color: var(--office-ink); font-size: 13px; font-weight: 750; }
 .creator-rank-path__footer { margin: 16px 0 0; color: var(--office-muted); font-size: 11px; line-height: 1.5; }
 @media (max-width: 480px) { .creator-rank-path__row { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; } .creator-rank-path__badge { width: 34px; height: 34px; } .creator-rank-path__status { grid-column: 2; justify-self: start; } }
+.creator-quests { --office-canvas: #f8f7fb; --office-surface: #fff; --office-ink: #292535; --office-muted: #716d7a; --office-border: #e8e4ef; min-height: 100svh; padding-bottom: 42px; background: var(--office-canvas); color: var(--office-ink); }
+.creator-quests--dark { --office-canvas: #17151d; --office-surface: #24212c; --office-ink: #f4f0fa; --office-muted: #c0baca; --office-border: #45404f; }
+.creator-quests--system { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { .creator-quests--system { --office-canvas: #17151d; --office-surface: #24212c; --office-ink: #f4f0fa; --office-muted: #c0baca; --office-border: #45404f; } }
+.creator-quests .role-desk__main > h1 { color: var(--office-ink); }
+.creator-quests__back { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--office-border); border-radius: 999px; color: var(--office-ink); font-size: 12px; font-weight: 750; text-decoration: none; }
+.creator-quests__state { display: grid; gap: 9px; padding: 20px; border: 1px solid var(--office-border); border-radius: 17px; background: var(--office-surface); }
+.creator-quests__badge { justify-self: start; padding: 6px 10px; border-radius: 999px; background: #eeeaf8; color: #4f3a83; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.creator-quests--dark .creator-quests__badge { background: #3d324f; color: #e6dcf8; }
+.creator-quests__state h2 { margin: 0; color: var(--office-ink); font-size: 17px; line-height: 1.4; }
+.creator-quests__state p, .creator-quests__footer { margin: 0; color: var(--office-muted); font-size: 13px; line-height: 1.6; }
+.creator-quests__footer { margin-top: 16px; font-size: 11px; }
+.creator-quests a:focus-visible { outline: 3px solid #9c80e9; outline-offset: 3px; }
 .creator-office__links { display: grid; overflow: hidden; border: 1px solid var(--office-border); border-radius: 17px; background: var(--office-surface); }
 .creator-office__links > a { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 16px; border-bottom: 1px solid var(--office-border); color: var(--office-ink); text-decoration: none; }
 .creator-office__links > a:last-child { border-bottom: 0; }

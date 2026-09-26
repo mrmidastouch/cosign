@@ -21,6 +21,9 @@ Suggested route map. Exact framework/router implementation may vary; authorizati
 | `/app/creator/deals` | creator | Deals |
 | `/app/creator/training` | creator | Training |
 | `/app/creator/office` | creator | Office |
+| `/app/creator/office/rank-path` | creator, gated | Configured verified rank path |
+| `/app/creator/office/wallet` | creator, gated | Wallet availability and payout status |
+| `/app/creator/office/quests` | creator, gated | Daily quest availability; assignments remain offline |
 | `/app/brand/desk` | brand | Brand Desk |
 | `/app/brand/billing` | authenticated Brand owner, gated | Billing & plan; funding remains unavailable until a processor is selected |
 | `/brand/campaigns` | brand | Campaigns |

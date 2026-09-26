@@ -62,6 +62,10 @@ export function CreatorOffice({ profile, progression, appearance, ready }: {
             <strong>Progress tracking is not active yet.</strong>
             <p>Credits and rank progress will appear when the verified server ledger is available. Daily quests are not live yet. No progress or rewards are estimated here.</p>
           </div>}
+        <Link className="creator-office__quest-link" href="/app/creator/office/quests">
+          <span><strong>Quest status</strong><small>See whether daily quests and awards are available.</small></span>
+          <span aria-hidden="true">›</span>
+        </Link>
       </section>
 
       <section className="role-desk__section" aria-labelledby="creator-office-wallet-title">
