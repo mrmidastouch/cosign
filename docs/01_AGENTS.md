@@ -1,6 +1,6 @@
 # AGENTS — Operating rules for Codex and other coding agents
 
-This repository is founder-directed. Read `00_GOAL.md`, `02_BUILD_DECISIONS.md`, `COSIGN_MASTER_BIBLE.md`, `DESIGN_PARITY.md`, and `CURRENT_STATE.md` before modifying product behavior.
+This repository is founder-directed. Read `docs/00_GOAL.md`, `docs/02_BUILD_DECISIONS.md`, `docs/COSIGN_MASTER_BIBLE.md`, `docs/05_DESIGN_PARITY.md`, and `docs/03_CURRENT_STATE.md` before modifying product behavior.
 
 ## Source priority
 
@@ -8,7 +8,7 @@ This repository is founder-directed. Read `00_GOAL.md`, `02_BUILD_DECISIONS.md`,
 2. Locked requirements in `COSIGN_MASTER_BIBLE.md`.
 3. `Cosign-product-handoff.md` source material if copied into the repository for reference.
 4. `Cosign-Prototype-Walkthrough.md` and screenshots for visual/behavioral reference.
-5. `DESIGN_PARITY.md` native adaptation rules.
+5. `docs/05_DESIGN_PARITY.md` native adaptation rules.
 6. Recommendations in topical docs.
 7. Prototype behavior only when it does not conflict with a newer decision.
 
