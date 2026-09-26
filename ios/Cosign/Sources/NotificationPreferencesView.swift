@@ -237,7 +237,7 @@ struct NotificationPreferencesView: View {
     }
 
     @MainActor private func save() async {
-        guard let saved, !saving, !loading else { return }
+        guard let current = saved, !saving, !loading else { return }
         let next: SaveAttempt
         if let attempt {
             next = attempt
@@ -247,7 +247,7 @@ struct NotificationPreferencesView: View {
                 return
             }
             next = SaveAttempt(
-                id: UUID(), expectedVersion: saved.version,
+                id: UUID(), expectedVersion: current.version,
                 pushEnabled: pushEnabled, categories: categories
             )
         }
