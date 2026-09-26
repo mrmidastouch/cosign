@@ -6,6 +6,7 @@
   --surface-soft: #f0eff6;
   --lavender: #eae5f8;
   --lilac: #725ddf;
+  --lilac-ink: #5e49c2;
   --border: #e8e5ee;
 }
 
@@ -19,13 +20,14 @@ a:focus-visible { outline: 3px solid var(--lilac); outline-offset: 4px; }
 .site-header, .site-footer { max-width: 1200px; margin: auto; padding: 28px 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .site-nav, .site-footer nav { display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px; font-weight: 600; }
 .site-nav a, .site-footer nav a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
-.site-nav a:hover, .site-nav a:focus-visible, .site-footer nav a:hover, .site-footer nav a:focus-visible { color: var(--lilac); }
+.site-nav a:hover, .site-nav a:focus-visible, .site-footer nav a:hover, .site-footer nav a:focus-visible { color: var(--lilac-ink); }
 .site-nav .site-nav__auth { padding: 0 18px; border-radius: 999px; background: var(--lilac); color: #fff; }
 .site-nav .site-nav__auth:hover, .site-nav .site-nav__auth:focus-visible { background: #6b4ecb; color: #fff; }
 .wordmark-link { display: inline-flex; align-items: center; min-height: 44px; }
 .wordmark { width: 160px; height: auto; }
 .hero { min-height: 620px; background: radial-gradient(circle at 78% 38%, #e4dcf7, transparent 46%), var(--surface); padding: 80px max(32px, calc((100vw - 1136px) / 2)); display: flex; align-items: center; justify-content: space-between; gap: 48px; }
 .hero-copy { max-width: 690px; }
+.hero .eyebrow, .page-hero .eyebrow, .content-section > .eyebrow, .flow-inner .eyebrow { color: var(--lilac-ink); }
 .eyebrow { color: var(--lilac); text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; }
 h1 { margin: 18px 0; font-size: clamp(48px, 7vw, 92px); line-height: 1.04; letter-spacing: -.055em; }
 .hero-lede { max-width: 580px; color: var(--muted); font-size: clamp(18px, 2vw, 22px); line-height: 1.55; }
