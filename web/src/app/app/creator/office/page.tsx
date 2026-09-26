@@ -47,6 +47,6 @@ export default async function CreatorOfficePage() {
       rankPath: creatorRankPathPreviewReady(),
     }}/>;
   } catch {
-    return <CreatorOfficeLoadFailure/>;
+    return <CreatorOfficeLoadFailure appearance={appearance}/>;
   }
 }

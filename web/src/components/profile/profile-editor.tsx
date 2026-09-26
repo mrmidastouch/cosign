@@ -86,7 +86,7 @@ function ProfileShell({ role, title, backHref, appearance = "system", appearance
   supportEnabled?: boolean;
   children: ReactNode;
 }) {
-  return <div className={`role-desk role-desk--${role} profile-editor-page profile-editor-page--${appearance}`}>
+  return <div className={`role-desk role-desk--${role} role-desk--${appearance} profile-editor-page profile-editor-page--${appearance}`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">{title}</span>

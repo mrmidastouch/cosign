@@ -15,7 +15,7 @@ export function CreatorOffice({ profile, progression, appearance, ready }: {
   appearance: "light" | "dark" | "system";
   ready: { desk: boolean; board: boolean; community: boolean; deals: boolean; support: boolean; appearance: boolean; rankPath: boolean };
 }) {
-  return <div className={`role-desk role-desk--creator creator-office creator-office--${appearance}`}>
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} creator-office creator-office--${appearance}`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator Office</span>
@@ -147,11 +147,15 @@ function CreatorProgressionCard({ progression }: { progression: CreatorProgressi
   </div>;
 }
 
-export function CreatorOfficeLoadFailure() {
-  return <main className="desk-workspace-chooser creator-office__failure" role="alert">
-    <p className="role-desk__eyebrow">Creator Office</p>
-    <h1>Your Office could not load.</h1>
-    <p>Your account was not changed. Reload to check your current server profile.</p>
-    <form action="" method="get"><button className="onboarding-start__primary" type="submit">Try again</button></form>
-  </main>;
+export function CreatorOfficeLoadFailure({ appearance }: {
+  appearance: "light" | "dark" | "system";
+}) {
+  return <div className={`role-desk role-desk--${appearance}`}>
+    <main className="desk-workspace-chooser creator-office__failure" role="alert">
+      <p className="role-desk__eyebrow">Creator Office</p>
+      <h1>Your Office could not load.</h1>
+      <p>Your account was not changed. Reload to check your current server profile.</p>
+      <form action="" method="get"><button className="onboarding-start__primary" type="submit">Try again</button></form>
+    </main>
+  </div>;
 }

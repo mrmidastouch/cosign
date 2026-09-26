@@ -1065,14 +1065,119 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .appearance-settings__error { color: #a6274d; font-size: 13px; }
 .appearance-settings a:focus-visible, .appearance-settings button:focus-visible, .appearance-settings input:focus-visible { outline: 3px solid #9c80e9; outline-offset: 2px; }
 
-.role-desk { min-height: 100svh; padding-bottom: 112px; background: var(--surface); color: var(--ink); }
-.role-desk__header { min-height: 72px; display: flex; align-items: center; gap: 14px; padding: 12px max(18px, calc((100vw - 760px) / 2)); border-bottom: 1px solid var(--border); background: #eee9f8; }
+.role-desk {
+  --desk-header-surface: #eee9f8;
+  --desk-card-surface: #fff;
+  --desk-subtle-surface: #faf9fc;
+  --desk-muted-ink: #77717d;
+  --desk-accent-ink: #5e44b8;
+  --desk-accent-strong: #5842ab;
+  --desk-active-surface: #eee9fa;
+  --desk-active-ink: #6b4ecb;
+  --desk-line: #ddd7e9;
+  --desk-soft-line: #efedf3;
+  --desk-error-surface: #fffafa;
+  --desk-error-border: #ead5d5;
+  --desk-error-ink: #66595a;
+  --desk-earning-glow: #f0eafd;
+  --desk-sparkle-surface: #eee9fa;
+  --desk-sparkle-ink: #6b4ecb;
+  --desk-shop-bg: #eee8ff;
+  --desk-shop-ink: #5c3db1;
+  --desk-ugc-bg: #fbe9f4;
+  --desk-ugc-ink: #9b477c;
+  --desk-meta-bg: #e5f2f8;
+  --desk-meta-ink: #356a88;
+  --desk-shop-tint: #fbf9ff;
+  --desk-ugc-tint: #fff9fc;
+  --desk-meta-tint: #f8fcff;
+  min-height: 100svh;
+  padding-bottom: 112px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.role-desk--light { color-scheme: light; }
+.role-desk--dark {
+  color-scheme: dark;
+  --ink: #f4f0fa;
+  --muted: #c0baca;
+  --surface: #17151d;
+  --surface-soft: #211e29;
+  --lilac: #b9a6ff;
+  --lilac-ink: #c8b9ff;
+  --border: #45404f;
+  --desk-header-surface: #262230;
+  --desk-card-surface: #24212c;
+  --desk-subtle-surface: #201d27;
+  --desk-muted-ink: #c0baca;
+  --desk-accent-ink: #c8b9ff;
+  --desk-accent-strong: #d2c5ff;
+  --desk-active-surface: #342a4b;
+  --desk-active-ink: #dacfff;
+  --desk-line: #45404f;
+  --desk-soft-line: #383440;
+  --desk-error-surface: #2d2026;
+  --desk-error-border: #69414c;
+  --desk-error-ink: #e6c9d0;
+  --desk-earning-glow: #392d50;
+  --desk-sparkle-surface: #342a4b;
+  --desk-sparkle-ink: #c9b8ff;
+  --desk-shop-bg: #34294f;
+  --desk-shop-ink: #d5c8ff;
+  --desk-ugc-bg: #4a2d42;
+  --desk-ugc-ink: #f3bbdc;
+  --desk-meta-bg: #213c4b;
+  --desk-meta-ink: #bce1f0;
+  --desk-shop-tint: #2c2539;
+  --desk-ugc-tint: #332430;
+  --desk-meta-tint: #202c34;
+}
+@media (prefers-color-scheme: dark) {
+  .role-desk--system {
+    color-scheme: dark;
+    --ink: #f4f0fa;
+    --muted: #c0baca;
+    --surface: #17151d;
+    --surface-soft: #211e29;
+    --lilac: #b9a6ff;
+    --lilac-ink: #c8b9ff;
+    --border: #45404f;
+    --desk-header-surface: #262230;
+    --desk-card-surface: #24212c;
+    --desk-subtle-surface: #201d27;
+    --desk-muted-ink: #c0baca;
+    --desk-accent-ink: #c8b9ff;
+    --desk-accent-strong: #d2c5ff;
+    --desk-active-surface: #342a4b;
+    --desk-active-ink: #dacfff;
+    --desk-line: #45404f;
+    --desk-soft-line: #383440;
+    --desk-error-surface: #2d2026;
+    --desk-error-border: #69414c;
+    --desk-error-ink: #e6c9d0;
+    --desk-earning-glow: #392d50;
+    --desk-sparkle-surface: #342a4b;
+    --desk-sparkle-ink: #c9b8ff;
+    --desk-shop-bg: #34294f;
+    --desk-shop-ink: #d5c8ff;
+    --desk-ugc-bg: #4a2d42;
+    --desk-ugc-ink: #f3bbdc;
+    --desk-meta-bg: #213c4b;
+    --desk-meta-ink: #bce1f0;
+    --desk-shop-tint: #2c2539;
+    --desk-ugc-tint: #332430;
+    --desk-meta-tint: #202c34;
+  }
+}
+.role-desk__header { min-height: 72px; display: flex; align-items: center; gap: 14px; padding: 12px max(18px, calc((100vw - 760px) / 2)); border-bottom: 1px solid var(--border); background: var(--desk-header-surface); }
 .role-desk__header > a:first-child { min-width: 0; min-height: 44px; display: inline-flex; align-items: center; }
 .role-desk__header img { width: 116px; height: auto; object-fit: contain; }
+.role-desk--dark .role-desk__header > a:first-child img { filter: brightness(0) invert(1); }
+@media (prefers-color-scheme: dark) { .role-desk--system .role-desk__header > a:first-child img { filter: brightness(0) invert(1); } }
 .role-desk__role { min-width: 0; margin-left: auto; overflow: hidden; color: var(--muted); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.role-desk__bell { width: 44px; height: 44px; position: relative; flex: none; display: grid; place-items: center; border: 1px solid #ddd7e9; border-radius: 50%; background: #fff; color: #5e44b8; font-size: 24px; text-decoration: none; }
+.role-desk__bell { width: 44px; height: 44px; position: relative; flex: none; display: grid; place-items: center; border: 1px solid var(--desk-line); border-radius: 50%; background: var(--desk-card-surface); color: var(--desk-accent-ink); font-size: 24px; text-decoration: none; }
 .role-desk__bell b { position: absolute; top: -2px; right: -3px; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 4px; border-radius: 999px; background: #5e44b8; color: #fff; font-size: 10px; }
-.role-desk__notice { padding: 8px 11px; border-radius: 999px; background: #fff; color: var(--muted); font-size: 11px; }
+.role-desk__notice { padding: 8px 11px; border-radius: 999px; background: var(--desk-card-surface); color: var(--muted); font-size: 11px; }
 .role-desk__main { width: min(100%, 760px); margin: 0 auto; padding: 28px 18px 52px; }
 .role-desk__date { min-height: 16px; margin: 0 0 5px; color: var(--muted); font-size: 12px; }
 .role-desk__main > h1 { margin: 0 0 21px; font-size: clamp(28px, 6vw, 36px); line-height: 1.18; letter-spacing: -.04em; overflow-wrap: anywhere; }
@@ -1080,69 +1185,69 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .role-desk__section { margin-top: 27px; }
 .role-desk__section-title { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
 .role-desk__section-title h2, .role-desk__money h2 { margin: 0; font-size: clamp(21px, 4vw, 25px); letter-spacing: -.03em; line-height: 1.2; }
-.role-desk__section-title > a { min-height: 44px; flex: none; display: inline-flex; align-items: center; color: #5e44b8; font-size: 12px; font-weight: 700; text-decoration: none; }
+.role-desk__section-title > a { min-height: 44px; flex: none; display: inline-flex; align-items: center; color: var(--desk-accent-ink); font-size: 12px; font-weight: 700; text-decoration: none; }
 .role-desk__section-title > a:hover, .role-desk__cards a:hover { text-decoration: underline; }
-.creator-desk__earnings { padding: 21px; border: 1px solid var(--border); border-radius: 20px; background: radial-gradient(circle at 93% 7%, #f0eafd, transparent 42%), #fff; box-shadow: 0 8px 22px #3524530c; }
+.creator-desk__earnings { padding: 21px; border: 1px solid var(--border); border-radius: 20px; background: radial-gradient(circle at 93% 7%, var(--desk-earning-glow), transparent 42%), var(--desk-card-surface); box-shadow: 0 8px 22px #3524530c; }
 .creator-desk__earnings-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .creator-desk__earnings h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
-.creator-desk__on-file { padding: 5px 8px; border: 1px solid #ded8eb; border-radius: 4px; color: #77717d; font-size: 9px; font-weight: 800; letter-spacing: .11em; transform: rotate(2deg); }
-.creator-desk__earnings-value { margin: 19px 0 3px; color: #5842ab; font-size: 27px; font-weight: 800; letter-spacing: -.04em; }
+.creator-desk__on-file { padding: 5px 8px; border: 1px solid var(--desk-line); border-radius: 4px; color: var(--desk-muted-ink); font-size: 9px; font-weight: 800; letter-spacing: .11em; transform: rotate(2deg); }
+.creator-desk__earnings-value { margin: 19px 0 3px; color: var(--desk-accent-strong); font-size: 27px; font-weight: 800; letter-spacing: -.04em; }
 .creator-desk__earnings-note { max-width: 510px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.creator-desk__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 19px; padding-top: 15px; border-top: 1px solid #efedf3; }
+.creator-desk__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 19px; padding-top: 15px; border-top: 1px solid var(--desk-soft-line); }
 .creator-desk__facts div { display: grid; gap: 4px; }
 .creator-desk__facts strong { font-size: 19px; }
 .creator-desk__facts span { color: var(--muted); font-size: 11px; line-height: 1.35; }
-.creator-desk__next { display: grid; grid-template-columns: 40px minmax(0, 1fr) 44px; align-items: center; gap: 13px; margin-top: 15px; padding: 16px; border: 1px solid var(--border); border-radius: 17px; background: #fff; }
-.creator-desk__sparkle { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: #eee9fa; color: #6b4ecb; font-size: 20px; }
+.creator-desk__next { display: grid; grid-template-columns: 40px minmax(0, 1fr) 44px; align-items: center; gap: 13px; margin-top: 15px; padding: 16px; border: 1px solid var(--border); border-radius: 17px; background: var(--desk-card-surface); }
+.creator-desk__sparkle { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--desk-sparkle-surface); color: var(--desk-sparkle-ink); font-size: 20px; }
 .creator-desk__next .role-desk__eyebrow { margin-bottom: 4px; }
 .creator-desk__next h2 { margin: 0; font-size: 15px; line-height: 1.4; letter-spacing: -.01em; }
 .creator-desk__next p:last-child { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
-.creator-desk__next > a { width: 44px; height: 44px; display: grid; place-items: center; color: #5e44b8; font-size: 28px; text-decoration: none; }
+.creator-desk__next > a { width: 44px; height: 44px; display: grid; place-items: center; color: var(--desk-accent-ink); font-size: 28px; text-decoration: none; }
 .role-desk__cards { display: grid; gap: 11px; }
-.creator-desk__deal, .creator-desk__campaign, .brand-desk__campaign, .brand-desk__priority { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 17px; background: #fff; }
+.creator-desk__deal, .creator-desk__campaign, .brand-desk__campaign, .brand-desk__priority { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 17px; background: var(--desk-card-surface); }
 .role-desk__card-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .role-desk__card-heading > span { color: var(--muted); font-size: 11px; text-align: right; }
 .role-desk__type { max-width: 100%; flex: none; padding: 5px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
-.role-desk__type--tiktok_shop { background: #eee8ff; color: #5c3db1; }
-.role-desk__type--ugc { background: #fbe9f4; color: #9b477c; }
-.role-desk__type--meta_ads { background: #e5f2f8; color: #356a88; }
+.role-desk__type--tiktok_shop { background: var(--desk-shop-bg); color: var(--desk-shop-ink); }
+.role-desk__type--ugc { background: var(--desk-ugc-bg); color: var(--desk-ugc-ink); }
+.role-desk__type--meta_ads { background: var(--desk-meta-bg); color: var(--desk-meta-ink); }
 .role-desk__cards h3 { margin: 12px 0 5px; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
 .role-desk__cards p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.role-desk__cards a { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; margin-top: 7px; color: #5e44b8; font-size: 12px; font-weight: 700; text-decoration: none; }
+.role-desk__cards a { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; margin-top: 7px; color: var(--desk-accent-ink); font-size: 12px; font-weight: 700; text-decoration: none; }
 .creator-desk__campaign .role-desk__card-heading > span { max-width: 70%; overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .creator-desk__pay { display: block; margin-top: 10px; font-size: 13px; }
-.desk-empty, .desk-state, .desk-unavailable { padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+.desk-empty, .desk-state, .desk-unavailable { padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--desk-card-surface); }
 .desk-empty h3 { margin: 0 0 5px; font-size: 15px; }
 .desk-empty p, .desk-state p, .desk-unavailable p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.desk-state { border-color: #ead5d5; background: #fffafa; }
-.desk-state button, .desk-profile-error button { min-height: 44px; margin-top: 10px; padding: 0 14px; border: 1px solid #c6bced; border-radius: 999px; background: #fff; color: #5e44b8; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.desk-unavailable { margin-top: 12px; background: #faf9fc; }
+.desk-state { border-color: var(--desk-error-border); background: var(--desk-error-surface); }
+.desk-state button, .desk-profile-error button { min-height: 44px; margin-top: 10px; padding: 0 14px; border: 1px solid #c6bced; border-radius: 999px; background: var(--desk-card-surface); color: var(--desk-accent-ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.desk-unavailable { margin-top: 12px; background: var(--desk-subtle-surface); }
 .desk-unavailable strong { display: block; margin-bottom: 5px; font-size: 13px; }
-.desk-profile-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; padding: 12px 15px; border: 1px solid #ead5d5; border-radius: 12px; background: #fffafa; color: #66595a; font-size: 12px; }
+.desk-profile-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; padding: 12px 15px; border: 1px solid var(--desk-error-border); border-radius: 12px; background: var(--desk-error-surface); color: var(--desk-error-ink); font-size: 12px; }
 .desk-profile-error form { flex: none; }
 .desk-profile-error button { margin: 0; }
 .creator-desk__money { padding-top: 5px; }
-.brand-desk__performance { padding: 19px; border: 1px solid var(--border); border-radius: 19px; background: #fff; }
+.brand-desk__performance { padding: 19px; border: 1px solid var(--border); border-radius: 19px; background: var(--desk-card-surface); }
 .brand-desk__performance .role-desk__section-title { margin-bottom: 14px; }
 .brand-desk__types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.brand-desk__type { min-width: 0; display: grid; gap: 8px; padding: 12px 10px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.brand-desk__type { min-width: 0; display: grid; gap: 8px; padding: 12px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--desk-card-surface); }
 .brand-desk__type span { color: var(--muted); font-size: 10px; line-height: 1.3; }
 .brand-desk__type strong { font-size: 20px; }
-.brand-desk__type--tiktok_shop { background: #fbf9ff; }
-.brand-desk__type--ugc { background: #fff9fc; }
-.brand-desk__type--meta_ads { background: #f8fcff; }
+.brand-desk__type--tiktok_shop { background: var(--desk-shop-tint); }
+.brand-desk__type--ugc { background: var(--desk-ugc-tint); }
+.brand-desk__type--meta_ads { background: var(--desk-meta-tint); }
 .brand-desk__scope { margin: 10px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
 .brand-desk__overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-.brand-desk__overview > div { display: grid; gap: 5px; padding: 16px; border: 1px solid var(--border); border-radius: 15px; background: #fff; }
+.brand-desk__overview > div { display: grid; gap: 5px; padding: 16px; border: 1px solid var(--border); border-radius: 15px; background: var(--desk-card-surface); }
 .brand-desk__overview strong { font-size: 24px; }
 .brand-desk__overview span { color: var(--muted); font-size: 11px; line-height: 1.4; }
 .brand-desk__campaign h3 { margin-top: 11px; }
-.desk-nav { position: fixed; z-index: 2; right: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 704px); min-height: 69px; display: grid; gap: 2px; padding: 6px; transform: translateX(50%); border: 1px solid var(--border); border-radius: 21px; background: #fff; box-shadow: 0 10px 34px #35245316; }
+.desk-nav { position: fixed; z-index: 2; right: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 704px); min-height: 69px; display: grid; gap: 2px; padding: 6px; transform: translateX(50%); border: 1px solid var(--border); border-radius: 21px; background: var(--desk-card-surface); box-shadow: 0 10px 34px #35245316; }
 .desk-nav--creator { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .desk-nav--brand { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .desk-nav__item { min-width: 0; min-height: 55px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 15px; color: var(--muted); font-size: 10px; font-weight: 700; text-decoration: none; }
 .desk-nav__item svg { width: 22px; height: 22px; }
-.desk-nav__item.is-current { background: #eee9fa; color: #6b4ecb; }
+.desk-nav__item.is-current { background: var(--desk-active-surface); color: var(--desk-active-ink); }
 .desk-nav__item.is-disabled { opacity: .56; cursor: not-allowed; }
 .creator-training-shell { min-height: 100svh; padding-bottom: 90px; background: var(--surface); }
 .creator-training-header { max-width: 1050px; min-height: 70px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
@@ -1197,7 +1302,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .desk-workspace-chooser h1 { margin: 0 0 12px; font-size: clamp(29px, 6vw, 38px); line-height: 1.15; }
 .desk-workspace-chooser > p:not(.role-desk__eyebrow) { color: var(--muted); line-height: 1.5; }
 .desk-workspace-chooser ul { display: grid; gap: 10px; margin: 25px 0 0; padding: 0; list-style: none; }
-.desk-workspace-chooser a { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 16px; background: #fff; text-decoration: none; }
+.desk-workspace-chooser a { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--desk-card-surface, #fff); text-decoration: none; }
 .desk-workspace-chooser a span { color: var(--muted); font-size: 12px; }
 .community-main { padding-top: 32px; }
 .community-title { margin: 0 0 18px; font-size: clamp(30px, 6vw, 38px); line-height: 1.15; letter-spacing: -.045em; }
@@ -1449,6 +1554,9 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .role-desk__profile-action:hover, .profile-editor__back:hover { background: #f8f5ff; text-decoration: underline; }
 .role-desk__profile-avatar { width: 32px; height: 32px; flex: none; overflow: hidden; display: grid; place-items: center; border-radius: 50%; background: #eee9f8; color: #5842ab; font-size: 12px; font-weight: 800; }
 .role-desk__profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.role-desk .role-desk__profile-action { border-color: var(--desk-line); background: var(--desk-card-surface); color: var(--desk-accent-ink); }
+.role-desk .role-desk__profile-action:hover { background: var(--desk-active-surface); }
+.role-desk .role-desk__profile-avatar { background: var(--desk-active-surface); color: var(--desk-accent-ink); }
 .profile-editor-page { --editor-canvas: #f7f6fb; --editor-surface: #fff; --editor-ink: #25212d; --editor-muted: #625e6c; --editor-border: #e4e0eb; color: var(--editor-ink); background: var(--editor-canvas); color-scheme: light; }
 .profile-editor-page--dark { --editor-canvas: #181522; --editor-surface: #282331; --editor-ink: #f6f2fb; --editor-muted: #c1b9ca; --editor-border: #4a4058; color-scheme: dark; }
 .profile-editor-page--system { color-scheme: light dark; }

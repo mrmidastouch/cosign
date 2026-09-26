@@ -10,6 +10,7 @@ import { listCreatorDealPage } from "@/lib/supabase/creator-deals";
 import { listPublicCampaignCards } from "@/lib/supabase/public-campaign-cards";
 import { countMyUnreadNotifications } from "@/lib/supabase/in-app-notifications";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
+import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -22,8 +23,12 @@ export default async function CreatorDeskPage() {
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError || !auth.user) redirect("/auth");
 
-  const resume = await loadCreatorOnboardingResume(client).catch(() => null);
-  if (!resume) return <DeskEntryFailure role="creator"/>;
+  const [savedAppearance, resume] = await Promise.all([
+    loadAppearance(client).catch(() => null),
+    loadCreatorOnboardingResume(client).catch(() => null),
+  ]);
+  const appearance = savedAppearance ?? "system";
+  if (!resume) return <DeskEntryFailure role="creator" appearance={appearance}/>;
   if (resume.kind !== "creator_ready") notFound();
 
   const [profileResult, dealResult, campaignResult, notificationResult] = await Promise.all([
@@ -46,6 +51,7 @@ export default async function CreatorDeskPage() {
     ? await createProfileMediaPreviewUrl(client, profileResult.data.avatar_path).catch(() => null)
     : null;
   return <CreatorDeskView
+    appearance={appearance}
     name={profileResult.data?.display_name || "Creator"}
     avatarUrl={avatarUrl}
     deals={dealResult ?? []}

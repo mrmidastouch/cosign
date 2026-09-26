@@ -41,7 +41,7 @@ function lastSynced(value: string | null): string | null {
 function AccountsShell({ children, appearance = "system" }: {
   children: ReactNode; appearance?: "light" | "dark" | "system";
 }) {
-  return <div className={`role-desk role-desk--creator profile-editor-page profile-editor-page--${appearance}`}>
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} profile-editor-page profile-editor-page--${appearance}`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Connected accounts</span>

@@ -10,6 +10,7 @@ import {
 import { listBrandCampaignSummaries } from "@/lib/supabase/brand-campaign-summaries";
 import { countMyUnreadNotifications } from "@/lib/supabase/in-app-notifications";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
+import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -26,22 +27,26 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
   if (authError || !auth.user) redirect("/auth");
   const { workspace } = await searchParams;
   if (workspace && !uuid.test(workspace)) notFound();
+  const appearancePromise = loadAppearance(client).catch(() => null);
   const resume = await loadBrandOnboardingResume(client, workspace).catch((error: unknown) => {
     if (error instanceof Error && error.message === "Brand workspace is unavailable.") notFound();
     return null;
   });
-  if (!resume) return <DeskEntryFailure role="brand"/>;
+  const appearance = await appearancePromise ?? "system";
+  if (!resume) return <DeskEntryFailure role="brand" appearance={appearance}/>;
   if (resume.kind === "choose_brand_workspace") {
-    return <main className="desk-workspace-chooser">
-      <p className="role-desk__eyebrow">Brand Desk</p>
-      <h1>Choose a Brand workspace</h1>
-      <p>Select the workspace whose priorities you want to see.</p>
-      <ul>{resume.workspaces.map((option) => <li key={option.workspaceId}>
-        <a href={`/app/brand/desk?workspace=${encodeURIComponent(option.workspaceId)}`}>
-          <strong>{option.brandName}</strong><span>@{option.handle}</span>
-        </a>
-      </li>)}</ul>
-    </main>;
+    return <div className={`role-desk role-desk--${appearance}`}>
+      <main className="desk-workspace-chooser">
+        <p className="role-desk__eyebrow">Brand Desk</p>
+        <h1>Choose a Brand workspace</h1>
+        <p>Select the workspace whose priorities you want to see.</p>
+        <ul>{resume.workspaces.map((option) => <li key={option.workspaceId}>
+          <a href={`/app/brand/desk?workspace=${encodeURIComponent(option.workspaceId)}`}>
+            <strong>{option.brandName}</strong><span>@{option.handle}</span>
+          </a>
+        </li>)}</ul>
+      </main>
+    </div>;
   }
   if (resume.kind !== "brand_ready") notFound();
 
@@ -60,6 +65,7 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
     ? await createProfileMediaPreviewUrl(client, profileResult.data.avatar_path).catch(() => null)
     : null;
   return <BrandDeskView
+    appearance={appearance}
     brandName={resume.brandName}
     workspaceId={resume.workspaceId}
     avatarUrl={avatarUrl}

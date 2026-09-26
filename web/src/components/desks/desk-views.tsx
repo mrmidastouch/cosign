@@ -65,19 +65,25 @@ function ProfileEditLink({ role, name, href, avatarUrl }: {
   </Link>;
 }
 
-export function DeskEntryFailure({ role }: { role: "creator" | "brand" }) {
+export function DeskEntryFailure({ role, appearance }: {
+  role: "creator" | "brand";
+  appearance: "light" | "dark" | "system";
+}) {
   const label = role === "creator" ? "Creator" : "Brand";
-  return <main className="desk-workspace-chooser" role="alert">
-    <p className="role-desk__eyebrow">{label} Desk</p>
-    <h1>Your Desk could not load.</h1>
-    <p>Your account and workspace were not changed. Reload to check the current server state.</p>
-    <form action="" method="get"><button className="onboarding-start__primary" type="submit">Try again</button></form>
-  </main>;
+  return <div className={`role-desk role-desk--${appearance}`}>
+    <main className="desk-workspace-chooser" role="alert">
+      <p className="role-desk__eyebrow">{label} Desk</p>
+      <h1>Your Desk could not load.</h1>
+      <p>Your account and workspace were not changed. Reload to check the current server state.</p>
+      <form action="" method="get"><button className="onboarding-start__primary" type="submit">Try again</button></form>
+    </main>
+  </div>;
 }
 
 export function CreatorDeskView({ name, deals, campaigns, unreadCount,
   dealLoadFailed, campaignLoadFailed, profileLoadFailed, notificationLoadFailed,
-  ready, avatarUrl = null }: {
+  ready, avatarUrl = null, appearance }: {
+  appearance: "light" | "dark" | "system";
   name: string;
   deals: CreatorDealCard[];
   campaigns: PublicCampaignCard[];
@@ -93,7 +99,7 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
     boardReady: ready.board, dealsReady: ready.deals, workspaceReady: ready.workspace,
   });
   const currentDeals = deals.filter((deal) => !["completed", "read_only_archive"].includes(deal.deal_stage));
-  return <div className="role-desk role-desk--creator">
+  return <div className={`role-desk role-desk--creator role-desk--${appearance}`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator</span>
@@ -179,7 +185,8 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
 }
 
 export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
-  campaignLoadFailed, notificationLoadFailed, ready, avatarUrl = null }: {
+  campaignLoadFailed, notificationLoadFailed, ready, avatarUrl = null, appearance }: {
+  appearance: "light" | "dark" | "system";
   brandName: string;
   workspaceId: string;
   campaigns: BrandCampaignSummary[];
@@ -197,7 +204,7 @@ export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
   const activeCampaignCount = campaigns.filter((campaign) =>
     campaign.campaign_state === "published" || campaign.campaign_state === "paused").length;
   const pendingApplicationCount = campaigns.reduce((sum, campaign) => sum + campaign.pending_review_count, 0);
-  return <div className="role-desk role-desk--brand">
+  return <div className={`role-desk role-desk--brand role-desk--${appearance}`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">{brandName}</span>

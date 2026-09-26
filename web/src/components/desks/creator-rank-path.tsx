@@ -10,7 +10,7 @@ export function CreatorRankPath({
   snapshot: CreatorRankPathSnapshot | null;
   appearance: "light" | "dark" | "system";
 }) {
-  return <div className={`role-desk role-desk--creator creator-rank-path creator-rank-path--${appearance}`}>
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} creator-rank-path creator-rank-path--${appearance}`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator Office</span>
