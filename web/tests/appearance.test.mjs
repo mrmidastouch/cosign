@@ -1,9 +1,36 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { appearanceSettingsBackHref } from "../src/lib/appearance-settings-route.ts";
 import { loadAppearance, saveAppearance } from "../src/lib/supabase/appearance.ts";
 
 const userId = "10000000-0000-0000-0000-000000000001";
+const appearanceCss = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+
+function cssRule(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return appearanceCss.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+}
+
+function cssColor(rule, property) {
+  const color = rule.match(new RegExp(`--settings-${property}:\\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)`, "i"))?.[1];
+  return color?.length === 4
+    ? `#${[...color.slice(1)].map((channel) => channel + channel).join("")}`
+    : color;
+}
+
+function luminance(hex) {
+  const channels = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const linear = channels.map((channel) => channel <= 0.04045
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4);
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+}
+
+function contrastRatio(first, second) {
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 test("appearance reads only the signed-in owner's preference", async () => {
   let query;
@@ -79,4 +106,40 @@ test("appearance settings preserves a validated Brand workspace on return", () =
 test("appearance settings never reflects an untrusted return path", () => {
   assert.equal(appearanceSettingsBackHref("brand", "/attacker.example"), "/app/brand/desk");
   assert.equal(appearanceSettingsBackHref("other", "/attacker.example"), "/app");
+});
+
+test("appearance accents and status colors meet WCAG AA in light and dark themes", () => {
+  assert.match(appearanceCss,
+    /\.appearance-settings__segments label\.is-selected\s*\{[^}]*color:\s*var\(--settings-accent\)/);
+  assert.match(appearanceCss,
+    /\.appearance-settings__saved\s*\{[^}]*color:\s*var\(--settings-success\)/);
+  assert.match(appearanceCss,
+    /\.appearance-settings__error\s*\{[^}]*color:\s*var\(--settings-error\)/);
+  assert.match(appearanceCss,
+    /\.appearance-settings__segments label:focus-within\s*\{[^}]*outline:\s*3px solid var\(--settings-accent\)/);
+  assert.match(appearanceCss,
+    /\.appearance-settings a:focus-visible, \.appearance-settings button:focus-visible, \.appearance-settings input:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--settings-accent\)/);
+
+  const themes = [
+    ["light", cssRule(".appearance-settings")],
+    ["dark", cssRule(".appearance-settings--dark")],
+    ["system dark", cssRule(".appearance-settings--system")],
+  ];
+  for (const [themeName, rule] of themes) {
+    const surface = cssColor(rule, "surface");
+    for (const token of ["accent", "success", "error"]) {
+      const foreground = cssColor(rule, token);
+      assert.ok(foreground && surface, `${themeName} ${token} and surface colors are defined`);
+      assert.ok(contrastRatio(foreground, surface) >= 4.5,
+        `${themeName} ${token} text must have at least 4.5:1 contrast`);
+    }
+    const muted = cssColor(rule, "muted");
+    const canvas = cssColor(rule, "canvas");
+    const accent = cssColor(rule, "accent");
+    assert.ok(muted && canvas && accent, `${themeName} muted, canvas and accent colors are defined`);
+    assert.ok(contrastRatio(muted, canvas) >= 4.5,
+      `${themeName} hint and unselected-option text must have at least 4.5:1 contrast`);
+    assert.ok(contrastRatio(accent, canvas) >= 3,
+      `${themeName} custom-radio focus outline must have at least 3:1 contrast`);
+  }
 });

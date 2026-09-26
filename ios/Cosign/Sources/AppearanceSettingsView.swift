@@ -19,6 +19,9 @@ struct AppearanceSettingsView: View {
     }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent }
+    private var successInk: Color { dark ? CosignTheme.darkSuccessInk : CosignTheme.successInk }
+    private var errorInk: Color { dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
 
     var body: some View {
@@ -31,7 +34,7 @@ struct AppearanceSettingsView: View {
                             .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(CosignTheme.purple)
+                    .foregroundStyle(accent)
                     Image("CosignWordmark")
                         .renderingMode(dark ? .template : .original)
                         .resizable().scaledToFit().frame(width: 126)
@@ -94,8 +97,7 @@ struct AppearanceSettingsView: View {
                 Text(message)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(message == "Appearance saved."
-                                     ? (dark ? Color.green : Color(red: 0.20, green: 0.43, blue: 0.30))
-                                     : .red)
+                                     ? successInk : errorInk)
                     .accessibilityAddTraits(.updatesFrequently)
             }
             Button(saving ? "Saving…" : "Save appearance") {
@@ -122,7 +124,7 @@ struct AppearanceSettingsView: View {
         } label: {
             Text(title)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(selected == value ? CosignTheme.purple : muted)
+                .foregroundStyle(selected == value ? accent : muted)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(selected == value ? surface : .clear,
                             in: RoundedRectangle(cornerRadius: 11))

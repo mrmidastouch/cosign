@@ -1042,9 +1042,9 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .campaign-editor a:focus-visible, .campaign-editor button:focus-visible, .campaign-editor input:focus-visible, .campaign-editor textarea:focus-visible, .brand-campaigns__actions a:focus-visible { outline: 3px solid #987be7; outline-offset: 2px; }
 @media (max-width: 520px) { .campaign-editor__pair { grid-template-columns: 1fr; gap: 0; } }
 
-.appearance-settings { --settings-canvas: #f3f0f9; --settings-surface: #fff; --settings-ink: #2d2638; --settings-muted: #756f7c; --settings-line: #e5dfed; min-height: 100svh; padding: 28px 18px 70px; background: var(--settings-canvas); color: var(--settings-ink); }
-.appearance-settings--dark { --settings-canvas: #181522; --settings-surface: #282331; --settings-ink: #f6f2fb; --settings-muted: #c1b9ca; --settings-line: #4a4058; }
-@media (prefers-color-scheme: dark) { .appearance-settings--system { --settings-canvas: #181522; --settings-surface: #282331; --settings-ink: #f6f2fb; --settings-muted: #c1b9ca; --settings-line: #4a4058; } }
+.appearance-settings { --settings-canvas: #f3f0f9; --settings-surface: #fff; --settings-ink: #2d2638; --settings-muted: #676370; --settings-line: #e5dfed; --settings-accent: #5e44b8; --settings-success: #366a4c; --settings-error: #a6274d; min-height: 100svh; padding: 28px 18px 70px; background: var(--settings-canvas); color: var(--settings-ink); }
+.appearance-settings--dark { --settings-canvas: #181522; --settings-surface: #282331; --settings-ink: #f6f2fb; --settings-muted: #c1b9ca; --settings-line: #4a4058; --settings-accent: #c8b9ff; --settings-success: #9fe0b5; --settings-error: #ff9cbd; }
+@media (prefers-color-scheme: dark) { .appearance-settings--system { --settings-canvas: #181522; --settings-surface: #282331; --settings-ink: #f6f2fb; --settings-muted: #c1b9ca; --settings-line: #4a4058; --settings-accent: #c8b9ff; --settings-success: #9fe0b5; --settings-error: #ff9cbd; } }
 .appearance-settings__inner { width: min(100%, 540px); margin: 0 auto; }
 .appearance-settings header { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
 .appearance-settings header img { width: 124px; height: auto; }
@@ -1056,14 +1056,15 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .appearance-settings legend { padding: 0 0 14px; font-size: 14px; font-weight: 750; }
 .appearance-settings__segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 5px; border-radius: 14px; background: var(--settings-canvas); }
 .appearance-settings__segments label { position: relative; display: grid; place-items: center; min-height: 44px; border-radius: 11px; color: var(--settings-muted); font-size: 13px; font-weight: 750; cursor: pointer; }
-.appearance-settings__segments label.is-selected { background: var(--settings-surface); color: #7052cb; box-shadow: 0 2px 10px #2d19421c; }
+.appearance-settings__segments label.is-selected { background: var(--settings-surface); color: var(--settings-accent); box-shadow: 0 2px 10px #2d19421c; }
+.appearance-settings__segments label:focus-within { outline: 3px solid var(--settings-accent); outline-offset: 2px; }
 .appearance-settings__segments input { position: absolute; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .appearance-settings__hint { margin: 11px 0 22px; color: var(--settings-muted); font-size: 12px; }
 .appearance-settings__save { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: #7052cb; color: #fff; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
 .appearance-settings__save:disabled { opacity: .5; cursor: default; }
-.appearance-settings__saved { color: #366a4c; font-size: 13px; }
-.appearance-settings__error { color: #a6274d; font-size: 13px; }
-.appearance-settings a:focus-visible, .appearance-settings button:focus-visible, .appearance-settings input:focus-visible { outline: 3px solid #9c80e9; outline-offset: 2px; }
+.appearance-settings__saved { color: var(--settings-success); font-size: 13px; }
+.appearance-settings__error { color: var(--settings-error); font-size: 13px; }
+.appearance-settings a:focus-visible, .appearance-settings button:focus-visible, .appearance-settings input:focus-visible { outline: 3px solid var(--settings-accent); outline-offset: 2px; }
 
 .role-desk {
   --desk-header-surface: #eee9f8;

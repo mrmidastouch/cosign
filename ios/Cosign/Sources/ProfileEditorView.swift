@@ -259,6 +259,10 @@ struct CreatorProfileEditorView: View {
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent }
+    private var successInk: Color { dark ? CosignTheme.darkSuccessInk : CosignTheme.successInk }
+    private var warningInk: Color { dark ? CosignTheme.darkWarningInk : CosignTheme.warningInk }
+    private var errorInk: Color { dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
     private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
     private var locked: Bool { [.loading, .saving, .uncertain, .conflict, .failed].contains(phase) }
@@ -271,7 +275,7 @@ struct CreatorProfileEditorView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     editorHeader
                     Text("Your public profile").font(.caption.weight(.bold))
-                        .tracking(1).foregroundStyle(CosignTheme.purple).textCase(.uppercase)
+                        .tracking(1).foregroundStyle(accent).textCase(.uppercase)
                     Text("Edit your profile").font(.system(size: 31, weight: .bold))
                         .tracking(-0.8).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
                     Text("Changes save to the same profile Brands see on Cosign.")
@@ -388,7 +392,7 @@ struct CreatorProfileEditorView: View {
                 Label("Manage connected accounts", systemImage: "arrow.right")
                     .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 46)
             }
-            .buttonStyle(.bordered).tint(CosignTheme.purple)
+            .buttonStyle(.bordered).tint(accent)
             .accessibilityHint("Choose which verified accounts appear on your public profile")
         }
     }
@@ -425,7 +429,7 @@ struct CreatorProfileEditorView: View {
                 Label("Manage account", systemImage: "person.crop.circle")
                     .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 46)
             }
-            .buttonStyle(.bordered).tint(CosignTheme.purple)
+            .buttonStyle(.bordered).tint(accent)
         }
     }
 
@@ -433,12 +437,12 @@ struct CreatorProfileEditorView: View {
         VStack(spacing: 10) {
             if let message {
                 Text(message).font(.footnote.weight(.semibold))
-                    .foregroundStyle(message.hasPrefix("Profile saved") ? .green : .red)
+                    .foregroundStyle(message.hasPrefix("Profile saved") ? successInk : errorInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(message.hasPrefix("Profile saved") ? .updatesFrequently : .isStaticText)
             }
             if let validationMessage {
-                Text(validationMessage).font(.footnote).foregroundStyle(.red)
+                Text(validationMessage).font(.footnote).foregroundStyle(errorInk)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.updatesFrequently)
             }
             if phase == .conflict {
@@ -480,7 +484,7 @@ struct CreatorProfileEditorView: View {
                 Text("JPEG, PNG or WebP · under 5 MB · optional")
                     .font(.caption2).foregroundStyle(muted)
                 if let uploadMessage {
-                    Text(uploadMessage).font(.caption).foregroundStyle(.red)
+                    Text(uploadMessage).font(.caption).foregroundStyle(errorInk)
                     if pendingUpload != nil {
                         Button("Retry image upload") { Task { await retryImageUpload() } }
                             .font(.caption.weight(.semibold)).frame(minHeight: 44).disabled(locked)
@@ -537,10 +541,10 @@ struct CreatorProfileEditorView: View {
             if path != nil, let url {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image { image.resizable().scaledToFill() }
-                    else { Text(fallback).font(.title.bold()).foregroundStyle(CosignTheme.purple) }
+                    else { Text(fallback).font(.title.bold()).foregroundStyle(accent) }
                 }
             } else {
-                Text(fallback).font(.title.bold()).foregroundStyle(CosignTheme.purple)
+                Text(fallback).font(.title.bold()).foregroundStyle(accent)
             }
         }
         .frame(width: 78, height: 78).clipShape(Circle())
@@ -795,6 +799,10 @@ struct BrandProfileEditorView: View {
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent }
+    private var successInk: Color { dark ? CosignTheme.darkSuccessInk : CosignTheme.successInk }
+    private var warningInk: Color { dark ? CosignTheme.darkWarningInk : CosignTheme.warningInk }
+    private var errorInk: Color { dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
     private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
     private var locked: Bool { [.loading, .saving, .uncertain, .conflict, .failed].contains(phase) }
@@ -807,7 +815,7 @@ struct BrandProfileEditorView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     editorHeader
                     Text("Your public profile").font(.caption.weight(.bold)).tracking(1)
-                        .foregroundStyle(CosignTheme.purple).textCase(.uppercase)
+                        .foregroundStyle(accent).textCase(.uppercase)
                     Text("Brand profile").font(.system(size: 31, weight: .bold))
                         .tracking(-0.8).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
                     Text("Update the company details Creators see. Your verified work email remains protected.")
@@ -868,7 +876,7 @@ struct BrandProfileEditorView: View {
                     Label(profile?.work_email_verified == true ? "Verified" : "Verification required",
                           systemImage: profile?.work_email_verified == true ? "checkmark.seal.fill" : "exclamationmark.circle")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(profile?.work_email_verified == true ? .green : .orange)
+                        .foregroundStyle(profile?.work_email_verified == true ? successInk : warningInk)
                 }
             }
             editorField("Website (optional)") {
@@ -936,14 +944,14 @@ struct BrandProfileEditorView: View {
                 Label("Appearance", systemImage: "circle.lefthalf.filled")
                     .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 46)
             }
-            .buttonStyle(.bordered).tint(CosignTheme.purple)
+            .buttonStyle(.bordered).tint(accent)
             NavigationLink {
                 AccountLifecycleView(appearance: appearance)
             } label: {
                 Label("Manage account", systemImage: "person.crop.circle")
                     .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 46)
             }
-            .buttonStyle(.bordered).tint(CosignTheme.purple)
+            .buttonStyle(.bordered).tint(accent)
         }
     }
 
@@ -957,7 +965,7 @@ struct BrandProfileEditorView: View {
                 Text("JPEG, PNG or WebP · under 5 MB · required")
                     .font(.caption2).foregroundStyle(muted)
                 if let uploadMessage {
-                    Text(uploadMessage).font(.caption).foregroundStyle(.red)
+                    Text(uploadMessage).font(.caption).foregroundStyle(errorInk)
                     if pendingUpload != nil {
                         Button("Retry logo upload") { Task { await retryImageUpload() } }
                             .font(.caption.weight(.semibold)).frame(minHeight: 44).disabled(locked)
@@ -971,11 +979,11 @@ struct BrandProfileEditorView: View {
         VStack(spacing: 10) {
             if let message {
                 Text(message).font(.footnote.weight(.semibold))
-                    .foregroundStyle(message.hasPrefix("Profile saved") ? .green : .red)
+                    .foregroundStyle(message.hasPrefix("Profile saved") ? successInk : errorInk)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.updatesFrequently)
             }
             if let validationMessage {
-                Text(validationMessage).font(.footnote).foregroundStyle(.red)
+                Text(validationMessage).font(.footnote).foregroundStyle(errorInk)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.updatesFrequently)
             }
             if phase == .conflict {
@@ -1007,10 +1015,10 @@ struct BrandProfileEditorView: View {
             if !path.isEmpty, let url {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image { image.resizable().scaledToFill() }
-                    else { Text("B").font(.title.bold()).foregroundStyle(CosignTheme.purple) }
+                    else { Text("B").font(.title.bold()).foregroundStyle(accent) }
                 }
             } else {
-                Text("B").font(.title.bold()).foregroundStyle(CosignTheme.purple)
+                Text("B").font(.title.bold()).foregroundStyle(accent)
             }
         }
         .frame(width: 78, height: 78).clipShape(Circle())
