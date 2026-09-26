@@ -525,7 +525,7 @@ begin
   insert into public.creator_circle_memberships as current_membership
     (circle_id, user_id, role, state, version, joined_at)
     values (p_circle_id, v_actor, 'member', 'member', 1, now())
-  on conflict (circle_id, user_id) do update set
+  on conflict on constraint creator_circle_memberships_pkey do update set
     role = 'member', state = 'member',
     version = current_membership.version + 1, joined_at = now();
   select * into v_membership from public.creator_circle_memberships membership
