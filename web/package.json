@@ -40,6 +40,7 @@
     "test:brand-contracts": "node --experimental-strip-types --test tests/brand-contracts.test.mjs",
     "test:campaign-room": "node --experimental-strip-types --test tests/campaign-room.test.mjs",
     "test:community": "node --experimental-strip-types --test tests/community-tab-navigation.test.mjs tests/creator-friends.test.mjs tests/creator-friend-messages.test.mjs",
+    "test:creator-progression": "node --experimental-strip-types --test tests/creator-progression.test.mjs",
     "test:in-app-notifications": "node --experimental-strip-types --test tests/in-app-notifications.test.mjs",
     "typecheck": "tsc --noEmit"
   },

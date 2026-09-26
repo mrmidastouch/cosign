@@ -161,18 +161,18 @@ do $$ begin
 end; $$;
 
 do $$
-declare entry_id uuid := current_setting('cosign.test.award_entry')::uuid;
+declare v_entry_id uuid := current_setting('cosign.test.award_entry')::uuid;
 begin
   begin
     update cosign_private.creator_credit_ledger_entries set amount = 999
-      where creator_credit_ledger_entries.entry_id = entry_id;
+      where creator_credit_ledger_entries.entry_id = v_entry_id;
     raise exception 'credit ledger amount was mutable';
   exception when sqlstate '55000' then
     if sqlerrm <> 'creator_credit_history_is_immutable' then raise; end if;
   end;
   begin
     delete from cosign_private.creator_credit_ledger_events
-      where cosign_private.creator_credit_ledger_events.entry_id = entry_id;
+      where cosign_private.creator_credit_ledger_events.entry_id = v_entry_id;
     raise exception 'credit ledger state history was mutable';
   exception when sqlstate '55000' then
     if sqlerrm <> 'creator_credit_history_is_immutable' then raise; end if;

@@ -1574,6 +1574,20 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .creator-office__notice { margin-top: 0; border-color: var(--office-border); background: var(--office-surface); }
 .creator-office__notice strong { color: var(--office-ink); }
 .creator-office__notice p { color: var(--office-muted); }
+.creator-office__progression-wrap { display: grid; gap: 12px; }
+.creator-office__progression { display: grid; gap: 7px; padding: 22px; border: 1px solid #7558b3; border-radius: 19px; background: linear-gradient(135deg, #402673, #573591 56%, #6949a4); color: #fff; box-shadow: 0 12px 26px rgb(48 30 82 / 16%); }
+.creator-office__progression-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #f1eaff; font-size: 12px; font-weight: 750; letter-spacing: .02em; }
+.creator-office__rank-pill { max-width: 50%; overflow: hidden; padding: 5px 10px; border: 1px solid rgb(255 255 255 / 30%); border-radius: 999px; background: rgb(255 255 255 / 12%); color: #fff; text-overflow: ellipsis; white-space: nowrap; }
+.creator-office__credit-balance { font-size: clamp(38px, 10vw, 54px); line-height: 1.05; letter-spacing: -.055em; }
+.creator-office__credit-caption { color: #e6dcf8; font-size: 12px; }
+.creator-office__rank-progress { display: grid; gap: 10px; margin-top: 14px; }
+.creator-office__rank-progress-copy { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; font-size: 13px; }
+.creator-office__rank-progress-copy span,
+.creator-office__rank-progress > p,
+.creator-office__rank-unconfigured { margin: 0; color: #e6dcf8; font-size: 12px; line-height: 1.5; }
+.creator-office__progress-track { height: 9px; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / 22%); }
+.creator-office__progress-track span { display: block; height: 100%; border-radius: inherit; background: #fff; transition: width 180ms ease-out; }
+.creator-office__unlock { justify-self: start; padding: 6px 10px; border: 1px solid rgb(255 255 255 / 36%); border-radius: 999px; background: rgb(255 255 255 / 12%); font-size: 11px; font-weight: 750; }
 .creator-office__links { display: grid; overflow: hidden; border: 1px solid var(--office-border); border-radius: 17px; background: var(--office-surface); }
 .creator-office__links > a { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 16px; border-bottom: 1px solid var(--office-border); color: var(--office-ink); text-decoration: none; }
 .creator-office__links > a:last-child { border-bottom: 0; }

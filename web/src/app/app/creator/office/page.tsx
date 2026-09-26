@@ -7,6 +7,7 @@ import {
 } from "@/lib/onboarding-preview-gate";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { loadMyCreatorProfileForEdit } from "@/lib/supabase/profile-editor";
+import { loadMyCreatorProgression } from "@/lib/creator-progression";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -31,11 +32,12 @@ export default async function CreatorOfficePage() {
     const avatarUrl = profile.avatar_path
       ? await createProfileMediaPreviewUrl(client, profile.avatar_path).catch(() => null)
       : null;
+    const progression = await loadMyCreatorProgression(client);
     return <CreatorOffice profile={{
       displayName: profile.display_name,
       handle: profile.handle,
       avatarUrl,
-    }} appearance={appearance} ready={{
+    }} progression={progression} appearance={appearance} ready={{
       desk: creatorDeskPreviewReady(),
       board: boardPreviewReady(),
       community: creatorCommunityPreviewReady(),

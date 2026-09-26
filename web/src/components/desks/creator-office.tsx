@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SignOutControl } from "@/components/auth/sign-out-control";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
+import type { CreatorProgressionSnapshot } from "@/lib/creator-progression";
 
 type CreatorOfficeProfile = {
   displayName: string;
@@ -8,8 +9,9 @@ type CreatorOfficeProfile = {
   avatarUrl: string | null;
 };
 
-export function CreatorOffice({ profile, appearance, ready }: {
+export function CreatorOffice({ profile, progression, appearance, ready }: {
   profile: CreatorOfficeProfile;
+  progression: CreatorProgressionSnapshot | null;
   appearance: "light" | "dark" | "system";
   ready: { desk: boolean; board: boolean; community: boolean; deals: boolean; support: boolean };
 }) {
@@ -48,10 +50,12 @@ export function CreatorOffice({ profile, appearance, ready }: {
           <div><p className="role-desk__eyebrow">Creator progression</p>
             <h2 id="creator-office-progress-title">Rank, credits, and quests</h2></div>
         </div>
-        <div className="desk-unavailable creator-office__notice">
-          <strong>Progress tracking is not active yet.</strong>
-          <p>Credits, rank progress, and daily quests will appear when Cosign can award them from verified server activity. No progress or rewards are being estimated here.</p>
-        </div>
+        {progression
+          ? <CreatorProgressionCard progression={progression}/>
+          : <div className="desk-unavailable creator-office__notice">
+            <strong>Progress tracking is not active yet.</strong>
+            <p>Credits and rank progress will appear when the verified server ledger is available. Daily quests are not live yet. No progress or rewards are estimated here.</p>
+          </div>}
       </section>
 
       <section className="role-desk__section" aria-labelledby="creator-office-wallet-title">
@@ -90,6 +94,50 @@ export function CreatorOffice({ profile, appearance, ready }: {
       Desk: ready.desk, Board: ready.board, Community: ready.community,
       Deals: ready.deals, Office: true,
     }}/>
+  </div>;
+}
+
+function CreatorProgressionCard({ progression }: { progression: CreatorProgressionSnapshot }) {
+  const balance = new Intl.NumberFormat("en-US").format(progression.credits_balance);
+  const rankBase = progression.current_rank_credits ?? 0;
+  const rankSpan = progression.next_rank_credits === null
+    ? 0
+    : Math.max(1, progression.next_rank_credits - rankBase);
+  const rankProgress = rankSpan === 0 ? 100 : Math.min(100, Math.max(0,
+    Math.round((progression.credits_balance - rankBase) / rankSpan * 100)));
+
+  return <div className="creator-office__progression-wrap">
+    <section className="creator-office__progression" aria-label="Verified Creator progress">
+      <div className="creator-office__progression-heading">
+        <span>Cosign Credits</span>
+        {progression.rank_configured && progression.current_rank_name
+          ? <span className="creator-office__rank-pill">{progression.current_rank_name}</span>
+          : null}
+      </div>
+      <strong className="creator-office__credit-balance">{balance}</strong>
+      <span className="creator-office__credit-caption">earned from verified activity</span>
+      {progression.rank_configured ? <div className="creator-office__rank-progress">
+        <div className="creator-office__rank-progress-copy">
+          <strong>{progression.current_rank_name ?? "Rank path"}</strong>
+          {progression.next_rank_name && progression.credits_to_next_rank !== null
+            ? <span>{new Intl.NumberFormat("en-US").format(progression.credits_to_next_rank)} to {progression.next_rank_name}</span>
+            : <span>Highest configured rank reached</span>}
+        </div>
+        <div className="creator-office__progress-track" role="progressbar"
+          aria-label="Progress to next Creator rank" aria-valuemin={0} aria-valuemax={100}
+          aria-valuenow={rankProgress}>
+          <span style={{ width: `${rankProgress}%` }}/>
+        </div>
+        <p>{progression.milestones_completed} of {progression.milestones_total} rank milestones completed</p>
+        {progression.private_campaign_access
+          ? <span className="creator-office__unlock">Private campaign access unlocked</span>
+          : null}
+      </div> : <p className="creator-office__rank-unconfigured">The rank path and award rules are not configured yet.</p>}
+    </section>
+    <div className="desk-unavailable creator-office__notice">
+      <strong>Daily quests are not live yet.</strong>
+      <p>This balance includes only credits recorded by Cosign’s verified server ledger. Quest progress and rewards will appear after the quest system launches.</p>
+    </div>
   </div>;
 }
 
