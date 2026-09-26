@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+
+function luminance(hex) {
+  const channels = hex.slice(1).match(/../g).map((part) => parseInt(part, 16) / 255);
+  const linear = channels.map((channel) => channel <= 0.04045
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4);
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+}
+
+function contrastRatio(first, second) {
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function declarations(rule, prefix) {
+  return Object.fromEntries([...rule.matchAll(new RegExp(`--${prefix}-([\\w-]+):\\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)`, "gi"))]
+    .map(([, name, rawValue]) => [name, rawValue.length === 4
+      ? `#${[...rawValue.slice(1)].map((channel) => channel + channel).join("")}`
+      : rawValue.toLowerCase()]));
+}
+
+test("email auth text, fields, and controls meet contrast targets in both themes", () => {
+  const lightRule = css.match(/\.email-auth\s*\{([^}]*)\}/)?.[1] ?? "";
+  const darkRule = css.match(/@media \(prefers-color-scheme: dark\)\s*\{\s*\.email-auth\s*\{([^}]*)\}/)?.[1] ?? "";
+  const themes = [
+    ["light", declarations(lightRule, "auth")],
+    ["dark", declarations(darkRule, "auth")],
+  ];
+  const rootLilac = css.match(/--lilac:\s*(#[0-9a-f]{6})/i)?.[1]?.toLowerCase();
+  assert.ok(rootLilac, "the auth focus and primary color is defined");
+
+  for (const [theme, color] of themes) {
+    const {
+      canvas, surface, ink, muted, link, placeholder,
+      "input-border": inputBorder, "control-border": controlBorder,
+    } = color;
+    for (const [name, value] of Object.entries({ canvas, surface, ink, muted, link, placeholder, inputBorder, controlBorder })) {
+      assert.ok(value, `${theme} ${name} color is defined`);
+    }
+    for (const foreground of [ink, muted, link]) {
+      assert.ok(contrastRatio(foreground, canvas) >= 4.5,
+        `${theme} body and link text meets WCAG AA on the page`);
+    }
+    assert.ok(contrastRatio(placeholder, surface) >= 4.5,
+      `${theme} placeholder text meets WCAG AA in fields`);
+    assert.ok(contrastRatio(ink, surface) >= 4.5,
+      `${theme} field text meets WCAG AA`);
+    for (const border of [inputBorder, controlBorder]) {
+      assert.ok(contrastRatio(border, surface) >= 3,
+        `${theme} input and button boundaries meet the non-text contrast target`);
+    }
+    assert.ok(contrastRatio(rootLilac, surface) >= 3,
+      `${theme} keyboard focus is visible against controls`);
+    assert.ok(contrastRatio("#ffffff", rootLilac) >= 4.5,
+      `${theme} primary button text meets WCAG AA`);
+  }
+});

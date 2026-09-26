@@ -18,7 +18,7 @@ enum CosignTheme {
     static let darkSurface = Color(red: 36.0 / 255, green: 33.0 / 255, blue: 43.0 / 255)
     static let darkInk = Color(red: 246.0 / 255, green: 243.0 / 255, blue: 252.0 / 255)
     static let darkMuted = Color(red: 187.0 / 255, green: 181.0 / 255, blue: 200.0 / 255)
-    static let darkBorder = Color.white.opacity(0.24)
+    static let darkBorder = Color.white.opacity(0.36)
 }
 
 /// The transparent logo artwork has its signature above the center of the source canvas.
