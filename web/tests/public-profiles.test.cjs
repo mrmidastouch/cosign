@@ -99,4 +99,7 @@ test("avatar signs only the selected published object's path", async () => {
   signed = null;
   assert.equal(await getPublishedAvatarUrl(client, profile), null);
   assert.equal(signed, null);
+  profile.avatar_path = `public-profile-media/${profile.id}/${"-".repeat(36)}.png`;
+  assert.equal(await getPublishedAvatarUrl(client, profile), null);
+  assert.equal(signed, null);
 });

@@ -6,6 +6,10 @@ import { listPublicCreatorFeaturedAccounts, type PublicFeaturedAccount } from ".
 type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
 type CreatorDetails = Database["public"]["Tables"]["creator_profile_details"]["Row"];
 type BrandDetails = Database["public"]["Tables"]["brand_profile_details"]["Row"];
+const uuidSegment = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const profileMediaObjectName = new RegExp(
+  `^${uuidSegment}/${uuidSegment}\\.(?:jpg|jpeg|png|webp)$`, "i",
+);
 
 type PublicIdentity = Pick<ProfileRow,
   "id" | "handle" | "display_name" | "avatar_path" | "bio" | "published_at"
@@ -81,7 +85,8 @@ export async function getPublishedAvatarUrl(
   const prefix = `${bucket}/${profile.id}/`;
   if (!path.startsWith(prefix)) return null;
   const name = path.slice(bucket.length + 1);
-  if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpg|jpeg|png|webp)$/i.test(name)) return null;
+  // Match the object-name validation in register_profile_media exactly.
+  if (!profileMediaObjectName.test(name)) return null;
   const { data, error } = await client.storage.from(bucket).createSignedUrl(name, 300);
   if (error) return null;
   return data.signedUrl;
