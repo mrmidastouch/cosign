@@ -300,6 +300,7 @@ struct CreatorDeskView: View {
         case deals
         case training
         case office
+        case wallet
         case profile
     }
 
@@ -420,7 +421,21 @@ struct CreatorDeskView: View {
                         onOpenBoard: { path = [.board] },
                         onOpenCommunity: { path = [.community] },
                         onOpenDeals: { path = [.deals] },
-                        onOpenTraining: { path = [.training] }
+                        onOpenTraining: { path = [.training] },
+                        onOpenWallet: { path.append(.wallet) }
+                    ).preferredColorScheme(colorScheme(for: appearance))
+                case .wallet:
+                    CreatorWalletView(
+                        appearance: appearance,
+                        boardReady: boardReady,
+                        communityReady: communityReady,
+                        dealsReady: dealsReady,
+                        onOpenDesk: { path.removeAll() },
+                        onOpenBoard: { path = [.board] },
+                        onOpenCommunity: { path = [.community] },
+                        onOpenDeals: { path = [.deals] },
+                        onOpenTraining: { path = [.training] },
+                        onOpenOffice: { path = [.office] }
                     ).preferredColorScheme(colorScheme(for: appearance))
                 case .profile:
                     CreatorProfileEditorView(appearance: appearance)
@@ -872,6 +887,7 @@ private struct CreatorOfficeView: View {
     let onOpenCommunity: () -> Void
     let onOpenDeals: () -> Void
     let onOpenTraining: () -> Void
+    let onOpenWallet: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var progression: CreatorProgressionSnapshot?
@@ -934,6 +950,15 @@ private struct CreatorOfficeView: View {
                         title: "Payment services are not connected.",
                         detail: "There is no available balance or payout destination to show. Wallet activity will appear after the payment processor and operating model are approved and verified."
                     )
+                    Button(action: onOpenWallet) {
+                        actionRow("Open wallet", detail: "Review payment availability and payout history.", icon: "creditcard")
+                    }
+                    .buttonStyle(.plain)
+                    .background(surface, in: RoundedRectangle(cornerRadius: 15))
+                    .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(
+                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+                    ))
+                    .accessibilityHint("Opens Wallet and explains which payment details are not available yet")
 
                     sectionTitle("Your account", title: "Profile and settings")
                     VStack(spacing: 0) {
@@ -1192,6 +1217,210 @@ private struct CreatorOfficeView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
         .contentShape(Rectangle()).padding(.horizontal, 14)
+    }
+
+    private func colorScheme(for appearance: CosignAppearance) -> ColorScheme? {
+        switch appearance {
+        case .light: .light
+        case .dark: .dark
+        case .system: nil
+        }
+    }
+}
+
+private struct CreatorWalletView: View {
+    let appearance: CosignAppearance
+    let boardReady: Bool
+    let communityReady: Bool
+    let dealsReady: Bool
+    let onOpenDesk: () -> Void
+    let onOpenBoard: () -> Void
+    let onOpenCommunity: () -> Void
+    let onOpenDeals: () -> Void
+    let onOpenTraining: () -> Void
+    let onOpenOffice: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var dark: Bool { colorScheme == .dark }
+    private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
+    private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
+    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+
+    var body: some View {
+        ZStack {
+            canvas.ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Button(action: onOpenOffice) {
+                        Label("Back to Office", systemImage: "chevron.left")
+                            .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain).foregroundStyle(CosignTheme.purple)
+
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("PAYMENTS").font(.system(size: 10, weight: .bold))
+                            .tracking(0.8).foregroundStyle(CosignTheme.purple)
+                        Text("Wallet").font(.system(size: 32, weight: .bold)).tracking(-0.9)
+                            .foregroundStyle(ink).accessibilityAddTraits(.isHeader)
+                    }
+
+                    Text("Payment records will appear here when Cosign’s payment service is approved and connected.")
+                        .font(.subheadline).foregroundStyle(muted)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("Available to withdraw").font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.white.opacity(0.9))
+                        Text("Not available").font(.system(size: 32, weight: .bold)).tracking(-0.8)
+                            .foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                        Text("No verified balance is available to show.")
+                            .font(.caption).foregroundStyle(Color.white.opacity(0.84))
+                        Button {} label: {
+                            Text("Withdraw to bank").font(.subheadline.weight(.bold))
+                                .frame(minWidth: 44, minHeight: 46).padding(.horizontal, 13)
+                        }
+                        .disabled(true)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(CosignTheme.ink)
+                        .background(CosignTheme.lavenderWash, in: Capsule())
+                        .accessibilityHint("Withdrawals are unavailable until payment and payout services are ready")
+                        Text("Withdrawals are unavailable until payment and payout services are ready.")
+                            .font(.caption2).foregroundStyle(Color.white.opacity(0.84))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(20)
+                    .background(LinearGradient(
+                        colors: [Color(red: 64.0 / 255, green: 38.0 / 255, blue: 115.0 / 255),
+                                 Color(red: 97.0 / 255, green: 70.0 / 255, blue: 158.0 / 255)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ), in: RoundedRectangle(cornerRadius: 19))
+                    .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                        walletMeasure("Pending", detail: "Not available")
+                        walletMeasure("Lifetime earnings", detail: "Not available")
+                    }
+
+                    sectionTitle("Earnings", title: "By category")
+                    VStack(spacing: 0) {
+                        walletCategory("TikTok Shop")
+                        Divider().padding(.leading, 15)
+                        walletCategory("UGC")
+                        Divider().padding(.leading, 15)
+                        walletCategory("Meta Ads")
+                    }
+                    .background(surface, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
+                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+                    ))
+                    Text("Category totals will be shown only when they can be verified from real payment records.")
+                        .font(.caption).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+
+                    sectionTitle("Activity", title: "Transactions")
+                    emptyCard(
+                        title: "Payment history isn’t available yet.",
+                        detail: "No transaction or withdrawal records are shown until Cosign can verify them."
+                    )
+
+                    sectionTitle("Payouts", title: "Payout destination")
+                    emptyCard(
+                        title: "No payout destination is connected.",
+                        detail: "Cosign will show a destination here after a supported payout service is approved and set up."
+                    )
+                    Text("The minimum withdrawal is $15 once withdrawals become available.")
+                        .font(.caption).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
+                .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 24)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { navigationBar }
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
+        .preferredColorScheme(colorScheme(for: appearance))
+    }
+
+    private var navigationBar: some View {
+        HStack(spacing: 0) {
+            Button(action: onOpenDesk) { navItem("Desk", icon: "house") }.buttonStyle(.plain)
+            if boardReady {
+                Button(action: onOpenBoard) { navItem("Board", icon: "rectangle.stack") }.buttonStyle(.plain)
+            } else { navItem("Board", icon: "rectangle.stack", disabled: true) }
+            if communityReady {
+                Button(action: onOpenCommunity) { navItem("Community", icon: "person.2") }.buttonStyle(.plain)
+            } else { navItem("Community", icon: "person.2", disabled: true) }
+            if dealsReady {
+                Button(action: onOpenDeals) { navItem("Deals", icon: "briefcase") }.buttonStyle(.plain)
+            } else { navItem("Deals", icon: "briefcase", disabled: true) }
+            Button(action: onOpenTraining) { navItem("Training", icon: "book.closed") }.buttonStyle(.plain)
+            Button(action: onOpenOffice) { navItem("Office", icon: "person.crop.circle", selected: true) }.buttonStyle(.plain)
+        }
+        .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 21))
+        .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(
+            dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+        .padding(.horizontal, 10).padding(.bottom, 5)
+    }
+
+    private func navItem(_ title: String, icon: String, selected: Bool = false,
+                         disabled: Bool = false) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 19))
+            Text(title).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(selected ? CosignTheme.purple : muted.opacity(disabled ? 0.55 : 1))
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(selected ? CosignTheme.lavenderWash : Color.clear, in: RoundedRectangle(cornerRadius: 15))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(disabled ? "Not available yet" : "")
+    }
+
+    private func walletMeasure(_ title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(muted)
+            Text(detail).font(.subheadline.weight(.bold)).foregroundStyle(ink)
+        }
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading).padding(14)
+        .background(surface, in: RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(
+            dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+    }
+
+    private func walletCategory(_ title: String) -> some View {
+        HStack(spacing: 12) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+            Spacer(minLength: 8)
+            Text("Not available").font(.caption.weight(.semibold)).foregroundStyle(muted)
+        }
+        .frame(minHeight: 52).padding(.horizontal, 15)
+    }
+
+    private func sectionTitle(_ eyebrow: String, title: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(eyebrow.uppercased()).font(.system(size: 10, weight: .bold))
+                .tracking(0.8).foregroundStyle(CosignTheme.purple)
+            Text(title).font(.title3.weight(.bold)).foregroundStyle(ink)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .padding(.top, 8)
+    }
+
+    private func emptyCard(title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+            Text(detail).font(.footnote).foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+        .background(surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
+            dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
     }
 
     private func colorScheme(for appearance: CosignAppearance) -> ColorScheme? {

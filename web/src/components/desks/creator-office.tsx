@@ -67,6 +67,7 @@ export function CreatorOffice({ profile, progression, appearance, ready }: {
       <section className="role-desk__section" aria-labelledby="creator-office-wallet-title">
         <div className="role-desk__section-title">
           <div><p className="role-desk__eyebrow">Payments</p><h2 id="creator-office-wallet-title">Wallet</h2></div>
+          <Link href="/app/creator/office/wallet">Open wallet</Link>
         </div>
         <div className="desk-unavailable creator-office__notice">
           <strong>Payment services are not connected.</strong>
