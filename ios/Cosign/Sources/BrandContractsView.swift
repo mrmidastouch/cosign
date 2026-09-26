@@ -8,6 +8,22 @@ struct BrandContractsView: View {
     let onOpenCreators: (() -> Void)?
     let onOpenInbox: (() -> Void)?
 
+    init(
+        workspaceID: UUID,
+        brandName: String,
+        onOpenDesk: (() -> Void)? = nil,
+        onOpenCampaigns: (() -> Void)? = nil,
+        onOpenCreators: (() -> Void)? = nil,
+        onOpenInbox: (() -> Void)? = nil
+    ) {
+        self.workspaceID = workspaceID
+        self.brandName = brandName
+        self.onOpenDesk = onOpenDesk
+        self.onOpenCampaigns = onOpenCampaigns
+        self.onOpenCreators = onOpenCreators
+        self.onOpenInbox = onOpenInbox
+    }
+
     @Environment(\.colorScheme) private var colorScheme
     @State private var contracts: [BrandContractCard] = []
     @State private var cursor: BrandContractCursor?
@@ -55,8 +71,8 @@ struct BrandContractsView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task(id: workspaceID) { await refresh() }
         .sheet(item: $editingCard) { card in
-            BrandContractDraftEditor(card: card) {
-                await reloadCard(card.deal_id)
+            BrandContractDraftEditor(card: card) { dealID in
+                await reloadCard(dealID)
             } onSaved: {
                 await refresh()
             }
