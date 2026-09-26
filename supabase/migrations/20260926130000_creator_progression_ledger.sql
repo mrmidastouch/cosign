@@ -191,7 +191,8 @@ create function cosign_private.transition_creator_credit_entry(
 )
 returns void language plpgsql security definer set search_path = ''
 as $$ begin
-  if not (auth.role() = 'service_role' or session_user in ('postgres', 'supabase_admin')) then
+  if not (coalesce(auth.jwt() ->> 'role', '') = 'service_role'
+      or session_user in ('postgres', 'supabase_admin')) then
     raise exception 'creator_credit_transition_unavailable' using errcode = '42501';
   end if;
   perform cosign_private.transition_creator_credit_entry_internal(
@@ -216,7 +217,8 @@ declare
   v_prior cosign_private.creator_credit_ledger_entries%rowtype;
   v_reversal_id uuid;
 begin
-  if not (auth.role() = 'service_role' or session_user in ('postgres', 'supabase_admin'))
+  if not (coalesce(auth.jwt() ->> 'role', '') = 'service_role'
+      or session_user in ('postgres', 'supabase_admin'))
       or p_original_entry_id is null or p_request_id is null
       or p_reason_code is null or p_reason_code !~ '^[a-z][a-z0-9_]{0,59}$' then
     raise exception 'creator_credit_reversal_unavailable' using errcode = '42501';
@@ -351,7 +353,8 @@ revoke all on function cosign_private.award_configured_creator_progress_events_i
 create function cosign_private.award_configured_creator_progress_events()
 returns integer language plpgsql security definer set search_path = ''
 as $$ begin
-  if not (auth.role() = 'service_role' or session_user in ('postgres', 'supabase_admin')) then
+  if not (coalesce(auth.jwt() ->> 'role', '') = 'service_role'
+      or session_user in ('postgres', 'supabase_admin')) then
     raise exception 'creator_credit_award_unavailable' using errcode = '42501';
   end if;
   return cosign_private.award_configured_creator_progress_events_internal();
