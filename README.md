@@ -37,7 +37,7 @@ Use a new, empty, disposable PostgreSQL 17 database. The migration tests install
 COSIGN_TEST_DATABASE_URL='postgresql://user:password@localhost:5432/empty_cosign_test' npm run db:test:campaign
 ```
 
-`db:test:campaign` runs the identity, campaign, product, and security-definer suites through migration 54, then tests a concurrent application-capacity race on the disposable database. `db:test:identity` runs the smaller identity-only suite. `scripts/check-anon-api.mjs` is a read-only hosted smoke check; run it only with the intended project's URL and publishable key:
+`db:test:campaign` runs the identity, campaign, product, and security-definer suites through migration 55, then tests a concurrent application-capacity race on the disposable database. `db:test:identity` runs the smaller identity-only suite. `scripts/check-anon-api.mjs` is a read-only hosted smoke check; run it only with the intended project's URL and publishable key:
 
 ```sh
 node --env-file=web/.env.local scripts/check-anon-api.mjs
