@@ -117,8 +117,8 @@ begin
 
   if not exists (
     select 1 from public.creator_friend_connections connection
-    where connection.user_low_id = pg_catalog.least(v_actor, v_target)
-      and connection.user_high_id = pg_catalog.greatest(v_actor, v_target)
+    where connection.user_low_id = least(v_actor, v_target)
+      and connection.user_high_id = greatest(v_actor, v_target)
       and connection.state = 'accepted'
   ) or exists (
     select 1 from public.creator_friend_blocks block
@@ -186,8 +186,8 @@ begin
   -- action for the same pair.
   select connection.id into v_connection_id
     from public.creator_friend_connections connection
-    where connection.user_low_id = pg_catalog.least(v_actor, v_target)
-      and connection.user_high_id = pg_catalog.greatest(v_actor, v_target)
+    where connection.user_low_id = least(v_actor, v_target)
+      and connection.user_high_id = greatest(v_actor, v_target)
       and connection.state = 'accepted'
     for update;
   if v_connection_id is null or exists (
