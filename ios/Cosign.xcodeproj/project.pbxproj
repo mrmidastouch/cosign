@@ -29,7 +29,6 @@
 		330E622B2F321AA8BDBEEB98 /* CampaignApplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BB5457838125A96029E25BA /* CampaignApplicationView.swift */; };
 		3544CCF2844D7B3D89FF77FA /* CreatorNichesStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A23A8F2B940E57A744A2C4 /* CreatorNichesStepView.swift */; };
 		35722952DFBF151C8BC3C47C /* CampaignSnapshotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */; };
-		377B0026A7DE10876D0B6774 /* SignupJourneyPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87222162A00DC5B317844333 /* SignupJourneyPreviewView.swift */; };
 		37F34C540452BDEA75ABBFD8 /* OnboardingRoleChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AAF53874F5102E99399B286 /* OnboardingRoleChoiceView.swift */; };
 		3DD1DE8ADE585B14D4FAEA82 /* CreatorDealsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFF4E36F9DE568BAC82BC79 /* CreatorDealsService.swift */; };
 		40CD8E52D86B66CD490A7766 /* CreatorCirclesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 315E086E4F10800B9DE26A56 /* CreatorCirclesService.swift */; };
@@ -158,7 +157,6 @@
 		8225036FF227460C30C2FD64 /* AppearancePreferenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearancePreferenceService.swift; sourceTree = "<group>"; };
 		82DE5F6619D40F075DD249A4 /* OnboardingResumeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingResumeService.swift; sourceTree = "<group>"; };
 		841D64F1632506439693034F /* CreatorTrainingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorTrainingView.swift; sourceTree = "<group>"; };
-		87222162A00DC5B317844333 /* SignupJourneyPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignupJourneyPreviewView.swift; sourceTree = "<group>"; };
 		88A8578C61F15BD94AE09C85 /* CampaignOutreachService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignOutreachService.swift; sourceTree = "<group>"; };
 		896AA81CBD25CF7B4FB73AEE /* AppearanceSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceSettingsView.swift; sourceTree = "<group>"; };
 		8E914D285F261FD35A41C5B2 /* PublicCampaignDetailService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicCampaignDetailService.swift; sourceTree = "<group>"; };
@@ -312,7 +310,6 @@
 				AC2CB357D7FA399866FF6979 /* PublishedProfileView.swift */,
 				52B6E7B202E0288401A97398 /* RoleDeskViews.swift */,
 				54120153CA6D0B17D75340A9 /* ShopMediaService.swift */,
-				87222162A00DC5B317844333 /* SignupJourneyPreviewView.swift */,
 				9344992BF7AADEB5176E6B3F /* SupportTicketAttemptStore.swift */,
 				F0DF3D3C4EF0DA1F081299C3 /* SupportTicketsService.swift */,
 				454A5F917D069166D033A7DC /* SupportTicketsView.swift */,
@@ -509,7 +506,6 @@
 				A11F6C8FDFF49A36159CA5B6 /* PublishedProfileView.swift in Sources */,
 				E591D75BB7613FC2AC7391C7 /* RoleDeskViews.swift in Sources */,
 				CD82624E8EC95AB1C9AC8C97 /* ShopMediaService.swift in Sources */,
-				377B0026A7DE10876D0B6774 /* SignupJourneyPreviewView.swift in Sources */,
 				B9BEDFC5F6284CA580363043 /* SupportTicketAttemptStore.swift in Sources */,
 				809B67887A641D43268152F1 /* SupportTicketsService.swift in Sources */,
 				CB0BEBC33777BE42D6DFC44A /* SupportTicketsView.swift in Sources */,
