@@ -32,7 +32,7 @@ export function CreatorTrainingLocked({ ready }: { ready: Record<string, boolean
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span>Creator</span>
     </header>
-    <main className="creator-training" id="main-content">
+    <main className="creator-training" id="main-content" tabIndex={-1}>
       <div className="creator-training__title-row">
         <div><p className="role-desk__eyebrow">Creator learning</p><h1>Training</h1></div>
         <span className="creator-training__status"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>Coming soon</span>
