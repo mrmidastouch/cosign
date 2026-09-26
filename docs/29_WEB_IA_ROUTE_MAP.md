@@ -13,7 +13,7 @@ Suggested route map. Exact framework/router implementation may vary; authorizati
 | `/privacy` | public | Privacy Policy |
 | `/terms` | public | Terms |
 | `/community-guidelines` | public | Community Guidelines |
-| `/account-deletion` | public | Account deletion instructions |
+| `/account-deletion` | public | Pre-launch deletion status; not a deletion workflow or final retention policy |
 | `/app` | authenticated | Workspace router |
 | `/app/creator/desk` | creator | Creator Desk |
 | `/app/creator/board` | creator | Board |

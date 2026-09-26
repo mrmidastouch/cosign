@@ -100,6 +100,14 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .public-profile__facts dd { margin: 0; font-weight: 700; text-align: right; }
 .public-profile__website { display: inline-flex; min-height: 44px; align-items: center; color: var(--lilac); font-weight: 700; }
 
+.account-deletion { width: min(100% - 40px, 820px); min-height: 70svh; margin: 0 auto; padding: 56px 0 88px; }
+.account-deletion h1 { margin: 12px 0 28px; font-size: clamp(38px, 6vw, 64px); }
+.account-deletion h2 { margin: 36px 0 10px; font-size: clamp(23px, 3vw, 29px); letter-spacing: -.03em; }
+.account-deletion p { color: var(--muted); font-size: 16px; line-height: 1.65; }
+.account-deletion__notice { padding: 20px 22px; border: 1px solid #d9ccef; border-radius: 16px; background: #f4f0fc; color: #33264d; line-height: 1.55; }
+.account-deletion__notice p { margin: 8px 0 0; color: #514466; font-size: 15px; }
+.account-deletion__disclaimer { margin: 34px 0 18px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 14px !important; }
+
 .creator-board { min-height: 100svh; padding-bottom: 108px; background: var(--surface); }
 .creator-board__header { min-height: 74px; padding: 14px max(18px, calc((100vw - 720px) / 2)); display: flex; align-items: center; justify-content: space-between; background: #eee9f8; }
 .creator-board__header img { width: 114px; height: auto; object-fit: contain; }
