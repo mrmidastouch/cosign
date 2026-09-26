@@ -29,8 +29,7 @@ a:focus-visible { outline: 3px solid var(--lilac); outline-offset: 4px; }
 .wordmark { width: 160px; height: auto; }
 .hero { min-height: 620px; background: radial-gradient(circle at 78% 38%, #e4dcf7, transparent 46%), var(--surface); padding: 80px max(32px, calc((100vw - 1136px) / 2)); display: flex; align-items: center; justify-content: space-between; gap: 48px; }
 .hero-copy { max-width: 690px; }
-.hero .eyebrow, .page-hero .eyebrow, .content-section > .eyebrow, .flow-inner .eyebrow { color: var(--lilac-ink); }
-.eyebrow { color: var(--lilac); text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; }
+.eyebrow { color: var(--lilac-ink); text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; }
 h1 { margin: 18px 0; font-size: clamp(48px, 7vw, 92px); line-height: 1.04; letter-spacing: -.055em; }
 .hero-lede { max-width: 580px; color: var(--muted); font-size: clamp(18px, 2vw, 22px); line-height: 1.55; }
 .primary-link { display: inline-flex; margin-top: 24px; min-height: 48px; padding: 14px 24px; align-items: center; background: var(--lilac); color: #fff; border-radius: 24px; font-weight: 700; text-decoration: none; }
