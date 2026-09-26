@@ -24,13 +24,19 @@ insert into public.campaigns (
   created_by_user_id, create_request_id
 )
 select 'ac000000-0000-0000-0000-000000000001', c.brand_workspace_id,
-  'ugc', 'public', 'published', 'paused', 1, 1,
-  c.published_at - interval '1 day', c.created_by_user_id,
+  'ugc', 'public', 'draft', 'paused', 1, null,
+  null, c.created_by_user_id,
   'ad000000-0000-0000-0000-000000000001'
 from public.campaigns c
 where c.id = current_setting('cosign.test.public_brand_campaign')::uuid;
 insert into public.campaign_versions (campaign_id, version, kind, title)
 values ('ac000000-0000-0000-0000-000000000001', 1, 'ugc', 'Older public UGC');
+update public.campaigns set state = 'published', published_version = 1,
+  published_at = (
+    select c.published_at - interval '1 day' from public.campaigns c
+    where c.id = current_setting('cosign.test.public_brand_campaign')::uuid
+  )
+where id = 'ac000000-0000-0000-0000-000000000001';
 
 do $$
 begin
