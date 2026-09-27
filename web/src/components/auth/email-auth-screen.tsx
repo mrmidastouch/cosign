@@ -102,7 +102,8 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   const [errorField, setErrorField] = useState<"email" | "password" | null>(null);
   const introTitleRef = useRef<HTMLHeadingElement>(null);
   const welcomeTitleRef = useRef<HTMLHeadingElement>(null);
-  const pendingIntroFocus = useRef<"intro" | "welcome" | null>(null);
+  const signupTitleRef = useRef<HTMLHeadingElement>(null);
+  const pendingIntroFocus = useRef<"intro" | "welcome" | "signup" | null>(null);
   const providerAvailabilityNote = [
     "Google and Apple are optional Cosign sign-in methods. They don’t open Gmail or Apple Mail.",
     !socialAuthProviders.apple ? "Apple sign-in isn’t connected yet." : null,
@@ -113,6 +114,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
     const target = pendingIntroFocus.current;
     if (target === "intro" && mode === "intro") introTitleRef.current?.focus({ preventScroll: true });
     if (target === "welcome" && mode === "welcome") welcomeTitleRef.current?.focus({ preventScroll: true });
+    if (target === "signup" && mode === "signup") signupTitleRef.current?.focus({ preventScroll: true });
     pendingIntroFocus.current = null;
   }, [introSlideIndex, mode]);
 
@@ -134,7 +136,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   function completeIntro() {
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `${ONBOARDING_INTRO_COOKIE_NAME}=1; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
-    pendingIntroFocus.current = "welcome";
+    pendingIntroFocus.current = initialMode === "signup" ? "signup" : "welcome";
     setMode(initialMode === "signup" ? "signup" : "welcome");
   }
 
@@ -223,6 +225,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   }
 
   function switchMode(next: Exclude<Mode, "intro">) {
+    pendingIntroFocus.current = next === "signup" || next === "welcome" ? next : null;
     setMode(next);
     setConfirmation(false);
     setRecoveryRequested(false);
@@ -232,7 +235,8 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   }
 
   return (
-    <main className="email-auth" aria-labelledby="email-auth-title">
+    <main className={`email-auth${mode === "signup" && !signupReady ? " email-auth--signup-gated" : ""}`}
+      aria-labelledby="email-auth-title">
       <div className="email-auth__inner">
         <div className={`email-auth__mark${mode === "intro" ? " email-auth__mark--intro" : ""}`}>
           <Image src="/cosign-icon.png" alt="Cosign" width={142} height={142} priority />
@@ -311,11 +315,11 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           </Link>
         </> : mode === "signup" && !signupReady ? <>
           <button className="email-auth__back" type="button" onClick={() => switchMode("welcome")}>← Back</button>
-          <h1 id="email-auth-title">Create your account.</h1>
+          <h1 id="email-auth-title" ref={signupTitleRef} tabIndex={-1}>Create your account.</h1>
           <p className="email-auth__intro">Use email to start your Creator or Brand setup.</p>
           <div className="email-auth__gate" role="status">
             <h2>New accounts aren’t available yet.</h2>
-            <p>We’re finishing the confirmation-email link so sign-up can return safely to Cosign. Existing members can sign in from the app or website.</p>
+            <p>We’re finishing email confirmation for new accounts. Existing members can sign in here or in the app.</p>
           </div>
           <Link className="email-auth__demo-link" href="/demo">
             <span className="email-auth__demo-icon" aria-hidden="true">
@@ -330,7 +334,8 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : <>
           <button className="email-auth__back" type="button" disabled={busy} onClick={() => switchMode("welcome")}>← Back</button>
-          <h1 id="email-auth-title">{mode === "signup" ? "Create your account."
+          <h1 id="email-auth-title" ref={mode === "signup" ? signupTitleRef : undefined}
+            tabIndex={mode === "signup" ? -1 : undefined}>{mode === "signup" ? "Create your account."
             : mode === "recovery" ? "Reset your password." : "Welcome back."}</h1>
           <p className="email-auth__intro">{mode === "signup"
             ? "Use email to start your Creator or Brand setup."

@@ -783,6 +783,13 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .email-auth__gate { padding: 8px 0 8px 16px; border-left: 2px solid var(--auth-link); }
 .email-auth__gate h2 { margin: 0; color: var(--auth-ink); font-size: 18px; line-height: 1.25; }
 .email-auth__gate p { margin: 9px 0 0; color: var(--auth-muted); font-size: 14px; line-height: 1.5; }
+.email-auth--signup-gated .email-auth__mark { margin-bottom: 25px; }
+.email-auth--signup-gated h1 { font-size: clamp(32px, 8vw, 46px); text-wrap: balance; }
+.email-auth--signup-gated .email-auth__intro { max-width: 32ch; margin: 12px auto 28px; }
+.email-auth--signup-gated .email-auth__gate { max-width: 36ch; margin-inline: auto; padding: 0; border: 0; text-align: center; }
+.email-auth--signup-gated .email-auth__gate::before { display: block; width: 40px; height: 3px; margin: 0 auto 17px; border-radius: 999px; background: var(--auth-link); content: ""; }
+.email-auth--signup-gated .email-auth__gate p { margin-top: 10px; }
+.email-auth--signup-gated .email-auth__demo-link { margin-top: 26px; }
 .email-auth__legal { max-width: 48ch; margin: 23px auto 0; color: var(--auth-muted); font-size: 12px; line-height: 1.6; text-align: center; }
 .email-auth__legal a { color: var(--auth-link); font-weight: 700; text-underline-offset: 2px; }
 
@@ -873,6 +880,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 
 @media (min-width: 761px) and (max-height: 820px) {
   .email-auth { place-items: start center; padding: 18px 24px 14px; }
+  .email-auth--signup-gated { place-items: center; }
   .email-auth__mark { width: 112px; height: 112px; margin-bottom: 16px; }
   .email-auth__mark img { width: 90px; height: 90px; }
   .email-auth__intro { margin: 8px 0 14px; }
