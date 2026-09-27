@@ -27,8 +27,13 @@ private struct OnboardingPreviewGateView: View {
     @State private var checked = false
     @State private var authenticated = false
     @State private var accountCheckFailed = false
-    @State private var showingProductPreview = ProcessInfo.processInfo.arguments
-        .contains("-cosign.startInProductPreview")
+    @State private var showingProductPreview: Bool = {
+        let previewEnabled = Bundle.main.object(
+            forInfoDictionaryKey: "COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW"
+        ) as? String == "YES"
+        return previewEnabled && ProcessInfo.processInfo.arguments
+            .contains("-cosign.startInProductPreview")
+    }()
     @State private var recoveryRequired = false
     @State private var showingSignOutConfirmation = false
     @State private var showingLocalSignOutConfirmation = false
@@ -40,6 +45,9 @@ private struct OnboardingPreviewGateView: View {
     private var dark: Bool { colorScheme == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white.opacity(0.95) }
+    private var accountlessDemoPreviewAvailable: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW") as? String == "YES"
+    }
 
     var body: some View {
         Group {
@@ -107,11 +115,13 @@ private struct OnboardingPreviewGateView: View {
             } else if Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_EMAIL_AUTH_PREVIEW") as? String == "YES" {
                 if introCompleted {
                     EmailAuthPreviewView(
+                        accountlessDemoPreviewAvailable: accountlessDemoPreviewAvailable,
                         onAuthenticated: { authenticated = true },
                         onShowProductPreview: { showingProductPreview = true }
                     )
                 } else {
                     OnboardingIntroView(
+                        accountlessDemoPreviewAvailable: accountlessDemoPreviewAvailable,
                         onContinue: { introCompleted = true },
                         onShowProductPreview: {
                             introCompleted = true
@@ -269,6 +279,7 @@ private struct OnboardingIntroView: View {
         ),
     ]
 
+    let accountlessDemoPreviewAvailable: Bool
     let onContinue: () -> Void
     let onShowProductPreview: () -> Void
 
@@ -393,7 +404,7 @@ private struct OnboardingIntroView: View {
                                             .frame(minWidth: 156, minHeight: 48)
                                             .contentShape(Rectangle())
                                     }
-                                } else {
+                                } else if accountlessDemoPreviewAvailable {
                                     Button(action: onShowProductPreview) {
                                         Text("Explore the app")
                                             .font(.subheadline.weight(.semibold))

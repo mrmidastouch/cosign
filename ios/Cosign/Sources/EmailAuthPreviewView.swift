@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct EmailAuthPreviewView: View {
+    let accountlessDemoPreviewAvailable: Bool
     let onAuthenticated: () -> Void
     let onShowProductPreview: () -> Void
 
@@ -27,7 +28,10 @@ struct EmailAuthPreviewView: View {
     private var accountServiceAvailable: Bool { (try? CosignBackend.client) != nil }
     private var providerAvailabilityNote: String {
         guard accountServiceAvailable else {
-            return "Account access isn’t connected in this Demo build. Sign-in and sign-up aren’t available yet. You can browse Creator and Brand workspaces without an account."
+            if accountlessDemoPreviewAvailable {
+                return "Account access isn’t connected in this Demo build. Sign-in and sign-up aren’t available yet. You can browse Creator and Brand workspaces without an account."
+            }
+            return "Account access isn’t connected in this build. Sign-in and sign-up aren’t available yet."
         }
         let unavailable = NativeSocialAuthProvider.allCases.filter {
             !NativeSocialAuthConfiguration.isEnabled($0)
@@ -189,7 +193,7 @@ struct EmailAuthPreviewView: View {
 
     private var providerChoices: some View {
         VStack(spacing: 12) {
-            if !accountServiceAvailable {
+            if accountlessDemoPreviewAvailable && !accountServiceAvailable {
                 productPreviewCard
                     .padding(.bottom, 6)
             }
@@ -232,7 +236,7 @@ struct EmailAuthPreviewView: View {
                     .contentShape(Rectangle())
             }
             .disabled(busy)
-            if accountServiceAvailable {
+            if accountlessDemoPreviewAvailable && accountServiceAvailable {
                 productPreviewCard
             }
         }
@@ -406,7 +410,7 @@ struct EmailAuthPreviewView: View {
                 .padding(.top, 9)
             }
 
-            if !NativeEmailAuthConfiguration.signupEnabled {
+            if !NativeEmailAuthConfiguration.signupEnabled && accountlessDemoPreviewAvailable {
                 productPreviewCard
             }
 
