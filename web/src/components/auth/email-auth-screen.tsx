@@ -26,6 +26,7 @@ type Props = {
   onAuthenticated: (flow: "signup" | "signin") => void;
   recoveryReady?: boolean;
   signupReady: boolean;
+  accountlessPreviewReady?: boolean;
   socialAuthProviders?: SocialAuthProviders;
   siteOrigin: string | null;
   returnTo?: string;
@@ -45,10 +46,11 @@ const onboardingIntroSlides = [
   },
 ];
 
-export function ConnectedEmailAuth({ siteOrigin, signupReady = false, recoveryReady = false,
+export function ConnectedEmailAuth({ siteOrigin, signupReady = false, accountlessPreviewReady = false, recoveryReady = false,
   socialAuthProviders = { apple: false, google: false },
   returnTo = "/onboarding", introCompleted = false, initialMode = "intro", initialError = null }: {
   siteOrigin: string | null;
+  accountlessPreviewReady: boolean;
   signupReady: boolean;
   socialAuthProviders?: SocialAuthProviders;
   recoveryReady?: boolean;
@@ -70,6 +72,7 @@ export function ConnectedEmailAuth({ siteOrigin, signupReady = false, recoveryRe
   const safeSignupReturnTo = safeReturnTo === "/app/support" || safeReturnTo === "/app/support?mode=bug"
     ? safeReturnTo : "/onboarding";
   return <EmailAuthScreen services={services} siteOrigin={siteOrigin}
+    accountlessPreviewReady={accountlessPreviewReady}
     signupReady={signupReady}
     recoveryReady={recoveryReady}
     socialAuthProviders={socialAuthProviders}
@@ -83,6 +86,7 @@ export function ConnectedEmailAuth({ siteOrigin, signupReady = false, recoveryRe
 }
 
 export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recoveryReady = false,
+  accountlessPreviewReady = false,
   signupReady = false, socialAuthProviders = { apple: false, google: false },
   returnTo = "/onboarding", introCompleted = false,
   initialMode = "intro", initialError = null }: Props) {
@@ -317,7 +321,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           </div>
           <button className="email-auth__text-action" type="button" disabled={busy}
             onClick={() => switchMode("signup")}>Create an account</button>
-          <Link className="email-auth__demo-link" href="/demo">
+          {accountlessPreviewReady && <Link className="email-auth__demo-link" href="/demo">
             <span className="email-auth__demo-icon" aria-hidden="true">
               <img src="/cosign-icon.png" alt="" />
             </span>
@@ -326,7 +330,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
               <small>Creator and Brand workspaces · no account needed</small>
             </span>
             <span className="email-auth__demo-arrow" aria-hidden="true">›</span>
-          </Link>
+          </Link>}
         </> : mode === "signup" && !signupReady ? <>
           <button className="email-auth__back" type="button" onClick={() => switchMode("welcome")}>← Back</button>
           <h1 id="email-auth-title" ref={signupTitleRef} tabIndex={-1}>Create your account.</h1>
@@ -335,7 +339,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
             <h2>New accounts aren’t available yet.</h2>
             <p>Email confirmation for new accounts isn’t configured yet. Existing members can sign in on the website; iOS account access isn’t connected in this Demo build yet.</p>
           </div>
-          <Link className="email-auth__demo-link" href="/demo">
+          {accountlessPreviewReady && <Link className="email-auth__demo-link" href="/demo">
             <span className="email-auth__demo-icon" aria-hidden="true">
               <img src="/cosign-icon.png" alt="" />
             </span>
@@ -344,7 +348,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
               <small>Creator and Brand workspaces · no account needed</small>
             </span>
             <span className="email-auth__demo-arrow" aria-hidden="true">›</span>
-          </Link>
+          </Link>}
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : <>
           <button className="email-auth__back" type="button" disabled={busy} onClick={() => switchMode("welcome")}>← Back</button>

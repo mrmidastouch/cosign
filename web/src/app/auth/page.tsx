@@ -11,6 +11,7 @@ import {
 } from "@/lib/onboarding-preview-gate";
 import { getOptionalSiteOrigin } from "@/lib/site-origin";
 import { resolveEmailAuthReturnTo } from "@/lib/supabase/email-auth";
+import { accountlessDemoPreviewReady } from "@/lib/accountless-demo-preview";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -19,9 +20,10 @@ type PageProps = { searchParams: Promise<{ next?: string; mode?: string; error?:
 
 export default async function EmailAuthPage({ searchParams }: PageProps) {
   const query = await searchParams;
+  const accountlessPreviewReady = accountlessDemoPreviewReady();
   if (!emailSignInReady()) {
     return <PublicStatusPage title="Account access" intro="Sign-in and sign-up aren’t connected in this website preview yet." sections={[
-      { heading: "Product preview", body: "You can explore the read-only Creator and Brand workspaces without an account. Example content is labeled; nothing is saved or sent." },
+      ...(accountlessPreviewReady ? [{ heading: "Product preview", body: "You can explore the read-only Creator and Brand workspaces without an account. Example content is labeled; nothing is saved or sent." }] : []),
       { heading: "Shared account", body: "Once account access is configured, the same Cosign account will work on the website and iOS app." },
     ]} />;
   }
@@ -53,6 +55,7 @@ export default async function EmailAuthPage({ searchParams }: PageProps) {
   const introCompleted = (await cookies()).get(ONBOARDING_INTRO_COOKIE_NAME)?.value === "1";
 
   return <ConnectedEmailAuth siteOrigin={siteOrigin}
+    accountlessPreviewReady={accountlessPreviewReady}
     signupReady={signupReady}
     socialAuthProviders={socialAuthProviders}
     initialMode={initialMode}

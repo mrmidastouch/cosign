@@ -1,15 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import { emailAuthPreviewReady } from "@/lib/onboarding-preview-gate";
+import { accountlessDemoPreviewReady } from "@/lib/accountless-demo-preview";
 
 const links = [
   { href: "/creators", label: "Creators" },
   { href: "/brands", label: "Brands" },
   { href: "/how-it-works", label: "How it works" },
-  { href: "/demo", label: "Product demo" },
 ];
 
+function publicLinks() {
+  return accountlessDemoPreviewReady()
+    ? [...links, { href: "/demo", label: "Product demo" }]
+    : links;
+}
+
 export function SiteHeader() {
+  const visibleLinks = publicLinks();
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to main content</a>
@@ -25,7 +32,7 @@ export function SiteHeader() {
           />
         </Link>
         <nav className="site-nav" aria-label="Main navigation">
-          {links.map(({ href, label }) => (
+          {visibleLinks.map(({ href, label }) => (
             <Link key={href} href={href}>{label}</Link>
           ))}
           <Link className="site-nav__auth" href="/auth?mode=signin">Sign in</Link>
@@ -37,11 +44,12 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const visibleLinks = publicLinks();
   return (
     <footer className="site-footer">
       <span>Cosign · Product development is in progress.</span>
       <nav aria-label="Footer navigation">
-        {links.map(({ href, label }) => (
+        {visibleLinks.map(({ href, label }) => (
           <Link key={href} href={href}>{label}</Link>
         ))}
         <Link href="/privacy">Privacy</Link>

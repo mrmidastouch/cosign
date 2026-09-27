@@ -28,7 +28,7 @@ npm run build
 npm run dev
 ```
 
-The full web test command runs the `.mjs` suite and compiles the onboarding, resume, signup, draft, and public-profile contract tests. Keep the onboarding, Auth, campaign, inbox, and deal preview flags off for hosted environments until their prerequisites are verified. Configure local Supabase values in the ignored `web/.env.local`; the browser must use a publishable key, never a secret or service-role key. See [`web/.env.example`](web/.env.example).
+The full web test command runs the `.mjs` suite and compiles the onboarding, resume, signup, draft, and public-profile contract tests. Keep the onboarding, Auth, campaign, inbox, and deal preview flags off for hosted environments until their prerequisites are verified. The signed-out website demo also requires `COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW=true`; use this only in local or explicitly opted-in review environments, and keep it false for beta. Configure local Supabase values in the ignored `web/.env.local`; the browser must use a publishable key, never a secret or service-role key. See [`web/.env.example`](web/.env.example).
 
 ### Local email-auth development
 
@@ -37,7 +37,7 @@ This flow uses a disposable Supabase stack on your Mac. It does not change the h
 1. Install a Docker-compatible runtime and the Supabase CLI. Supabase documents Docker Desktop and OrbStack for macOS. From the repository root, run `npx supabase start`.
 2. Copy the local API URL and **publishable** key printed by the CLI into `web/.env.local` (copy `web/.env.example` first). Use `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`, `NEXT_PUBLIC_COSIGN_BACKEND_ENV=development`, and `COSIGN_SITE_ORIGIN=http://127.0.0.1:3000`. Set `COSIGN_ENABLE_ONBOARDING_PREVIEW=true` and `COSIGN_ENABLE_EMAIL_AUTH_PREVIEW=true`; enable recovery only when testing password resets. Leave unrelated feature flags false.
 3. Run the website from `web/` with `npm run dev` and open `http://127.0.0.1:3000/auth?mode=signup`. Enter a disposable test address and password. Local confirmations are captured in the local email inbox at `http://127.0.0.1:54324`; open the confirmation message there and follow its link back to the website.
-4. Use `http://127.0.0.1:3001` only when intentionally running the second local web port; it is separately allowlisted. The local Auth config also allows the provisional `com.example.cosign://auth/**` callback declared by the iOS Preview build.
+4. Use `http://127.0.0.1:3001` only when intentionally running the second local web port; it is separately allowlisted. To retain the signed-out product tour during local review, set `COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW=true` in ignored `web/.env.development.local`. The local Auth config also allows the provisional `com.example.cosign://auth/**` callback declared by the iOS Preview build.
 
 The Supabase CLI prints both a publishable key and a secret key. Only the `sb_publishable_…` value belongs in the web or iOS client. Never copy a secret key, `service_role` key, or database password into either app. Local Auth callbacks are configured in [`supabase/config.toml`](supabase/config.toml); restart the local stack with `npx supabase stop` followed by `npx supabase start` after changing that file.
 
@@ -61,7 +61,7 @@ To see the current app without an account, open [`ios/Cosign.xcodeproj`](ios/Cos
 
 The `Cosign Demo` scheme includes a UI regression test for both intro slides, the immediate transition to account access, the unavailable signup explanation, Creator and Brand destinations, and returning without repeating the introduction. In Xcode, choose **Product → Test** (⌘U) to run it.
 
-To see the website locally, run `npm run dev -- --port 3001` from `web/` and open `http://127.0.0.1:3001/demo`. The web demo also switches between Creator and Brand and needs no account.
+To see the website locally, enable the accountless demo flag in `web/.env.development.local`, run `npm run dev -- --port 3001` from `web/`, and open `http://127.0.0.1:3001/demo`. The web demo also switches between Creator and Brand and needs no account.
 
 The Xcode project is generated from `ios/project.yml` with XcodeGen:
 
