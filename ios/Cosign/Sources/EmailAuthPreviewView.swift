@@ -94,7 +94,7 @@ struct EmailAuthPreviewView: View {
             ZStack {
                 canvas.ignoresSafeArea()
                 GeometryReader { geometry in
-                    let compact = geometry.size.height < 760
+                    let compact = geometry.size.height < 820
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             CosignMarkArtwork(size: compact ? 88 : 116)
