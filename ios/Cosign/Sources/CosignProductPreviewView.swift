@@ -49,6 +49,7 @@ struct CosignProductPreviewView: View {
     let onExit: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var workspace: Workspace = .creator
     @State private var destination: Destination = .desk
 
@@ -71,12 +72,13 @@ struct CosignProductPreviewView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(workspace == .creator ? "CREATOR WORKSPACE" : "BRAND WORKSPACE")
-                            .font(.caption.weight(.bold))
-                            .tracking(1.3)
+                            .font(.subheadline.weight(.bold))
+                            .tracking(dynamicTypeSize.isAccessibilitySize ? 0 : 1.1)
                             .foregroundStyle(accent)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(pageTitle)
-                            .font(.system(size: 31, weight: .bold, design: .rounded))
-                            .tracking(-0.8)
+                            .font(.largeTitle.weight(.bold))
+                            .tracking(dynamicTypeSize.isAccessibilitySize ? 0 : -0.8)
                             .foregroundStyle(ink)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 7)
@@ -129,17 +131,18 @@ struct CosignProductPreviewView: View {
                 Spacer()
 
                 Text("DEMO")
-                    .font(.caption2.weight(.bold))
+                    .font(.subheadline.weight(.bold))
                     .tracking(1)
                     .foregroundStyle(accent)
                     .padding(.horizontal, 11)
-                    .frame(minHeight: 32)
+                    .padding(.vertical, 6)
                     .background(dark ? CosignTheme.darkSurface : .white, in: Capsule())
                     .overlay(Capsule().stroke(border, lineWidth: 1))
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("Read-only demo")
             }
         }
-        .frame(height: 52)
+        .frame(minHeight: 52)
         .padding(.horizontal, 18)
         .padding(.top, 6)
     }
@@ -452,8 +455,8 @@ struct CosignProductPreviewView: View {
                     .foregroundStyle(ink)
                 Spacer()
                 Text("DEMO")
-                    .font(.caption2.weight(.bold))
-                    .tracking(0.8)
+                    .font(.footnote.weight(.bold))
+                    .tracking(dynamicTypeSize.isAccessibilitySize ? 0 : 0.8)
                     .foregroundStyle(accent)
             }
             Divider().overlay(border)
@@ -494,7 +497,7 @@ struct CosignProductPreviewView: View {
                 .background(dark ? CosignTheme.darkCanvas : CosignTheme.lavenderWash, in: Circle())
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
-                Text(detail).font(.caption).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+                Text(detail).font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 3)
             Spacer(minLength: 0)
@@ -503,6 +506,7 @@ struct CosignProductPreviewView: View {
         .overlay(alignment: .bottom) {
             if !last { Rectangle().fill(border).frame(height: 1).padding(.leading, 39) }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var entryCard: some View {
@@ -649,40 +653,64 @@ struct CosignProductPreviewView: View {
 
     private func statusPill(_ title: String) -> some View {
         Text(title.uppercased())
-            .font(.caption2.weight(.bold))
-            .tracking(0.7)
+            .font(.footnote.weight(.bold))
+            .tracking(dynamicTypeSize.isAccessibilitySize ? 0 : 0.5)
             .foregroundStyle(muted)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 9)
-            .frame(minHeight: 27)
+            .padding(.vertical, 6)
             .overlay(Capsule().stroke(border, lineWidth: 1))
     }
 
     private var tabBar: some View {
-        HStack(spacing: 0) {
-            ForEach(Destination.navigation(for: workspace)) { item in
-                let selected = destination == item
-                Button {
-                    destination = item
-                } label: {
-                    VStack(spacing: 5) {
-                        Image(systemName: item.symbol)
-                            .font(.system(size: 18, weight: selected ? .semibold : .regular))
-                        Text(item.rawValue)
-                            .font(.caption2.weight(selected ? .bold : .medium))
-                            .lineLimit(1)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(Destination.navigation(for: workspace)) { item in
+                            destinationTab(item, scrollable: true)
+                        }
                     }
-                    .foregroundStyle(selected ? accent : muted)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .contentShape(Rectangle())
+                    .padding(.horizontal, 8)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(item.rawValue)
-                .accessibilityValue(selected ? "Selected" : "")
+                .scrollIndicators(.hidden)
+            } else {
+                HStack(spacing: 0) {
+                    ForEach(Destination.navigation(for: workspace)) { item in
+                        destinationTab(item, scrollable: false)
+                    }
+                }
+                .padding(.horizontal, 8)
             }
         }
-        .padding(.horizontal, 8)
         .padding(.top, 5)
         .background(surface)
         .overlay(alignment: .top) { Rectangle().fill(border).frame(height: 1) }
+    }
+
+    private func destinationTab(_ item: Destination, scrollable: Bool) -> some View {
+        let selected = destination == item
+        return Button {
+            destination = item
+        } label: {
+            VStack(spacing: 5) {
+                Image(systemName: item.symbol)
+                    .font(.system(size: 18, weight: selected ? .semibold : .regular))
+                Text(item.rawValue)
+                    .font(.footnote.weight(selected ? .bold : .medium))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(1)
+                    .minimumScaleFactor(scrollable ? 1 : 0.8)
+                    .fixedSize(horizontal: scrollable, vertical: true)
+            }
+            .foregroundStyle(selected ? accent : muted)
+            .frame(maxWidth: scrollable ? nil : .infinity, minHeight: 60)
+            .padding(.horizontal, scrollable ? 10 : 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(item.rawValue)
+        .accessibilityValue(selected ? "Selected" : "")
     }
 }

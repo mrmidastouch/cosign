@@ -46,7 +46,7 @@ node --env-file=web/.env.local scripts/check-anon-api.mjs
 
 ## iOS
 
-To see the current app without an account, open [`ios/Cosign.xcodeproj`](ios/Cosign.xcodeproj) in Xcode, select **Cosign Demo** and an iPhone Simulator, then press **Run**. On the final introduction slide, tap **Explore the app**, or tap the same card near the top of the signed-out screen. The tour lets you switch between read-only Creator and Brand tabs; it labels example content and does not save or send anything. Leaving the tour returns to the signed-out screen without replaying the introduction. Real signup and authenticated workspaces stay closed until hosted confirmation and account checks pass.
+To see the current app without an account, open [`ios/Cosign.xcodeproj`](ios/Cosign.xcodeproj) in Xcode, select **Cosign Demo** and an iPhone Simulator, then press **Run**. The Demo scheme opens directly into the read-only Creator tour; use **Back to sign in** to return to the signed-out screen. The tour lets you switch between Creator and Brand tabs; it labels example content and does not save or send anything. The demo launch argument exists only in this development scheme; release builds do not include this accountless entry. Real signup and authenticated workspaces stay closed until hosted confirmation and account checks pass.
 
 The `Cosign Demo` scheme includes a UI regression test for both intro slides, opening the demo, switching workspaces, and returning without repeating the introduction. In Xcode, choose **Product → Test** (⌘U) to run it.
 

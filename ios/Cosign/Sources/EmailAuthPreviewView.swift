@@ -88,12 +88,6 @@ struct EmailAuthPreviewView: View {
                                 .padding(compact ? 12 : 17)
                                 .background(.white, in: RoundedRectangle(cornerRadius: compact ? 26 : 32))
                                 .shadow(color: CosignTheme.purple.opacity(0.14), radius: 34, y: 18)
-                                .background {
-                                    Circle()
-                                        .fill(CosignTheme.lavenderWash)
-                                        .frame(width: 290, height: 290)
-                                        .blur(radius: 55)
-                                }
                                 .accessibilityLabel("Cosign")
                                 .frame(maxWidth: .infinity, alignment: .center)
 
@@ -225,15 +219,18 @@ struct EmailAuthPreviewView: View {
                 .foregroundStyle(muted)
                 .multilineTextAlignment(.center)
                 .padding(.top, 2)
-            Button("Create an account") {
+            Button {
                 showingEmailForm = false
                 showingSignupForm = true
                 signupConfirmationSent = false
                 errorMessage = nil
+            } label: {
+                Text("Create an account")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
-            .frame(maxWidth: .infinity, minHeight: 44)
             .disabled(busy)
             if accountServiceAvailable {
                 productPreviewCard

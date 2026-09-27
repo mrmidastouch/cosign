@@ -491,3 +491,11 @@
 **Implementation meaning:** Honor a saved account preference when one exists. Otherwise use the current system appearance on signed-out public pages, onboarding, the demo, and app surfaces. Keep the demo in sync with the device and expose appearance changes from Settings only.
 
 **Agent rule:** Do not add a Light/Dark toggle to onboarding or the demo unless the founder changes this decision.
+
+## REL-053 — LOCKED
+
+**Decision:** The accountless `Explore the app` route is a development and review preview only. Remove it from the beta release; beta users must enter through account creation or sign-in.
+
+**Implementation meaning:** Keep the read-only preview available during development and QA. Before beta, remove the signed-out bypass from native iOS and the website, and verify that protected app access requires a real authenticated account. Do not treat the preview as a usable account or fabricate demo credentials.
+
+**Agent rule:** Do not remove the preview before the beta-readiness pass. At that pass, confirm both clients enforce signup/sign-in before entering the product.

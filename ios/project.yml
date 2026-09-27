@@ -133,6 +133,8 @@ schemes:
         Cosign: all
     run:
       config: Preview
+      commandLineArguments:
+        "-cosign.startInProductPreview": true
     test:
       config: Preview
       targets:

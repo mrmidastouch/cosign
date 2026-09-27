@@ -19,7 +19,8 @@ private struct OnboardingPreviewGateView: View {
     @State private var checked = false
     @State private var authenticated = false
     @State private var accountCheckFailed = false
-    @State private var showingProductPreview = false
+    @State private var showingProductPreview = ProcessInfo.processInfo.arguments
+        .contains("-cosign.startInProductPreview")
     @State private var recoveryRequired = false
     @State private var showingSignOutConfirmation = false
     @State private var showingLocalSignOutConfirmation = false
@@ -264,6 +265,7 @@ private struct OnboardingIntroView: View {
     let onShowProductPreview: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var titleAccessibilityFocused: Bool
     @State private var slideIndex = 0
@@ -294,12 +296,6 @@ private struct OnboardingIntroView: View {
                                 .padding(compact ? 18 : 22)
                                 .background(.white, in: RoundedRectangle(cornerRadius: compact ? 22 : 26))
                                 .shadow(color: CosignTheme.purple.opacity(0.12), radius: 35, y: 18)
-                                .background {
-                                    Circle()
-                                        .fill(CosignTheme.lavenderWash)
-                                        .frame(width: compact ? 250 : 290, height: compact ? 250 : 290)
-                                        .blur(radius: 54)
-                                }
                                 .scaleEffect(reduceMotion || logoVisible ? 1 : 0.94)
                                 .opacity(logoVisible ? 1 : 0)
                                 .animation(
@@ -312,10 +308,11 @@ private struct OnboardingIntroView: View {
                             VStack(alignment: .center, spacing: 0) {
                                 Text(slides[slideIndex].eyebrow)
                                     .font(.caption.weight(.bold))
-                                    .tracking(1.2)
+                                    .tracking(dynamicTypeSize.isAccessibilitySize ? 0 : 1.2)
                                     .foregroundStyle(accent)
                                     .multilineTextAlignment(.center)
                                     .frame(maxWidth: .infinity)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Text(slides[slideIndex].title)
                                     .font(.largeTitle.weight(.bold))
                                     .tracking(-1.2)
@@ -347,7 +344,7 @@ private struct OnboardingIntroView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                                     .padding(.top, compact ? 12 : 16)
                             }
-                            .padding(.top, compact ? 20 : 26)
+                            .padding(.top, compact ? 24 : 30)
                         }
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: contentHeight, alignment: .center)
@@ -356,12 +353,10 @@ private struct OnboardingIntroView: View {
                             Text("Page \(slideIndex + 1) of \(slides.count)")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(muted)
-                                .accessibilityHidden(true)
 
                             ProgressView(value: Double(slideIndex + 1), total: Double(slides.count))
                                 .tint(accent)
-                                .accessibilityLabel("Introduction progress")
-                                .accessibilityValue("Page \(slideIndex + 1) of \(slides.count)")
+                                .accessibilityHidden(true)
                                 .padding(.top, 8)
 
                             HStack {
@@ -371,7 +366,8 @@ private struct OnboardingIntroView: View {
                                     } label: {
                                         Label("Back", systemImage: "arrow.left")
                                             .font(.subheadline.weight(.semibold))
-                                            .frame(minHeight: 44)
+                                            .frame(minWidth: 90, minHeight: 48)
+                                            .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
                                     .foregroundStyle(ink)
@@ -382,15 +378,21 @@ private struct OnboardingIntroView: View {
                                 Spacer()
 
                                 if slideIndex < slides.count - 1 {
-                                    Button("Skip introduction", action: onContinue)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(muted)
-                                        .frame(minHeight: 44)
+                                    Button(action: onContinue) {
+                                        Text("Skip introduction")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(muted)
+                                            .frame(minWidth: 156, minHeight: 48)
+                                            .contentShape(Rectangle())
+                                    }
                                 } else {
-                                    Button("Explore the app", action: onShowProductPreview)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(accent)
-                                        .frame(minHeight: 44)
+                                    Button(action: onShowProductPreview) {
+                                        Text("Explore the app")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(accent)
+                                            .frame(minWidth: 148, minHeight: 48)
+                                            .contentShape(Rectangle())
+                                    }
                                         .accessibilityHint("Opens a read-only Creator and Brand tour.")
                                 }
                             }
@@ -428,9 +430,16 @@ private struct OnboardingIntroView: View {
                 introHighlight("checkmark.seal", title: "Deliverables")
             }
         } else {
-            HStack(spacing: 12) {
-                roleHighlight("Creator", detail: "Find brand work", symbol: "person.crop.circle")
-                roleHighlight("Brand", detail: "Build campaigns", symbol: "building.2")
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 10) {
+                    roleHighlight("Creator", detail: "Find brand work", symbol: "person.crop.circle")
+                    roleHighlight("Brand", detail: "Build campaigns", symbol: "building.2")
+                }
+            } else {
+                HStack(spacing: 12) {
+                    roleHighlight("Creator", detail: "Find brand work", symbol: "person.crop.circle")
+                    roleHighlight("Brand", detail: "Build campaigns", symbol: "building.2")
+                }
             }
         }
     }
@@ -443,8 +452,7 @@ private struct OnboardingIntroView: View {
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
         .padding(.horizontal, 12)
@@ -465,7 +473,8 @@ private struct OnboardingIntroView: View {
                 .background(dark ? CosignTheme.darkCanvas : CosignTheme.lavenderWash, in: RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.subheadline.weight(.bold)).foregroundStyle(ink)
-                Text(detail).font(.caption).foregroundStyle(muted).lineLimit(1)
+                Text(detail).font(.caption).foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }

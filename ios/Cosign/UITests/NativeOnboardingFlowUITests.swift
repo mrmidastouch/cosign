@@ -2,7 +2,7 @@ import XCTest
 
 final class NativeOnboardingFlowUITests: XCTestCase {
     @MainActor
-    func testIntroOpensBothWorkspacesAndDoesNotReplay() {
+    func testIntroOpensBothWorkspacesAndDoesNotReplay() throws {
         let app = XCUIApplication()
         let introTitle = app.staticTexts["Creator and brand work, together."]
 
@@ -10,10 +10,12 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(introTitle.waitForExistence(timeout: 10))
+        try app.performAccessibilityAudit()
         XCTAssertTrue(app.buttons["Continue"].exists)
         app.buttons["Continue"].tap()
 
         XCTAssertTrue(app.staticTexts["Start with your role."].waitForExistence(timeout: 5))
+        try app.performAccessibilityAudit()
         app.buttons["Back"].tap()
         XCTAssertTrue(introTitle.waitForExistence(timeout: 5))
 
@@ -26,17 +28,25 @@ final class NativeOnboardingFlowUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 10))
         XCTAssertFalse(introTitle.exists)
+        try app.performAccessibilityAudit()
 
         app.buttons["Explore the app"].tap()
 
         XCTAssertTrue(app.staticTexts["Your work, in one place."].waitForExistence(timeout: 10))
+        try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType])
         app.buttons["Brand"].tap()
         XCTAssertTrue(app.staticTexts["Your brand workspace."].waitForExistence(timeout: 5))
+        try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType])
         app.buttons["Creator"].tap()
         XCTAssertTrue(app.staticTexts["Your work, in one place."].waitForExistence(timeout: 5))
 
         app.buttons["Back to sign in"].tap()
         XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
         XCTAssertFalse(introTitle.exists)
+
+        // Leave the Simulator on the useful app surface so a completed Xcode
+        // run opens into the product tour instead of stopping at sign-in.
+        app.buttons["Explore the app"].tap()
+        XCTAssertTrue(app.staticTexts["Your work, in one place."].waitForExistence(timeout: 5))
     }
 }
