@@ -68,7 +68,6 @@ private struct OnboardingPreviewGateView: View {
                 if introCompleted {
                     EmailAuthPreviewView(
                         onAuthenticated: { authenticated = true },
-                        onReplayIntroduction: { introCompleted = false },
                         onShowProductPreview: { showingProductPreview = true }
                     )
                 } else {
@@ -211,15 +210,19 @@ private struct OnboardingIntroView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.top, 48)
 
-                        VStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .center, spacing: 0) {
                             Text(slides[slideIndex].eyebrow)
                                 .font(.caption.weight(.bold))
                                 .tracking(1.2)
                                 .foregroundStyle(accent)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
                             Text(slides[slideIndex].title)
                                 .font(.largeTitle.weight(.bold))
                                 .tracking(-1.2)
                                 .foregroundStyle(ink)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.top, 9)
                                 .accessibilityAddTraits(.isHeader)
@@ -228,15 +231,20 @@ private struct OnboardingIntroView: View {
                             Text(slides[slideIndex].description)
                                 .font(.body)
                                 .foregroundStyle(muted)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.top, 10)
 
                             slideHighlights
+                                .frame(maxWidth: .infinity)
                                 .padding(.top, 22)
 
                             Text("Appearance follows your device. Change it anytime in Settings.")
                                 .font(.caption)
                                 .foregroundStyle(muted)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.top, 16)
                         }

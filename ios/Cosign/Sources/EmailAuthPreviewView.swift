@@ -2,7 +2,6 @@ import SwiftUI
 
 struct EmailAuthPreviewView: View {
     let onAuthenticated: () -> Void
-    let onReplayIntroduction: () -> Void
     let onShowProductPreview: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -226,13 +225,6 @@ struct EmailAuthPreviewView: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             .disabled(busy)
             productPreviewCard
-            Button("Replay welcome slides") {
-                onReplayIntroduction()
-            }
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(muted)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .disabled(busy)
         }
     }
 
