@@ -66,10 +66,12 @@ struct CosignBackButton: View {
     let isDark: Bool
     let action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: "arrow.left")
-                .font(.caption2.weight(.semibold))
+                .font((dynamicTypeSize.isAccessibilitySize ? Font.body : Font.caption).weight(.semibold))
                 .padding(.horizontal, 7)
                 .padding(.vertical, 2)
                 .background(isDark ? CosignTheme.darkSurface : .white, in: Capsule())

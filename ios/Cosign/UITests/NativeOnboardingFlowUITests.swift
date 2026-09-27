@@ -59,16 +59,18 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         app.buttons["Get started"].tap()
 
         XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
+        try app.performAccessibilityAudit()
         let unavailableAccountNote = app.staticTexts.containing(
             NSPredicate(format: "label CONTAINS %@", "Sign-in and sign-up aren’t available yet")
         ).firstMatch
         XCTAssertTrue(unavailableAccountNote.exists)
         app.buttons["Create an account"].tap()
         XCTAssertTrue(app.staticTexts["Email sign-up isn’t ready yet"].waitForExistence(timeout: 5))
+        try app.performAccessibilityAudit()
         XCTAssertTrue(unavailableAccountNote.exists)
         XCTAssertTrue(app.buttons["Explore the app"].exists)
         app.buttons["Back"].tap()
-        XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 10))
 
         app.terminate()
         app.launchArguments = []
