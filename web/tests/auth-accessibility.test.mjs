@@ -4,6 +4,20 @@ import test from "node:test";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 
+test("compact desktop signup keeps the policy links inside a short first viewport", () => {
+  const compactDesktop = css.match(
+    /@media \(min-width: 761px\) and \(max-height: 820px\) \{([\s\S]*?)\n\}/,
+  )?.[1] ?? "";
+  assert.match(compactDesktop,
+    /\.email-auth--signup-gated \.email-auth__mark \{[^}]*margin-bottom:\s*16px/);
+  assert.match(compactDesktop,
+    /\.email-auth--signup-gated \.email-auth__intro \{[^}]*margin:\s*8px auto 10px/);
+  assert.match(compactDesktop,
+    /\.email-auth--signup-gated \.email-auth__demo-link \{[^}]*margin-top:\s*12px/);
+  assert.match(css,
+    /\.email-auth__legal a \{[^}]*min-height:\s*44px/);
+});
+
 function luminance(hex) {
   const channels = hex.slice(1).match(/../g).map((part) => parseInt(part, 16) / 255);
   const linear = channels.map((channel) => channel <= 0.04045

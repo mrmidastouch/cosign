@@ -829,6 +829,9 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
   .email-auth__mark { width: 112px; height: 112px; margin-bottom: 16px; }
   .email-auth__mark img { width: 90px; height: 90px; }
   .email-auth__intro { margin: 8px 0 14px; }
+  .email-auth--signup-gated .email-auth__mark { margin-bottom: 16px; }
+  .email-auth--signup-gated .email-auth__intro { margin: 8px auto 10px; }
+  .email-auth--signup-gated .email-auth__demo-link { margin-top: 12px; }
   .email-auth__form { gap: 8px; }
   .email-auth__form input { min-height: 50px; padding: 10px 14px; }
   .email-auth__form .email-auth__pill { min-height: 50px; margin-top: 4px; }
