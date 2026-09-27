@@ -15,6 +15,10 @@ test("role navigation follows the approved Creator and Brand destination order",
 test("authenticated web workspaces switch from phone tabs to a desktop rail", () => {
   assert.match(styles, /\.desk-nav\s*\{[^}]*bottom:\s*max\(10px, env\(safe-area-inset-bottom\)\)[^}]*transform:\s*translateX\(50%\)/,
     "compact screens keep the floating bottom navigation");
+  assert.match(styles, /\.desk-nav\s*\{[^}]*background:\s*var\(--desk-card-surface, var\(--surface\)\)/,
+    "navigation remains opaque on routes that do not define workspace card tokens");
+  assert.match(styles, /\.desk-nav__item\.is-current\s*\{[^}]*background:\s*var\(--desk-active-surface, var\(--surface-soft\)\)/,
+    "the selected destination retains a visible surface on every role route");
   const desktopRules = styles.match(/@media \(min-width: 1024px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.match(desktopRules, /body:has\(\.desk-nav\)\s*\{\s*padding-left:\s*240px/,
     "desktop workspace content reserves room beside its navigation rail");
