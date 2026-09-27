@@ -27,7 +27,7 @@ struct EmailAuthPreviewView: View {
     private var accountServiceAvailable: Bool { (try? CosignBackend.client) != nil }
     private var providerAvailabilityNote: String {
         guard accountServiceAvailable else {
-            return "Account sign-in isn’t connected in this Demo build. Explore the app below without an account."
+            return "Account sign-in isn’t connected in this Demo build. You can browse Creator and Brand workspaces without an account."
         }
         let unavailable = NativeSocialAuthProvider.allCases.filter {
             !NativeSocialAuthConfiguration.isEnabled($0)
@@ -194,6 +194,10 @@ struct EmailAuthPreviewView: View {
 
     private var providerChoices: some View {
         VStack(spacing: 12) {
+            if !accountServiceAvailable {
+                productPreviewCard
+                    .padding(.bottom, 6)
+            }
             authPill("Continue with Apple", black: true,
                      unavailable: !accountServiceAvailable || !NativeSocialAuthConfiguration.isEnabled(.apple)) {
                 Task { await signInWithSocialProvider(.apple) }
@@ -230,7 +234,9 @@ struct EmailAuthPreviewView: View {
             .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
             .frame(maxWidth: .infinity, minHeight: 44)
             .disabled(busy)
-            productPreviewCard
+            if accountServiceAvailable {
+                productPreviewCard
+            }
         }
     }
 

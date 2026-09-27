@@ -102,7 +102,13 @@ private struct OnboardingPreviewGateView: View {
                         onShowProductPreview: { showingProductPreview = true }
                     )
                 } else {
-                    OnboardingIntroView { introCompleted = true }
+                    OnboardingIntroView(
+                        onContinue: { introCompleted = true },
+                        onShowProductPreview: {
+                            introCompleted = true
+                            showingProductPreview = true
+                        }
+                    )
                 }
             } else {
                 FoundationView()
@@ -255,6 +261,7 @@ private struct OnboardingIntroView: View {
     ]
 
     let onContinue: () -> Void
+    let onShowProductPreview: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -370,6 +377,12 @@ private struct OnboardingIntroView: View {
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(muted)
                                     .frame(minHeight: 44)
+                            } else {
+                                Button("Explore the app", action: onShowProductPreview)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(accent)
+                                    .frame(minHeight: 44)
+                                    .accessibilityHint("Opens a read-only Creator and Brand tour.")
                             }
                         }
                         .padding(.top, 14)

@@ -273,10 +273,11 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
             {introSlideIndex > 0
               ? <button type="button" onClick={goBackInIntro}>← Back</button>
               : <span aria-hidden="true" />}
-            <button type="button" onClick={completeIntro}>Skip introduction</button>
+            {introSlideIndex < onboardingIntroSlides.length - 1 &&
+              <button type="button" onClick={completeIntro}>Skip introduction</button>}
           </div>
           <button className="email-auth__pill email-auth__pill--email" type="button" onClick={advanceIntro}>
-            Continue
+            {introSlideIndex === onboardingIntroSlides.length - 1 ? "Get started" : "Continue"}
           </button>
         </> : mode === "welcome" ? <>
           <h1 id="email-auth-title" ref={welcomeTitleRef}>Get cosigned.</h1>
