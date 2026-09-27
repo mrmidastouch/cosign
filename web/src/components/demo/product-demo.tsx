@@ -65,21 +65,25 @@ export function ProductDemo() {
         <p><strong>Preview only</strong><br />No account is signed in. Example content is labeled; nothing is saved or sent.</p>
       </aside>
 
-      <div className="product-demo__panels">
+      <div className={`product-demo__panels${destination === "Desk" ? " product-demo__panels--desk" : ""}`}>
         {destination === "Desk" && <>
           <OverviewCard creator={creator} />
-          <h2 className="product-demo__section-title">{creator ? "Your next steps" : "Campaign workflow"}</h2>
-          <SequenceCard rows={creator ? [
-            ["Explore a brief", "Review the scope and requirements."],
-            ["Apply and connect", "Keep your application attached to the campaign."],
-            ["Work together", "Track deliverables and next steps in context."],
-          ] : [
-            ["Prepare a campaign", "Set the brief, deliverables, and terms."],
-            ["Review applicants", "Keep decisions and creator details together."],
-            ["Work together", "Follow messages and deliverables in context."],
-          ]} />
-          <h2 className="product-demo__section-title">{creator ? "Explore the Board" : "Find creators"}</h2>
-          <EntryCard creator={creator} onOpen={() => setDestination(creator ? "Board" : "Creators")} />
+          <section className="product-demo__desk-section" aria-labelledby="product-demo-workflow-title">
+            <h2 id="product-demo-workflow-title" className="product-demo__section-title">{creator ? "Your next steps" : "Campaign workflow"}</h2>
+            <SequenceCard rows={creator ? [
+              ["Explore a brief", "Review the scope and requirements."],
+              ["Apply and connect", "Keep your application attached to the campaign."],
+              ["Work together", "Track deliverables and next steps in context."],
+            ] : [
+              ["Prepare a campaign", "Set the brief, deliverables, and terms."],
+              ["Review applicants", "Keep decisions and creator details together."],
+              ["Work together", "Follow messages and deliverables in context."],
+            ]} />
+          </section>
+          <section className="product-demo__desk-section" aria-labelledby="product-demo-discovery-title">
+            <h2 id="product-demo-discovery-title" className="product-demo__section-title">{creator ? "Explore the Board" : "Find creators"}</h2>
+            <EntryCard creator={creator} onOpen={() => setDestination(creator ? "Board" : "Creators")} />
+          </section>
         </>}
 
         {creator && destination === "Board" && <>

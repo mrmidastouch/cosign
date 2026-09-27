@@ -50,6 +50,8 @@ export function AppearanceSettings({ services, initialAppearance, initialLoadErr
     initialLoadError ? "error" : "ready",
   );
   const [message, setMessage] = useState<string | null>(null);
+  const appliedAppearance = saved ?? "system";
+  const hasUnsavedChoice = selected !== appliedAppearance;
 
   async function retryLoad() {
     if (state === "loading" || state === "saving") return;
@@ -67,22 +69,31 @@ export function AppearanceSettings({ services, initialAppearance, initialLoadErr
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (state !== "ready" || selected === saved) return;
+    if (state !== "ready" || !hasUnsavedChoice) return;
     setState("saving");
     setMessage(null);
+    let confirmed: Appearance | null;
     try {
-      const confirmed = await services.save(selected);
+      confirmed = await services.save(selected);
       if (confirmed !== selected) throw new Error("Appearance was not confirmed.");
-      setSaved(confirmed);
-      setMessage("Appearance saved.");
     } catch {
-      setMessage("Couldn’t save your appearance. Try again.");
-    } finally {
-      setState("ready");
+      try {
+        // A timed-out write may still have reached the server. Read it back
+        // before presenting either a successful save or a retry.
+        confirmed = await services.load();
+      } catch {
+        setState("error");
+        return;
+      }
     }
+    setSaved(confirmed);
+    setMessage(confirmed === selected
+      ? "Appearance saved."
+      : "Couldn’t save your appearance. Try again.");
+    setState("ready");
   }
 
-  return <main className={`appearance-settings appearance-settings--${selected}`}>
+  return <main className={`appearance-settings appearance-settings--${appliedAppearance}`}>
     <div className="appearance-settings__inner">
       <header>
         <img src="/cosign-wordmark.png" alt="Cosign" />
@@ -111,13 +122,15 @@ export function AppearanceSettings({ services, initialAppearance, initialLoadErr
                 </label>)}
             </div>
           </fieldset>
-          <p className="appearance-settings__hint">{selected === "system"
-            ? "Cosign follows the appearance set on your device."
-            : `Cosign is set to ${selected} across your account.`}</p>
+          <p className="appearance-settings__hint">{hasUnsavedChoice
+            ? `Save to use ${selected === "system" ? "your device appearance" : `${selected} mode`} across your account. This page shows your last confirmed setting until then.`
+            : selected === "system"
+              ? "Cosign follows the appearance set on your device."
+              : `Cosign is set to ${selected} across your account.`}</p>
           {message && <p className={message === "Appearance saved." ? "appearance-settings__saved" : "appearance-settings__error"}
             role={message === "Appearance saved." ? "status" : "alert"}>{message}</p>}
           <button className="appearance-settings__save" type="submit"
-            disabled={state === "saving" || selected === saved}>
+            disabled={state === "saving" || !hasUnsavedChoice}>
             {state === "saving" ? "Saving…" : "Save appearance"}
           </button>
         </form>}
