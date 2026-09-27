@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getSupabaseConfig } from "../../../lib/supabase/config";
 import { getSiteOrigin } from "../../../lib/site-origin";
 import { resolveEmailAuthReturnTo } from "@/lib/supabase/email-auth";
+import { emailAuthCallbackFailurePath } from "@/lib/supabase/email-auth-routing.mjs";
 import { buildSocialAuthFailureRedirect } from "@/lib/supabase/social-auth";
 import {
   emailAuthPreviewReady, passwordRecoveryPreviewReady, socialAuthPreviewReady,
@@ -11,6 +12,15 @@ import {
 } from "@/lib/onboarding-preview-gate";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
+
+function callbackFailureResponse(flow: string | null, returnTo?: string | null) {
+  const destination = flow === "oauth"
+    ? new URL(buildSocialAuthFailureRedirect(getSiteOrigin(), returnTo ?? "/app"))
+    : new URL(emailAuthCallbackFailurePath(flow), getSiteOrigin());
+  const response = NextResponse.redirect(destination, 303);
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
 
 // Handles PKCE auth codes only. The email template and redirect allowlist
 // still need project configuration before a public signup flow can use it.
@@ -42,19 +52,10 @@ export async function GET(request: NextRequest) {
   const providerReturnedError = ["error", "error_code", "error_description"]
     .some((name) => request.nextUrl.searchParams.has(name));
   if (flow === "oauth" && providerReturnedError) {
-    const redirect = NextResponse.redirect(new URL(
-      buildSocialAuthFailureRedirect(
-        getSiteOrigin(), request.nextUrl.searchParams.get("next") ?? "/app",
-      ),
-    ), 303);
-    redirect.headers.set("Cache-Control", "private, no-store");
-    return redirect;
+    return callbackFailureResponse(flow, request.nextUrl.searchParams.get("next"));
   }
   if (!code || code.length > 512) {
-    return NextResponse.json(
-      { error: "invalid_auth_callback" },
-      { status: 400, headers: privateHeaders },
-    );
+    return callbackFailureResponse(flow, request.nextUrl.searchParams.get("next"));
   }
 
   const returnTo = request.nextUrl.searchParams.get("next");
@@ -87,15 +88,14 @@ export async function GET(request: NextRequest) {
   });
 
   const flowId = request.nextUrl.searchParams.get("sb_flow_id");
-  const { error } = await supabase.auth.exchangeCodeForSession(
-    code,
-    flowId ? { flowId } : undefined,
-  );
-  if (error) {
-    return NextResponse.json(
-      { error: "auth_code_exchange_failed" },
-      { status: 400, headers: privateHeaders },
+  try {
+    const { error } = await supabase.auth.exchangeCodeForSession(
+      code,
+      flowId ? { flowId } : undefined,
     );
+    if (!error) return response;
+  } catch {
+    // Network and Auth failures use the same safe, user-facing recovery path.
   }
-  return response;
+  return callbackFailureResponse(flow, returnTo);
 }

@@ -492,6 +492,14 @@
 
 **Agent rule:** Do not add a Light/Dark toggle to onboarding or the demo unless the founder changes this decision.
 
+## APP-053 — LOCKED
+
+**Decision:** Build a dedicated Cosign experience for the founder’s iPhone Duo foldable form factor, with smooth layout behavior across its display states.
+
+**Implementation meaning:** Defer device-specific redesign and simulator experimentation until the core iOS app and website flows are working. At that end-stage pass, confirm the exact target device/simulator available, then test folded, unfolded, and any supported multi-screen layouts without regressing standard iPhone layouts.
+
+**Agent rule:** Do not start foldable-specific implementation or simulator experiments before the core product flows work; keep this planned for the end of the project.
+
 ## REL-053 — LOCKED
 
 **Decision:** The accountless `Explore the app` route is a development and review preview only. Remove it from the beta release; beta users must enter through account creation or sign-in.

@@ -11,6 +11,7 @@ import {
 } from "@/lib/onboarding-preview-gate";
 import { getOptionalSiteOrigin } from "@/lib/site-origin";
 import { resolveEmailAuthReturnTo } from "@/lib/supabase/email-auth";
+import { emailAuthCallbackErrorMessage } from "@/lib/supabase/email-auth-routing.mjs";
 import { accountlessDemoPreviewReady } from "@/lib/accountless-demo-preview";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function EmailAuthPage({ searchParams }: PageProps) {
     : query.mode === "signup" ? "signup" : "intro";
   const initialError = query.error === "social_sign_in_failed"
     ? "Sign-in didn’t finish. Try again when you’re ready."
-    : null;
+    : emailAuthCallbackErrorMessage(query.error);
   const defaultReturnTo = initialMode === "signin" ? "/app" : "/onboarding";
   const requestedReturnTo = resolveEmailAuthReturnTo(query.next, defaultReturnTo);
   const returnTo = (requestedReturnTo === "/app/support" || requestedReturnTo === "/app/support?mode=bug")

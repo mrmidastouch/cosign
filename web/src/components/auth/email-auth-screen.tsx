@@ -94,6 +94,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   type FocusTarget = Mode | "status";
   const [mode, setMode] = useState<Mode>(() => {
     if (initialMode === "signin") return "signin";
+    if (initialMode === "signup" && initialError) return "signup";
     if (introCompleted) return initialMode === "signup" ? "signup" : "welcome";
     return "intro";
   });
@@ -338,6 +339,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <div className="email-auth__gate" role="status">
             <h2>New accounts aren’t available yet.</h2>
             <p>Email confirmation for new accounts isn’t configured yet. Existing members can sign in on the website; iOS account access isn’t connected in this Demo build yet.</p>
+            {error && <p className="email-auth__error" role="alert">{error}</p>}
           </div>
           {accountlessPreviewReady && <Link className="email-auth__demo-link" href="/demo">
             <span className="email-auth__demo-icon" aria-hidden="true">
