@@ -62,6 +62,7 @@
 		84278B6BB95CCFFA5B4AC989 /* OnboardingDraftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */; };
 		84547BB39709E5D25C1CC8DD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9735B183010D838F2C47ECB7 /* Assets.xcassets */; };
 		851846996BBDDC6FFA404C63 /* PublicCampaignCardsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADBC4485F7C693C926F94750 /* PublicCampaignCardsService.swift */; };
+		89EF0A7FDDEB438917AAA154 /* NativeOnboardingFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B35BBDBDC2DE7AF9B80FFFD /* NativeOnboardingFlowUITests.swift */; };
 		8C3019A2DBFC65064BE52AA2 /* OnboardingAppearanceChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99238CE31A2B319E284F81FB /* OnboardingAppearanceChoiceView.swift */; };
 		8DE158FFFF0333340E5307F8 /* BrandCreatorDiscoveryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 414C0D90268BF09A1D3C08C9 /* BrandCreatorDiscoveryService.swift */; };
 		8EF6B9107147AF04BE9765D6 /* CreatorRankPathService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D6D4BBCF015D660957EF86D /* CreatorRankPathService.swift */; };
@@ -107,6 +108,16 @@
 		FEF886A87DEF05B3356CFED2 /* BrandApplicantsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 292C8E5E481866C3E741C995 /* BrandApplicantsView.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		F0E197BB6A1728AAACAE1771 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 79A2ADDBD07EFAB56436BD3C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 68E01B677463FF68D60E51B5;
+			remoteInfo = Cosign;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		0249BF00532B744D0DDA4815 /* BrandWorkspaceChoiceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandWorkspaceChoiceView.swift; sourceTree = "<group>"; };
 		03F75D00071ED638CDCEB348 /* CreatorFriendMessageAttemptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorFriendMessageAttemptStore.swift; sourceTree = "<group>"; };
@@ -148,6 +159,7 @@
 		54FD0C64D80BF5AA574B05E2 /* CosignBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignBackend.swift; sourceTree = "<group>"; };
 		5601CC3E70C8C62D7FD819D5 /* CampaignApplicationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignApplicationService.swift; sourceTree = "<group>"; };
 		5A39E4CBF4FDFE120516C3D1 /* CreatorCirclesPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorCirclesPanel.swift; sourceTree = "<group>"; };
+		5B35BBDBDC2DE7AF9B80FFFD /* NativeOnboardingFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeOnboardingFlowUITests.swift; sourceTree = "<group>"; };
 		5B45382C0919D86284DFD80F /* CreatorProfileAccountsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorProfileAccountsView.swift; sourceTree = "<group>"; };
 		5FCE3A063612C39FBF39127F /* NativeAuthCallbackURL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAuthCallbackURL.swift; sourceTree = "<group>"; };
 		6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignSnapshotService.swift; sourceTree = "<group>"; };
@@ -192,6 +204,7 @@
 		C3D2E09AEE392E993C3473FE /* EmailAuthPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthPreviewView.swift; sourceTree = "<group>"; };
 		C8700A372850B9D939613F8C /* CosignTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignTheme.swift; sourceTree = "<group>"; };
 		CDFF4E36F9DE568BAC82BC79 /* CreatorDealsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorDealsService.swift; sourceTree = "<group>"; };
+		CF364D85CEF09EE82AB8E4CF /* CosignUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CosignUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D290EB6DFD96071A61E72BDA /* PublicCampaignDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicCampaignDetailView.swift; sourceTree = "<group>"; };
 		D2D93BD51BF6620C2E1FD5A5 /* BrandContractsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandContractsView.swift; sourceTree = "<group>"; };
 		D2F079752FD92A6DD63687BD /* OnboardingDraftService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingDraftService.swift; sourceTree = "<group>"; };
@@ -324,6 +337,15 @@
 			path = Cosign/Sources;
 			sourceTree = "<group>";
 		};
+		1D65C30BE600CB3211FCF444 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				5B35BBDBDC2DE7AF9B80FFFD /* NativeOnboardingFlowUITests.swift */,
+			);
+			name = UITests;
+			path = Cosign/UITests;
+			sourceTree = "<group>";
+		};
 		26AA9E45BE224B6634E72A38 /* Cosign */ = {
 			isa = PBXGroup;
 			children = (
@@ -336,6 +358,7 @@
 			isa = PBXGroup;
 			children = (
 				208CC134A6ABA4604AE28C4E /* Cosign.app */,
+				CF364D85CEF09EE82AB8E4CF /* CosignUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -345,6 +368,7 @@
 			children = (
 				26AA9E45BE224B6634E72A38 /* Cosign */,
 				079786023B5CA22C180247C6 /* Sources */,
+				1D65C30BE600CB3211FCF444 /* UITests */,
 				4928EA981350ABEDF22793A8 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -372,6 +396,24 @@
 			productReference = 208CC134A6ABA4604AE28C4E /* Cosign.app */;
 			productType = "com.apple.product-type.application";
 		};
+		90EE3308F25B90F745FF4162 /* CosignUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 48D2DC945BE63DDD5837B2FA /* Build configuration list for PBXNativeTarget "CosignUITests" */;
+			buildPhases = (
+				A13A441F1846697FC722AFA8 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FF6EBC10FD895B1BD0295E9E /* PBXTargetDependency */,
+			);
+			name = CosignUITests;
+			packageProductDependencies = (
+			);
+			productName = CosignUITests;
+			productReference = CF364D85CEF09EE82AB8E4CF /* CosignUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -381,6 +423,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					90EE3308F25B90F745FF4162 = {
+						TestTargetID = 68E01B677463FF68D60E51B5;
+					};
 				};
 			};
 			buildConfigurationList = DF3F057A0A14DA79DF84B288 /* Build configuration list for PBXProject "Cosign" */;
@@ -401,6 +446,7 @@
 			projectRoot = "";
 			targets = (
 				68E01B677463FF68D60E51B5 /* Cosign */,
+				90EE3308F25B90F745FF4162 /* CosignUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -417,6 +463,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		A13A441F1846697FC722AFA8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				89EF0A7FDDEB438917AAA154 /* NativeOnboardingFlowUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E5AC085425FBDE4F61E25105 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -521,6 +575,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FF6EBC10FD895B1BD0295E9E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 68E01B677463FF68D60E51B5 /* Cosign */;
+			targetProxy = F0E197BB6A1728AAACAE1771 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		0BA1816B7C46BA47E452320D /* Preview */ = {
@@ -637,6 +699,40 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		4C21694225E65C29CEECDE10 /* Preview */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.cosign.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Cosign;
+			};
+			name = Preview;
+		};
+		62BD0533A09522115440126B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.cosign.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Cosign;
+			};
+			name = Debug;
 		};
 		B08F8D0312821D5FED22BB7E /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -759,6 +855,23 @@
 			};
 			name = Release;
 		};
+		C75726C8E3C5BEA6D3A68F7D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.cosign.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Cosign;
+			};
+			name = Release;
+		};
 		CB148599ED01EF4ECA7A249F /* Preview */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -864,6 +977,16 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		48D2DC945BE63DDD5837B2FA /* Build configuration list for PBXNativeTarget "CosignUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				62BD0533A09522115440126B /* Debug */,
+				4C21694225E65C29CEECDE10 /* Preview */,
+				C75726C8E3C5BEA6D3A68F7D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		5E3AE3E8099B948740FDA3F3 /* Build configuration list for PBXNativeTarget "Cosign" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

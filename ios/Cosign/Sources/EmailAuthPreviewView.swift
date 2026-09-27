@@ -71,7 +71,8 @@ struct EmailAuthPreviewView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Opens a read-only product demo. Nothing is saved.")
+        .accessibilityLabel("Explore the app")
+        .accessibilityHint("Opens a read-only Creator and Brand tour without an account. Nothing is saved or sent.")
         .disabled(busy)
     }
 

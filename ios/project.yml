@@ -111,6 +111,17 @@ targets:
         COSIGN_ENABLE_GOOGLE_AUTH_PREVIEW: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
         CODE_SIGNING_ALLOWED: NO
+  CosignUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Cosign/UITests
+    dependencies:
+      - target: Cosign
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.cosign.uitests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   Cosign:
     build:
@@ -122,3 +133,8 @@ schemes:
         Cosign: all
     run:
       config: Preview
+    test:
+      config: Preview
+      targets:
+        - name: CosignUITests
+          parallelizable: false
