@@ -27,7 +27,7 @@ struct EmailAuthPreviewView: View {
     private var accountServiceAvailable: Bool { (try? CosignBackend.client) != nil }
     private var providerAvailabilityNote: String {
         guard accountServiceAvailable else {
-            return "Account sign-in isn’t connected in this Demo build. You can browse Creator and Brand workspaces without an account."
+            return "Account access isn’t connected in this Demo build. Sign-in and sign-up aren’t available yet. You can browse Creator and Brand workspaces without an account."
         }
         let unavailable = NativeSocialAuthProvider.allCases.filter {
             !NativeSocialAuthConfiguration.isEnabled($0)
@@ -348,7 +348,7 @@ struct EmailAuthPreviewView: View {
                             .foregroundStyle(ink)
                         Text(accountServiceAvailable
                              ? "We’re finishing the confirmation-email link so sign-up can return safely to Cosign. Existing members can sign in from the app or website."
-                             : "Account access isn’t connected in this Demo build. You can explore the app below without an account.")
+                             : "Account access isn’t connected in this Demo build. Sign-in and sign-up aren’t available yet. You can explore Creator and Brand workspaces below without an account.")
                             .font(.footnote)
                             .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)

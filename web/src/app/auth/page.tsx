@@ -20,8 +20,9 @@ type PageProps = { searchParams: Promise<{ next?: string; mode?: string; error?:
 export default async function EmailAuthPage({ searchParams }: PageProps) {
   const query = await searchParams;
   if (!emailSignInReady()) {
-    return <PublicStatusPage title="Account access" intro="Cosign account access is not connected in this website preview." sections={[
-      { heading: "Try again later", body: "Once the shared account connection is available, you can sign in here with the same Cosign account used by the app." },
+    return <PublicStatusPage title="Account access" intro="Sign-in and sign-up aren’t connected in this website preview yet." sections={[
+      { heading: "Product preview", body: "You can explore the read-only Creator and Brand workspaces without an account. Example content is labeled; nothing is saved or sent." },
+      { heading: "Shared account", body: "Once account access is configured, the same Cosign account will work on the website and iOS app." },
     ]} />;
   }
   let siteOrigin: string | null = null;

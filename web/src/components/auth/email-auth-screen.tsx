@@ -333,7 +333,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <p className="email-auth__intro">Use email to start your Creator or Brand setup.</p>
           <div className="email-auth__gate" role="status">
             <h2>New accounts aren’t available yet.</h2>
-            <p>We’re finishing email confirmation for new accounts. Existing members can sign in here or in the app.</p>
+            <p>Email confirmation for new accounts isn’t configured yet. Existing members can sign in on the website; iOS account access isn’t connected in this Demo build yet.</p>
           </div>
           <Link className="email-auth__demo-link" href="/demo">
             <span className="email-auth__demo-icon" aria-hidden="true">

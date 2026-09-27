@@ -16,7 +16,7 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         let app = XCUIApplication()
         let introTitle = app.staticTexts["Creator and brand work, together."]
 
-        app.launchArguments = ["-cosign.onboardingIntro.completed.v1", "NO"]
+        app.launchArguments = ["-cosign.resetIntroForUITests"]
         app.launch()
 
         XCTAssertTrue(introTitle.waitForExistence(timeout: 10))
@@ -31,6 +31,17 @@ final class NativeOnboardingFlowUITests: XCTestCase {
 
         app.buttons["Continue"].tap()
         app.buttons["Get started"].tap()
+
+        XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
+        let unavailableAccountNote = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@", "Sign-in and sign-up aren’t available yet")
+        ).firstMatch
+        XCTAssertTrue(unavailableAccountNote.exists)
+        app.buttons["Create an account"].tap()
+        XCTAssertTrue(app.staticTexts["Email sign-up isn’t ready yet"].waitForExistence(timeout: 5))
+        XCTAssertTrue(unavailableAccountNote.exists)
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
 
         app.terminate()
         app.launchArguments = []

@@ -2,6 +2,14 @@ import SwiftUI
 
 @main
 struct CosignApp: App {
+    init() {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-cosign.resetIntroForUITests") {
+            UserDefaults.standard.removeObject(forKey: "cosign.onboardingIntro.completed.v1")
+        }
+#endif
+    }
+
     var body: some Scene {
         WindowGroup {
             if Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_ONBOARDING_PREVIEW") as? String == "YES" {
