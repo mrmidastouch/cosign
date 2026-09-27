@@ -31,7 +31,8 @@ export default async function CreatorProfileEditPage() {
       ? await createProfileMediaPreviewUrl(client, profile.avatar_path).catch(() => null)
       : null;
     return <CreatorProfileEditor initial={profile} initialAvatarUrl={avatarUrl} appearance={appearance}
-      appearanceHref={appearanceSettingsPreviewReady() ? "/settings/appearance?role=creator" : undefined}
+      appearanceHref={appearanceSettingsPreviewReady()
+        ? "/settings/appearance?role=creator&from=profile" : undefined}
       supportEnabled={supportTicketsPreviewReady()}/>;
   } catch {
     return <ProfileEditorLoadFailure role="creator" backHref="/app/creator/desk"

@@ -138,6 +138,18 @@ test("appearance settings preserves a validated Brand workspace on return", () =
   );
 });
 
+test("appearance returns to profile settings only from a known profile entry", () => {
+  const workspaceId = "10000000-0000-0000-0000-000000000001";
+  assert.equal(appearanceSettingsBackHref("creator", undefined, "profile"),
+    "/app/creator/profile/edit");
+  assert.equal(appearanceSettingsBackHref("brand", workspaceId, "profile"),
+    `/app/brand/profile/edit?workspace=${workspaceId}`);
+  assert.equal(appearanceSettingsBackHref("creator", undefined, "unknown"),
+    "/app/creator/office");
+  assert.equal(appearanceSettingsBackHref("brand", "/attacker.example", "profile"),
+    "/app/brand/desk");
+});
+
 test("appearance settings never reflects an untrusted return path", () => {
   assert.equal(appearanceSettingsBackHref("brand", "/attacker.example"), "/app/brand/desk");
   assert.equal(appearanceSettingsBackHref("other", "/attacker.example"), "/app");

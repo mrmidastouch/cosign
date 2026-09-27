@@ -54,7 +54,7 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
     return <BrandProfileEditor initial={profile} initialAvatarUrl={avatarUrl}
       workspaceId={resume.workspaceId} appearance={appearance}
       appearanceHref={appearanceSettingsPreviewReady()
-        ? `/settings/appearance?role=brand&workspace=${encodeURIComponent(resume.workspaceId)}`
+        ? `/settings/appearance?role=brand&workspace=${encodeURIComponent(resume.workspaceId)}&from=profile`
         : undefined}
       billingEnabled={brandBillingPreviewReady()}
       supportEnabled={supportTicketsPreviewReady()}/>;

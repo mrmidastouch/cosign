@@ -9,7 +9,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-type SearchParams = Promise<{ role?: string; workspace?: string }>;
+type SearchParams = Promise<{ role?: string; workspace?: string; from?: string }>;
 
 export default async function AppearanceSettingsPage({
   searchParams,
@@ -27,10 +27,10 @@ export default async function AppearanceSettingsPage({
     initialLoadError = true;
   }
 
-  const { role, workspace } = await searchParams;
+  const { role, workspace, from } = await searchParams;
   return <ConnectedAppearanceSettings
     initialAppearance={initialAppearance}
     initialLoadError={initialLoadError}
-    backHref={appearanceSettingsBackHref(role, workspace)}
+    backHref={appearanceSettingsBackHref(role, workspace, from)}
   />;
 }
