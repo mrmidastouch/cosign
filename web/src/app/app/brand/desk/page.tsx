@@ -33,7 +33,7 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
     return null;
   });
   const appearance = await appearancePromise ?? "system";
-  if (!resume) return <DeskEntryFailure role="brand" appearance={appearance}/>;
+  if (!resume) return <DeskEntryFailure role="brand" appearance={appearance} workspaceId={workspace}/>;
   if (resume.kind === "choose_brand_workspace") {
     return <div className={`role-desk role-desk--${appearance}`}>
       <main className="desk-workspace-chooser">

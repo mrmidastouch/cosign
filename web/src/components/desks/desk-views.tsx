@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { BrandCampaignSummary } from "@/lib/supabase/brand-campaign-summaries";
 import type { CreatorDealCard } from "@/lib/supabase/creator-deals";
 import type { PublicCampaignCard } from "@/lib/supabase/public-campaign-cards";
-import { brandDeskPriorities, creatorDeskNextStep } from "@/lib/desks/desk-model";
+import { brandDeskPriorities, creatorDeskNextStep, deskRetryTarget } from "@/lib/desks/desk-model";
 import { CreatorDeskGreeting } from "./creator-greeting";
 import { DeskNavigation } from "./desk-navigation";
 import { formatMinorCurrency } from "@/lib/money-format.mjs";
@@ -35,10 +35,22 @@ function formatCampaignPay(card: PublicCampaignCard): string | null {
   return formatMinorCurrency(card.flat_pay_minor, card.currency_code);
 }
 
-function RetryPanel({ title }: { title: string }) {
+function DeskRetryForm({ role, workspaceId, primary = false }: {
+  role: "creator" | "brand"; workspaceId?: string; primary?: boolean;
+}) {
+  const target = deskRetryTarget(role, workspaceId);
+  return <form action={target.action} method="get">
+    {target.workspaceId && <input type="hidden" name="workspace" value={target.workspaceId}/>}
+    <button className={primary ? "onboarding-start__primary" : undefined} type="submit">Try again</button>
+  </form>;
+}
+
+function RetryPanel({ title, role, workspaceId }: {
+  title: string; role: "creator" | "brand"; workspaceId?: string;
+}) {
   return <div className="desk-state" role="alert">
     <p>{title}</p>
-    <form action="" method="get"><button type="submit">Try again</button></form>
+    <DeskRetryForm role={role} workspaceId={workspaceId}/>
   </div>;
 }
 
@@ -58,9 +70,10 @@ function ProfileEditLink({ role, name, href, avatarUrl }: {
   </Link>;
 }
 
-export function DeskEntryFailure({ role, appearance }: {
+export function DeskEntryFailure({ role, appearance, workspaceId }: {
   role: "creator" | "brand";
   appearance: "light" | "dark" | "system";
+  workspaceId?: string;
 }) {
   const label = role === "creator" ? "Creator" : "Brand";
   return <div className={`role-desk role-desk--${appearance}`}>
@@ -68,7 +81,7 @@ export function DeskEntryFailure({ role, appearance }: {
       <p className="role-desk__eyebrow">{label} Desk</p>
       <h1>Your Desk could not load.</h1>
       <p>Your account and workspace were not changed. Reload to check the current server state.</p>
-      <form action="" method="get"><button className="onboarding-start__primary" type="submit">Try again</button></form>
+      <DeskRetryForm role={role} workspaceId={workspaceId} primary/>
     </main>
   </div>;
 }
@@ -131,7 +144,7 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
       <section className="role-desk__section" aria-labelledby="creator-work-heading">
         <div className="role-desk__section-title"><div><p className="role-desk__eyebrow">Your current priorities</p><h2 id="creator-work-heading">Open work</h2></div>
           {ready.deals && <Link href="/deals">All deals</Link>}</div>
-        {dealLoadFailed ? <RetryPanel title="Your work could not load."/> : currentDeals.length === 0
+        {dealLoadFailed ? <RetryPanel title="Your work could not load." role="creator"/> : currentDeals.length === 0
           ? <div className="desk-empty"><h3>No open deals yet</h3><p>When a Brand accepts your application or reaches out, your work will appear here.</p></div>
           : <div className="role-desk__cards">{currentDeals.slice(0, 3).map((deal) => {
               const href = ready.workspace ? `/deals/${deal.deal_id}` : ready.deals ? "/deals" : null;
@@ -146,7 +159,7 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
       <section className="role-desk__section" aria-labelledby="creator-campaigns-heading">
         <div className="role-desk__section-title"><div><p className="role-desk__eyebrow">TikTok Shop · UGC · Meta Ads</p><h2 id="creator-campaigns-heading">Open postings</h2></div>
           {ready.board && <Link href="/board">Browse Board</Link>}</div>
-        {campaignLoadFailed ? <RetryPanel title="Current campaign postings could not load."/> : campaigns.length === 0
+        {campaignLoadFailed ? <RetryPanel title="Current campaign postings could not load." role="creator"/> : campaigns.length === 0
           ? <div className="desk-empty"><h3>No current postings</h3><p>New public opportunities will appear here when Brands publish them.</p></div>
           : <div className="role-desk__cards">{campaigns.slice(0, 3).map((campaign) => {
               const pay = formatCampaignPay(campaign);
@@ -227,7 +240,8 @@ export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
       <section className="role-desk__section" aria-labelledby="brand-overview-heading">
         <div className="role-desk__section-title"><div><p className="role-desk__eyebrow">Current priorities</p><h2 id="brand-overview-heading">Brand overview</h2></div>
           {ready.creators && <Link href={`/brand/creators?${workspaceQuery}`}>Explore creators</Link>}</div>
-        {campaignLoadFailed ? <RetryPanel title="Campaign summaries could not load."/> :
+        {campaignLoadFailed ? <RetryPanel title="Campaign summaries could not load."
+          role="brand" workspaceId={workspaceId}/> :
           <div className="brand-desk__overview">
             <div><strong>{activeCampaignCount}</strong><span>Published or paused campaigns in this view</span></div>
             <div><strong>{pendingApplicationCount}</strong><span>Applications awaiting review in this view</span></div>

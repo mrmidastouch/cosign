@@ -9,6 +9,14 @@ export function deskEntryDestination(
   return role === "creator" ? "/app/creator/desk" : "/app/brand/desk";
 }
 
+export function deskRetryTarget(
+  role: "creator" | "brand", workspaceId?: string,
+): { action: string; workspaceId: string | null } {
+  return role === "brand"
+    ? { action: "/app/brand/desk", workspaceId: workspaceId || null }
+    : { action: "/app/creator/desk", workspaceId: null };
+}
+
 export type CreatorDeskNextStep = {
   title: string;
   detail: string;

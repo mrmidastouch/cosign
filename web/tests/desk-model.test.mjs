@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { brandDeskPriorities, creatorDeskNextStep, deskEntryDestination } from "../src/lib/desks/desk-model.ts";
+import { brandDeskPriorities, creatorDeskNextStep, deskEntryDestination, deskRetryTarget } from "../src/lib/desks/desk-model.ts";
 
 const deal = (deal_stage, overrides = {}) => ({
   deal_id: "d89b9a92-0956-4ea3-9a31-40c45f55fa05",
@@ -54,6 +54,19 @@ test("completed onboarding links only to the enabled role-specific Desk", () => 
   assert.equal(deskEntryDestination("creator", { creator: true, brand: false }), "/app/creator/desk");
   assert.equal(deskEntryDestination("brand", { creator: false, brand: true }), "/app/brand/desk");
   assert.equal(deskEntryDestination("brand", { creator: true, brand: false }), null);
+});
+
+test("Brand Desk retry retains the selected workspace while Creator retry stays role scoped", () => {
+  const workspaceId = "8e5f58cf-5abc-44b6-a018-6a48a53743b0";
+  assert.deepEqual(deskRetryTarget("brand", workspaceId), {
+    action: "/app/brand/desk", workspaceId,
+  });
+  assert.deepEqual(deskRetryTarget("brand"), {
+    action: "/app/brand/desk", workspaceId: null,
+  });
+  assert.deepEqual(deskRetryTarget("creator", workspaceId), {
+    action: "/app/creator/desk", workspaceId: null,
+  });
 });
 
 test("Creator empty Desk offers the Board only when the Board route is enabled", () => {
