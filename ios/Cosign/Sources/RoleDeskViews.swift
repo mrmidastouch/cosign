@@ -1544,6 +1544,11 @@ struct BrandDeskView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var path: [Destination] = []
     @State private var campaigns: [BrandCampaignSummary] = []
+    @State private var creatorPreviewRows: [BrandDiscoverableCreator] = []
+    @State private var creatorPortraits: [UUID: URL] = [:]
+    @State private var creatorsLoading = true
+    @State private var creatorsFailed = false
+    @State private var creatorGeneration = 0
     @State private var loading = true
     @State private var failed = false
     @State private var unreadCount: Int?
@@ -1588,6 +1593,11 @@ struct BrandDeskView: View {
                         priorities.padding(.top, 12)
                         sectionHeading("Campaigns", eyebrow: "Latest activity").padding(.top, 28)
                         campaignList.padding(.top, 12)
+                        if creatorsReady {
+                            sectionHeading("Creators to explore", eyebrow: "Published profiles")
+                                .padding(.top, 28)
+                            creatorPreview.padding(.top, 12)
+                        }
                         if contractsReady {
                             NavigationLink(value: Destination.contracts) {
                                 HStack(spacing: 12) {
@@ -1670,6 +1680,9 @@ struct BrandDeskView: View {
         }
         .preferredColorScheme(colorScheme(for: appearance))
         .task(id: workspaceID) { await refresh() }
+        .task(id: workspaceID) {
+            if creatorsReady { await refreshCreatorPreview() }
+        }
     }
 
     private var header: some View {
@@ -1768,6 +1781,103 @@ struct BrandDeskView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private var creatorPreview: some View {
+        if creatorsLoading {
+            statePanel("Loading published Creators…")
+        } else if creatorsFailed {
+            VStack(spacing: 9) {
+                statePanel("Creators couldn't load for this workspace.")
+                Button("Try again") { Task { await refreshCreatorPreview() } }
+                    .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
+                    .frame(minHeight: 44)
+            }
+        } else if creatorPreviewRows.isEmpty {
+            emptyPanel(
+                title: "No published Creators to show yet",
+                detail: "Creator profiles will appear here when people publish them and discovery is available."
+            )
+        } else {
+            VStack(spacing: 0) {
+                ForEach(creatorPreviewRows) { creator in
+                    NavigationLink {
+                        PublishedProfileView(handle: creator.creator_handle)
+                            .preferredColorScheme(colorScheme(for: appearance))
+                    } label: {
+                        HStack(spacing: 12) {
+                            creatorPreviewPortrait(creator)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(creator.creator_display_name)
+                                    .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                                    .lineLimit(1)
+                                Text("@\(creator.creator_handle)")
+                                    .font(.caption).foregroundStyle(muted).lineLimit(1)
+                                if let detail = creatorPreviewDetail(creator) {
+                                    Text(detail)
+                                        .font(.caption2).foregroundStyle(muted).lineLimit(1)
+                                }
+                            }
+                            Spacer(minLength: 8)
+                            Text("View")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(CosignTheme.purple)
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 74)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("View \(creator.creator_display_name)'s profile")
+                    if creator.id != creatorPreviewRows.last?.id {
+                        Divider().padding(.leading, 70)
+                    }
+                }
+            }
+            .background(surface, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(
+                dark ? Color.white.opacity(0.1) : CosignTheme.lavenderWash, lineWidth: 1
+            ))
+            NavigationLink(value: Destination.creators) {
+                Label("Explore more Creators", systemImage: "arrow.right")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(CosignTheme.purple)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    private func creatorPreviewPortrait(_ creator: BrandDiscoverableCreator) -> some View {
+        Group {
+            if let url = creatorPortraits[creator.id] {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image { image.resizable().scaledToFill() }
+                    else { creatorPreviewInitial(creator) }
+                }
+            } else {
+                creatorPreviewInitial(creator)
+            }
+        }
+        .frame(width: 44, height: 44)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+    }
+
+    private func creatorPreviewInitial(_ creator: BrandDiscoverableCreator) -> some View {
+        Text(String(creator.creator_display_name.prefix(1)).uppercased())
+            .font(.headline.weight(.bold))
+            .foregroundStyle(CosignTheme.purple)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(CosignTheme.lavenderWash)
+    }
+
+    private func creatorPreviewDetail(_ creator: BrandDiscoverableCreator) -> String? {
+        let niches = creator.creator_niches.prefix(2).joined(separator: " · ")
+        if !niches.isEmpty { return niches }
+        let campaignTypes = creator.creator_campaign_types.prefix(2).map(typeLabel)
+            .joined(separator: " · ")
+        return campaignTypes.isEmpty ? nil : campaignTypes
     }
 
     private var priorityCampaigns: [BrandCampaignSummary] {
@@ -1874,6 +1984,39 @@ struct BrandDeskView: View {
     private var retryButton: some View {
         Button("Try again") { Task { await refresh() } }
             .buttonStyle(.borderedProminent).tint(CosignTheme.purple).frame(minHeight: 44)
+    }
+
+    @MainActor private func refreshCreatorPreview() async {
+        creatorGeneration += 1
+        let request = creatorGeneration
+        creatorsLoading = true
+        creatorsFailed = false
+        creatorPreviewRows = []
+        creatorPortraits = [:]
+        do {
+            guard case .ready(let resolvedID, _, _) = try await OnboardingResumeService.brand(
+                selectedWorkspaceID: workspaceID
+            ), resolvedID == workspaceID else {
+                throw OnboardingResumeError.workspaceUnavailable
+            }
+            let page = try await BrandCreatorDiscoveryService.list(
+                workspaceID: workspaceID, limit: 4
+            )
+            guard !Task.isCancelled, request == creatorGeneration else { return }
+            creatorPreviewRows = page.creators
+            creatorsLoading = false
+            for creator in page.creators {
+                guard !Task.isCancelled, request == creatorGeneration else { return }
+                if let url = await BrandCreatorDiscoveryService.portraitURL(for: creator) {
+                    guard !Task.isCancelled, request == creatorGeneration else { return }
+                    creatorPortraits[creator.id] = url
+                }
+            }
+        } catch {
+            guard !Task.isCancelled, request == creatorGeneration else { return }
+            creatorsLoading = false
+            creatorsFailed = true
+        }
     }
 
     private func refresh() async {
