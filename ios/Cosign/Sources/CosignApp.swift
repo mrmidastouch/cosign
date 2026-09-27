@@ -248,12 +248,8 @@ private struct OnboardingPreviewGateView: View {
         } catch {
             recoveryRequired = false
             checked = true
-            alertTitle = callbackKind == .recovery
-                ? "Reset link unavailable"
-                : "Confirmation link unavailable"
-            alertMessage = callbackKind == .recovery
-                ? "This reset link is invalid or expired. Return to sign in and request a new one."
-                : "This confirmation link is invalid or expired. Return to sign in and request a new one."
+            alertTitle = callbackKind.failureTitle
+            alertMessage = callbackKind.failureMessage
             showingAlert = true
         }
     }

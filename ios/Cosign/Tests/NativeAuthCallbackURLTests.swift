@@ -18,6 +18,10 @@ enum NativeAuthCallbackURLTests {
         )
         precondition(NativeAuthCallbackURL.make(bundleIdentifier: bundleID, path: "/unknown") == nil)
         precondition(NativeAuthCallbackURL.make(bundleIdentifier: "invalid", path: "/recovery") == nil)
+        precondition(NativeEmailAuthCallbackKind.recovery.failureTitle == "Reset link unavailable")
+        precondition(NativeEmailAuthCallbackKind.recovery.failureMessage.contains("request a new reset link"))
+        precondition(NativeEmailAuthCallbackKind.signupConfirmation.failureTitle == "Confirmation link unavailable")
+        precondition(NativeEmailAuthCallbackKind.signupConfirmation.failureMessage.contains("request a new confirmation email"))
         precondition(NativeAuthCallbackURL.matchesAuthorizationCallback(
             URL(string: "com.example.cosign://auth/oauth?code=one-time-code")!,
             bundleIdentifier: bundleID,

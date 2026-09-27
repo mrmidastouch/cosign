@@ -195,11 +195,6 @@ enum EmailRecoveryError: Error {
 }
 
 enum NativeEmailAuthConfiguration {
-    enum CallbackKind: Equatable {
-        case recovery
-        case signupConfirmation
-    }
-
     private static var authPreviewEnabled: Bool {
         let info = Bundle.main.infoDictionary ?? [:]
         return info["COSIGN_ENABLE_ONBOARDING_PREVIEW"] as? String == "YES"
@@ -233,7 +228,7 @@ enum NativeEmailAuthConfiguration {
         )
     }
 
-    static func callbackKind(for url: URL) -> CallbackKind? {
+    static func callbackKind(for url: URL) -> NativeEmailAuthCallbackKind? {
         guard authPreviewEnabled,
               let expected = callbackURL(path: "/recovery"),
               let incoming = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -242,7 +237,7 @@ enum NativeEmailAuthConfiguration {
               incoming.user == nil,
               incoming.password == nil,
               incoming.fragment == nil else { return nil }
-        let kind: CallbackKind
+        let kind: NativeEmailAuthCallbackKind
         switch incoming.path {
         case "/recovery" where recoveryEnabled:
             kind = .recovery

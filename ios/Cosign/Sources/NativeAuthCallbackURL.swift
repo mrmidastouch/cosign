@@ -1,5 +1,26 @@
 import Foundation
 
+enum NativeEmailAuthCallbackKind: Equatable {
+    case recovery
+    case signupConfirmation
+
+    var failureTitle: String {
+        switch self {
+        case .recovery: "Reset link unavailable"
+        case .signupConfirmation: "Confirmation link unavailable"
+        }
+    }
+
+    var failureMessage: String {
+        switch self {
+        case .recovery:
+            "We couldn’t verify this link. It may have expired or already been used. Return to sign in and request a new reset link."
+        case .signupConfirmation:
+            "We couldn’t verify this link. It may have expired or already been used. Return to create an account and request a new confirmation email."
+        }
+    }
+}
+
 enum NativeAuthCallbackURL {
     static func make(bundleIdentifier: String?, path: String) -> URL? {
         guard let bundleIdentifier,
