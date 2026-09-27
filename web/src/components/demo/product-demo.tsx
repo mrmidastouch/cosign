@@ -66,7 +66,7 @@ export function ProductDemo() {
       </button>)}
     </div>
 
-    <section className="product-demo__content" aria-live="polite">
+    <section className="product-demo__content">
       <p className="product-demo__eyebrow">{creator ? "CREATOR WORKSPACE" : "BRAND WORKSPACE"}</p>
       <h1 id="product-demo-title" ref={titleRef} tabIndex={-1}>{copy.title}</h1>
       <p className="product-demo__lede">{copy.description}</p>
