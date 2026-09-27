@@ -7,6 +7,7 @@ import {
 } from "@/lib/onboarding-preview-gate";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { loadAppearance } from "@/lib/supabase/appearance";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -19,6 +20,7 @@ export default async function BrandCampaignsPage({ searchParams }: PageProps) {
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/");
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const { workspace } = await searchParams;
   if (workspace && !uuidPattern.test(workspace)) notFound();
   const resume = await loadBrandOnboardingResume(client, workspace).catch((cause: unknown) => {
@@ -28,7 +30,7 @@ export default async function BrandCampaignsPage({ searchParams }: PageProps) {
     throw cause;
   });
   if (resume.kind === "choose_brand_workspace") {
-    return <main className="brand-campaigns__chooser">
+    return <main className={`role-desk role-desk--brand role-desk--${appearance} brand-campaigns__chooser`}>
       <h1>Choose a Brand workspace</h1>
       <p>Select the workspace whose campaigns you want to manage.</p>
       <ul>{resume.workspaces.map((option) => <li key={option.workspaceId}>
@@ -39,7 +41,7 @@ export default async function BrandCampaignsPage({ searchParams }: PageProps) {
     </main>;
   }
   if (resume.kind !== "brand_ready") notFound();
-  return <ConnectedBrandCampaigns workspaceId={resume.workspaceId}
+  return <ConnectedBrandCampaigns appearance={appearance} workspaceId={resume.workspaceId}
     brandName={resume.brandName} inboxReady={brandInboxPreviewReady()}
     creatorsReady={brandCreatorDiscoveryPreviewReady()}
     contractsReady={brandContractsPreviewReady()}

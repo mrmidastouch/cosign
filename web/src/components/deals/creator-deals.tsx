@@ -30,12 +30,12 @@ const stageLabel: Record<CreatorDealStage, string> = {
   read_only_archive: "Archived",
 };
 
-export function CreatorDeals({ chatReady = false, roomReady = false,
+export function CreatorDeals({ appearance = "system", chatReady = false, roomReady = false,
   notificationsReady = false, workspaceReady = false, deskReady = false,
   boardReady = false, communityReady = false }: {
   chatReady?: boolean; roomReady?: boolean; notificationsReady?: boolean;
   workspaceReady?: boolean; deskReady?: boolean; boardReady?: boolean;
-  communityReady?: boolean;
+  communityReady?: boolean; appearance?: "light" | "dark" | "system";
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [deals, setDeals] = useState<DealWithAvatar[]>([]);
@@ -88,7 +88,7 @@ export function CreatorDeals({ chatReady = false, roomReady = false,
     }
   }
 
-  return <div className="creator-board creator-deals">
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} creator-board creator-deals`}>
     <header className="creator-board__header">
       <img src="/cosign-wordmark.png" alt="Cosign" />
       <span className="creator-board__header-label">Creator</span>

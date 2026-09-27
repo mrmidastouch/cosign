@@ -8,6 +8,7 @@ import {
 } from "@/lib/onboarding-preview-gate";
 import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inbox";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { loadAppearance } from "@/lib/supabase/appearance";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -22,10 +23,11 @@ export default async function BrandInboxPage({
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/");
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const options = await listActiveBrandInboxWorkspaces(client, data.user.id);
   if (options.length === 0) notFound();
   if (!workspace && options.length > 1) {
-    return <main className="brand-campaigns__chooser">
+    return <main className={`role-desk role-desk--brand role-desk--${appearance} brand-campaigns__chooser`}>
       <h1>Choose a Brand workspace</h1>
       <p>Select the workspace whose conversations you want to see.</p>
       <ul>{options.map((option) => <li key={option.id}>
@@ -39,7 +41,7 @@ export default async function BrandInboxPage({
     ? options.find((option) => option.id === workspace.toLowerCase())
     : options[0];
   if (!selected) notFound();
-  return <BrandPrivateInbox workspaceId={selected.id} brandName={selected.name}
+  return <BrandPrivateInbox appearance={appearance} workspaceId={selected.id} brandName={selected.name}
     campaignReady={brandCampaignPreviewReady()}
     creatorsReady={brandCreatorDiscoveryPreviewReady()}
     contractsReady={brandContractsPreviewReady()}

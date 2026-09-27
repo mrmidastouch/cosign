@@ -45,9 +45,10 @@ function stateLabel(summary: BrandCampaignSummary): string {
   return labels[summary.campaign_state];
 }
 
-export function ConnectedBrandCampaigns({ workspaceId, brandName, inboxReady = false,
+export function ConnectedBrandCampaigns({ appearance = "system", workspaceId, brandName, inboxReady = false,
   creatorsReady = false, contractsReady = false, deskReady = false }: {
   workspaceId: string; brandName: string; inboxReady?: boolean;
+  appearance?: "light" | "dark" | "system";
   creatorsReady?: boolean; contractsReady?: boolean; deskReady?: boolean;
 }) {
   const services = useMemo<BrandCampaignServices>(() => {
@@ -59,15 +60,16 @@ export function ConnectedBrandCampaigns({ workspaceId, brandName, inboxReady = f
       }),
     };
   }, []);
-  return <BrandCampaigns workspaceId={workspaceId} brandName={brandName}
+  return <BrandCampaigns appearance={appearance} workspaceId={workspaceId} brandName={brandName}
     services={services} inboxReady={inboxReady} creatorsReady={creatorsReady}
     contractsReady={contractsReady} deskReady={deskReady} />;
 }
 
-export function BrandCampaigns({ workspaceId, brandName, services, inboxReady = false,
+export function BrandCampaigns({ appearance = "system", workspaceId, brandName, services, inboxReady = false,
   creatorsReady = false, contractsReady = false, deskReady = false }: {
   workspaceId: string;
   brandName: string;
+  appearance?: "light" | "dark" | "system";
   services: BrandCampaignServices;
   inboxReady?: boolean;
   creatorsReady?: boolean;
@@ -147,7 +149,7 @@ export function BrandCampaigns({ workspaceId, brandName, services, inboxReady = 
     ["published", "paused"].includes(campaign.campaign_state),
   ).map((campaign) => campaign.campaign_type));
 
-  return <div className="brand-campaigns">
+  return <div className={`role-desk role-desk--brand role-desk--${appearance} brand-campaigns`}>
     <header className="brand-campaigns__header">
       <img src="/cosign-wordmark.png" alt="Cosign" />
       <span>{brandName}</span>

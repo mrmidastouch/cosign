@@ -7,6 +7,7 @@ import {
 } from "@/lib/onboarding-preview-gate";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
+import { loadAppearance } from "@/lib/supabase/appearance";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -16,9 +17,10 @@ export default async function BoardPage() {
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/");
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const resume = await loadCreatorOnboardingResume(client);
   if (resume.kind !== "creator_ready") notFound();
-  return <ConnectedCreatorBoard deskReady={creatorDeskPreviewReady()}
+  return <ConnectedCreatorBoard appearance={appearance} deskReady={creatorDeskPreviewReady()}
     dealsReady={creatorDealsPreviewReady()}
     communityReady={creatorCommunityPreviewReady()}/>;
 }

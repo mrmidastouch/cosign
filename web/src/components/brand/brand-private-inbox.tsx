@@ -21,10 +21,11 @@ const kinds: { key: CampaignType; label: string }[] = [
   { key: "meta_ads", label: "Meta Ads" },
 ];
 
-export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = false,
+export function BrandPrivateInbox({ appearance = "system", workspaceId, brandName, campaignReady = false,
   roomReady = false, notificationsReady = false, creatorsReady = false,
   contractsReady = false, deskReady = false }: {
   workspaceId: string; brandName: string; campaignReady?: boolean;
+  appearance?: "light" | "dark" | "system";
   roomReady?: boolean; notificationsReady?: boolean; creatorsReady?: boolean;
   contractsReady?: boolean;
   deskReady?: boolean;
@@ -108,7 +109,7 @@ export function BrandPrivateInbox({ workspaceId, brandName, campaignReady = fals
     }
   }
 
-  return <div className="brand-campaigns brand-inbox">
+  return <div className={`role-desk role-desk--brand role-desk--${appearance} brand-campaigns brand-inbox`}>
     <header className="brand-campaigns__header">
       <img src="/cosign-wordmark.png" alt="Cosign" />
       <span>{brandName}</span>

@@ -6,6 +6,7 @@ import { loadAppearance, saveAppearance } from "../src/lib/supabase/appearance.t
 
 const userId = "10000000-0000-0000-0000-000000000001";
 const appearanceCss = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 function cssRule(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -21,6 +22,13 @@ function cssColor(rule, property) {
 
 function declaredColor(rule, property) {
   const value = rule.match(new RegExp(`(?<![\\w-])${property}:\\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)`, "i"))?.[1];
+  return value?.length === 4
+    ? `#${[...value.slice(1)].map((channel) => channel + channel).join("")}`
+    : value?.toLowerCase();
+}
+
+function declaredToken(rule, name) {
+  const value = rule.match(new RegExp(`${name}:\\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)`, "i"))?.[1];
   return value?.length === 4
     ? `#${[...value.slice(1)].map((channel) => channel + channel).join("")}`
     : value?.toLowerCase();
@@ -133,6 +141,94 @@ test("appearance settings preserves a validated Brand workspace on return", () =
 test("appearance settings never reflects an untrusted return path", () => {
   assert.equal(appearanceSettingsBackHref("brand", "/attacker.example"), "/app/brand/desk");
   assert.equal(appearanceSettingsBackHref("other", "/attacker.example"), "/app");
+});
+
+test("authenticated Board, Deals, and Brand work routes load the saved account appearance", () => {
+  const routes = [
+    ["../src/app/board/page.tsx", "ConnectedCreatorBoard", "board/creator-board.tsx", "role-desk--creator"],
+    ["../src/app/deals/page.tsx", "CreatorDeals", "deals/creator-deals.tsx", "role-desk--creator"],
+    ["../src/app/brand/campaigns/page.tsx", "ConnectedBrandCampaigns", "brand/brand-campaigns.tsx", "role-desk--brand"],
+    ["../src/app/brand/creators/page.tsx", "ConnectedBrandCreatorDiscovery", "brand/brand-creator-discovery.tsx", "role-desk--brand"],
+    ["../src/app/brand/contracts/page.tsx", "BrandContracts", "brand/brand-contracts.tsx", "role-desk--brand"],
+    ["../src/app/brand/inbox/page.tsx", "BrandPrivateInbox", "brand/brand-private-inbox.tsx", "role-desk--brand"],
+  ];
+
+  for (const [routePath, component, componentPath, roleClass] of routes) {
+    const route = source(routePath);
+    const screen = source(`../src/components/${componentPath}`);
+    assert.match(route, /loadAppearance\(client\)/, `${routePath} reads the owner preference`);
+    assert.match(route, new RegExp(`<${component}[\\s\\S]*?appearance=\\{appearance\\}`),
+      `${routePath} passes the saved preference to ${component}`);
+    assert.match(screen, new RegExp(`role-desk[^\\n]*${roleClass}[^\\n]*role-desk--\\$\\{appearance\\}`),
+      `${component} applies role and appearance tokens on the first render`);
+  }
+});
+
+test("appearance controls stay in Settings while the public demo follows the device", () => {
+  const demo = source("../src/components/demo/product-demo.tsx");
+  const settings = source("../src/components/settings/appearance-settings.tsx");
+  assert.match(settings, /Light/);
+  assert.match(settings, /Dark/);
+  assert.match(settings, /Device/);
+  assert.doesNotMatch(demo, /Appearance|\bLight\b|\bDark\b|\bDevice\b/);
+  assert.match(appearanceCss, /@media \(prefers-color-scheme: dark\)\s*\{\s*\.product-demo\s*\{/,
+    "the preview resolves dark mode from the current device setting");
+});
+
+test("saved dark appearance gives workspace cards, controls, and categories dark surfaces", () => {
+  const darkTokens = cssRule(".role-desk--dark");
+  for (const property of ["--desk-card-surface", "--desk-subtle-surface", "--desk-muted-ink", "--desk-active-ink"]) {
+    assert.match(darkTokens, new RegExp(`${property}:\\s*#[0-9a-f]{6}`, "i"),
+      `dark workspaces define ${property}`);
+  }
+  for (const selector of [
+    ".creator-board__card", ".creator-board__search", ".creator-deals__card",
+    ".brand-campaigns__card", ".brand-campaigns__sheet", ".brand-contracts__card",
+    ".brand-contracts__sheet", ".brand-creators__list li", ".brand-outreach",
+  ]) {
+    assert.match(cssRule(selector), /background:\s*var\(--desk-card-surface/,
+      `${selector} follows the selected card surface`);
+  }
+  assert.match(cssRule(".brand-campaigns__strip"), /var\(--desk-shop-(?:bg|ink)/);
+  assert.match(cssRule(".brand-contracts__category"), /var\(--desk-shop-(?:bg|ink)/);
+});
+
+test("dark workspace action and category colors keep readable foreground contrast", () => {
+  const darkTokens = cssRule(".role-desk--dark");
+  const card = declaredToken(darkTokens, "--desk-card-surface");
+  const muted = declaredToken(darkTokens, "--desk-muted-ink");
+  const ink = declaredToken(darkTokens, "--ink");
+  assert.ok(card && muted && ink);
+  assert.ok(contrastRatio(ink, card) >= 4.5, "dark card primary text meets WCAG AA");
+  assert.ok(contrastRatio(muted, card) >= 4.5, "dark card secondary text meets WCAG AA");
+
+  const primary = appearanceCss.match(/\.role-desk--dark \.brand-creators__search button,[\s\S]*?\{([^}]*)\}/)?.[1] ?? "";
+  const primaryText = declaredColor(primary, "color");
+  const primaryFill = declaredColor(primary, "background");
+  assert.ok(primaryText && primaryFill, "dark discovery actions set text and fill colors");
+  assert.ok(contrastRatio(primaryText, primaryFill) >= 4.5,
+    "dark discovery and outreach actions meet WCAG AA");
+  for (const selector of [
+    ".creator-board__more:disabled", ".brand-campaigns__more:disabled",
+    ".brand-contract-templates__save:disabled", ".brand-contracts__more:disabled",
+    ".brand-outreach__actions button:disabled",
+  ]) {
+    assert.match(cssRule(selector), /opacity:\s*1\b/,
+      `${selector} preserves label contrast while the action is unavailable`);
+  }
+
+  const typeTokens = [
+    ["shop", "--desk-shop-ink", "--desk-shop-bg"],
+    ["UGC", "--desk-ugc-ink", "--desk-ugc-bg"],
+    ["Meta", "--desk-meta-ink", "--desk-meta-bg"],
+  ];
+  for (const [label, foregroundToken, backgroundToken] of typeTokens) {
+    const foreground = declaredToken(darkTokens, foregroundToken);
+    const background = declaredToken(darkTokens, backgroundToken);
+    assert.ok(foreground && background, `${label} category colors are defined`);
+    assert.ok(contrastRatio(foreground, background) >= 4.5,
+      `${label} category label meets WCAG AA in dark mode`);
+  }
 });
 
 test("appearance accents and status colors meet WCAG AA in light and dark themes", () => {

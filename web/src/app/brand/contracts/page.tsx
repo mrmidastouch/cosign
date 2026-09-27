@@ -27,7 +27,7 @@ export default async function BrandContractsPage({
   if (workspaces.length === 0) notFound();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   if (!workspace && workspaces.length > 1) {
-    return <main className="brand-contracts__chooser">
+    return <main className={`role-desk role-desk--brand role-desk--${appearance} brand-contracts__chooser`}>
       <h1>Choose a Brand workspace</h1>
       <p>Select the workspace whose contract drafts you want to manage.</p>
       <ul>{workspaces.map((option) => <li key={option.id}>

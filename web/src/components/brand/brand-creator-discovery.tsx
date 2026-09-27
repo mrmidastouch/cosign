@@ -33,11 +33,12 @@ const categories: { key: CampaignType | null; label: string }[] = [
   { key: "meta_ads", label: "Meta Ads" },
 ];
 
-export function ConnectedBrandCreatorDiscovery({ workspaceId, brandName,
+export function ConnectedBrandCreatorDiscovery({ appearance = "system", workspaceId, brandName,
   campaignsReady = false, inboxReady = false, outreachReady = false,
   contractsReady = false, deskReady = false }: {
   workspaceId: string;
   brandName: string;
+  appearance?: "light" | "dark" | "system";
   campaignsReady?: boolean;
   inboxReady?: boolean;
   outreachReady?: boolean;
@@ -66,16 +67,17 @@ export function ConnectedBrandCreatorDiscovery({ workspaceId, brandName,
       sendOffer: (attempt) => sendCampaignOutreachOffer(client, attempt),
     };
   }, [workspaceId]);
-  return <BrandCreatorDiscovery workspaceId={workspaceId} brandName={brandName}
+  return <BrandCreatorDiscovery appearance={appearance} workspaceId={workspaceId} brandName={brandName}
     services={services} campaignsReady={campaignsReady} inboxReady={inboxReady}
     outreachReady={outreachReady} contractsReady={contractsReady} deskReady={deskReady} />;
 }
 
-export function BrandCreatorDiscovery({ workspaceId, brandName, services,
+export function BrandCreatorDiscovery({ appearance = "system", workspaceId, brandName, services,
   campaignsReady = false, inboxReady = false, outreachReady = false,
   contractsReady = false, deskReady = false }: {
   workspaceId: string;
   brandName: string;
+  appearance?: "light" | "dark" | "system";
   services: DiscoveryServices;
   campaignsReady?: boolean;
   inboxReady?: boolean;
@@ -137,7 +139,7 @@ export function BrandCreatorDiscovery({ workspaceId, brandName, services,
     else setSearch(query);
   }
 
-  return <div className="brand-creators">
+  return <div className={`role-desk role-desk--brand role-desk--${appearance} brand-creators`}>
     <header className="brand-campaigns__header">
       <img src="/cosign-wordmark.png" alt="Cosign" />
       <span>{brandName}</span>

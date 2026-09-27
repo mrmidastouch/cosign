@@ -81,8 +81,9 @@ function CampaignCard({ card }: { card: CardWithMedia }) {
   </article>;
 }
 
-export function ConnectedCreatorBoard({ deskReady = false, dealsReady = false,
+export function ConnectedCreatorBoard({ appearance = "system", deskReady = false, dealsReady = false,
   communityReady = false }: {
+  appearance?: "light" | "dark" | "system";
   deskReady?: boolean;
   dealsReady?: boolean;
   communityReady?: boolean;
@@ -95,13 +96,14 @@ export function ConnectedCreatorBoard({ deskReady = false, dealsReady = false,
       media: (card) => getPublicCampaignCardMedia(client, card),
     };
   }, []);
-  return <CreatorBoard services={services} deskReady={deskReady} dealsReady={dealsReady}
+  return <CreatorBoard services={services} appearance={appearance} deskReady={deskReady} dealsReady={dealsReady}
     communityReady={communityReady} />;
 }
 
-export function CreatorBoard({ services, deskReady = false, dealsReady = false,
+export function CreatorBoard({ services, appearance = "system", deskReady = false, dealsReady = false,
   communityReady = false }: {
   services: CreatorBoardServices;
+  appearance?: "light" | "dark" | "system";
   deskReady?: boolean;
   dealsReady?: boolean;
   communityReady?: boolean;
@@ -168,7 +170,7 @@ export function CreatorBoard({ services, deskReady = false, dealsReady = false,
     if (normalized === search) setRetry((value) => value + 1);
   }
 
-  return <div className="creator-board">
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} creator-board`}>
     <header className="creator-board__header">
       <img src="/cosign-wordmark.png" alt="Cosign" />
       <span className="creator-board__header-label">Creator</span>

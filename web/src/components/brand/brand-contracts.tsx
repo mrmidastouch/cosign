@@ -244,7 +244,7 @@ export function BrandContracts({ workspaceId, brandName, campaignsReady = false,
   }
 
   const pageFailure = loadState === "error" && contracts.length > 0;
-  return <div className="brand-contracts">
+  return <div className={`role-desk role-desk--brand role-desk--${appearance} brand-contracts`}>
     <header className="brand-campaigns__header">
       <img src="/cosign-wordmark.png" alt="Cosign" />
       <span>{brandName}</span>
