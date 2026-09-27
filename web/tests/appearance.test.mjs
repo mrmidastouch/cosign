@@ -238,6 +238,24 @@ test("appearance controls stay in Settings while the public demo follows the dev
   assert.doesNotMatch(demo, /Appearance|\bLight\b|\bDark\b|\bDevice\b/);
   assert.match(appearanceCss, /@media \(prefers-color-scheme: dark\)\s*\{\s*\.product-demo\s*\{/,
     "the preview resolves dark mode from the current device setting");
+  const headingFocus = cssRule(".product-demo__content > h1:focus-visible");
+  assert.match(headingFocus, /outline:\s*3px solid var\(--demo-accent\)/,
+    "the focused destination heading uses the Cosign accent instead of a browser-default ring");
+  assert.match(headingFocus, /outline-offset:\s*5px/);
+  assert.match(cssRule(".product-demo__content > h1"), /width:\s*fit-content/,
+    "the focus ring follows the title instead of a full empty content row");
+
+  const lightTheme = cssRule(".product-demo");
+  const darkTheme = appearanceCss.match(
+    /@media \(prefers-color-scheme: dark\)\s*\{\s*\.product-demo\s*\{([^}]*)\}/,
+  )?.[1] ?? "";
+  for (const [theme, rule] of [["light", lightTheme], ["dark", darkTheme]]) {
+    const accent = declaredToken(rule, "--demo-accent");
+    const canvas = declaredToken(rule, "--demo-canvas");
+    assert.ok(accent && canvas, `${theme} demo accent and canvas colors are defined`);
+    assert.ok(contrastRatio(accent, canvas) >= 3,
+      `${theme} destination heading focus ring meets 3:1 non-text contrast`);
+  }
 });
 
 test("onboarding inherits the saved or device appearance without a theme picker", () => {
