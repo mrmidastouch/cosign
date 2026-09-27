@@ -6,6 +6,7 @@ import {
   brandNotificationsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inbox";
+import { notificationPreferencesHref } from "@/lib/notification-preferences-route";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -30,5 +31,5 @@ export default async function BrandNotificationsPage({
     : "/brand/inbox";
   return <NotificationFeed role="brand" backHref={backHref}
     preferencesHref={brandNotificationPreferencesPreviewReady()
-      ? "/settings/notifications?role=brand" : undefined} />;
+      ? notificationPreferencesHref("brand", workspace) : undefined} />;
 }

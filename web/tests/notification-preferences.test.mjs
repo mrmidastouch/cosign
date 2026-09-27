@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  notificationPreferencesBackHref,
+  notificationPreferencesHref,
+} from "../src/lib/notification-preferences-route.ts";
+import {
   isValidNotificationCategoryPreferences,
   loadMyNotificationPreferences,
   notificationPreferenceCategories,
@@ -23,6 +27,19 @@ const brandCategories = {
   support: true,
 };
 const savedAt = "2026-09-26T12:00:00.000Z";
+
+test("Brand notification Preferences keeps the selected workspace on entry and return", () => {
+  const workspaceId = "e4000000-0000-0000-0000-000000000002";
+  assert.equal(notificationPreferencesHref("brand", workspaceId),
+    `/settings/notifications?role=brand&workspace=${workspaceId}`);
+  assert.equal(notificationPreferencesBackHref("brand", workspaceId),
+    `/brand/notifications?workspace=${workspaceId}`);
+  assert.equal(notificationPreferencesBackHref("creator", workspaceId), "/notifications");
+  assert.equal(notificationPreferencesHref("brand", "/attacker.example"),
+    "/settings/notifications?role=brand");
+  assert.equal(notificationPreferencesBackHref("brand", "/attacker.example"),
+    "/brand/notifications");
+});
 
 function clientWith({
   row = { push_enabled: false, category_preferences: creatorCategories,
