@@ -46,7 +46,7 @@ struct EmailAuthPreviewView: View {
             HStack(spacing: 12) {
                 Image(systemName: "rectangle.3.group")
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
                     .frame(width: 42, height: 42)
                     .background(isDark ? CosignTheme.darkCanvas : CosignTheme.lavenderWash,
                                 in: RoundedRectangle(cornerRadius: 12))
@@ -227,7 +227,7 @@ struct EmailAuthPreviewView: View {
             } label: {
                 Text("Create an account")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .contentShape(Rectangle())
             }
@@ -275,7 +275,7 @@ struct EmailAuthPreviewView: View {
                     errorMessage = nil
                 }
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .disabled(busy)
             }
@@ -289,7 +289,7 @@ struct EmailAuthPreviewView: View {
                     errorMessage = nil
                 }
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .disabled(busy)
             }
@@ -340,7 +340,7 @@ struct EmailAuthPreviewView: View {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "envelope.badge")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                        .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
                         .padding(.top, 2)
                     VStack(alignment: .leading, spacing: 7) {
                         Text("Email sign-up isn’t ready yet")
@@ -419,7 +419,7 @@ struct EmailAuthPreviewView: View {
                     errorMessage = nil
                 }
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple)
+                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .disabled(busy)
             }

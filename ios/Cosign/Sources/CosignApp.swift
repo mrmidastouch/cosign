@@ -275,7 +275,7 @@ private struct OnboardingIntroView: View {
     private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
-    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple }
+    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent }
 
     var body: some View {
         ZStack {

@@ -18,7 +18,7 @@ struct OnboardingRoleChoiceView: View {
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
     private var border: Color { dark ? CosignTheme.darkBorder : CosignTheme.lavenderWash }
-    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple }
+    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent }
 
     var body: some View {
         ZStack {

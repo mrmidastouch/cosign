@@ -132,7 +132,9 @@ struct OnboardingAppearanceChoiceView: View {
                     Spacer(minLength: 0)
                     Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                         .font(.system(size: 18))
-                        .foregroundStyle(isSelected ? CosignTheme.purple : muted)
+                        .foregroundStyle(isSelected
+                                         ? (isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+                                         : muted)
                         .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 4)
@@ -147,7 +149,10 @@ struct OnboardingAppearanceChoiceView: View {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 18)
-                    .stroke(isSelected ? CosignTheme.purple : (isDark ? Color.white.opacity(0.16) : CosignTheme.lavenderWash), lineWidth: isSelected ? 2 : 1)
+                    .stroke(isSelected
+                            ? (isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+                            : (isDark ? Color.white.opacity(0.16) : CosignTheme.lavenderWash),
+                            lineWidth: isSelected ? 2 : 1)
             }
         }
         .buttonStyle(.plain)

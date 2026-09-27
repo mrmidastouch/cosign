@@ -58,8 +58,15 @@ struct CosignProductPreviewView: View {
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
-    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple }
+    // Keep small accent labels (including the fixed bottom navigation) above
+    // WCAG's 4.5:1 text contrast threshold in light mode. The brand mark keeps
+    // its brighter purple artwork; interface text uses the darker ink variant.
+    private var accent: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent }
     private var border: Color { dark ? CosignTheme.darkBorder : CosignTheme.lavenderWash }
+    private var selectedBorder: Color { dark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent }
+    private var navigationSeparator: Color {
+        dark ? Color.white.opacity(0.48) : CosignTheme.appearanceAccent.opacity(0.9)
+    }
 
     var body: some View {
         ZStack {
@@ -159,7 +166,7 @@ struct CosignProductPreviewView: View {
                         .foregroundStyle(workspace == option ? ink : muted)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(workspace == option ? surface : .clear, in: Capsule())
-                        .overlay(Capsule().stroke(workspace == option ? border : .clear, lineWidth: 1))
+                        .overlay(Capsule().stroke(workspace == option ? selectedBorder : .clear, lineWidth: 1))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -203,7 +210,7 @@ struct CosignProductPreviewView: View {
                     .foregroundStyle(ink)
                 Spacer()
                 Text("ILLUSTRATIVE")
-                    .font(.caption2.weight(.bold))
+                    .font(.caption.weight(.bold))
                     .tracking(0.8)
                     .foregroundStyle(accent)
             }
@@ -242,12 +249,12 @@ struct CosignProductPreviewView: View {
                 Image(systemName: symbol)
                     .foregroundStyle(accent)
                 Text(eyebrow)
-                    .font(.caption2.weight(.bold))
+                    .font(.caption.weight(.bold))
                     .tracking(0.9)
                     .foregroundStyle(accent)
                 Spacer(minLength: 0)
                 Text("PREVIEW")
-                    .font(.caption2.weight(.bold))
+                    .font(.caption.weight(.bold))
                     .tracking(0.6)
                     .foregroundStyle(muted)
             }
@@ -291,7 +298,7 @@ struct CosignProductPreviewView: View {
 
     private func previewChip(_ title: String) -> some View {
         Text(title)
-            .font(.caption2.weight(.semibold))
+            .font(.caption.weight(.semibold))
             .foregroundStyle(ink)
             .padding(.horizontal, 10)
             .frame(minHeight: 29)
@@ -534,7 +541,7 @@ struct CosignProductPreviewView: View {
             HStack(spacing: 7) {
                 ForEach(workspace == .creator ? ["UGC", "TikTok Shop", "Meta Ads"] : ["Briefs", "Applicants", "Outreach"], id: \.self) { item in
                     Text(item)
-                        .font(.caption2.weight(.semibold))
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(dark ? CosignTheme.darkInk : CosignTheme.ink)
                         .padding(.horizontal, 9)
                         .frame(minHeight: 29)
@@ -686,7 +693,7 @@ struct CosignProductPreviewView: View {
         }
         .padding(.top, 5)
         .background(surface)
-        .overlay(alignment: .top) { Rectangle().fill(border).frame(height: 1) }
+        .overlay(alignment: .top) { Rectangle().fill(navigationSeparator).frame(height: 1) }
     }
 
     private func destinationTab(_ item: Destination, scrollable: Bool) -> some View {

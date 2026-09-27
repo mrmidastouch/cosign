@@ -3,6 +3,16 @@ import XCTest
 final class NativeOnboardingFlowUITests: XCTestCase {
     @MainActor
     func testIntroOpensBothWorkspacesAndDoesNotReplay() throws {
+        let previousAppearance = XCUIDevice.shared.appearance
+        defer { XCUIDevice.shared.appearance = previousAppearance }
+        try exerciseProductFlow(in: .light)
+        try exerciseProductFlow(in: .dark)
+    }
+
+    @MainActor
+    private func exerciseProductFlow(in appearance: XCUIDevice.Appearance) throws {
+        XCUIDevice.shared.appearance = appearance
+
         let app = XCUIApplication()
         let introTitle = app.staticTexts["Creator and brand work, together."]
 
@@ -33,7 +43,7 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         app.buttons["Explore the app"].tap()
 
         XCTAssertTrue(app.staticTexts["Your work, in one place."].waitForExistence(timeout: 10))
-        try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType])
+        try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast])
 
         let creatorDestinations = [
             ("Board", "Find your next opportunity."),
@@ -45,12 +55,12 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         for (tab, heading) in creatorDestinations {
             app.buttons[tab].tap()
             XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
-            try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType])
+            try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast])
         }
 
         app.buttons["Brand"].tap()
         XCTAssertTrue(app.staticTexts["Your brand workspace."].waitForExistence(timeout: 5))
-        try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType])
+        try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast])
         let brandDestinations = [
             ("Campaigns", "Campaigns and reviews."),
             ("Creators", "Discover creators."),
@@ -60,7 +70,7 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         for (tab, heading) in brandDestinations {
             app.buttons[tab].tap()
             XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
-            try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType])
+            try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast])
         }
 
         app.buttons["Creator"].tap()
