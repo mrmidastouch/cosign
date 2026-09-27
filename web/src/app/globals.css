@@ -620,6 +620,8 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-business__back:disabled { opacity: .55; cursor: wait; }
 .brand-business__wordmark { display: block; width: 132px; height: auto; margin: 0 auto 45px; }
 .brand-business--dark .brand-business__wordmark { filter: brightness(0) invert(1); }
+.role-choice__wordmark, .identity-step__wordmark, .brand-business__wordmark,
+.product-demo__wordmark img { transform: translateX(8.17%); }
 .brand-business__step { margin: 0 0 15px; color: var(--brand-muted); font-size: 12px; font-weight: 600; }
 .brand-business h1 { margin: 0; font-size: clamp(31px, 5vw, 42px); line-height: 1.13; letter-spacing: -.045em; }
 .brand-business__intro { margin: 13px 0 29px; color: var(--brand-muted); font-size: 15px; line-height: 1.5; }

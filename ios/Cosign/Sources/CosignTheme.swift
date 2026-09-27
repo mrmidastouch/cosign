@@ -19,6 +19,7 @@ enum CosignTheme {
     static let darkInk = Color(red: 246.0 / 255, green: 243.0 / 255, blue: 252.0 / 255)
     static let darkMuted = Color(red: 187.0 / 255, green: 181.0 / 255, blue: 200.0 / 255)
     static let darkBorder = Color.white.opacity(0.36)
+    static let wordmarkOpticalCenterOffset: CGFloat = 0.08167
 }
 
 enum CosignSupportLinks {
@@ -52,6 +53,7 @@ struct CosignCenteredWordmark: View {
             .resizable()
             .scaledToFit()
             .frame(width: width)
+            .offset(x: width * CosignTheme.wordmarkOpticalCenterOffset)
             .foregroundStyle(isDark ? CosignTheme.darkInk : CosignTheme.ink)
             .frame(maxWidth: .infinity, alignment: .center)
             .accessibilityLabel("Cosign")
