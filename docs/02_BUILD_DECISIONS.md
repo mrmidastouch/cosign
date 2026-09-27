@@ -444,6 +444,14 @@
 
 **Agent rule:** Preserve this three-way separation on web and iOS. Do not expose the Creator/Brand switch to Creator or Brand accounts, and do not allow regular users to promote themselves to Staff.
 
+## IDENTITY-001 — LOCKED
+
+**Decision:** A Cosign handle is globally unique across accounts. A new account cannot claim a handle that another account already uses, regardless of capitalization or whether the existing account is a Creator or Brand.
+
+**Implementation meaning:** Enforce uniqueness in the database as the final authority, including concurrent signup attempts, and show a clear “handle unavailable” message when a requested handle is taken. Keep the same rule across web and iOS signup.
+
+**Agent rule:** Do not allow duplicate handles through client-side checks, retries, or alternate signup paths. Preserve the shared case-insensitive namespace across Creator and Brand accounts.
+
 ## MONEY-001 — LOCKED
 
 **Decision:** Money flow is Brand submits payment → Cosign holds/clears → creator wallet → creator withdraws to bank.
