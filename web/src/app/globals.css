@@ -1780,6 +1780,54 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
   .brand-desk__type { padding: 10px 7px; }
 }
 
+/* Authenticated workspaces keep phone tabs on narrow screens and use a desktop rail on wide screens. */
+@media (min-width: 1024px) {
+  body:has(.desk-nav) { padding-left: 240px; }
+
+  .desk-nav {
+    inset: 0 auto 0 0;
+    width: 240px;
+    min-height: 100svh;
+    align-content: start;
+    overflow-y: auto;
+    padding: 28px 14px;
+    transform: none;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+    box-shadow: 2px 0 24px #3524530c;
+  }
+  .desk-nav--creator, .desk-nav--brand { grid-template-columns: minmax(0, 1fr); }
+  .desk-nav__item {
+    min-height: 48px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .desk-nav__item svg { width: 20px; height: 20px; flex: none; }
+  .desk-nav__item:hover:not(.is-disabled) { background: var(--desk-active-surface); }
+
+  .role-desk { padding-bottom: 32px; }
+  .role-desk__header { padding-inline: 32px; }
+  .role-desk__main { width: min(100%, 1160px); padding: 36px 32px 56px; }
+  .role-desk__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .creator-board, .brand-campaigns, .brand-contracts, .brand-creators,
+  .creator-training-shell { padding-bottom: 32px; }
+  .creator-board__header, .brand-campaigns__header { padding-inline: 32px; }
+  .creator-board__main, .brand-campaigns__main, .brand-contracts__main,
+  .brand-creators__main { width: min(100%, 1180px); padding: 36px 32px 56px; }
+  .creator-training { width: min(100% - 64px, 1100px); padding-top: 36px; }
+  .creator-board__results, .creator-deals__results, .brand-campaigns__cards,
+  .brand-contracts__list, .brand-creators__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .creator-board__message, .creator-deals__empty, .brand-campaigns__message,
+  .brand-contracts__message, .brand-creators__message,
+  .creator-board__more, .brand-campaigns__more { grid-column: 1 / -1; }
+}
+
 .role-desk__profile-action, .profile-editor__back { min-height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 13px 4px 5px; border: 1px solid #d9d2e6; border-radius: 999px; background: #fff; color: #5842ab; font-size: 12px; font-weight: 750; text-decoration: none; white-space: nowrap; }
 .role-desk__profile-action:hover, .profile-editor__back:hover { background: #f8f5ff; text-decoration: underline; }
 .role-desk__profile-avatar { width: 32px; height: 32px; flex: none; overflow: hidden; display: grid; place-items: center; border-radius: 50%; background: #eee9f8; color: #5842ab; font-size: 12px; font-weight: 800; }
