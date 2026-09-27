@@ -1,6 +1,6 @@
 # Cosign Documentation Pack
 
-Initial pack generated 2026-09-23 from the founder handoff, 50-question build decisions, prototype walkthrough, and logo-pack metadata. `05_DESIGN_PARITY.md` was replaced with the founder-provided expanded visual contract on 2026-09-24.
+Initial pack generated 2026-09-23 from the founder handoff, 50-question build decisions, prototype walkthrough, and logo-pack metadata. `05_DESIGN_PARITY.md` was replaced with the founder-provided expanded visual contract on 2026-09-24. Topical documents are maintained as current sources; `COSIGN_MASTER_BIBLE.md` remains the initial consolidated snapshot with current founder overrides in its reading rule. The source index and manifest were refreshed on 2026-09-27.
 
 ## Start here
 
@@ -18,40 +18,40 @@ Initial pack generated 2026-09-23 from the founder handoff, 50-question build de
 |---|---:|---:|
 | `00_GOAL.md` | 51 | 371 |
 | `01_AGENTS.md` | 70 | 614 |
-| `02_BUILD_DECISIONS.md` | 477 | 3,179 |
-| `03_CURRENT_STATE.md` | 67 | 1,231 |
+| `02_BUILD_DECISIONS.md` | 501 | 3,479 |
+| `03_CURRENT_STATE.md` | 170 | 9,910 |
 | `04_PRODUCT_SCOPE.md` | 40 | 234 |
-| `05_DESIGN_PARITY.md` | 1,800 | 9,804 |
-| `06_IOS_APP_SPEC.md` | 924 | 5,747 |
+| `05_DESIGN_PARITY.md` | 1,801 | 9,845 |
+| `06_IOS_APP_SPEC.md` | 913 | 5,706 |
 | `07_WEBSITE_SPEC.md` | 49 | 369 |
-| `08_ONBOARDING_AUTH_ROLES.md` | 75 | 528 |
+| `08_ONBOARDING_AUTH_ROLES.md` | 79 | 673 |
 | `09_CAMPAIGNS_APPLICATIONS_DEALS.md` | 70 | 574 |
 | `10_PAYMENTS_WALLET_CONTRACTS.md` | 77 | 582 |
 | `11_ANALYTICS_SOCIAL_INTEGRATIONS.md` | 54 | 337 |
-| `12_COMMUNITY_FRIENDS_CIRCLES.md` | 27 | 214 |
+| `12_COMMUNITY_FRIENDS_CIRCLES.md` | 27 | 267 |
 | `13_RANKS_CREDITS_QUESTS_RETENTION.md` | 30 | 283 |
-| `14_NOTIFICATIONS_DEEPLINKS.md` | 56 | 763 |
+| `14_NOTIFICATIONS_DEEPLINKS.md` | 74 | 983 |
 | `15_SECURITY_PRIVACY_STORAGE_BUCKETS.md` | 78 | 1,127 |
 | `16_DATABASE_STATE_MACHINES.md` | 322 | 1,358 |
 | `17_FAILURE_MATRIX.md` | 11,040 | 112,824 |
 | `18_TEST_RELEASE_OBSERVABILITY.md` | 29 | 249 |
-| `19_SUPPORT_MODERATION_ADMIN.md` | 24 | 158 |
+| `19_SUPPORT_MODERATION_ADMIN.md` | 46 | 749 |
 | `20_CONTENT_MEDIA_COPY.md` | 28 | 177 |
 | `21_ACCESSIBILITY_IOS_QUALITY.md` | 21 | 195 |
 | `22_INTEGRATIONS_STOP_GATES.md` | 44 | 282 |
 | `23_REVIEW_PROMPTS_RETENTION.md` | 31 | 214 |
-| `24_ROUTE_SCREEN_REGISTER.md` | 81 | 1,208 |
-| `25_SCREEN_STATE_CONTRACTS.md` | 23,575 | 293,907 |
-| `26_WEB_LEGAL_SUPPORT_PAGES.md` | 21 | 208 |
-| `27_API_CONTRACTS.md` | 1,117 | 10,123 |
+| `24_ROUTE_SCREEN_REGISTER.md` | 83 | 1,243 |
+| `25_SCREEN_STATE_CONTRACTS.md` | 23,247 | 289,795 |
+| `26_WEB_LEGAL_SUPPORT_PAGES.md` | 23 | 282 |
+| `27_API_CONTRACTS.md` | 1,184 | 11,528 |
 | `27_ASSET_MANIFEST.md` | 40 | 180 |
 | `28_MIGRATIONS_RLS_POLICY_PLAN.md` | 27 | 185 |
-| `29_WEB_IA_ROUTE_MAP.md` | 37 | 263 |
-| `30_APP_STORE_RELEASE_CHECKLIST.md` | 23 | 145 |
+| `29_WEB_IA_ROUTE_MAP.md` | 42 | 356 |
+| `30_APP_STORE_RELEASE_CHECKLIST.md` | 24 | 179 |
 | `31_CHANGE_CONTROL.md` | 35 | 157 |
 | `32_OPEN_DECISIONS.md` | 24 | 167 |
 | `33_SOURCE_EVIDENCE_MAP.md` | 19 | 204 |
-| `COSIGN_MASTER_BIBLE.md` | 50,144 | 531,519 |
+| `COSIGN_MASTER_BIBLE.md` | 50,146 | 531,600 |
 
 ## Repository placement
 

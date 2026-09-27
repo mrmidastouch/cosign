@@ -1753,6 +1753,7 @@ An implementation fails parity review if it does any of the following without ex
 
 These are not parity failures because later product decisions supersede the demo captures:
 
+- The old appearance-choice screenshots (`REF-005`, `REF-006`, and `REF-050`) are historical references, not onboarding screens. Under `APP-052`, onboarding and the public demo follow the device unless a signed-in account has a saved preference; appearance controls exist only in signed-in Settings (`SH-004`).
 - Regular Creator/Brand users do not receive the public role switch shown in the prototype header. It is staff/demo-only.
 - Production accounts do not show `SAMPLE` badges or seeded fictional data.
 - Creator and Brand signup are separate role-specific flows even if the role-choice reference is visually reused as a router.

@@ -7,7 +7,6 @@ This is the canonical screen/route inventory for native and web build coverage.
 | ONB-001 | Shared | Intro / logo transition | First launch | Continue | 00-sign-in-welcome.jpg |
 | ONB-002 | Shared | Welcome / authentication | After intro or signed-out launch | Choose sign-in path | 00-sign-in-welcome.jpg |
 | ONB-003 | Shared | Role route choice | After auth/signup start | Creator signup or Brand signup | 01-onboarding-role-choice.jpg |
-| ONB-004 | Shared | Appearance choice | Early onboarding | Continue | 02-onboarding-theme-light.jpg |
 | CON-ONB-001 | Creator | Creator identity and accounts | Creator signup | Continue | 05-creator-setup-step-1-top.jpg |
 | CON-ONB-002 | Creator | Creator experience/interests | Creator onboarding | Continue | 04-creator-setup-step-1-lower.jpg |
 | CON-ONB-003 | Creator | Creator niches/signature | Creator onboarding | Continue | 58-creator-onboarding-niches-signature.jpg |
@@ -76,6 +75,8 @@ This is the canonical screen/route inventory for native and web build coverage.
 | WEB-008 | Public web | Community Guidelines | Footer/community | Read | n/a |
 | WEB-009 | Authenticated web | Creator web workspace | Sign in | Use web companion | n/a |
 | WEB-010 | Authenticated web | Brand web workspace | Sign in | Manage campaign | n/a |
+
+`ONB-004` is a retired prototype screen ID under `APP-052`. Onboarding follows the saved account preference or device appearance; Light, Dark, and Device controls are available only in signed-in Settings (`SH-004`).
 
 ## Coverage rule
 

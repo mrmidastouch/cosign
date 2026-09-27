@@ -245,6 +245,9 @@ test("onboarding inherits the saved or device appearance without a theme picker"
   const iosOnboarding = source("../../ios/Cosign/Sources/OnboardingStartView.swift");
   const iosSettings = source("../../ios/Cosign/Sources/AppearanceSettingsView.swift");
   const xcodeProject = source("../../ios/Cosign.xcodeproj/project.pbxproj");
+  const routeRegister = source("../../docs/24_ROUTE_SCREEN_REGISTER.md");
+  const roleFlow = source("../../docs/08_ONBOARDING_AUTH_ROLES.md");
+  const screenContracts = source("../../docs/25_SCREEN_STATE_CONTRACTS.md");
 
   assert.match(webOnboarding, /services\.loadAppearance\(\)/);
   assert.match(webOnboarding, /matchMedia\("\(prefers-color-scheme: dark\)"\)/);
@@ -253,6 +256,10 @@ test("onboarding inherits the saved or device appearance without a theme picker"
   assert.doesNotMatch(iosOnboarding, /OnboardingAppearanceChoiceView/);
   assert.match(iosSettings, /Text\("Appearance"\)/);
   assert.doesNotMatch(xcodeProject, /OnboardingAppearanceChoiceView\.swift/);
+  assert.doesNotMatch(routeRegister, /^\| ONB-004 \| Shared \| Appearance choice/m);
+  assert.match(routeRegister, /`ONB-004` is a retired prototype screen ID under `APP-052`/);
+  assert.match(roleFlow, /saved appearance or the device setting; Light, Dark, and Device controls are available later in signed-in Settings only/);
+  assert.match(screenContracts, /# ONB-004 — Retired by APP-052/);
 });
 
 test("saved dark appearance gives workspace cards, controls, and categories dark surfaces", () => {

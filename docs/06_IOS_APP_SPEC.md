@@ -53,20 +53,9 @@ Creator: Desk, Board, Community, Deals, Training, Office. Brand: Desk, Campaigns
 - Support light/dark, Dynamic Type, VoiceOver, Reduce Motion, keyboard, safe area.
 - Test fresh/empty accounts and realistic populated accounts separately.
 
-### ONB-004 — Appearance choice
+### ONB-004 — Retired by APP-052
 
-- Role: Shared
-- Entry: Early onboarding
-- Primary action: Continue
-- Reference: 02-onboarding-theme-light.jpg
-- Preserve: Light/dark previews; opening remains light until choice; persists to account settings.
-- Data must come from shared server/service state.
-- Every consequential action must have disabled/loading/success/error/retry behavior.
-- Do not duplicate creator-side and brand-side records for the same campaign/deal/thread/payment.
-- Use typed domain status rather than arbitrary presentation booleans.
-- Provide deterministic back/close behavior.
-- Support light/dark, Dynamic Type, VoiceOver, Reduce Motion, keyboard, safe area.
-- Test fresh/empty accounts and realistic populated accounts separately.
+The prototype’s early appearance-choice screen is not part of current iOS onboarding. Use a saved account preference when one exists and otherwise follow the device. Light, Dark, and Device controls belong in signed-in Settings only; the demo follows the device. No onboarding route or appearance-selection step is registered.
 
 ### CON-ONB-001 — Creator identity and accounts
 

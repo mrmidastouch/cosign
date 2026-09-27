@@ -11,7 +11,7 @@ Creator signup and Brand signup are separate screens and separate onboarding flo
 2. Two or three concise intro/value slides based on the existing onboarding mood.
 3. Welcome/auth entry.
 4. Choose Creator signup or Brand signup.
-5. Appearance preview/choice early in setup.
+5. Enter role-specific setup using the saved appearance or the device setting; Light, Dark, and Device controls are available later in signed-in Settings only (`APP-052`).
 6. Enter the selected role-specific onboarding.
 7. Review and finish.
 8. Land on the correct Desk.

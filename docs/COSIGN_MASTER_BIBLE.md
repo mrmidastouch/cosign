@@ -2,11 +2,13 @@
 
 **Generated:** 2026-09-23
 
-This is the canonical consolidated build specification. The topical Markdown files are maintained separately for agent ergonomics; this master concatenates the full pack so a single-file review is possible.
+This is a consolidated snapshot of the initial build specification, generated on 2026-09-23. Topical Markdown files are maintained as the current source; later edits to them are not automatically copied into this large snapshot. Use the current decision and topical documents when reviewing implementation details or screen status.
 
 ## Reading rule
 
 Read `02_BUILD_DECISIONS.md` first when resolving conflicts. `[LOCKED]` founder decisions override recommendations. `[OPEN]` items must not be silently decided by the coding agent.
+
+**Current override:** `APP-052` retires the legacy `ONB-004` appearance-choice onboarding screen. Use the saved account appearance or follow the device during onboarding and in the public demo; keep Light, Dark, and Device controls in signed-in Settings only. Older included `ONB-004` state contracts and theme-choice walkthrough notes are historical and superseded.
 
 ---
 
