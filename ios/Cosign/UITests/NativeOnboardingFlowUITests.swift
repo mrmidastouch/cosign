@@ -76,8 +76,22 @@ final class NativeOnboardingFlowUITests: XCTestCase {
             ("Office", "Your Creator Office.")
         ]
         for (tab, heading) in creatorDestinations {
+            if tab == "Board" {
+                // Switching destinations from a scrolled Desk must return the
+                // new page to its top instead of hiding its heading behind the
+                // fixed workspace picker.
+                app.scrollViews.firstMatch.swipeUp()
+            }
             app.buttons[tab].tap()
-            XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
+            let pageHeading = app.staticTexts[heading]
+            XCTAssertTrue(pageHeading.waitForExistence(timeout: 5))
+            if tab == "Board" {
+                XCTAssertGreaterThan(
+                    pageHeading.frame.minY,
+                    app.buttons["Brand"].frame.maxY + 8,
+                    "The Board heading must start below the fixed Creator/Brand picker."
+                )
+            }
             try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast])
         }
 

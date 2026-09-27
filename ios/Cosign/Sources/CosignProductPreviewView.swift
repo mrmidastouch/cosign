@@ -76,44 +76,51 @@ struct CosignProductPreviewView: View {
                 workspacePicker
                     .padding(.horizontal, 22)
                     .padding(.top, 12)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(workspace == .creator ? "CREATOR WORKSPACE" : "BRAND WORKSPACE")
-                            .font(.subheadline.weight(.bold))
-                            .tracking(dynamicTypeSize.isAccessibilitySize ? 0 : 1.1)
-                            .foregroundStyle(accent)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(pageTitle)
-                            .font(.largeTitle.weight(.bold))
-                            .tracking(dynamicTypeSize.isAccessibilitySize ? 0 : -0.8)
-                            .foregroundStyle(ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 7)
-                            .accessibilityAddTraits(.isHeader)
-                        Text(pageDescription)
-                            .font(.subheadline)
-                            .foregroundStyle(muted)
-                            .lineSpacing(3)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 8)
+                ScrollViewReader { scrollProxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Color.clear
+                                .frame(height: 25)
+                                .accessibilityHidden(true)
+                                .id("preview-content-top")
+                            Text(workspace == .creator ? "CREATOR WORKSPACE" : "BRAND WORKSPACE")
+                                .font(.subheadline.weight(.bold))
+                                .tracking(dynamicTypeSize.isAccessibilitySize ? 0 : 1.1)
+                                .foregroundStyle(accent)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(pageTitle)
+                                .font(.largeTitle.weight(.bold))
+                                .tracking(dynamicTypeSize.isAccessibilitySize ? 0 : -0.8)
+                                .foregroundStyle(ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 7)
+                                .accessibilityAddTraits(.isHeader)
+                            Text(pageDescription)
+                                .font(.subheadline)
+                                .foregroundStyle(muted)
+                                .lineSpacing(3)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 8)
 
-                        previewNotice
-                            .padding(.top, 18)
+                            previewNotice
+                                .padding(.top, 18)
 
-                        pageContent
-                            .padding(.top, 22)
+                            pageContent
+                                .padding(.top, 22)
+                        }
+                        .frame(maxWidth: 560, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.horizontal, 22)
+                        .padding(.bottom, 25)
                     }
-                    .frame(maxWidth: 560, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.horizontal, 22)
-                    .padding(.top, 25)
-                    .padding(.bottom, 25)
+                    .scrollIndicators(.hidden)
+                    .onChange(of: destination) { _, _ in
+                        scrollProxy.scrollTo("preview-content-top", anchor: .top)
+                    }
+                    .onChange(of: workspace) { _, _ in
+                        scrollProxy.scrollTo("preview-content-top", anchor: .top)
+                    }
                 }
-                .scrollIndicators(.hidden)
-                // Give each destination its own scroll position. Otherwise a
-                // tab selected from the bottom of a long page opens partway
-                // through its content and can look empty on a small iPhone.
-                .id("\(workspace.rawValue).\(destination.rawValue)")
 
                 tabBar
             }
