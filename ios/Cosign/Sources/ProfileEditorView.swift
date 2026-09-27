@@ -230,7 +230,14 @@ private enum ProfileEditorPhase: Equatable {
 }
 
 struct CreatorProfileEditorView: View {
-    let appearance: CosignAppearance
+    @State private var appearance: CosignAppearance
+    let onAppearanceChanged: (CosignAppearance) -> Void
+
+    init(appearance: CosignAppearance,
+         onAppearanceChanged: @escaping (CosignAppearance) -> Void = { _ in }) {
+        _appearance = State(initialValue: appearance)
+        self.onAppearanceChanged = onAppearanceChanged
+    }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -426,6 +433,16 @@ struct CreatorProfileEditorView: View {
         editorSection("Account and data") {
             Text("Review account deletion, export, provider, and public policy status.")
                 .font(.subheadline).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+            NavigationLink {
+                AppearanceSettingsView(onApplied: { value in
+                    appearance = value
+                    onAppearanceChanged(value)
+                })
+            } label: {
+                Label("Appearance", systemImage: "circle.lefthalf.filled")
+                    .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 46)
+            }
+            .buttonStyle(.bordered).tint(accent)
             NavigationLink {
                 AccountLifecycleView(appearance: appearance)
             } label: {

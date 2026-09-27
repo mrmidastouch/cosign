@@ -451,7 +451,10 @@ struct CreatorDeskView: View {
                         onOpenOffice: { path = [.office] }
                     ).preferredColorScheme(colorScheme(for: appearance))
                 case .profile:
-                    CreatorProfileEditorView(appearance: appearance)
+                    CreatorProfileEditorView(appearance: appearance, onAppearanceChanged: { value in
+                        appearance = value
+                        onAppearanceChanged(value)
+                    })
                         .preferredColorScheme(colorScheme(for: appearance))
                 }
             }
@@ -986,7 +989,8 @@ private struct CreatorOfficeView: View {
                     sectionTitle("Your account", title: "Profile and settings")
                     VStack(spacing: 0) {
                         NavigationLink {
-                            CreatorProfileEditorView(appearance: appearance)
+                            CreatorProfileEditorView(appearance: appearance,
+                                                     onAppearanceChanged: onAppearanceChanged)
                         } label: {
                             actionRow("Edit profile", detail: "Update your saved Creator profile.", icon: "person.crop.circle")
                         }
@@ -1194,7 +1198,8 @@ private struct CreatorOfficeView: View {
             }
             Spacer(minLength: 0)
             NavigationLink {
-                CreatorProfileEditorView(appearance: appearance)
+                CreatorProfileEditorView(appearance: appearance,
+                                         onAppearanceChanged: onAppearanceChanged)
             } label: {
                 Text("Edit").font(.caption.weight(.bold)).frame(minWidth: 44, minHeight: 44)
             }
