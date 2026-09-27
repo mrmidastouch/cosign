@@ -721,6 +721,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 
 .onboarding-start__frame { position: relative; }
 .onboarding-start__back { position: absolute; z-index: 3; top: 26px; left: max(24px, calc((100vw - 1120px) / 2)); min-height: 34px; padding: 0 10px; border: 1px solid #dcd5ef; border-radius: 999px; background: #ffffffdf; color: #352b51; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.onboarding-start__back::after { position: absolute; inset: -5px 0; content: ""; }
 .onboarding-start__back:focus-visible { outline: 3px solid #725ddf; outline-offset: 3px; }
 .brand-business--dark :is(.brand-business__upload:focus-within, .brand-business__field input:focus-visible, .brand-business__field textarea:focus-visible, .brand-business__exact-years input:focus-visible, .brand-business__choice:focus-within, .creator-work__card input:focus-visible) { outline-color: #c8b9ff; }
 .onboarding-start__status { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px; padding: 48px max(24px, calc((100vw - 520px) / 2)); background: radial-gradient(circle at 50% 35%, #e9e2fa 0, transparent 48%), var(--surface); }
