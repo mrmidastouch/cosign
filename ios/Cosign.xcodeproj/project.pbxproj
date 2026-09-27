@@ -875,7 +875,7 @@
 		CB148599ED01EF4ECA7A249F /* Preview */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				COSIGN_BACKEND_ENVIRONMENT = development;
