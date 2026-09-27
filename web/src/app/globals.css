@@ -2430,7 +2430,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .product-demo__support a:focus-visible { outline: 3px solid var(--demo-accent); outline-offset: 3px; border-radius: 7px; }
 @media (max-width: 420px) { .product-demo__support { align-items: flex-start; flex-direction: column; } }
 
-@media (min-width: 640px) {
+@media (min-width: 600px) {
   .product-demo { display: grid; grid-template-columns: 164px minmax(0, 1fr); grid-template-rows: 66px auto 1fr; }
   .product-demo__header { grid-column: 1 / -1; grid-row: 1; width: 100%; min-height: 66px; padding: 0 18px; border-bottom: 1px solid var(--demo-border); }
   .product-demo__back { font-size: 13px; }
