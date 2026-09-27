@@ -10,6 +10,7 @@ struct EmailAuthPreviewView: View {
     @State private var showingEmailForm = false
     @State private var showingSignupForm = false
     @State private var signupConfirmationSent = false
+    @State private var signupConfirmationResendRequested = false
     @State private var email = ""
     @State private var password = ""
     @State private var passwordConfirmation = ""
@@ -110,6 +111,7 @@ struct EmailAuthPreviewView: View {
                                     recoveryEmailSent = false
                                     showingSignupForm = false
                                     signupConfirmationSent = false
+                                    signupConfirmationResendRequested = false
                                     showingEmailForm = false
                                     password = ""
                                     passwordConfirmation = ""
@@ -175,6 +177,9 @@ struct EmailAuthPreviewView: View {
     private var recoveryIntro: String {
         if showingSignupForm {
             if signupConfirmationSent {
+                if signupConfirmationResendRequested {
+                    return "If \(email.trimmingCharacters(in: .whitespacesAndNewlines)) still needs confirmation, a fresh link will arrive shortly. Check your spam folder, too."
+                }
                 return "Open the confirmation link sent to \(email.trimmingCharacters(in: .whitespacesAndNewlines)) on this iPhone. After confirmation, Cosign will continue to Creator and Brand setup."
             }
             return "Create an account to start your Creator or Brand setup."
@@ -236,6 +241,7 @@ struct EmailAuthPreviewView: View {
                 showingEmailForm = false
                 showingSignupForm = true
                 signupConfirmationSent = false
+                signupConfirmationResendRequested = false
                 errorMessage = nil
             } label: {
                 Text("Create an account")
@@ -297,6 +303,7 @@ struct EmailAuthPreviewView: View {
                 Button("Create an account") {
                     showingSignupForm = true
                     signupConfirmationSent = false
+                    signupConfirmationResendRequested = false
                     password = ""
                     passwordConfirmation = ""
                     errorMessage = nil
@@ -407,9 +414,23 @@ struct EmailAuthPreviewView: View {
                 .disabled(busy)
                 .padding(.top, 9)
             } else {
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(errorInk)
+                        .accessibilityAddTraits(.updatesFrequently)
+                        .padding(.top, 4)
+                }
+                authPill(busy ? "Sending…" : "Resend confirmation email") {
+                    Task { await resendSignupConfirmation() }
+                }
+                .disabled(busy)
+                .padding(.top, 9)
+
                 authPill("Return to sign in") {
                     showingSignupForm = false
                     signupConfirmationSent = false
+                    signupConfirmationResendRequested = false
                     password = ""
                     passwordConfirmation = ""
                     errorMessage = nil
@@ -428,6 +449,17 @@ struct EmailAuthPreviewView: View {
                     password = ""
                     passwordConfirmation = ""
                     errorMessage = nil
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .disabled(busy)
+            }
+
+            if accountServiceAvailable && NativeEmailAuthConfiguration.signupEnabled
+                && !signupConfirmationSent {
+                Button("Already signed up? Resend confirmation email") {
+                    Task { await resendSignupConfirmation() }
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
@@ -574,6 +606,7 @@ private struct AuthPillButtonStyle: ButtonStyle {
                 password = ""
                 passwordConfirmation = ""
                 signupConfirmationSent = true
+                signupConfirmationResendRequested = false
             case .authenticated(let userID):
                 let confirmedUser = try await CosignBackend.client.auth.user()
                 guard confirmedUser.id == userID else { throw SignInConfirmationError.mismatch }
@@ -583,6 +616,36 @@ private struct AuthPillButtonStyle: ButtonStyle {
             }
         } catch {
             errorMessage = "We couldn’t create your account. Check your details and try again."
+        }
+    }
+
+    @MainActor
+    private func resendSignupConfirmation() async {
+        guard !busy else { return }
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard address.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) != nil else {
+            errorMessage = "Enter a valid email address."
+            return
+        }
+        guard accountServiceAvailable,
+              NativeEmailAuthConfiguration.signupEnabled,
+              let redirectTo = NativeEmailAuthConfiguration.signupConfirmationRedirectURL else {
+            errorMessage = "Email confirmation isn’t available yet."
+            return
+        }
+
+        busy = true
+        errorMessage = nil
+        defer { busy = false }
+        do {
+            try await EmailAuthService.resendSignupConfirmation(email: address, redirectTo: redirectTo)
+            email = address
+            password = ""
+            passwordConfirmation = ""
+            signupConfirmationSent = true
+            signupConfirmationResendRequested = true
+        } catch {
+            errorMessage = "We couldn’t send a new confirmation email. Check the address and try again."
         }
     }
 

@@ -61,6 +61,7 @@ export default async function EmailAuthPage({ searchParams }: PageProps) {
     socialAuthProviders={socialAuthProviders}
     initialMode={initialMode}
     initialError={initialError}
+    confirmationLinkFailed={query.error === "email_confirmation_link_failed"}
     introCompleted={introCompleted}
     recoveryReady={passwordRecoveryPreviewReady()} returnTo={returnTo} />;
 }

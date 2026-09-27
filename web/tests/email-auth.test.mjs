@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  requestPasswordRecovery, signInWithEmail, signUpWithEmail,
+  requestPasswordRecovery, resendSignupConfirmation, signInWithEmail, signUpWithEmail,
   resolveEmailAuthReturnTo, signOut, updateRecoveredPassword,
 } from "../src/lib/supabase/email-auth.ts";
 
@@ -34,6 +34,33 @@ test("email signup recognizes an actual authenticated session", async () => {
   }) } };
   assert.deepEqual(await signUpWithEmail(client, "creator@example.com", "private-password", "https://example.test/auth/callback"),
     { kind: "authenticated", userId: "created" });
+});
+
+test("signup confirmation resend uses the fixed signup callback and neutral request", async () => {
+  let submitted;
+  const client = { auth: { resend: async (input) => {
+    submitted = input;
+    return { error: null };
+  } } };
+  await resendSignupConfirmation(client, "  creator@example.com  ", "https://cosign.example/auth/callback");
+  assert.deepEqual(submitted, {
+    type: "signup",
+    email: "creator@example.com",
+    options: { emailRedirectTo: "https://cosign.example/auth/callback" },
+  });
+});
+
+test("signup confirmation resend rejects unsafe or mismatched callback URLs before sending", async () => {
+  let calls = 0;
+  const client = { auth: { resend: async () => {
+    calls += 1;
+    return { error: null };
+  } } };
+  await assert.rejects(resendSignupConfirmation(client, "bad", "https://cosign.example/auth/callback"), /Invalid/);
+  await assert.rejects(resendSignupConfirmation(client, "creator@example.com", "https://evil.example/fake"), /Invalid/);
+  await assert.rejects(resendSignupConfirmation(client, "creator@example.com", "https://cosign.example/auth/callback?flow=recovery"), /Invalid/);
+  await assert.rejects(resendSignupConfirmation(client, "creator@example.com", "https://cosign.example/auth/callback?next=https%3A%2F%2Fevil.example"), /Invalid/);
+  assert.equal(calls, 0);
 });
 
 test("email sign in requires a matching server session", async () => {

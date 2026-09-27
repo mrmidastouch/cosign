@@ -2,6 +2,30 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 export { resolveEmailAuthReturnTo } from "./email-auth-routing.mjs";
 
+const signupConfirmationCallbackPaths = new Set([
+  "/app/support",
+  "/app/support?mode=bug",
+]);
+
+function isSignupConfirmationRedirect(redirectTo: string): boolean {
+  let target: URL;
+  try {
+    target = new URL(redirectTo);
+  } catch {
+    return false;
+  }
+  const localDevelopmentOrigin = ["localhost", "127.0.0.1"].includes(target.hostname)
+    && target.protocol === "http:"
+    && process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV === "development";
+  const query = [...target.searchParams.entries()];
+  return (target.protocol === "https:" || localDevelopmentOrigin)
+    && target.pathname === "/auth/callback"
+    && !target.username && !target.password && !target.hash
+    && target.searchParams.get("flow") === null
+    && query.every(([key, value]) => key === "next" && signupConfirmationCallbackPaths.has(value))
+    && target.searchParams.getAll("next").length <= 1;
+}
+
 export type EmailSignupOutcome =
   | { kind: "confirmation_required" }
   | { kind: "authenticated"; userId: string };
@@ -22,6 +46,24 @@ export async function signUpWithEmail(
   if (error) throw error;
   if (!data.session) return { kind: "confirmation_required" };
   return { kind: "authenticated", userId: data.session.user.id };
+}
+
+export async function resendSignupConfirmation(
+  client: SupabaseClient<Database>,
+  email: string,
+  redirectTo: string,
+): Promise<void> {
+  const address = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)
+      || !isSignupConfirmationRedirect(redirectTo)) {
+    throw new Error("Invalid signup confirmation request.");
+  }
+  const { error } = await client.auth.resend({
+    type: "signup",
+    email: address,
+    options: { emailRedirectTo: redirectTo },
+  });
+  if (error) throw error;
 }
 
 export async function signInWithEmail(

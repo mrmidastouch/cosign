@@ -31,7 +31,12 @@ test("the callback redirects all expected link failures without exposing provide
   assert.match(route, /const \{ error \}[\s\S]*?if \(!error\) return response;[\s\S]*?return callbackFailureResponse/);
   assert.match(route, /catch \{[\s\S]*?callbackFailureResponse/);
   assert.match(page, /emailAuthCallbackErrorMessage\(query\.error\)/);
+  assert.match(page, /confirmationLinkFailed=\{query\.error === "email_confirmation_link_failed"\}/);
   assert.match(screen, /initialMode === "signup" && initialError/);
+  assert.match(screen, /confirmationLinkFailed=\{confirmationLinkFailed\}/);
+  assert.match(screen, /mode === "signup" && signupReady && confirmationLinkFailed/);
+  assert.match(screen, /services\.resendSignupConfirmation\(address, redirectTo\)/);
+  assert.match(screen, /Resend confirmation email/);
   assert.match(screen, /error && <p className="email-auth__error" role="alert">\{error\}<\/p>/);
   assert.doesNotMatch(route, /error_description[^\n]*JSON/);
 });

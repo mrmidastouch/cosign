@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { ONBOARDING_INTRO_COOKIE_NAME } from "@/lib/onboarding-intro";
 import {
-  requestPasswordRecovery, resolveEmailAuthReturnTo, signInWithEmail, signUpWithEmail,
+  requestPasswordRecovery, resendSignupConfirmation, resolveEmailAuthReturnTo,
+  signInWithEmail, signUpWithEmail,
   type EmailSignupOutcome,
 } from "@/lib/supabase/email-auth";
 import { resolveEmailAuthFocusTarget, type EmailAuthMode } from "@/lib/email-auth-focus";
@@ -14,6 +15,7 @@ import { startSocialAuth, type SocialAuthProvider } from "@/lib/supabase/social-
 
 type EmailAuthServices = {
   signUp: (email: string, password: string, redirectTo: string) => Promise<EmailSignupOutcome>;
+  resendSignupConfirmation: (email: string, redirectTo: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<string>;
   recover: (email: string, redirectTo: string) => Promise<void>;
   socialSignIn: (provider: SocialAuthProvider, siteOrigin: string, returnTo: string) => Promise<void>;
@@ -33,6 +35,7 @@ type Props = {
   introCompleted?: boolean;
   initialMode?: "intro" | "signin" | "signup";
   initialError?: string | null;
+  confirmationLinkFailed?: boolean;
 };
 
 const onboardingIntroSlides = [
@@ -48,7 +51,8 @@ const onboardingIntroSlides = [
 
 export function ConnectedEmailAuth({ siteOrigin, signupReady = false, accountlessPreviewReady = false, recoveryReady = false,
   socialAuthProviders = { apple: false, google: false },
-  returnTo = "/onboarding", introCompleted = false, initialMode = "intro", initialError = null }: {
+  returnTo = "/onboarding", introCompleted = false, initialMode = "intro", initialError = null,
+  confirmationLinkFailed = false }: {
   siteOrigin: string | null;
   accountlessPreviewReady: boolean;
   signupReady: boolean;
@@ -58,11 +62,13 @@ export function ConnectedEmailAuth({ siteOrigin, signupReady = false, accountles
   introCompleted?: boolean;
   initialMode?: "intro" | "signin" | "signup";
   initialError?: string | null;
+  confirmationLinkFailed?: boolean;
 }) {
   const services = useMemo<EmailAuthServices>(() => {
     const client = createBrowserSupabaseClient();
     return {
       signUp: (email, password, redirectTo) => signUpWithEmail(client, email, password, redirectTo),
+      resendSignupConfirmation: (email, redirectTo) => resendSignupConfirmation(client, email, redirectTo),
       signIn: (email, password) => signInWithEmail(client, email, password),
       recover: (email, redirectTo) => requestPasswordRecovery(client, email, redirectTo),
       socialSignIn: (provider, origin, next) => startSocialAuth(client, provider, origin, next),
@@ -79,6 +85,7 @@ export function ConnectedEmailAuth({ siteOrigin, signupReady = false, accountles
     introCompleted={introCompleted}
     initialMode={initialMode}
     initialError={initialError}
+    confirmationLinkFailed={confirmationLinkFailed}
     returnTo={safeReturnTo}
     onAuthenticated={(flow) => window.location.assign(
       flow === "signup" ? safeSignupReturnTo : safeReturnTo,
@@ -89,7 +96,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   accountlessPreviewReady = false,
   signupReady = false, socialAuthProviders = { apple: false, google: false },
   returnTo = "/onboarding", introCompleted = false,
-  initialMode = "intro", initialError = null }: Props) {
+  initialMode = "intro", initialError = null, confirmationLinkFailed = false }: Props) {
   type Mode = EmailAuthMode;
   type FocusTarget = Mode | "status";
   const [mode, setMode] = useState<Mode>(() => {
@@ -102,6 +109,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState(false);
+  const [confirmationResendRequested, setConfirmationResendRequested] = useState(false);
   const [recoveryRequested, setRecoveryRequested] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pendingProvider, setPendingProvider] = useState<SocialAuthProvider | null>(null);
@@ -156,6 +164,46 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
     setMode(initialMode === "signup" ? "signup" : "welcome");
   }
 
+  function signupConfirmationRedirectURL(): string | null {
+    if (!siteOrigin) return null;
+    const callback = new URL("/auth/callback", siteOrigin);
+    if (returnTo === "/app/support" || returnTo === "/app/support?mode=bug") {
+      callback.searchParams.set("next", returnTo);
+    }
+    return callback.toString();
+  }
+
+  async function resendConfirmationEmail() {
+    if (busy) return;
+    const address = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      setError("Enter a valid email address.");
+      setErrorField("email");
+      return;
+    }
+    const redirectTo = signupConfirmationRedirectURL();
+    if (!signupReady || !redirectTo) {
+      setError("Email confirmation isn’t available yet.");
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    setErrorField(null);
+    try {
+      await services.resendSignupConfirmation(address, redirectTo);
+      setEmail(address);
+      setPassword("");
+      setConfirmationResendRequested(true);
+      setConfirmation(true);
+      pendingFocus.current = "status";
+    } catch {
+      setError("We couldn’t send a new confirmation email. Check the address and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -190,15 +238,12 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
         pendingFocus.current = "status";
         setRecoveryRequested(true);
       } else if (mode === "signup") {
-        if (!signupReady || !siteOrigin) throw new Error("Account creation is not available yet.");
-        const callback = new URL("/auth/callback", siteOrigin);
-        if (returnTo === "/app/support" || returnTo === "/app/support?mode=bug") {
-          callback.searchParams.set("next", returnTo);
-        }
-        const redirectTo = callback.toString();
+        const redirectTo = signupConfirmationRedirectURL();
+        if (!signupReady || !redirectTo) throw new Error("Account creation is not available yet.");
         const outcome = await services.signUp(address, password, redirectTo);
         setPassword("");
         if (outcome.kind === "confirmation_required") {
+          setConfirmationResendRequested(false);
           pendingFocus.current = "status";
           setConfirmation(true);
         } else {
@@ -246,6 +291,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
     pendingFocus.current = next;
     setMode(next);
     setConfirmation(false);
+    setConfirmationResendRequested(false);
     setRecoveryRequested(false);
     setError(null);
     setErrorField(null);
@@ -266,7 +312,13 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
             onClick={() => switchMode("signin")}>Return to sign in</button>
         </> : confirmation ? <>
           <h1 id="email-auth-title" ref={statusTitleRef} tabIndex={-1}>Check your email.</h1>
-          <p className="email-auth__intro">Open the confirmation link sent to {email.trim()}. Once confirmed, you can continue your Cosign setup.</p>
+          <p className="email-auth__intro">{confirmationResendRequested
+            ? `If ${email.trim()} still needs confirmation, a fresh link will arrive shortly. Check your spam folder, too.`
+            : `Open the confirmation link sent to ${email.trim()}. Once confirmed, you can continue your Cosign setup.`}</p>
+          <button className="email-auth__text-action" type="button" disabled={busy}
+            onClick={() => void resendConfirmationEmail()}>
+            {busy ? "Sending…" : "Resend confirmation email"}
+          </button>
           <button className="email-auth__pill email-auth__pill--email" type="button" onClick={() => switchMode("signin")}>Sign in after confirming</button>
         </> : mode === "intro" ? <>
           <section key={introSlideIndex} className="email-auth__intro-slide"
@@ -386,6 +438,11 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
                 : mode === "recovery" ? "Send reset link" : "Sign in"}
             </button>
           </form>
+          {mode === "signup" && signupReady && confirmationLinkFailed &&
+            <button className="email-auth__text-action" type="button" disabled={busy}
+              onClick={() => void resendConfirmationEmail()}>
+              {busy ? "Sending…" : "Resend confirmation email"}
+            </button>}
           {mode === "signin" && recoveryReady &&
             <button className="email-auth__text-action" type="button" disabled={busy}
               onClick={() => switchMode("recovery")}>Forgot password?</button>}

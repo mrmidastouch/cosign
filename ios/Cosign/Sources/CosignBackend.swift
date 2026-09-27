@@ -157,6 +157,14 @@ enum EmailAuthService {
         return .authenticated(userID: session.user.id)
     }
 
+    static func resendSignupConfirmation(email: String, redirectTo: URL) async throws {
+        try await CosignBackend.client.auth.resend(
+            email: email.trimmingCharacters(in: .whitespacesAndNewlines),
+            type: .signup,
+            emailRedirectTo: redirectTo
+        )
+    }
+
     static func signIn(email: String, password: String) async throws -> UUID {
         let session = try await CosignBackend.client.auth.signIn(
             email: email.trimmingCharacters(in: .whitespacesAndNewlines),
