@@ -20,11 +20,11 @@ function AccountAccessStatus({ title, detail }: { title: string; detail: string 
       <h1 id="account-status-title">{title}</h1>
       <div className="public-status__notice" role="status">
         <strong>{detail}</strong>
-        <p>Your account is shared between the website and the iOS app.</p>
+        <p>iOS sign-in isn’t connected in this preview yet. Your account and saved setup remain available on the website.</p>
       </div>
       <section aria-labelledby="account-status-next">
         <h2 id="account-status-next">What happens next</h2>
-        <p>When the remaining setup screens are enabled, sign in with this same email to continue. Your saved account information stays with your Cosign account.</p>
+        <p>When iOS account access is enabled, you’ll be able to use this same email there. Your saved Cosign information stays with your account.</p>
       </section>
       <SignOutControl destination="/" placement="inline" />
     </main>
@@ -77,6 +77,6 @@ export default async function WorkspaceEntryPage() {
     title={identities.creator ? "Your Cosign account is ready." : "You’re signed in."}
     detail={identities.creator
       ? "Your Creator and Brand identities are saved on this account. Continue setup when onboarding is enabled."
-      : "Account setup is not open in this preview yet. You can still sign in on the website and iOS app with the same account."}
+      : "Account setup is not open in this preview yet. You’re signed in to the website."}
   />;
 }
