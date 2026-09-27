@@ -34,9 +34,35 @@ final class NativeOnboardingFlowUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Your work, in one place."].waitForExistence(timeout: 10))
         try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType])
+
+        let creatorDestinations = [
+            ("Board", "Find your next opportunity."),
+            ("Community", "Your creator community."),
+            ("Deals", "Your collaborations."),
+            ("Training", "Learn at your own pace."),
+            ("Office", "Your Creator Office.")
+        ]
+        for (tab, heading) in creatorDestinations {
+            app.buttons[tab].tap()
+            XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
+            try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType])
+        }
+
         app.buttons["Brand"].tap()
         XCTAssertTrue(app.staticTexts["Your brand workspace."].waitForExistence(timeout: 5))
         try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType])
+        let brandDestinations = [
+            ("Campaigns", "Campaigns and reviews."),
+            ("Creators", "Discover creators."),
+            ("Contracts", "Contracts, kept in context."),
+            ("Inbox", "Conversations with context.")
+        ]
+        for (tab, heading) in brandDestinations {
+            app.buttons[tab].tap()
+            XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
+            try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType])
+        }
+
         app.buttons["Creator"].tap()
         XCTAssertTrue(app.staticTexts["Your work, in one place."].waitForExistence(timeout: 5))
 
