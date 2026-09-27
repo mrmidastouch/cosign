@@ -225,6 +225,7 @@ private enum ProfileEditorPhase: Equatable {
     case saving
     case uncertain
     case conflict
+    case unavailable
     case failed
 }
 
@@ -265,7 +266,7 @@ struct CreatorProfileEditorView: View {
     private var errorInk: Color { dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
     private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
-    private var locked: Bool { [.loading, .saving, .uncertain, .conflict, .failed].contains(phase) }
+    private var locked: Bool { [.loading, .saving, .uncertain, .conflict, .unavailable, .failed].contains(phase) }
     private var dirty: Bool { fields != savedFields }
 
     var body: some View {
@@ -283,6 +284,8 @@ struct CreatorProfileEditorView: View {
 
                     if phase == .loading {
                         ProgressView("Loading your profile…").frame(maxWidth: .infinity, minHeight: 130)
+                    } else if phase == .unavailable {
+                        unavailablePanel
                     } else if phase == .failed {
                         failurePanel
                     } else {
@@ -464,6 +467,18 @@ struct CreatorProfileEditorView: View {
             Text("Your saved profile is unchanged. Check your connection and retry.")
                 .font(.subheadline).foregroundStyle(muted)
             Button("Try again") { Task { await load() } }
+                .buttonStyle(.borderedProminent).tint(CosignTheme.purple).frame(minHeight: 44)
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+        .background(surface, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private var unavailablePanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Creator profile unavailable").font(.headline).foregroundStyle(ink)
+            Text("We couldn't find an editable Creator profile for this account. Return to your Desk to check setup.")
+                .font(.subheadline).foregroundStyle(muted)
+            Button("Back to Desk") { dismiss() }
                 .buttonStyle(.borderedProminent).tint(CosignTheme.purple).frame(minHeight: 44)
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading)
@@ -668,6 +683,8 @@ struct CreatorProfileEditorView: View {
             savedFields = fields
             if let path = loaded.avatar_path { avatarURL = try? await ProfileMediaService.previewURL(storagePath: path) }
             phase = .ready
+        } catch ProfileEditorServiceError.unavailable {
+            phase = .unavailable
         } catch {
             phase = .failed
         }
@@ -806,7 +823,7 @@ struct BrandProfileEditorView: View {
     private var errorInk: Color { dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
     private var canvas: Color { dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
-    private var locked: Bool { [.loading, .saving, .uncertain, .conflict, .failed].contains(phase) }
+    private var locked: Bool { [.loading, .saving, .uncertain, .conflict, .unavailable, .failed].contains(phase) }
     private var dirty: Bool { fields != savedFields }
 
     var body: some View {
@@ -822,6 +839,7 @@ struct BrandProfileEditorView: View {
                     Text("Update the company details Creators see. Your verified work email remains protected.")
                         .font(.subheadline).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
                     if phase == .loading { ProgressView("Loading your profile…").frame(maxWidth: .infinity, minHeight: 130) }
+                    else if phase == .unavailable { unavailablePanel }
                     else if phase == .failed { failurePanel }
                     else {
                         identitySection
@@ -1020,6 +1038,18 @@ struct BrandProfileEditorView: View {
             .background(surface, in: RoundedRectangle(cornerRadius: 18))
     }
 
+    private var unavailablePanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Brand profile unavailable").font(.headline).foregroundStyle(ink)
+            Text("The selected Brand workspace does not have an editable profile available to this account. Return to your Desk to check setup.")
+                .font(.subheadline).foregroundStyle(muted)
+            Button("Back to Desk") { dismiss() }
+                .buttonStyle(.borderedProminent).tint(CosignTheme.purple).frame(minHeight: 44)
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+        .background(surface, in: RoundedRectangle(cornerRadius: 18))
+    }
+
     private func avatarView(path: String, url: URL?) -> some View {
         Group {
             if !path.isEmpty, let url {
@@ -1127,7 +1157,11 @@ struct BrandProfileEditorView: View {
             savedFields = fields
             if !loaded.avatar_path.isEmpty { avatarURL = try? await ProfileMediaService.previewURL(storagePath: loaded.avatar_path) }
             phase = .ready
-        } catch { phase = .failed }
+        } catch ProfileEditorServiceError.unavailable {
+            phase = .unavailable
+        } catch {
+            phase = .failed
+        }
     }
 
     @MainActor private func submit() async {

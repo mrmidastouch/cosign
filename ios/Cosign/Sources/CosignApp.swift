@@ -365,10 +365,12 @@ private struct OnboardingIntroView: View {
 
                             Spacer()
 
-                            Button("Skip introduction", action: onContinue)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(muted)
-                                .frame(minHeight: 44)
+                            if slideIndex < slides.count - 1 {
+                                Button("Skip introduction", action: onContinue)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(muted)
+                                    .frame(minHeight: 44)
+                            }
                         }
                         .padding(.top, 14)
 
