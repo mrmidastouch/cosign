@@ -10,6 +10,7 @@
 
 ## Product readiness
 - No fictional production campaigns/earnings/messages/ratings.
+- Keep the signed-out `Explore the app` preview for development and QA. Before beta, remove that bypass from both iOS and web, then verify that product access requires a real account and sign-in (`REL-053`).
 - No fake live payment/analytics/signature claims.
 - Privacy/Terms/support URLs live and correct.
 - Account deletion path implemented and documented.
