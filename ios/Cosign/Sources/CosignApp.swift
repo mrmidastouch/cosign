@@ -280,123 +280,134 @@ private struct OnboardingIntroView: View {
             canvas.ignoresSafeArea()
 
             GeometryReader { geometry in
+                let compact = geometry.size.height < 720
+                let controlsHeight: CGFloat = compact ? 176 : 180
+                let contentHeight = max(
+                    geometry.size.height - controlsHeight,
+                    compact ? 392 : 448
+                )
+
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        CosignMarkArtwork(size: 84)
-                            .padding(22)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 26))
-                            .shadow(color: CosignTheme.purple.opacity(0.12), radius: 35, y: 18)
-                            .background {
-                                Circle()
-                                    .fill(CosignTheme.lavenderWash)
-                                    .frame(width: 290, height: 290)
-                                    .blur(radius: 54)
-                            }
-                            .scaleEffect(reduceMotion || logoVisible ? 1 : 0.94)
-                            .opacity(logoVisible ? 1 : 0)
-                            .animation(
-                                reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.86),
-                                value: logoVisible
-                            )
-                            .accessibilityLabel("Cosign")
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 48)
-
-                        VStack(alignment: .center, spacing: 0) {
-                            Text(slides[slideIndex].eyebrow)
-                                .font(.caption.weight(.bold))
-                                .tracking(1.2)
-                                .foregroundStyle(accent)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                            Text(slides[slideIndex].title)
-                                .font(.largeTitle.weight(.bold))
-                                .tracking(-1.2)
-                                .foregroundStyle(ink)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, 9)
-                                .accessibilityAddTraits(.isHeader)
-                                .accessibilityFocused($titleAccessibilityFocused)
-
-                            Text(slides[slideIndex].description)
-                                .font(.body)
-                                .foregroundStyle(muted)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, 10)
-
-                            slideHighlights
-                                .frame(maxWidth: .infinity)
-                                .padding(.top, 22)
-
-                            Text("Appearance follows your device. Change it anytime in Settings.")
-                                .font(.caption)
-                                .foregroundStyle(muted)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, 16)
-                        }
-                        .padding(.top, 30)
-
-                        Spacer(minLength: 32)
-
-                        Text("Page \(slideIndex + 1) of \(slides.count)")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(muted)
-                            .accessibilityHidden(true)
-
-                        ProgressView(value: Double(slideIndex + 1), total: Double(slides.count))
-                            .tint(accent)
-                            .accessibilityLabel("Introduction progress")
-                            .accessibilityValue("Page \(slideIndex + 1) of \(slides.count)")
-                            .padding(.top, 8)
-
-                        HStack {
-                            if slideIndex > 0 {
-                                Button {
-                                    advance(to: slideIndex - 1)
-                                } label: {
-                                    Label("Back", systemImage: "arrow.left")
-                                        .font(.subheadline.weight(.semibold))
-                                        .frame(minHeight: 44)
+                    VStack(spacing: 0) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            CosignMarkArtwork(size: compact ? 72 : 84)
+                                .padding(compact ? 18 : 22)
+                                .background(.white, in: RoundedRectangle(cornerRadius: compact ? 22 : 26))
+                                .shadow(color: CosignTheme.purple.opacity(0.12), radius: 35, y: 18)
+                                .background {
+                                    Circle()
+                                        .fill(CosignTheme.lavenderWash)
+                                        .frame(width: compact ? 250 : 290, height: compact ? 250 : 290)
+                                        .blur(radius: 54)
                                 }
-                                .buttonStyle(.plain)
-                                .foregroundStyle(ink)
-                            } else {
-                                Spacer(minLength: 0)
-                            }
+                                .scaleEffect(reduceMotion || logoVisible ? 1 : 0.94)
+                                .opacity(logoVisible ? 1 : 0)
+                                .animation(
+                                    reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.86),
+                                    value: logoVisible
+                                )
+                                .accessibilityLabel("Cosign")
+                                .frame(maxWidth: .infinity)
 
-                            Spacer()
-
-                            if slideIndex < slides.count - 1 {
-                                Button("Skip introduction", action: onContinue)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(muted)
-                                    .frame(minHeight: 44)
-                            } else {
-                                Button("Explore the app", action: onShowProductPreview)
-                                    .font(.subheadline.weight(.semibold))
+                            VStack(alignment: .center, spacing: 0) {
+                                Text(slides[slideIndex].eyebrow)
+                                    .font(.caption.weight(.bold))
+                                    .tracking(1.2)
                                     .foregroundStyle(accent)
-                                    .frame(minHeight: 44)
-                                    .accessibilityHint("Opens a read-only Creator and Brand tour.")
-                            }
-                        }
-                        .padding(.top, 14)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                Text(slides[slideIndex].title)
+                                    .font(.largeTitle.weight(.bold))
+                                    .tracking(-1.2)
+                                    .foregroundStyle(ink)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.top, 9)
+                                    .accessibilityAddTraits(.isHeader)
+                                    .accessibilityFocused($titleAccessibilityFocused)
 
-                        Button(action: continueToNext) {
-                            Text(slideIndex == slides.count - 1 ? "Get started" : "Continue")
-                                .font(.headline.weight(.semibold))
-                                .foregroundStyle(dark ? CosignTheme.darkCanvas : .white)
-                                .frame(maxWidth: .infinity, minHeight: 54)
-                                .background(accent, in: Capsule())
+                                Text(slides[slideIndex].description)
+                                    .font(.body)
+                                    .foregroundStyle(muted)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.top, 10)
+
+                                slideHighlights
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.top, compact ? 16 : 22)
+
+                                Text("Appearance follows your device. Change it anytime in Settings.")
+                                    .font(.caption)
+                                    .foregroundStyle(muted)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.top, compact ? 12 : 16)
+                            }
+                            .padding(.top, compact ? 20 : 26)
                         }
-                        .buttonStyle(.plain)
-                        .padding(.top, 6)
-                        .padding(.bottom, 24)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: contentHeight, alignment: .center)
+
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Page \(slideIndex + 1) of \(slides.count)")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(muted)
+                                .accessibilityHidden(true)
+
+                            ProgressView(value: Double(slideIndex + 1), total: Double(slides.count))
+                                .tint(accent)
+                                .accessibilityLabel("Introduction progress")
+                                .accessibilityValue("Page \(slideIndex + 1) of \(slides.count)")
+                                .padding(.top, 8)
+
+                            HStack {
+                                if slideIndex > 0 {
+                                    Button {
+                                        advance(to: slideIndex - 1)
+                                    } label: {
+                                        Label("Back", systemImage: "arrow.left")
+                                            .font(.subheadline.weight(.semibold))
+                                            .frame(minHeight: 44)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .foregroundStyle(ink)
+                                } else {
+                                    Spacer(minLength: 0)
+                                }
+
+                                Spacer()
+
+                                if slideIndex < slides.count - 1 {
+                                    Button("Skip introduction", action: onContinue)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(muted)
+                                        .frame(minHeight: 44)
+                                } else {
+                                    Button("Explore the app", action: onShowProductPreview)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(accent)
+                                        .frame(minHeight: 44)
+                                        .accessibilityHint("Opens a read-only Creator and Brand tour.")
+                                }
+                            }
+                            .padding(.top, 14)
+
+                            Button(action: continueToNext) {
+                                Text(slideIndex == slides.count - 1 ? "Get started" : "Continue")
+                                    .font(.headline.weight(.semibold))
+                                    .foregroundStyle(dark ? CosignTheme.darkCanvas : .white)
+                                    .frame(maxWidth: .infinity, minHeight: 54)
+                                    .background(accent, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.top, 6)
+                            .padding(.bottom, 24)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                     .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .topLeading)
                     .padding(.horizontal, 28)
