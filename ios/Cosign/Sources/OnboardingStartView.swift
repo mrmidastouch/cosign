@@ -67,18 +67,14 @@ struct OnboardingStartActions {
                 return try await ProfileMediaService.uploadAndRegister(data: data, plan: plan)
             },
             beginCreator: { name, handle in
-                let identity = try await IdentityService.beginCreatorSignup(
+                try await IdentityService.beginCreatorSignup(
                     handle: handle, displayName: name
                 )
-                _ = try await OnboardingDraftService.ensureCreator(profileID: identity.profileID)
-                return identity
             },
             beginBrand: { name, handle in
-                let identity = try await IdentityService.beginBrandSignup(
+                try await IdentityService.beginBrandSignup(
                     handle: handle, displayName: name
                 )
-                _ = try await OnboardingDraftService.ensureBrand(profileID: identity.profileID)
-                return identity
             }
         )
     }
