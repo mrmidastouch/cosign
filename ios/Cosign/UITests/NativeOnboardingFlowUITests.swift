@@ -60,6 +60,15 @@ final class NativeOnboardingFlowUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
         try app.performAccessibilityAudit()
+        let legalFooter = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@", "Final Terms and Privacy policies are not published.")
+        ).firstMatch
+        XCTAssertTrue(legalFooter.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(
+            legalFooter.frame.maxY,
+            app.frame.maxY - 20,
+            "The complete legal footer should stay within the initial iPhone viewport."
+        )
         let unavailableAccountNote = app.staticTexts.containing(
             NSPredicate(format: "label CONTAINS %@", "Sign-in and sign-up aren’t available yet")
         ).firstMatch
