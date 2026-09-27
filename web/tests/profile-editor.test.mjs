@@ -7,10 +7,18 @@ import {
   saveMyBrandProfile,
   saveMyCreatorProfile,
 } from "../src/lib/supabase/profile-editor.ts";
+import { profileEditorRetryPath } from "../src/lib/profile-editor-route.ts";
 
 const creatorId = "21000000-0000-0000-0000-000000000001";
 const brandId = "21000000-0000-0000-0000-000000000002";
 const requestId = "30000000-0000-0000-0000-000000000001";
+
+test("profile retry returns to the same Brand workspace after a failed read", () => {
+  assert.equal(profileEditorRetryPath("brand", brandId),
+    `/app/brand/profile/edit?workspace=${brandId}`);
+  assert.equal(profileEditorRetryPath("brand"), "/app/brand/profile/edit");
+  assert.equal(profileEditorRetryPath("creator"), "/app/creator/profile/edit");
+});
 
 function fakeClient(response) {
   const calls = [];

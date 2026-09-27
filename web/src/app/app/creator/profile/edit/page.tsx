@@ -7,6 +7,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadMyCreatorProfileForEdit } from "@/lib/supabase/profile-editor";
 import { loadAppearance } from "@/lib/supabase/appearance";
+import { profileEditorRetryPath } from "@/lib/profile-editor-route";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -18,7 +19,11 @@ export default async function CreatorProfileEditPage() {
   if (authError || !auth.user) redirect("/auth");
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
-  if (!resume || resume.kind !== "creator_ready") notFound();
+  if (!resume) {
+    return <ProfileEditorLoadFailure role="creator" backHref="/app/creator/desk"
+      retryHref={profileEditorRetryPath("creator")} appearance={appearance}/>;
+  }
+  if (resume.kind !== "creator_ready") notFound();
 
   try {
     const profile = await loadMyCreatorProfileForEdit(client, resume.profileId);
@@ -29,6 +34,7 @@ export default async function CreatorProfileEditPage() {
       appearanceHref={appearanceSettingsPreviewReady() ? "/settings/appearance?role=creator" : undefined}
       supportEnabled={supportTicketsPreviewReady()}/>;
   } catch {
-    return <ProfileEditorLoadFailure role="creator" backHref="/app/creator/desk" appearance={appearance}/>;
+    return <ProfileEditorLoadFailure role="creator" backHref="/app/creator/desk"
+      retryHref={profileEditorRetryPath("creator")} appearance={appearance}/>;
   }
 }

@@ -1946,6 +1946,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .profile-editor__remove { width: 44px; padding: 0; font-size: 20px; }
 .profile-editor__save-area { display: grid; gap: 11px; padding: 1px 0 16px; }
 .profile-editor__save { width: 100%; min-height: 50px; padding: 0 18px; border: 0; border-radius: 999px; background: #7052cb; color: #fff; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
+.profile-editor__save[href] { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .profile-editor__save:disabled { opacity: .55; cursor: default; }
 .profile-editor__failure { padding: 20px; border: 1px solid var(--editor-border); border-radius: 18px; background: var(--editor-surface); }
 .profile-editor__failure h1 { margin: 0 0 10px; font-size: 28px; }

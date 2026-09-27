@@ -642,15 +642,16 @@ function SaveControls({ phase, feedback, dirty, onReload }: {
   </div>;
 }
 
-export function ProfileEditorLoadFailure({ role, backHref, appearance = "system" }: {
-  role: "creator" | "brand"; backHref: string; appearance?: "light" | "dark" | "system";
+export function ProfileEditorLoadFailure({ role, backHref, retryHref, appearance = "system" }: {
+  role: "creator" | "brand"; backHref: string; retryHref: string;
+  appearance?: "light" | "dark" | "system";
 }) {
   return <ProfileShell role={role} title={`${role === "creator" ? "Creator" : "Brand"} profile`}
     backHref={backHref} appearance={appearance}>
     <div className="profile-editor__failure" role="alert">
       <h1 id="profile-editor-title">Your profile could not load</h1>
       <p>Your saved profile is unchanged. Check your connection and retry.</p>
-      <form action="" method="get"><button className="profile-editor__save" type="submit">Try again</button></form>
+      <a className="profile-editor__save" href={retryHref}>Try again</a>
     </div>
   </ProfileShell>;
 }

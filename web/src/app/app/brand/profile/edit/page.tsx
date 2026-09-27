@@ -7,6 +7,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadMyBrandProfileForEdit } from "@/lib/supabase/profile-editor";
 import { loadAppearance } from "@/lib/supabase/appearance";
+import { profileEditorRetryPath } from "@/lib/profile-editor-route";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -28,7 +29,8 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
     return null;
   });
   if (!resume) {
-    return <ProfileEditorLoadFailure role="brand" backHref="/app/brand/desk" appearance={appearance}/>;
+    return <ProfileEditorLoadFailure role="brand" backHref="/app/brand/desk"
+      retryHref={profileEditorRetryPath("brand", workspace)} appearance={appearance}/>;
   }
   if (resume.kind === "choose_brand_workspace") {
     return <main className="desk-workspace-chooser">
@@ -59,6 +61,7 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
   } catch {
     return <ProfileEditorLoadFailure role="brand"
       backHref={`/app/brand/desk?workspace=${encodeURIComponent(resume.workspaceId)}`}
+      retryHref={profileEditorRetryPath("brand", resume.workspaceId)}
       appearance={appearance}/>;
   }
 }
