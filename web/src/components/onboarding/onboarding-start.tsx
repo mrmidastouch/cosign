@@ -41,6 +41,9 @@ import {
 import { uploadAndRegisterProfileMedia, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
 import { listCreatorConnections, type CreatorSocialConnection } from "@/lib/supabase/applications";
 import { deskEntryDestination } from "@/lib/desks/desk-model";
+import {
+  backFromOnboardingCheck, retryOnboardingCheck, type OnboardingCheckTarget,
+} from "@/lib/onboarding-check-navigation";
 
 export type OnboardingStartServices = {
   loadAppearance: () => Promise<Appearance | null>;
@@ -65,8 +68,8 @@ type Stage =
   | { kind: "loading" }
   | { kind: "load_error" }
   | { kind: "role" }
-  | { kind: "checking"; role: SignupRole }
-  | { kind: "check_error"; role: SignupRole }
+  | { kind: "checking"; target: OnboardingCheckTarget }
+  | { kind: "check_error"; target: OnboardingCheckTarget }
   | { kind: "identity"; role: SignupRole }
   | { kind: "creator_accounts"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
   | { kind: "creator_experience"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
@@ -237,7 +240,8 @@ export function OnboardingStart({ services, deskReady }: {
 
   async function chooseRole(role: SignupRole) {
     const token = ++checkToken.current;
-    setStage({ kind: "checking", role });
+    const target: OnboardingCheckTarget = { kind: "role", role };
+    setStage({ kind: "checking", target });
     try {
       if (role === "creator") {
         const resume = await services.loadCreatorResume();
@@ -248,18 +252,30 @@ export function OnboardingStart({ services, deskReady }: {
         await presentBrandResume(resume, token);
       }
     } catch {
-      if (token === checkToken.current) setStage({ kind: "check_error", role });
+      if (token === checkToken.current) setStage({ kind: "check_error", target });
     }
   }
 
-  async function chooseWorkspace(workspaceId: string) {
+  async function chooseWorkspace(workspaceId: string, workspaces?: BrandWorkspaceOption[]) {
     const token = ++checkToken.current;
-    setStage({ kind: "checking", role: "brand" });
+    const target: OnboardingCheckTarget = { kind: "workspace", workspaceId, workspaces };
+    setStage({ kind: "checking", target });
     try {
       const resume = await services.loadBrandResume(workspaceId);
       await presentBrandResume(resume, token);
     } catch {
-      if (token === checkToken.current) setStage({ kind: "check_error", role: "brand" });
+      if (token === checkToken.current) setStage({ kind: "check_error", target });
+    }
+  }
+
+  async function showBrandReview(draft: BrandDraft, brandName: string) {
+    const token = ++checkToken.current;
+    const target: OnboardingCheckTarget = { kind: "brand_review", draft, brandName };
+    setStage({ kind: "checking", target });
+    try {
+      await presentBrandReview(draft, brandName, token);
+    } catch {
+      if (token === checkToken.current) setStage({ kind: "check_error", target });
     }
   }
 
@@ -284,7 +300,10 @@ export function OnboardingStart({ services, deskReady }: {
     return (
       <main className="onboarding-start__status">
         <p role="status">Loading your setup…</p>
-        <button className="onboarding-start__secondary" onClick={() => { checkToken.current++; setStage({ kind: "role" }); }}>Back</button>
+        <button className="onboarding-start__secondary" onClick={() => {
+          checkToken.current++;
+          setStage(backFromOnboardingCheck(stage.target));
+        }}>Back</button>
       </main>
     );
   }
@@ -294,10 +313,15 @@ export function OnboardingStart({ services, deskReady }: {
         <h1>We couldn’t load your setup.</h1>
         <p>Your saved information is still on your account.</p>
         <button onClick={() => {
-          if (stage.kind === "check_error") void chooseRole(stage.role);
+          if (stage.kind === "check_error") retryOnboardingCheck(
+            stage.target,
+            (role) => { void chooseRole(role); },
+            (workspaceId, workspaces) => { void chooseWorkspace(workspaceId, workspaces); },
+            (draft, brandName) => { void showBrandReview(draft, brandName); },
+          );
           else { setStage({ kind: "loading" }); setLoadAttempt((attempt) => attempt + 1); }
         }}>Retry</button>
-        {stage.kind === "check_error" && <button className="onboarding-start__secondary" onClick={() => setStage({ kind: "role" })}>Back</button>}
+        {stage.kind === "check_error" && <button className="onboarding-start__secondary" onClick={() => setStage(backFromOnboardingCheck(stage.target))}>Back</button>}
       </main>
     );
   }
@@ -306,7 +330,7 @@ export function OnboardingStart({ services, deskReady }: {
   if (stage.kind === "choose_workspace") return <BrandWorkspaceChoice
     appearance={effectiveAppearance}
     workspaces={stage.workspaces}
-    onChoose={(workspaceId) => { void chooseWorkspace(workspaceId); }}
+    onChoose={(workspaceId) => { void chooseWorkspace(workspaceId, stage.workspaces); }}
     onBack={() => setStage({ kind: "role" })}
   />;
 
@@ -315,9 +339,9 @@ export function OnboardingStart({ services, deskReady }: {
       appearance: effectiveAppearance,
       onCreated: () => {
         const token = ++checkToken.current;
-        setStage({ kind: "checking", role: "creator" });
+        setStage({ kind: "checking", target: { kind: "role", role: "creator" } });
         void services.loadCreatorResume().then((resume) => presentCreatorResume(resume, token))
-          .catch(() => { if (token === checkToken.current) setStage({ kind: "check_error", role: "creator" }); });
+          .catch(() => { if (token === checkToken.current) setStage({ kind: "check_error", target: { kind: "role", role: "creator" } }); });
       },
     };
     return (
@@ -327,10 +351,10 @@ export function OnboardingStart({ services, deskReady }: {
           ? <CreatorIdentityStep {...props} onCreate={services.beginCreator} />
           : <BrandIdentityStep appearance={props.appearance} onCreate={services.beginBrand} onCreated={(identity) => {
               const token = ++checkToken.current;
-              setStage({ kind: "checking", role: "brand" });
+              setStage({ kind: "checking", target: { kind: "workspace", workspaceId: identity.workspaceId } });
               void services.loadBrandResume(identity.workspaceId).then(async (resume) => {
                 if (token === checkToken.current) await presentBrandResume(resume, token);
-              }).catch(() => { if (token === checkToken.current) setStage({ kind: "check_error", role: "brand" }); });
+              }).catch(() => { if (token === checkToken.current) setStage({ kind: "check_error", target: { kind: "workspace", workspaceId: identity.workspaceId } }); });
             }} />}
       </div>
     );
@@ -410,13 +434,7 @@ export function OnboardingStart({ services, deskReady }: {
         appearance={effectiveAppearance}
         draft={stage.draft}
         onSave={services.saveBrandDraft}
-        onSaved={(draft) => {
-          const token = ++checkToken.current;
-          setStage({ kind: "checking", role: "brand" });
-          void presentBrandReview(draft, stage.brandName, token).catch(() => {
-            if (token === checkToken.current) setStage({ kind: "check_error", role: "brand" });
-          });
-        }}
+        onSaved={(draft) => { void showBrandReview(draft, stage.brandName); }}
         onBack={(draft) => setStage({ kind: "brand_business", draft, brandName: stage.brandName })}
       />
     );
