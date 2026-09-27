@@ -436,6 +436,14 @@
 
 **Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
 
+## ROLE-003 — LOCKED
+
+**Decision:** Cosign has three distinct account types: Staff, Creator, and Brand. Staff accounts can access both the Creator and Brand sections and see the top-level Creator/Brand switch. A person who signs up as a Creator can access only the Creator section and never sees the switch; a person who signs up as a Brand can access only the Brand section and never sees the switch.
+
+**Implementation meaning:** Signup assigns the Creator or Brand account type. Staff status is a separately granted account type, not a client-selectable signup role. The switch selects which section a staff member is viewing; it does not replace server-side authorization or audit requirements. Define and enforce Staff access at the server before enabling the feature.
+
+**Agent rule:** Preserve this three-way separation on web and iOS. Do not expose the Creator/Brand switch to Creator or Brand accounts, and do not allow regular users to promote themselves to Staff.
+
 ## MONEY-001 — LOCKED
 
 **Decision:** Money flow is Brand submits payment → Cosign holds/clears → creator wallet → creator withdraws to bank.

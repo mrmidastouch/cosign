@@ -7,7 +7,7 @@ These are intentionally unresolved. They are not permission for the agent to cho
 2. TikTok Shop partner/API access and exact metrics/scopes available.
 3. Automatic post tracking/content calendar implementation/cost/provider feasibility.
 4. Final names and exact thresholds for the top two creator ranks that unlock private invite-only campaigns.
-5. Detailed staff/founder/team capability matrix beyond the locked staff preview switch behavior.
+5. Detailed staff/founder/team capability matrix, including which private records Staff may access, account provisioning/revocation, and audit coverage. `ROLE-003` now locks Staff as a third account type with access to both app sections and the top-level switch; Creator and Brand accounts remain limited to their selected section.
 6. Final business verification providers/scope.
 7. Exact friend analytics sharing controls beyond private-by-default/explicit sharing.
 8. Circle open-discovery/join-request nuances/channel cap beyond locked rank/friend/invitation principles.
