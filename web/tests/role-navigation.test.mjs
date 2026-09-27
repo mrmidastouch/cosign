@@ -19,7 +19,9 @@ test("authenticated web workspaces switch from phone tabs to a desktop rail", ()
     "navigation remains opaque on routes that do not define workspace card tokens");
   assert.match(styles, /\.desk-nav__item\.is-current\s*\{[^}]*background:\s*var\(--desk-active-surface, var\(--surface-soft\)\)/,
     "the selected destination retains a visible surface on every role route");
-  const desktopRules = styles.match(/@media \(min-width: 1024px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  const desktopRules = [...styles.matchAll(/@media \(min-width: 1024px\) \{([\s\S]*?)\n\}/g)]
+    .map(([, rules]) => rules)
+    .find((rules) => rules.includes("body:has(.desk-nav)")) ?? "";
   assert.match(desktopRules, /body:has\(\.desk-nav\)\s*\{\s*padding-left:\s*240px/,
     "desktop workspace content reserves room beside its navigation rail");
   assert.match(desktopRules, /\.desk-nav\s*\{[^}]*inset:\s*0 auto 0 0[^}]*width:\s*240px[^}]*transform:\s*none/s,

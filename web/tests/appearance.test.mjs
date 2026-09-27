@@ -187,6 +187,36 @@ test("Creator Training applies the signed-in appearance, including an explicit d
     "dark Training track descriptions meet WCAG AA");
 });
 
+test("Brand applicant review uses account appearance and the Brand workspace navigation", () => {
+  const route = source("../src/app/brand/campaigns/[id]/applicants/page.tsx");
+  const screen = source("../src/components/brand/brand-applicants.tsx");
+  assert.match(route, /loadAppearance\(client\)/, "applicant review reads the account preference");
+  assert.match(route, /<BrandApplicants[\s\S]*?appearance=\{appearance\}/,
+    "applicant review passes the saved theme");
+  assert.match(screen, /role-desk role-desk--brand role-desk--\$\{appearance\} brand-applicants/,
+    "applicant review applies Brand theme tokens on first render");
+  assert.match(screen, /<DeskNavigation role="brand" current="Campaigns"[^\n]*workspaceId=\{workspaceId\}/,
+    "applicant review keeps Brand navigation and selected workspace context");
+  const desktopApplicantMain = appearanceCss.match(
+    /@media \(min-width: 1024px\)\s*\{[\s\S]*?\.brand-applicants__main\s*\{([^}]*)\}/,
+  )?.[1] ?? "";
+  assert.match(desktopApplicantMain, /width:\s*min\(100%, 1180px\)/,
+    "desktop applicant review uses the wide workspace content shell");
+
+  const darkTheme = cssRule(".brand-applicants--dark");
+  const surface = declaredToken(darkTheme, "--applicant-surface");
+  const ink = declaredToken(darkTheme, "--applicant-ink");
+  const muted = declaredToken(darkTheme, "--applicant-muted");
+  const buttonFill = declaredToken(darkTheme, "--applicant-control-bg");
+  const buttonInk = declaredToken(darkTheme, "--applicant-control-ink");
+  assert.ok(surface && ink && muted && buttonFill && buttonInk);
+  assert.ok(contrastRatio(ink, surface) >= 4.5, "applicant body text meets WCAG AA");
+  assert.ok(contrastRatio(muted, surface) >= 4.5, "applicant secondary text meets WCAG AA");
+  assert.ok(contrastRatio(buttonInk, buttonFill) >= 4.5, "applicant buttons meet WCAG AA");
+  assert.match(cssRule(".brand-applicants__decision button:disabled, .brand-applicants__more:disabled"), /opacity:\s*1\b/,
+    "disabled decision buttons preserve text contrast");
+});
+
 test("appearance controls stay in Settings while the public demo follows the device", () => {
   const demo = source("../src/components/demo/product-demo.tsx");
   const settings = source("../src/components/settings/appearance-settings.tsx");

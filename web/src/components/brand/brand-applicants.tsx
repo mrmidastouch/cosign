@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ApplicationPassSession } from "@/lib/application-pass-session";
 import { ApplicationAcceptSession } from "@/lib/application-accept-session";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { DeskNavigation } from "@/components/desks/desk-navigation";
 import {
   acceptBrandApplication, listBrandApplicantPage, loadBrandApplicationState, passBrandApplication,
   signApplicantAvatar,
@@ -46,13 +47,15 @@ function AccountEvidence({ applicant }: { applicant: BrandApplicant }) {
 }
 
 export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
-  campaignTitle, campaignKind, brandName, initialSelected }: {
+  campaignTitle, campaignKind, brandName, appearance, ready, initialSelected }: {
     campaignId: string;
     workspaceId: string;
     campaignVersion: number;
     campaignTitle: string;
     campaignKind: keyof typeof kinds;
     brandName: string;
+    appearance: "light" | "dark" | "system";
+    ready: Record<string, boolean>;
     initialSelected?: BrandApplicant;
   }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
@@ -233,13 +236,14 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
   }
 
   const returnUrl = `/brand/campaigns?workspace=${encodeURIComponent(workspaceId)}`;
-  return <div className="brand-applicants">
+  return <div className={`role-desk role-desk--brand role-desk--${appearance} brand-applicants brand-applicants--${appearance}`}>
+    <a className="skip-link" href="#main-content">Skip to main content</a>
     <header className="brand-applicants__header">
       <a href={returnUrl} aria-label="Back to Brand campaigns">‹</a>
       <img src="/cosign-wordmark.png" alt="Cosign" />
       <span>{brandName}</span>
     </header>
-    <main className="brand-applicants__main">
+    <main className="brand-applicants__main" id="main-content" tabIndex={-1}>
       <p className="brand-applicants__eyebrow">{kinds[campaignKind]} · {campaignTitle}</p>
       <h1>Applicants</h1>
       <p className="brand-applicants__intro">Review the people who applied to this campaign.</p>
@@ -363,5 +367,6 @@ export function BrandApplicants({ campaignId, workspaceId, campaignVersion,
         </div>
       </>}
     </dialog>
+    <DeskNavigation role="brand" current="Campaigns" ready={ready} workspaceId={workspaceId}/>
   </div>;
 }

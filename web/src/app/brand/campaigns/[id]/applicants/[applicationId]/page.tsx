@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BrandApplicants } from "@/components/brand/brand-applicants";
-import { brandApplicantDeepLinkPreviewReady } from "@/lib/onboarding-preview-gate";
+import {
+  brandApplicantDeepLinkPreviewReady, brandCampaignPreviewReady,
+  brandContractsPreviewReady, brandCreatorDiscoveryPreviewReady,
+  brandDeskPreviewReady, brandInboxPreviewReady,
+} from "@/lib/onboarding-preview-gate";
+import { loadAppearance } from "@/lib/supabase/appearance";
 import { getBrandApplicantDetail } from "@/lib/supabase/brand-applicants";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -24,6 +29,7 @@ export default async function BrandApplicantDetailPage({ params, searchParams }:
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/");
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const membership = await client.from("brand_memberships")
     .select("revoked_at").eq("workspace_id", workspace)
     .eq("user_id", data.user.id).maybeSingle();
@@ -56,5 +62,9 @@ export default async function BrandApplicantDetailPage({ params, searchParams }:
     campaignVersion={applicant.campaign_version}
     campaignTitle={version.data.title || "Untitled campaign"}
     campaignKind={version.data.kind} brandName={profile.data.display_name}
-    initialSelected={applicant} />;
+    appearance={appearance} ready={{
+      Desk: brandDeskPreviewReady(), Campaigns: brandCampaignPreviewReady(),
+      Creators: brandCreatorDiscoveryPreviewReady(), Contracts: brandContractsPreviewReady(),
+      Inbox: brandInboxPreviewReady(),
+    }} initialSelected={applicant} />;
 }

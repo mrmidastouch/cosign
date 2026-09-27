@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BrandApplicants } from "@/components/brand/brand-applicants";
-import { brandCampaignPreviewReady } from "@/lib/onboarding-preview-gate";
+import {
+  brandCampaignPreviewReady, brandContractsPreviewReady, brandCreatorDiscoveryPreviewReady,
+  brandDeskPreviewReady, brandInboxPreviewReady,
+} from "@/lib/onboarding-preview-gate";
 import { loadCampaignSnapshot } from "@/lib/supabase/campaigns";
+import { loadAppearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +26,7 @@ export default async function BrandApplicantsPage({ params, searchParams }: Page
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/");
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const membership = await client.from("brand_memberships")
     .select("revoked_at").eq("workspace_id", workspace)
     .eq("user_id", data.user.id).maybeSingle();
@@ -43,5 +48,10 @@ export default async function BrandApplicantsPage({ params, searchParams }: Page
 
   return <BrandApplicants campaignId={id} workspaceId={workspace}
     campaignVersion={snapshot.version.version} campaignTitle={snapshot.version.title || "Untitled campaign"}
-    campaignKind={snapshot.kind} brandName={profile.data.display_name} />;
+    campaignKind={snapshot.kind} brandName={profile.data.display_name} appearance={appearance}
+    ready={{
+      Desk: brandDeskPreviewReady(), Campaigns: true,
+      Creators: brandCreatorDiscoveryPreviewReady(), Contracts: brandContractsPreviewReady(),
+      Inbox: brandInboxPreviewReady(),
+    }} />;
 }
