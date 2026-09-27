@@ -9,6 +9,7 @@ import {
   requestPasswordRecovery, resolveEmailAuthReturnTo, signInWithEmail, signUpWithEmail,
   type EmailSignupOutcome,
 } from "@/lib/supabase/email-auth";
+import { resolveEmailAuthFocusTarget, type EmailAuthMode } from "@/lib/email-auth-focus";
 import { startSocialAuth, type SocialAuthProvider } from "@/lib/supabase/social-auth";
 
 type EmailAuthServices = {
@@ -85,7 +86,8 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   signupReady = false, socialAuthProviders = { apple: false, google: false },
   returnTo = "/onboarding", introCompleted = false,
   initialMode = "intro", initialError = null }: Props) {
-  type Mode = "intro" | "welcome" | "signup" | "signin" | "recovery";
+  type Mode = EmailAuthMode;
+  type FocusTarget = Mode | "status";
   const [mode, setMode] = useState<Mode>(() => {
     if (initialMode === "signin") return "signin";
     if (introCompleted) return initialMode === "signup" ? "signup" : "welcome";
@@ -103,7 +105,10 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   const introTitleRef = useRef<HTMLHeadingElement>(null);
   const welcomeTitleRef = useRef<HTMLHeadingElement>(null);
   const signupTitleRef = useRef<HTMLHeadingElement>(null);
-  const pendingIntroFocus = useRef<"intro" | "welcome" | "signup" | null>(null);
+  const signInTitleRef = useRef<HTMLHeadingElement>(null);
+  const recoveryTitleRef = useRef<HTMLHeadingElement>(null);
+  const statusTitleRef = useRef<HTMLHeadingElement>(null);
+  const pendingFocus = useRef<FocusTarget | null>(null);
   const providerAvailabilityNote = [
     "Google and Apple are optional Cosign sign-in methods. They don’t open Gmail or Apple Mail.",
     !socialAuthProviders.apple ? "Apple sign-in isn’t connected yet." : null,
@@ -111,32 +116,38 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   ].filter(Boolean).join(" ");
 
   useEffect(() => {
-    const target = pendingIntroFocus.current;
-    if (target === "intro" && mode === "intro") introTitleRef.current?.focus({ preventScroll: true });
-    if (target === "welcome" && mode === "welcome") welcomeTitleRef.current?.focus({ preventScroll: true });
-    if (target === "signup" && mode === "signup") signupTitleRef.current?.focus({ preventScroll: true });
-    pendingIntroFocus.current = null;
-  }, [introSlideIndex, mode]);
+    const target = resolveEmailAuthFocusTarget({
+      mode, confirmation, recoveryRequested, requested: pendingFocus.current,
+    });
+    const heading = target === "intro" ? introTitleRef.current
+      : target === "welcome" ? welcomeTitleRef.current
+        : target === "signup" ? signupTitleRef.current
+          : target === "signin" ? signInTitleRef.current
+            : target === "recovery" ? recoveryTitleRef.current
+              : statusTitleRef.current;
+    heading?.focus({ preventScroll: true });
+    pendingFocus.current = null;
+  }, [introSlideIndex, mode, confirmation, recoveryRequested]);
 
   function advanceIntro() {
     if (introSlideIndex >= onboardingIntroSlides.length - 1) {
       completeIntro();
       return;
     }
-    pendingIntroFocus.current = "intro";
+    pendingFocus.current = "intro";
     setIntroSlideIndex((current) => Math.min(current + 1, onboardingIntroSlides.length - 1));
   }
 
   function goBackInIntro() {
     if (introSlideIndex <= 0) return;
-    pendingIntroFocus.current = "intro";
+    pendingFocus.current = "intro";
     setIntroSlideIndex((current) => Math.max(0, current - 1));
   }
 
   function completeIntro() {
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `${ONBOARDING_INTRO_COOKIE_NAME}=1; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
-    pendingIntroFocus.current = initialMode === "signup" ? "signup" : "welcome";
+    pendingFocus.current = initialMode === "signup" ? "signup" : "welcome";
     setMode(initialMode === "signup" ? "signup" : "welcome");
   }
 
@@ -171,6 +182,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
         ).toString();
         await services.recover(address, redirectTo);
         setPassword("");
+        pendingFocus.current = "status";
         setRecoveryRequested(true);
       } else if (mode === "signup") {
         if (!signupReady || !siteOrigin) throw new Error("Account creation is not available yet.");
@@ -182,6 +194,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
         const outcome = await services.signUp(address, password, redirectTo);
         setPassword("");
         if (outcome.kind === "confirmation_required") {
+          pendingFocus.current = "status";
           setConfirmation(true);
         } else {
           onAuthenticated("signup");
@@ -225,7 +238,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
   }
 
   function switchMode(next: Exclude<Mode, "intro">) {
-    pendingIntroFocus.current = next === "signup" || next === "welcome" ? next : null;
+    pendingFocus.current = next;
     setMode(next);
     setConfirmation(false);
     setRecoveryRequested(false);
@@ -242,12 +255,12 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <Image src="/cosign-icon.png" alt="Cosign" width={142} height={142} priority />
         </div>
         {recoveryRequested ? <>
-          <h1 id="email-auth-title">Check your email.</h1>
+          <h1 id="email-auth-title" ref={statusTitleRef} tabIndex={-1}>Check your email.</h1>
           <p className="email-auth__intro">If an account exists for {email.trim()}, a password reset link will arrive. It may take a few minutes.</p>
           <button className="email-auth__pill email-auth__pill--email" type="button"
             onClick={() => switchMode("signin")}>Return to sign in</button>
         </> : confirmation ? <>
-          <h1 id="email-auth-title">Check your email.</h1>
+          <h1 id="email-auth-title" ref={statusTitleRef} tabIndex={-1}>Check your email.</h1>
           <p className="email-auth__intro">Open the confirmation link sent to {email.trim()}. Once confirmed, you can continue your Cosign setup.</p>
           <button className="email-auth__pill email-auth__pill--email" type="button" onClick={() => switchMode("signin")}>Sign in after confirming</button>
         </> : mode === "intro" ? <>
@@ -280,7 +293,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
             {introSlideIndex === onboardingIntroSlides.length - 1 ? "Get started" : "Continue"}
           </button>
         </> : mode === "welcome" ? <>
-          <h1 id="email-auth-title" ref={welcomeTitleRef}>Get cosigned.</h1>
+          <h1 id="email-auth-title" ref={welcomeTitleRef} tabIndex={-1}>Get cosigned.</h1>
           <p className="email-auth__intro">One place to connect creator and brand work, from the first brief to the final result.</p>
           <div className="email-auth__actions">
             <button className="email-auth__pill email-auth__pill--apple" type="button"
@@ -335,8 +348,10 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <button className="email-auth__text-action" type="button" onClick={() => switchMode("signin")}>Already have an account? Sign in</button>
         </> : <>
           <button className="email-auth__back" type="button" disabled={busy} onClick={() => switchMode("welcome")}>← Back</button>
-          <h1 id="email-auth-title" ref={mode === "signup" ? signupTitleRef : undefined}
-            tabIndex={mode === "signup" ? -1 : undefined}>{mode === "signup" ? "Create your account."
+          <h1 id="email-auth-title"
+            ref={mode === "signup" ? signupTitleRef
+              : mode === "recovery" ? recoveryTitleRef : signInTitleRef}
+            tabIndex={-1}>{mode === "signup" ? "Create your account."
             : mode === "recovery" ? "Reset your password." : "Welcome back."}</h1>
           <p className="email-auth__intro">{mode === "signup"
             ? "Use email to start your Creator or Brand setup."
