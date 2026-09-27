@@ -488,6 +488,6 @@
 
 **Decision:** Cosign follows the device appearance by default. Light, Dark, and Device controls belong in signed-in account Settings on both web and iOS; neither onboarding nor the product demo shows appearance controls.
 
-**Implementation meaning:** Honor a saved account preference when one exists. Otherwise use the current system appearance. Keep the demo in sync with the device and expose appearance changes from Settings only.
+**Implementation meaning:** Honor a saved account preference when one exists. Otherwise use the current system appearance on signed-out public pages, onboarding, the demo, and app surfaces. Keep the demo in sync with the device and expose appearance changes from Settings only.
 
 **Agent rule:** Do not add a Light/Dark toggle to onboarding or the demo unless the founder changes this decision.

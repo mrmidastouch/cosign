@@ -20,7 +20,7 @@ function cssColor(rule, property) {
 }
 
 function declaredColor(rule, property) {
-  const value = rule.match(new RegExp(`${property}:\\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)`, "i"))?.[1];
+  const value = rule.match(new RegExp(`(?<![\\w-])${property}:\\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)`, "i"))?.[1];
   return value?.length === 4
     ? `#${[...value.slice(1)].map((channel) => channel + channel).join("")}`
     : value?.toLowerCase();
@@ -169,6 +169,36 @@ test("appearance accents and status colors meet WCAG AA in light and dark themes
     assert.ok(contrastRatio(accent, canvas) >= 3,
       `${themeName} custom-radio focus outline must have at least 3:1 contrast`);
   }
+});
+
+test("public pages follow dark device appearance with readable text and primary actions", () => {
+  const darkPublicTheme = cssRule("body:has(.site-header)");
+  const canvas = declaredColor(darkPublicTheme, "--surface");
+  const softSurface = declaredColor(darkPublicTheme, "--surface-soft");
+  const ink = declaredColor(darkPublicTheme, "--ink");
+  const muted = declaredColor(darkPublicTheme, "--muted");
+  const accent = declaredColor(darkPublicTheme, "--lilac");
+  assert.ok(canvas && softSurface && ink && muted && accent,
+    "the public site defines dark system tokens");
+  assert.ok(contrastRatio(ink, canvas) >= 4.5, "primary text meets WCAG AA");
+  assert.ok(contrastRatio(muted, canvas) >= 4.5, "secondary text meets WCAG AA");
+  assert.ok(contrastRatio(accent, canvas) >= 4.5, "accent labels meet WCAG AA");
+  assert.ok(contrastRatio(ink, softSurface) >= 4.5, "card text meets WCAG AA");
+
+  const primary = cssRule("body:has(.site-header) .primary-link");
+  const buttonText = declaredColor(primary, "color");
+  assert.match(primary, /background:\s*var\(--lilac\)/);
+  assert.ok(buttonText && contrastRatio(buttonText, accent) >= 4.5,
+    "primary action text meets WCAG AA against its dark-theme fill");
+
+  const notice = cssRule("body:has(.site-header) .public-status__notice");
+  const noticeParagraph = cssRule("body:has(.site-header) .public-status__notice p");
+  const noticeFill = declaredColor(notice, "background");
+  const noticeHeading = declaredColor(notice, "color");
+  const noticeText = declaredColor(noticeParagraph, "color");
+  assert.ok(noticeFill && noticeHeading && noticeText, "policy notice colors are defined");
+  assert.ok(contrastRatio(noticeHeading, noticeFill) >= 4.5, "notice text meets WCAG AA");
+  assert.ok(contrastRatio(noticeText, noticeFill) >= 4.5, "notice detail meets WCAG AA");
 });
 
 test("onboarding disabled actions keep readable text in both themes", () => {
