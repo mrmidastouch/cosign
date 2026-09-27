@@ -790,8 +790,10 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .email-auth--signup-gated .email-auth__gate::before { display: block; width: 40px; height: 3px; margin: 0 auto 17px; border-radius: 999px; background: var(--auth-link); content: ""; }
 .email-auth--signup-gated .email-auth__gate p { margin-top: 10px; }
 .email-auth--signup-gated .email-auth__demo-link { margin-top: 26px; }
-.email-auth__legal { max-width: 48ch; margin: 23px auto 0; color: var(--auth-muted); font-size: 12px; line-height: 1.6; text-align: center; }
-.email-auth__legal a { color: var(--auth-link); font-weight: 700; text-underline-offset: 2px; }
+.email-auth__legal { max-width: 48ch; margin: 23px auto 0; color: var(--auth-muted); font-size: 12px; line-height: 1.5; text-align: center; }
+.email-auth__legal p { margin: 0; }
+.email-auth__legal nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 14px; margin-top: 3px; }
+.email-auth__legal a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 2px; color: var(--auth-link); font-weight: 700; text-underline-offset: 2px; }
 
 @media (prefers-color-scheme: dark) {
   .email-auth {

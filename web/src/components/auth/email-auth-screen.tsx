@@ -375,7 +375,15 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
                 : "New to Cosign? Create an account"}
           </button>
         </>}
-        <p className="email-auth__legal">Final policies are not published yet. Read the current <Link href="/privacy">privacy status</Link>, <Link href="/terms">terms status</Link>, <Link href="/community-guidelines">community status</Link>, and <Link href="/account-deletion">account-deletion status</Link>.</p>
+        <footer className="email-auth__legal">
+          <p>Final policies are not published yet.</p>
+          <nav aria-label="Policy and account status">
+            <Link href="/terms">Terms status</Link>
+            <Link href="/privacy">Privacy status</Link>
+            <Link href="/community-guidelines">Community status</Link>
+            <Link href="/account-deletion">Account deletion</Link>
+          </nav>
+        </footer>
       </div>
     </main>
   );
