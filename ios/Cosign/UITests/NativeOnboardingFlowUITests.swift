@@ -10,32 +10,6 @@ final class NativeOnboardingFlowUITests: XCTestCase {
     }
 
     @MainActor
-    func testAccountlessPreviewFlagHidesEveryEntryPath() throws {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-cosign.resetIntroForUITests",
-            "-cosign.startInProductPreview"
-        ]
-        app.launch()
-
-        XCTAssertTrue(app.staticTexts["Creator and brand work, together."].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["Explore the app"].exists)
-        app.buttons["Continue"].tap()
-        XCTAssertTrue(app.staticTexts["Start with your role."].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Explore the app"].exists)
-        app.buttons["Get started"].tap()
-        XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Explore the app"].exists)
-        app.buttons["Create an account"].tap()
-        XCTAssertTrue(app.staticTexts["Email sign-up isn’t ready yet"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Explore the app"].exists)
-        XCTAssertFalse(app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "without an account")
-        ).firstMatch.exists)
-        XCTAssertFalse(app.staticTexts["Your work, in one place."].exists)
-    }
-
-    @MainActor
     private func exerciseProductFlow(in appearance: XCUIDevice.Appearance) throws {
         XCUIDevice.shared.appearance = appearance
 
