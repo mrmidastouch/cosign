@@ -342,7 +342,7 @@ reset role;
 select set_config('request.jwt.claim.sub','f0000000-0000-4000-8000-000000000052',false);
 set role authenticated;
 do $$
-declare message_row record; member_count integer;
+declare message_row record; retry_row record; member_count integer;
 begin
   begin
     perform * from public.send_creator_circle_message(
@@ -359,6 +359,25 @@ begin
     current_setting('cosign.test.circle_main_channel')::uuid,
     'A reply from a member.',
     'f4000000-0000-4000-8000-000000000065');
+  select * into retry_row from public.send_creator_circle_message(
+    current_setting('cosign.test.circle_public')::uuid,
+    current_setting('cosign.test.circle_main_channel')::uuid,
+    'A reply from a member.',
+    'f4000000-0000-4000-8000-000000000065');
+  if retry_row.message_id <> message_row.message_id
+      or retry_row.sent_at <> message_row.sent_at then
+    raise exception 'exact Circle message retry created a second message';
+  end if;
+  begin
+    perform * from public.send_creator_circle_message(
+      current_setting('cosign.test.circle_public')::uuid,
+      current_setting('cosign.test.circle_main_channel')::uuid,
+      'A changed reply from a member.',
+      'f4000000-0000-4000-8000-000000000065');
+    raise exception 'changed Circle message reused an idempotency key';
+  exception when unique_violation then
+    if sqlerrm <> 'circle_request_id_conflict' then raise; end if;
+  end;
   if (select count(*) from public.list_creator_circle_messages(
       current_setting('cosign.test.circle_public')::uuid,
       current_setting('cosign.test.circle_main_channel')::uuid)) <> 2 then
@@ -458,6 +477,25 @@ begin
 end;
 $$;
 reset role;
+
+-- Redaction removes the visible text; immutable idempotency evidence retains
+-- only a deterministic digest, never the original text itself.
+do $$
+declare v_receipt cosign_private.creator_circle_command_receipts%rowtype;
+begin
+  select * into v_receipt from cosign_private.creator_circle_command_receipts receipt
+    where receipt.actor_user_id = 'f0000000-0000-4000-8000-000000000052'
+      and receipt.request_id = 'f4000000-0000-4000-8000-000000000065';
+  if v_receipt.request_id is null
+      or v_receipt.payload ? 'body'
+      or pg_catalog.row_to_json(v_receipt)::text like '%A reply from a member.%'
+      or (v_receipt.payload ->> 'body_sha256') is distinct from
+        pg_catalog.encode(pg_catalog.sha256(
+          pg_catalog.convert_to('A reply from a member.', 'UTF8')), 'hex') then
+    raise exception 'redacted Circle message text remains in retry receipt';
+  end if;
+end;
+$$;
 
 select set_config('request.jwt.claim.sub','f0000000-0000-4000-8000-000000000052',false);
 set role authenticated;

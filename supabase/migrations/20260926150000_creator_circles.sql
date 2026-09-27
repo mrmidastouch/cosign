@@ -1328,8 +1328,12 @@ begin
       or p_body ~ '[[:cntrl:]]' then
     raise exception 'invalid_creator_circle_message' using errcode = '22023';
   end if;
+  -- Keep exact-retry comparison without retaining message text in the
+  -- immutable receipt after the visible message is redacted.
   v_payload := pg_catalog.jsonb_build_object(
-    'circle_id', p_circle_id, 'channel_id', p_channel_id, 'body', p_body);
+    'circle_id', p_circle_id, 'channel_id', p_channel_id,
+    'body_sha256', pg_catalog.encode(
+      pg_catalog.sha256(pg_catalog.convert_to(p_body, 'UTF8')), 'hex'));
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
     v_actor::text || ':circle-request:' || p_request_id::text, 0));
   v_prior := cosign_private.creator_circle_check_receipt(
