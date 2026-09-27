@@ -7,6 +7,7 @@ import {
 } from "@/lib/onboarding-preview-gate";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { loadAppearance } from "@/lib/supabase/appearance";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Training · Cosign", robots: { index: false, follow: false } };
@@ -17,7 +18,8 @@ export default async function CreatorTrainingPage() {
   if (error || !data.user) redirect("/auth");
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();
-  return <CreatorTrainingLocked ready={{
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
+  return <CreatorTrainingLocked appearance={appearance} ready={{
     Desk: creatorDeskPreviewReady(), Board: boardPreviewReady(),
     Community: creatorCommunityPreviewReady(), Deals: creatorDealsPreviewReady(),
   }}/>;

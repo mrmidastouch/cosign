@@ -25,8 +25,11 @@ function TrackIcon({ name }: { name: (typeof plannedTracks)[number]["icon"] }) {
   return <><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M16 6h4v4"/></>;
 }
 
-export function CreatorTrainingLocked({ ready }: { ready: Record<string, boolean> }) {
-  return <div className="creator-training-shell">
+export function CreatorTrainingLocked({ appearance, ready }: {
+  appearance: "light" | "dark" | "system";
+  ready: Record<string, boolean>;
+}) {
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} creator-training-shell creator-training-shell--${appearance}`}>
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <header className="creator-training-header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>

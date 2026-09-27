@@ -164,6 +164,29 @@ test("authenticated Board, Deals, and Brand work routes load the saved account a
   }
 });
 
+test("Creator Training applies the signed-in appearance, including an explicit dark palette", () => {
+  const route = source("../src/app/app/creator/training/page.tsx");
+  const screen = source("../src/components/desks/creator-training-locked.tsx");
+  assert.match(route, /loadAppearance\(client\)/, "Training reads the owner's saved preference");
+  assert.match(route, /<CreatorTrainingLocked appearance=\{appearance\}/,
+    "Training passes the preference to its screen");
+  assert.match(screen, /role-desk--\$\{appearance\} creator-training-shell creator-training-shell--\$\{appearance\}/,
+    "Training applies the matching palette on its first render");
+
+  const darkPalette = cssRule(".creator-training-shell--dark");
+  const systemPalette = cssRule(".creator-training-shell--system");
+  for (const palette of [darkPalette, systemPalette]) {
+    for (const token of ["--training-muted", "--training-heading", "--training-body", "--training-track-bg"]) {
+      assert.match(palette, new RegExp(`${token}:\\s*#[0-9a-f]{6}`, "i"),
+        `Training defines ${token} in both saved-dark and device-dark modes`);
+    }
+  }
+  const foreground = declaredToken(darkPalette, "--training-muted");
+  const surface = declaredToken(darkPalette, "--training-track-bg");
+  assert.ok(foreground && surface && contrastRatio(foreground, surface) >= 4.5,
+    "dark Training track descriptions meet WCAG AA");
+});
+
 test("appearance controls stay in Settings while the public demo follows the device", () => {
   const demo = source("../src/components/demo/product-demo.tsx");
   const settings = source("../src/components/settings/appearance-settings.tsx");
