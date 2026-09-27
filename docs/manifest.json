@@ -15,8 +15,8 @@
     "lines": 501
   },
   "03_CURRENT_STATE.md": {
-    "bytes": 71262,
-    "sha256": "c3ca2f1baaa95e7c23fa82f586f215eca14fd706cd90064dbd51cf8160d8def8",
+    "bytes": 71222,
+    "sha256": "bf334ed32377dc1a7740bcd79c234f629d4fbadea37751b5c3fd50e894764dd8",
     "lines": 171
   },
   "04_PRODUCT_SCOPE.md": {
@@ -181,7 +181,7 @@
   },
   "README.md": {
     "bytes": 2853,
-    "sha256": "954236bc1d920c501ae3349a7faa2df7c116a660d65e1a07d94588c8515cceca",
+    "sha256": "d41c2b6b85ba40c2ecef3f59ea40ddb30ced50a282e9d027e91e5c3771a82cc3",
     "lines": 62
   }
 }
