@@ -44,6 +44,15 @@ struct EmailAuthPreviewView: View {
             : "\(unavailable[0].displayName) sign-in isn’t connected yet."
         return "Google and Apple are optional Cosign sign-in methods. They don’t open Gmail or Apple Mail. \(status)"
     }
+    private var signupUnavailableDescription: String {
+        if accountServiceAvailable {
+            return "We’re finishing the confirmation-email link so sign-up can return safely to Cosign. Existing members can sign in from the app or website."
+        }
+        if accountlessDemoPreviewAvailable {
+            return "Account access isn’t connected in this Demo build. Sign-in and sign-up aren’t available yet. You can explore Creator and Brand workspaces below without an account."
+        }
+        return "Account access isn’t connected in this build. Sign-in and sign-up aren’t available yet."
+    }
 
     private var productPreviewCard: some View {
         Button(action: onShowProductPreview) {
@@ -350,9 +359,7 @@ struct EmailAuthPreviewView: View {
                         Text("Email sign-up isn’t ready yet")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(ink)
-                        Text(accountServiceAvailable
-                             ? "We’re finishing the confirmation-email link so sign-up can return safely to Cosign. Existing members can sign in from the app or website."
-                             : "Account access isn’t connected in this Demo build. Sign-in and sign-up aren’t available yet. You can explore Creator and Brand workspaces below without an account.")
+                        Text(signupUnavailableDescription)
                             .font(.footnote)
                             .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)

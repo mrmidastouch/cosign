@@ -29,6 +29,9 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         app.buttons["Create an account"].tap()
         XCTAssertTrue(app.staticTexts["Email sign-up isn’t ready yet"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Explore the app"].exists)
+        XCTAssertFalse(app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@", "without an account")
+        ).firstMatch.exists)
         XCTAssertFalse(app.staticTexts["Your work, in one place."].exists)
     }
 
