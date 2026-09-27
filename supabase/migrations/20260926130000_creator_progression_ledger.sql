@@ -59,6 +59,9 @@ create table cosign_private.creator_verified_progress_events (
   primary key (source_type, source_event_id),
   unique (source_type, source_event_id, creator_user_id)
 );
+create index creator_verified_progress_events_reconcile_idx
+  on cosign_private.creator_verified_progress_events
+    (occurred_at, source_type, source_event_id);
 create index creator_verified_progress_events_owner_idx
   on cosign_private.creator_verified_progress_events
     (creator_user_id, occurred_at desc, source_type, source_event_id);
@@ -301,7 +304,12 @@ $$;
 revoke all on function cosign_private.record_verified_creator_progress_event(text, uuid, uuid)
   from public, anon, authenticated;
 
-create function cosign_private.award_configured_creator_progress_events_internal()
+-- Ordinary writes award only the source event they just verified. Historical
+-- events are reconciled separately in bounded operator batches.
+create function cosign_private.award_verified_creator_progress_event_internal(
+  p_source_type text,
+  p_source_event_id uuid
+)
 returns integer
 language plpgsql security definer set search_path = ''
 as $$
@@ -309,10 +317,56 @@ declare
   v_event record;
   v_rule cosign_private.creator_credit_award_rules%rowtype;
   v_entry_id uuid;
+begin
+  select event.source_type, event.source_event_id, event.creator_user_id
+    into v_event
+    from cosign_private.creator_verified_progress_events event
+    where event.source_type = p_source_type
+      and event.source_event_id = p_source_event_id
+    for update of event skip locked;
+  if not found then return 0; end if;
+
+  select * into v_rule from cosign_private.creator_credit_award_rules rule
+    where rule.source_type = v_event.source_type and rule.active;
+  if not found then return 0; end if;
+
+  insert into cosign_private.creator_credit_ledger_entries (
+    creator_user_id, entry_type, source_type, source_event_id, amount, reason_code
+  ) values (
+    v_event.creator_user_id, 'award', v_event.source_type,
+    v_event.source_event_id, v_rule.amount, v_rule.reason_code
+  ) on conflict (source_type, source_event_id, entry_type) do nothing
+  returning entry_id into v_entry_id;
+  if v_entry_id is null then return 0; end if;
+
+  insert into cosign_private.creator_credit_ledger_events (
+    entry_id, state, actor_user_id, reason_code
+  ) values (v_entry_id, 'pending', auth.uid(), 'verified_event_award_pending');
+  perform cosign_private.transition_creator_credit_entry_internal(
+    v_entry_id, 'posted', v_rule.reason_code, auth.uid()
+  );
+  return 1;
+end;
+$$;
+revoke all on function cosign_private.award_verified_creator_progress_event_internal(text, uuid)
+  from public, anon, authenticated;
+
+create function cosign_private.award_configured_creator_progress_events_internal(
+  p_limit integer
+)
+returns integer
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_event record;
   v_created integer := 0;
 begin
+  if p_limit is null or p_limit < 1 or p_limit > 100 then
+    raise exception 'invalid_creator_credit_batch_limit' using errcode = '22023';
+  end if;
+
   for v_event in
-    select event.source_type, event.source_event_id, event.creator_user_id
+    select event.source_type, event.source_event_id
       from cosign_private.creator_verified_progress_events event
       join cosign_private.creator_credit_award_rules rule
         on rule.source_type = event.source_type and rule.active
@@ -322,33 +376,18 @@ begin
           and existing.entry_type = 'award'
       where existing.entry_id is null
       order by event.occurred_at, event.source_type, event.source_event_id
+      limit p_limit
       for update of event skip locked
   loop
-    select * into v_rule from cosign_private.creator_credit_award_rules rule
-      where rule.source_type = v_event.source_type and rule.active;
-    if not found then continue; end if;
-
-    insert into cosign_private.creator_credit_ledger_entries (
-      creator_user_id, entry_type, source_type, source_event_id, amount, reason_code
-    ) values (
-      v_event.creator_user_id, 'award', v_event.source_type,
-      v_event.source_event_id, v_rule.amount, v_rule.reason_code
-    ) on conflict (source_type, source_event_id, entry_type) do nothing
-    returning entry_id into v_entry_id;
-    if v_entry_id is null then continue; end if;
-
-    insert into cosign_private.creator_credit_ledger_events (
-      entry_id, state, actor_user_id, reason_code
-    ) values (v_entry_id, 'pending', auth.uid(), 'verified_event_award_pending');
-    perform cosign_private.transition_creator_credit_entry_internal(
-      v_entry_id, 'posted', v_rule.reason_code, auth.uid()
-    );
-    v_created := v_created + 1;
+    v_created := v_created +
+      cosign_private.award_verified_creator_progress_event_internal(
+        v_event.source_type, v_event.source_event_id
+      );
   end loop;
   return v_created;
 end;
 $$;
-revoke all on function cosign_private.award_configured_creator_progress_events_internal()
+revoke all on function cosign_private.award_configured_creator_progress_events_internal(integer)
   from public, anon, authenticated;
 create function cosign_private.award_configured_creator_progress_events()
 returns integer language plpgsql security definer set search_path = ''
@@ -357,12 +396,14 @@ as $$ begin
       or session_user in ('postgres', 'supabase_admin')) then
     raise exception 'creator_credit_award_unavailable' using errcode = '42501';
   end if;
-  return cosign_private.award_configured_creator_progress_events_internal();
+  return cosign_private.award_configured_creator_progress_events_internal(100);
 end; $$;
 revoke all on function cosign_private.award_configured_creator_progress_events()
   from public, anon, authenticated;
 grant execute on function cosign_private.award_configured_creator_progress_events()
   to service_role;
+comment on function cosign_private.award_configured_creator_progress_events() is
+  'Operator reconciliation awards at most 100 previously verified events per call. Repeat until the returned count is zero.';
 
 create function cosign_private.record_creator_profile_completion_credit()
 returns trigger
@@ -374,7 +415,9 @@ begin
     perform cosign_private.record_verified_creator_progress_event(
       'creator_profile_completed', new.id, new.owner_user_id
     );
-    perform cosign_private.award_configured_creator_progress_events_internal();
+    perform cosign_private.award_verified_creator_progress_event_internal(
+      'creator_profile_completed', new.id
+    );
   end if;
   return new;
 end;
@@ -394,7 +437,9 @@ begin
     perform cosign_private.record_verified_creator_progress_event(
       'campaign_application_submitted', new.id, new.creator_user_id
     );
-    perform cosign_private.award_configured_creator_progress_events_internal();
+    perform cosign_private.award_verified_creator_progress_event_internal(
+      'campaign_application_submitted', new.id
+    );
   end if;
   return new;
 end;
@@ -421,7 +466,9 @@ begin
       perform cosign_private.record_verified_creator_progress_event(
         'deal_deliverable_approved', new.id, v_creator_user_id
       );
-      perform cosign_private.award_configured_creator_progress_events_internal();
+      perform cosign_private.award_verified_creator_progress_event_internal(
+        'deal_deliverable_approved', new.id
+      );
     end if;
   end if;
   return new;

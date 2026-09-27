@@ -20,7 +20,9 @@ begin
       or has_table_privilege('authenticated','cosign_private.creator_verified_progress_events','select')
       or has_function_privilege('anon','public.get_my_creator_progression()','execute')
       or not has_function_privilege('authenticated','public.get_my_creator_progression()','execute')
-      or has_function_privilege('authenticated','cosign_private.award_configured_creator_progress_events()','execute') then
+      or has_function_privilege('authenticated','cosign_private.award_configured_creator_progress_events()','execute')
+      or has_function_privilege('authenticated','cosign_private.award_verified_creator_progress_event_internal(text,uuid)','execute')
+      or has_function_privilege('authenticated','cosign_private.award_configured_creator_progress_events_internal(integer)','execute') then
     raise exception 'Creator progression grants or RLS are unsafe';
   end if;
 end;
@@ -90,9 +92,13 @@ insert into cosign_private.creator_credit_award_rules (
   source_type, amount, reason_code, active
 ) values ('campaign_application_submitted',100,'application_submitted',true);
 do $$
+declare
+  v_first integer;
+  v_second integer;
 begin
-  if cosign_private.award_configured_creator_progress_events() <> 1
-      or cosign_private.award_configured_creator_progress_events() <> 0 then
+  v_first := cosign_private.award_configured_creator_progress_events();
+  v_second := cosign_private.award_configured_creator_progress_events();
+  if v_first <> 1 or v_second <> 0 then
     raise exception 'award reconciliation was not exact-retry safe';
   end if;
 end;
@@ -193,3 +199,47 @@ begin
 end;
 $$;
 reset role;
+
+-- A new verified write must not reconcile unrelated historical events in the
+-- request transaction. The explicit operator reconciler processes a bounded
+-- batch, and repeated calls eventually cover the entire backlog.
+insert into cosign_private.creator_verified_progress_events (
+  source_type, source_event_id, creator_user_id
+)
+select 'campaign_application_submitted', pg_catalog.gen_random_uuid(),
+  'c0000000-0000-0000-0000-000000000063'::uuid
+from pg_catalog.generate_series(1, 101);
+select set_config('request.jwt.claim.sub','c0000000-0000-0000-0000-000000000063',false);
+update public.profiles set published_at = now()
+  where id = 'c1000000-0000-0000-0000-000000000063';
+do $$
+declare
+  v_first integer;
+  v_second integer;
+  v_third integer;
+begin
+  if (select count(*) from cosign_private.creator_credit_ledger_entries
+      where creator_user_id = 'c0000000-0000-0000-0000-000000000063'
+        and source_type = 'creator_profile_completed') <> 1
+      or (select count(*) from cosign_private.creator_credit_ledger_entries
+      where creator_user_id = 'c0000000-0000-0000-0000-000000000063'
+        and source_type = 'campaign_application_submitted') <> 0 then
+    raise exception 'ordinary profile publication reconciled an unrelated backlog';
+  end if;
+  v_first := cosign_private.award_configured_creator_progress_events();
+  v_second := cosign_private.award_configured_creator_progress_events();
+  v_third := cosign_private.award_configured_creator_progress_events();
+  if v_first <> 100 or v_second <> 1 or v_third <> 0 then
+    raise exception 'operator reconciliation did not honor its 100-event batch';
+  end if;
+end;
+$$;
+do $$
+begin
+  if (select count(*) from cosign_private.creator_credit_ledger_entries
+      where creator_user_id = 'c0000000-0000-0000-0000-000000000063'
+        and source_type = 'campaign_application_submitted') <> 101 then
+    raise exception 'bounded reconciliation missed or duplicated a verified event';
+  end if;
+end;
+$$;
