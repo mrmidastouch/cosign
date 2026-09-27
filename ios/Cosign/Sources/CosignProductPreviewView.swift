@@ -101,6 +101,10 @@ struct CosignProductPreviewView: View {
                     .padding(.bottom, 25)
                 }
                 .scrollIndicators(.hidden)
+                // Give each destination its own scroll position. Otherwise a
+                // tab selected from the bottom of a long page opens partway
+                // through its content and can look empty on a small iPhone.
+                .id("\(workspace.rawValue).\(destination.rawValue)")
 
                 tabBar
             }
