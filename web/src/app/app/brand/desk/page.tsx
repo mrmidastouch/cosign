@@ -8,6 +8,7 @@ import {
   supportTicketsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { listBrandCampaignSummaries } from "@/lib/supabase/brand-campaign-summaries";
+import { loadBrandCreatorPreview } from "@/lib/supabase/brand-creator-discovery";
 import { countMyUnreadNotifications } from "@/lib/supabase/in-app-notifications";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { loadAppearance } from "@/lib/supabase/appearance";
@@ -50,7 +51,8 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
   }
   if (resume.kind !== "brand_ready") notFound();
 
-  const [profileResult, campaignResult, notificationResult] = await Promise.all([
+  const creatorsReady = brandCreatorDiscoveryPreviewReady();
+  const [profileResult, campaignResult, notificationResult, creatorResult] = await Promise.all([
     client.from("profiles").select("avatar_path")
       .eq("id", resume.profileId).maybeSingle(),
     listBrandCampaignSummaries(client, resume.workspaceId, null, 20)
@@ -58,6 +60,7 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
     brandNotificationsPreviewReady()
       ? countMyUnreadNotifications(client, "brand").catch(() => null)
       : Promise.resolve(null),
+    creatorsReady ? loadBrandCreatorPreview(client, resume.workspaceId) : Promise.resolve(null),
   ]);
   const campaignsReady = brandCampaignPreviewReady();
   const notificationsReady = brandNotificationsPreviewReady();
@@ -70,12 +73,15 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
     workspaceId={resume.workspaceId}
     avatarUrl={avatarUrl}
     campaigns={campaignResult ?? []}
+    creators={creatorResult?.creators ?? []}
+    creatorPortraits={creatorResult?.portraits ?? {}}
+    creatorLoadFailed={creatorResult?.loadFailed ?? false}
     unreadCount={notificationResult}
     campaignLoadFailed={campaignResult === null}
     notificationLoadFailed={notificationsReady && notificationResult === null}
     ready={{
       campaigns: campaignsReady,
-      creators: brandCreatorDiscoveryPreviewReady(),
+      creators: creatorsReady,
       inbox: brandInboxPreviewReady(),
       contracts: brandContractsPreviewReady(),
       notifications: notificationsReady,

@@ -109,3 +109,30 @@ export async function signedCreatorPortraitUrl(
     .createSignedUrl(objectName, 300);
   return error ? null : data.signedUrl;
 }
+
+export type BrandCreatorPreview = {
+  creators: DiscoverableCreator[];
+  portraits: Record<string, string>;
+  loadFailed: boolean;
+};
+
+// The Desk preview uses the same membership-checked discovery read as the
+// full directory. Portrait failures must not hide otherwise valid profiles.
+export async function loadBrandCreatorPreview(
+  client: SupabaseClient<Database>, workspaceId: string,
+): Promise<BrandCreatorPreview> {
+  try {
+    const { creators } = await listDiscoverableCreators(client, workspaceId, { limit: 4 });
+    const signed = await Promise.all(creators.map(async (creator) => {
+      const url = await signedCreatorPortraitUrl(client, creator).catch(() => null);
+      return [creator.creator_profile_id, url] as const;
+    }));
+    return {
+      creators,
+      portraits: Object.fromEntries(signed.filter(([, url]) => Boolean(url))) as Record<string, string>,
+      loadFailed: false,
+    };
+  } catch {
+    return { creators: [], portraits: {}, loadFailed: true };
+  }
+}

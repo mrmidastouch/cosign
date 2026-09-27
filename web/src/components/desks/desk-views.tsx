@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { BrandCampaignSummary } from "@/lib/supabase/brand-campaign-summaries";
+import type { DiscoverableCreator } from "@/lib/supabase/brand-creator-discovery";
 import type { CreatorDealCard } from "@/lib/supabase/creator-deals";
 import type { PublicCampaignCard } from "@/lib/supabase/public-campaign-cards";
 import { brandDeskPriorities, creatorDeskNextStep, deskRetryTarget } from "@/lib/desks/desk-model";
@@ -190,14 +191,18 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
   </div>;
 }
 
-export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
-  campaignLoadFailed, notificationLoadFailed, ready, avatarUrl = null, appearance }: {
+export function BrandDeskView({ brandName, workspaceId, campaigns, creators, creatorPortraits,
+  unreadCount, campaignLoadFailed, creatorLoadFailed, notificationLoadFailed,
+  ready, avatarUrl = null, appearance }: {
   appearance: "light" | "dark" | "system";
   brandName: string;
   workspaceId: string;
   campaigns: BrandCampaignSummary[];
+  creators: DiscoverableCreator[];
+  creatorPortraits: Record<string, string>;
   unreadCount: number | null;
   campaignLoadFailed: boolean;
+  creatorLoadFailed: boolean;
   notificationLoadFailed: boolean;
   avatarUrl?: string | null;
   ready: { campaigns: boolean; creators: boolean; inbox: boolean; contracts: boolean; notifications: boolean; applicantLinks: boolean; support: boolean };
@@ -259,6 +264,30 @@ export function BrandDeskView({ brandName, workspaceId, campaigns, unreadCount,
               </article>;
             })}</div>}
       </section>
+
+      {ready.creators && <section className="role-desk__section" aria-labelledby="brand-creators-heading">
+        <div className="role-desk__section-title"><div><p className="role-desk__eyebrow">Published profiles</p><h2 id="brand-creators-heading">Creators to explore</h2></div>
+          <Link href={`/brand/creators?${workspaceQuery}`}>See all</Link></div>
+        {creatorLoadFailed
+          ? <RetryPanel title="Creators could not load." role="brand" workspaceId={workspaceId}/>
+          : creators.length === 0
+            ? <div className="desk-empty"><h3>No published Creators yet</h3><p>Published Creator profiles will appear here when available.</p></div>
+            : <ul className="brand-desk__creators">{creators.map((creator) =>
+                <li key={creator.creator_profile_id}>
+                  <span className="brand-desk__creator-avatar" aria-hidden="true">
+                    {creatorPortraits[creator.creator_profile_id]
+                      ? <img src={creatorPortraits[creator.creator_profile_id]} alt=""/>
+                      : creator.creator_display_name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="brand-desk__creator-identity">
+                    <strong>{creator.creator_display_name}</strong>
+                    <small>{creator.creator_niches.slice(0, 2).join(" · ") || creator.creator_experience || `@${creator.creator_handle}`}</small>
+                  </span>
+                  <Link href={`/profiles/${encodeURIComponent(creator.creator_handle)}`}>
+                    View<span className="visually-hidden"> {creator.creator_display_name}</span>
+                  </Link>
+                </li>)}</ul>}
+      </section>}
 
       <section className="role-desk__section" aria-labelledby="brand-campaign-list-heading">
         <div className="role-desk__section-title"><div><p className="role-desk__eyebrow">Latest activity</p><h2 id="brand-campaign-list-heading">Campaigns</h2></div></div>

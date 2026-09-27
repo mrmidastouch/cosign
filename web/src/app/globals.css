@@ -1520,6 +1520,16 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-desk__overview strong { font-size: 24px; }
 .brand-desk__overview span { color: var(--muted); font-size: 11px; line-height: 1.4; }
 .brand-desk__campaign h3 { margin-top: 11px; }
+.brand-desk__creators { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.brand-desk__creators li { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--desk-card-surface); }
+.brand-desk__creator-avatar { width: 46px; height: 46px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--desk-active-surface); color: var(--desk-active-ink); font-size: 18px; font-weight: 800; }
+.brand-desk__creator-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.brand-desk__creator-identity { min-width: 0; flex: 1; display: grid; gap: 3px; }
+.brand-desk__creator-identity strong, .brand-desk__creator-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-desk__creator-identity strong { font-size: 14px; }
+.brand-desk__creator-identity small { color: var(--muted); font-size: 12px; }
+.brand-desk__creators a { min-width: 44px; min-height: 44px; flex: none; display: grid; place-items: center; color: var(--desk-accent-ink); font-size: 12px; font-weight: 750; text-decoration: none; }
+.brand-desk__creators a:hover { text-decoration: underline; }
 .desk-nav { position: fixed; z-index: 2; right: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 704px); min-height: 69px; display: grid; gap: 2px; padding: 6px; transform: translateX(50%); border: 1px solid var(--desk-line, var(--border)); border-radius: 21px; background: var(--desk-card-surface, var(--surface)); box-shadow: 0 10px 34px #35245316; }
 .desk-nav--creator { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .desk-nav--brand { grid-template-columns: repeat(5, minmax(0, 1fr)); }
