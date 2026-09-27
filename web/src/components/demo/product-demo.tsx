@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { roleNavigationDestinations, type RoleNavigationLabel, type RoleNavigationRole } from "@/lib/role-navigation";
 
 type PageCopy = { title: string; description: string };
@@ -29,6 +29,8 @@ const pages: Record<Workspace, Partial<Record<Destination, PageCopy>>> = {
 export function ProductDemo() {
   const [workspace, setWorkspace] = useState<Workspace>("creator");
   const [destination, setDestination] = useState<Destination>("Desk");
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const initialView = useRef(true);
   const creator = workspace === "creator";
   const destinations = roleNavigationDestinations[workspace];
   const copy = pages[workspace][destination] ?? pages[workspace].Desk!;
@@ -37,6 +39,15 @@ export function ProductDemo() {
     setWorkspace(next);
     setDestination("Desk");
   }
+
+  useEffect(() => {
+    if (initialView.current) {
+      initialView.current = false;
+      return;
+    }
+    titleRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [workspace, destination]);
 
   return <main className="product-demo" aria-labelledby="product-demo-title">
     <header className="product-demo__header">
@@ -57,7 +68,7 @@ export function ProductDemo() {
 
     <section className="product-demo__content" aria-live="polite">
       <p className="product-demo__eyebrow">{creator ? "CREATOR WORKSPACE" : "BRAND WORKSPACE"}</p>
-      <h1 id="product-demo-title">{copy.title}</h1>
+      <h1 id="product-demo-title" ref={titleRef} tabIndex={-1}>{copy.title}</h1>
       <p className="product-demo__lede">{copy.description}</p>
 
       <aside className="product-demo__notice">

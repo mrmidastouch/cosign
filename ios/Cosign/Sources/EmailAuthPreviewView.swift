@@ -443,6 +443,15 @@ struct EmailAuthPreviewView: View {
                 .foregroundStyle(foreground)
                 .background(background, in: Capsule())
                 .overlay(Capsule().stroke(dark && !unavailable ? .clear : border, lineWidth: 1))
+                .overlay(alignment: .trailing) {
+                    if unavailable {
+                        Image(systemName: "lock.fill")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(foreground)
+                            .padding(.trailing, 20)
+                            .accessibilityHidden(true)
+                    }
+                }
         }
         .buttonStyle(AuthPillButtonStyle())
         .disabled(unavailable)
