@@ -10,10 +10,10 @@ This repository is **not launch-ready**. It contains a tested foundation and sub
 - Supabase Auth currently has email signup and email confirmation enabled, Apple and Google providers disabled, Site URL set to `http://localhost:3000`, and no redirect URLs in the allowlist. The local demo runs on port 3001, so email confirmation cannot yet return to the demo. Do not add a production redirect or enable sign-in providers without the required owner approval and provider credentials.
 - The complete local PostgreSQL 17 migration suite through 56 and the application-capacity race test passed on 2026-09-26 using a disposable cluster configured for mmap shared memory. The last fully green hosted CI run, [36230641887](https://github.com/mrmidastouch/cosign/actions/runs/36230641887), covered migrations 42–52; a later run did not start because GitHub reported an Actions billing/spending-limit problem.
 - The web app has a single `npm test` command for its Node and onboarding/auth/profile test suites, plus separate TypeScript and production-build checks. Auth contrast regression checks cover light/dark text, field and button boundaries, and focus visibility. Public routes have page-specific share metadata, sitemap and crawler rules; absolute URLs require a trusted `COSIGN_SITE_ORIGIN` at build time.
-- The unsigned iOS app builds for the generic Simulator destination. The signed-out screen was visually checked once in an iPhone 18 Pro Simulator; CoreSimulator is currently unavailable here, so interactive acceptance and VoiceOver checks could not be completed. Apple signing and full screenshot-based design review also remain open.
+- The shared `Cosign Demo` Xcode scheme builds and runs on the iPhone 18 Pro Simulator. The first introduction slide, signed-out entry, and read-only Creator/Brand app tour have been visually checked there. VoiceOver, real-account acceptance, Apple signing, and full screenshot-based design review remain open.
 - Product routes that depend on unhosted migrations or unverified setup remain disabled by default. Do not enable them for production until hosted schema, controlled-account behavior, and release checks pass.
 
-Hosted email signup, onboarding, media, campaign, deal, and notification flows still need controlled-account acceptance. The local Creator Community, Circles, support/report review, contract drafts, profile editors, and rank screens are implemented but gated where their migrations or operator setup are not hosted. Supabase MCP access is currently available for read-only verification in this task.
+Hosted email signup, onboarding, media, campaign, deal, and notification flows still need controlled-account acceptance. The local Creator Community, Circles, support/report review, contract drafts, profile editors, and rank screens are implemented but gated where their migrations or operator setup are not hosted.
 
 Other launch gates include verified Brand work email, social-provider access, push/email delivery, approved reference screenshots and logo assets, a configured site domain, Apple Developer setup, final legal copy, and the payment processor/legal model. Do not claim these are live or decide open business questions in code.
 
@@ -45,6 +45,10 @@ node --env-file=web/.env.local scripts/check-anon-api.mjs
 ```
 
 ## iOS
+
+To see the current app without an account, open [`ios/Cosign.xcodeproj`](ios/Cosign.xcodeproj) in Xcode, select **Cosign Demo** and an iPhone Simulator, then press **Run**. The introduction ends at the signed-out screen; tap **Explore the app** to switch between the read-only Creator and Brand tabs. This tour labels example content and does not save or send anything. It is separate from real signup and authenticated workspaces, which stay closed until the hosted confirmation and account checks pass.
+
+To see the website locally, run `npm run dev -- --port 3001` from `web/` and open `http://127.0.0.1:3001/demo`. The web demo also switches between Creator and Brand and needs no account.
 
 The Xcode project is generated from `ios/project.yml` with XcodeGen:
 
