@@ -258,3 +258,15 @@ export function completeBrandOnboarding(
     client, "complete_brand_onboarding", profileId, expectedRevision, requestId,
   );
 }
+
+export async function loadBrandWorkEmailVerification(
+  client: SupabaseClient<Database>,
+  profileId: string,
+): Promise<boolean> {
+  const { data, error } = await client.rpc("brand_work_email_is_verified", {
+    p_profile_id: profileId,
+  });
+  if (error) throw error;
+  if (typeof data !== "boolean") throw new Error("Brand email verification could not be confirmed.");
+  return data;
+}

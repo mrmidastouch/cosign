@@ -33,8 +33,9 @@ import {
 } from "@/lib/supabase/onboarding-resume";
 import type { IdentityInput } from "@/lib/onboarding-validation";
 import {
-  ensureBrandDraft, ensureCreatorDraft, saveBrandDraft,
-  saveCreatorDraft, type BrandDraft, type BrandDraftFields,
+  completeBrandOnboarding, completeCreatorOnboarding,
+  ensureBrandDraft, ensureCreatorDraft, loadBrandWorkEmailVerification,
+  saveBrandDraft, saveCreatorDraft, type BrandDraft, type BrandDraftFields,
   type CreatorDraft, type CreatorDraftFields,
 } from "@/lib/supabase/onboarding-drafts";
 import { uploadAndRegisterProfileMedia, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
@@ -53,6 +54,9 @@ export type OnboardingStartServices = {
   uploadCreatorPhoto: (plan: ProfileMediaUploadPlan, file: File) => Promise<string>;
   ensureBrandDraft: (profileId: string) => Promise<BrandDraft>;
   saveBrandDraft: (draft: BrandDraft, fields: BrandDraftFields) => Promise<BrandDraft>;
+  completeCreator: (profileId: string, revision: number, requestId: string) => Promise<string>;
+  completeBrand: (profileId: string, revision: number, requestId: string) => Promise<string>;
+  loadBrandWorkEmailVerification: (profileId: string) => Promise<boolean>;
   uploadBrandLogo: (plan: ProfileMediaUploadPlan, file: File) => Promise<string>;
   beginCreator: (input: IdentityInput) => Promise<CreatorSignupIdentity>;
   beginBrand: (input: IdentityInput) => Promise<BrandSignupIdentity>;
@@ -73,7 +77,7 @@ type Stage =
   | { kind: "creator_review"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
   | { kind: "brand_business"; draft: BrandDraft; brandName: string }
   | { kind: "brand_intent"; draft: BrandDraft; brandName: string }
-  | { kind: "brand_review"; draft: BrandDraft; brandName: string }
+  | { kind: "brand_review"; draft: BrandDraft; brandName: string; workEmailVerified: boolean }
   | { kind: "choose_workspace"; workspaces: BrandWorkspaceOption[] }
   | { kind: "saved"; role: SignupRole; state: "in_progress" | "complete" };
 
@@ -103,6 +107,9 @@ export function ConnectedOnboardingStart({ deskReady }: {
       uploadCreatorPhoto: (plan, file) => uploadAndRegisterProfileMedia(client, plan, file),
       ensureBrandDraft: (profileId) => ensureBrandDraft(client, profileId),
       saveBrandDraft: (draft, fields) => saveBrandDraft(client, draft.profile_id, draft.revision, fields),
+      completeCreator: (profileId, revision, requestId) => completeCreatorOnboarding(client, profileId, revision, requestId),
+      completeBrand: (profileId, revision, requestId) => completeBrandOnboarding(client, profileId, revision, requestId),
+      loadBrandWorkEmailVerification: (profileId) => loadBrandWorkEmailVerification(client, profileId),
       uploadBrandLogo: (plan, file) => uploadAndRegisterProfileMedia(client, plan, file),
       beginCreator: async (input) => {
         const identity = await beginCreatorSignup(client, input);
@@ -128,6 +135,22 @@ export function OnboardingStart({ services, deskReady }: {
   const [deviceAppearance, setDeviceAppearance] = useState<OnboardingAppearance>("light");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const checkToken = useRef(0);
+  const completionRequestIds = useRef(new Map<string, string>());
+
+  function completionRequestId(role: SignupRole, profileId: string) {
+    const key = `${role}:${profileId}`;
+    const pending = completionRequestIds.current.get(key);
+    if (pending) return pending;
+    const requestId = crypto.randomUUID();
+    completionRequestIds.current.set(key, requestId);
+    return requestId;
+  }
+
+  async function presentBrandReview(draft: BrandDraft, brandName: string, token: number) {
+    const workEmailVerified = await services.loadBrandWorkEmailVerification(draft.profile_id);
+    if (token !== checkToken.current) return;
+    setStage({ kind: "brand_review", draft, brandName, workEmailVerified });
+  }
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -184,7 +207,7 @@ export function OnboardingStart({ services, deskReady }: {
         ? { kind: "brand_business", draft, brandName: resume.brandName }
         : { kind: "brand_intent", draft, brandName: resume.brandName });
     } else if (resume.draft) {
-      setStage({ kind: "brand_review", draft: resume.draft, brandName: resume.brandName });
+      await presentBrandReview(resume.draft, resume.brandName, token);
     } else {
       throw new Error("Brand review draft is unavailable.");
     }
@@ -241,6 +264,20 @@ export function OnboardingStart({ services, deskReady }: {
     } catch {
       if (token === checkToken.current) setStage({ kind: "check_error", role: "brand" });
     }
+  }
+
+  async function finishCreatorSetup(draft: CreatorDraft) {
+    await services.completeCreator(
+      draft.profile_id, draft.revision, completionRequestId("creator", draft.profile_id),
+    );
+    setStage({ kind: "saved", role: "creator", state: "complete" });
+  }
+
+  async function finishBrandSetup(draft: BrandDraft) {
+    await services.completeBrand(
+      draft.profile_id, draft.revision, completionRequestId("brand", draft.profile_id),
+    );
+    setStage({ kind: "saved", role: "brand", state: "complete" });
   }
 
   if (stage.kind === "loading") {
@@ -368,6 +405,7 @@ export function OnboardingStart({ services, deskReady }: {
       onEditNiches={() => setStage({ kind: "creator_niches", ...previous })}
       onEditWork={() => setStage({ kind: "creator_work", ...previous })}
       onSaveProgress={() => setStage({ kind: "saved", role: "creator", state: "in_progress" })}
+      onComplete={() => finishCreatorSetup(stage.draft)}
     />;
   }
 
@@ -393,7 +431,13 @@ export function OnboardingStart({ services, deskReady }: {
         appearance={effectiveAppearance}
         draft={stage.draft}
         onSave={services.saveBrandDraft}
-        onSaved={(draft) => setStage({ kind: "brand_review", draft, brandName: stage.brandName })}
+        onSaved={(draft) => {
+          const token = ++checkToken.current;
+          setStage({ kind: "checking", role: "brand" });
+          void presentBrandReview(draft, stage.brandName, token).catch(() => {
+            if (token === checkToken.current) setStage({ kind: "check_error", role: "brand" });
+          });
+        }}
         onBack={(draft) => setStage({ kind: "brand_business", draft, brandName: stage.brandName })}
       />
     );
@@ -404,9 +448,11 @@ export function OnboardingStart({ services, deskReady }: {
       appearance={effectiveAppearance}
       brandName={stage.brandName}
       draft={stage.draft}
+      workEmailVerified={stage.workEmailVerified}
       onEditBusiness={() => setStage({ kind: "brand_business", draft: stage.draft, brandName: stage.brandName })}
       onEditIntent={() => setStage({ kind: "brand_intent", draft: stage.draft, brandName: stage.brandName })}
       onSaveProgress={() => setStage({ kind: "saved", role: "brand", state: "in_progress" })}
+      onComplete={() => finishBrandSetup(stage.draft)}
     />;
   }
 

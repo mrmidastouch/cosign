@@ -7,11 +7,14 @@ struct OnboardingStartActions {
     let loadCreatorResume: () async throws -> CreatorOnboardingResume
     let loadCreatorConnections: () async throws -> [CreatorSocialConnection]
     let loadBrandResume: (UUID?) async throws -> BrandOnboardingResume
+    let isBrandWorkEmailVerified: (UUID) async throws -> Bool
     let ensureCreatorDraft: (UUID) async throws -> CreatorOnboardingDraft
     let saveCreatorDraft: (CreatorOnboardingDraft, CreatorOnboardingDraftFields) async throws -> CreatorOnboardingDraft
+    let completeCreator: (UUID, Int64, UUID) async throws -> UUID
     let uploadCreatorPhoto: (Data, ProfileMediaUploadPlan) async throws -> String
     let ensureBrandDraft: (UUID) async throws -> BrandOnboardingDraft
     let saveBrandDraft: (BrandOnboardingDraft, BrandOnboardingDraftFields) async throws -> BrandOnboardingDraft
+    let completeBrand: (UUID, Int64, UUID) async throws -> UUID
     let uploadBrandLogo: (Data, ProfileMediaUploadPlan) async throws -> String
     let beginCreator: (String, String) async throws -> CreatorSignupIdentity
     let beginBrand: (String, String) async throws -> BrandSignupIdentity
@@ -32,12 +35,18 @@ struct OnboardingStartActions {
                 return connections
             },
             loadBrandResume: { try await OnboardingResumeService.brand(selectedWorkspaceID: $0) },
+            isBrandWorkEmailVerified: { try await OnboardingDraftService.isBrandWorkEmailVerified(profileID: $0) },
             ensureCreatorDraft: { try await OnboardingDraftService.ensureCreator(profileID: $0) },
             saveCreatorDraft: { draft, fields in
                 try await OnboardingDraftService.saveCreator(
                     profileID: draft.profile_id,
                     expectedRevision: draft.revision,
                     fields: fields
+                )
+            },
+            completeCreator: { profileID, revision, requestID in
+                try await OnboardingDraftService.completeCreator(
+                    profileID: profileID, expectedRevision: revision, requestID: requestID
                 )
             },
             uploadCreatorPhoto: { data, plan in
@@ -49,6 +58,11 @@ struct OnboardingStartActions {
                     profileID: draft.profile_id,
                     expectedRevision: draft.revision,
                     fields: fields
+                )
+            },
+            completeBrand: { profileID, revision, requestID in
+                try await OnboardingDraftService.completeBrand(
+                    profileID: profileID, expectedRevision: revision, requestID: requestID
                 )
             },
             uploadBrandLogo: { data, plan in
@@ -97,7 +111,7 @@ struct OnboardingStartView: View {
         case creatorReview(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
         case brandBusiness(name: String, draft: BrandOnboardingDraft)
         case brandIntent(name: String, draft: BrandOnboardingDraft)
-        case brandReview(name: String, draft: BrandOnboardingDraft)
+        case brandReview(name: String, draft: BrandOnboardingDraft, workEmailVerified: Bool)
         case chooseWorkspace([BrandWorkspaceOption])
         case saved(SignupRole, SavedState)
     }
@@ -105,6 +119,7 @@ struct OnboardingStartView: View {
     @State private var stage: Stage = .loading
     @State private var appearance: CosignAppearance?
     @State private var checkGeneration = 0
+    @State private var completionRequestIDs: [UUID: UUID] = [:]
 
     private var isDark: Bool { colorScheme == .dark }
     private var canvas: Color { isDark ? CosignTheme.darkCanvas : CosignTheme.canvas }
@@ -231,7 +246,8 @@ struct OnboardingStartView: View {
                     onEditWork: {
                         stage = .creatorWork(name: name, handle: handle, connections: connections, draft: draft)
                     },
-                    onSaveProgress: { stage = .saved(.creator, .inProgress) }
+                    onSaveProgress: { stage = .saved(.creator, .inProgress) },
+                    onComplete: { try await finishCreatorSetup(draft) }
                 )
             case .brandBusiness(let name, let draft):
                 BrandBusinessStepView(
@@ -248,17 +264,19 @@ struct OnboardingStartView: View {
                     appearance: appearance ?? .light,
                     draft: draft,
                     onSave: actions.saveBrandDraft,
-                    onSaved: { saved in stage = .brandReview(name: name, draft: saved) },
+                    onSaved: { saved in refreshBrandReview(name: name, draft: saved) },
                     onBack: { saved in stage = .brandBusiness(name: name, draft: saved) }
                 )
-            case .brandReview(let name, let draft):
+            case .brandReview(let name, let draft, let workEmailVerified):
                 BrandReviewStepView(
                     appearance: appearance ?? .light,
                     brandName: name,
                     draft: draft,
+                    workEmailVerified: workEmailVerified,
                     onEditBusiness: { stage = .brandBusiness(name: name, draft: draft) },
                     onEditIntent: { stage = .brandIntent(name: name, draft: draft) },
-                    onSaveProgress: { stage = .saved(.brand, .inProgress) }
+                    onSaveProgress: { stage = .saved(.brand, .inProgress) },
+                    onComplete: { try await finishBrandSetup(draft) }
                 )
             case .saved(let role, .complete):
                 SelectedRoleDeskEntryView(role: role, appearance: appearance ?? .light)
@@ -365,12 +383,61 @@ struct OnboardingStartView: View {
                         : .brandIntent(name: brandName, draft: draft)
                 } else {
                     guard let existing else { throw OnboardingResumeError.inconsistentState }
-                    stage = .brandReview(name: brandName, draft: existing)
+                    let workEmailVerified = try await actions.isBrandWorkEmailVerified(profileID)
+                    guard generation == checkGeneration else { return }
+                    stage = .brandReview(name: brandName, draft: existing,
+                                         workEmailVerified: workEmailVerified)
                 }
             }
         } catch {
             if generation == checkGeneration { stage = .checkError(.brand, workspaceID) }
         }
+    }
+
+    @MainActor
+    private func refreshBrandReview(name: String, draft: BrandOnboardingDraft) {
+        checkGeneration += 1
+        let generation = checkGeneration
+        stage = .checking(.brand)
+        Task {
+            do {
+                let workEmailVerified = try await actions.isBrandWorkEmailVerified(draft.profile_id)
+                guard generation == checkGeneration else { return }
+                stage = .brandReview(name: name, draft: draft, workEmailVerified: workEmailVerified)
+            } catch {
+                if generation == checkGeneration { stage = .checkError(.brand, nil) }
+            }
+        }
+    }
+
+    @MainActor
+    private func completionRequestID(for profileID: UUID) -> UUID {
+        if let requestID = completionRequestIDs[profileID] { return requestID }
+        let requestID = UUID()
+        completionRequestIDs[profileID] = requestID
+        return requestID
+    }
+
+    @MainActor
+    private func finishCreatorSetup(_ draft: CreatorOnboardingDraft) async throws {
+        let completedProfileID = try await actions.completeCreator(
+            draft.profile_id, draft.revision, completionRequestID(for: draft.profile_id)
+        )
+        guard completedProfileID == draft.profile_id else {
+            throw OnboardingDraftError.changedOrUnavailable
+        }
+        stage = .saved(.creator, .complete)
+    }
+
+    @MainActor
+    private func finishBrandSetup(_ draft: BrandOnboardingDraft) async throws {
+        let completedProfileID = try await actions.completeBrand(
+            draft.profile_id, draft.revision, completionRequestID(for: draft.profile_id)
+        )
+        guard completedProfileID == draft.profile_id else {
+            throw OnboardingDraftError.changedOrUnavailable
+        }
+        stage = .saved(.brand, .complete)
     }
 
     private func backButton(action: @escaping () -> Void) -> some View {

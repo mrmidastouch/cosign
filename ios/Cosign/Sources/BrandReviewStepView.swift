@@ -4,9 +4,14 @@ struct BrandReviewStepView: View {
     let appearance: CosignAppearance
     let brandName: String
     let draft: BrandOnboardingDraft
+    let workEmailVerified: Bool
     let onEditBusiness: () -> Void
     let onEditIntent: () -> Void
     let onSaveProgress: () -> Void
+    let onComplete: () async throws -> Void
+
+    @State private var finishing = false
+    @State private var finishError: String?
 
     private var dark: Bool { appearance == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -47,25 +52,29 @@ struct BrandReviewStepView: View {
                         .padding(.top, 12)
                         .padding(.bottom, 28)
 
-                    reviewSection("Business profile", edit: onEditBusiness) {
+                    reviewSection("Business profile", edit: onEditBusiness, disabled: finishing) {
                         reviewRow("Brand name", brandName)
                         reviewRow("Logo", draft.logo_path == nil ? "Missing" : "Saved")
                         reviewRow("Work email", draft.work_email ?? "Missing")
-                        Text("Work email is not verified")
+                        Text(workEmailVerified ? "Work email verified" : "Work email is not verified")
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.red)
+                            .foregroundStyle(workEmailVerified
+                                ? (dark ? CosignTheme.darkSuccessInk : CosignTheme.successInk)
+                                : (dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk))
                             .padding(.bottom, 9)
                         reviewRow("Website", draft.website ?? "Not added")
                         reviewRow("Years in business", draft.years_in_business.map(String.init) ?? "Missing")
                         reviewRow("Industry or focus", draft.industry ?? "Missing")
                         reviewRow("About the brand", draft.about ?? "Not added")
                     }
-                    reviewSection("Creator work", edit: onEditIntent) {
+                    reviewSection("Creator work", edit: onEditIntent, disabled: finishing) {
                         reviewRow("Campaign types", campaignLabels.isEmpty ? "None selected" : campaignLabels)
                         reviewRow("Success goal", draft.partnership_goal ?? "Not added")
                     }
 
-                    Text("Your Brand draft is saved. Come back after you verify your work email to finish setup.")
+                    Text(workEmailVerified
+                         ? "Your work email is verified. Finish setup to open your Brand Desk."
+                         : "Your Brand draft is saved. Come back after you verify your work email to finish setup.")
                         .font(.subheadline)
                         .foregroundStyle(dark ? CosignTheme.darkInk : Color(red: 64/255, green: 52/255, blue: 110/255))
                         .padding(16)
@@ -74,13 +83,22 @@ struct BrandReviewStepView: View {
                                     in: RoundedRectangle(cornerRadius: 14))
                         .padding(.top, 4)
 
-                    Button("Finish setup") {}
+                    if let finishError {
+                        Text(finishError)
+                            .font(.footnote)
+                            .foregroundStyle(dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
+                    }
+                    Button {
+                        Task { await finishSetup() }
+                    } label: {
+                        Text(finishing ? "Finishing…" : "Finish setup")
+                    }
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .buttonStyle(.plain)
                         .foregroundStyle(.white)
                         .background(CosignTheme.purple, in: Capsule())
-                        .disabled(true)
+                        .disabled(!workEmailVerified || finishing)
                         .padding(.top, 20)
                     Button(action: onSaveProgress) {
                         Text("Save progress and leave setup")
@@ -91,6 +109,7 @@ struct BrandReviewStepView: View {
                             .overlay(Capsule().stroke(muted.opacity(0.35), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
+                    .disabled(finishing)
                     .padding(.top, 9)
                 }
                 .frame(maxWidth: 540, alignment: .leading)
@@ -107,6 +126,7 @@ struct BrandReviewStepView: View {
     private func reviewSection<Content: View>(
         _ title: String,
         edit: @escaping () -> Void,
+        disabled: Bool,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -119,6 +139,7 @@ struct BrandReviewStepView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(CosignTheme.purple)
                     .frame(minHeight: 44)
+                    .disabled(disabled)
             }
             .padding(.bottom, 14)
             content()
@@ -130,6 +151,19 @@ struct BrandReviewStepView: View {
             RoundedRectangle(cornerRadius: 17).stroke(muted.opacity(0.18), lineWidth: 1)
         }
         .padding(.bottom, 16)
+    }
+
+    @MainActor
+    private func finishSetup() async {
+        guard workEmailVerified, !finishing else { return }
+        finishing = true
+        finishError = nil
+        do {
+            try await onComplete()
+        } catch {
+            finishError = "We couldn’t finish setup. Your saved details are safe; try again or review them."
+            finishing = false
+        }
     }
 
     private func reviewRow(_ label: String, _ value: String) -> some View {

@@ -5,20 +5,28 @@ const test = require("node:test");
 const {
   DraftConfirmationError,
   DraftConflictError,
+  completeBrandOnboarding,
+  completeCreatorOnboarding,
   ensureBrandDraft,
   ensureCreatorDraft,
+  loadBrandWorkEmailVerification,
 } = require(path.join(
   process.env.COSIGN_DRAFT_TEST_BUILD_DIR,
   "lib/supabase/onboarding-drafts.js",
 ));
 
-function fakeClient({ reads, insertError = null, insertedDraft = null, userId = "owner-1" }) {
+function fakeClient({ reads = [], insertError = null, insertedDraft = null,
+  userId = "owner-1", rpcData = null, rpcError = null }) {
   const calls = [];
   let readIndex = 0;
   return {
     calls,
     client: {
       auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: null }) },
+      async rpc(name, params) {
+        calls.push({ rpc: name, params });
+        return { data: rpcData, error: rpcError };
+      },
       from(table) {
         const query = {
           select() { return query; },
@@ -82,4 +90,39 @@ test("a mismatched returned draft cannot advance onboarding", async () => {
     insertedDraft: { profile_id: "other-profile", current_screen: "BR-ONB-001", revision: 1 },
   });
   await assert.rejects(ensureBrandDraft(client, "brand-1"), DraftConfirmationError);
+});
+
+test("creator completion sends the saved revision and stable request ID", async () => {
+  const { client, calls } = fakeClient({ rpcData: "creator-1" });
+  const requestId = "request-creator-1";
+  assert.equal(await completeCreatorOnboarding(client, "creator-1", 7, requestId), "creator-1");
+  assert.deepEqual(calls, [{
+    rpc: "complete_creator_onboarding",
+    params: { p_profile_id: "creator-1", p_expected_revision: 7, p_request_id: requestId },
+  }]);
+});
+
+test("brand completion requires a saved revision and confirms the exact profile", async () => {
+  const invalidRevision = fakeClient({ rpcData: "brand-1" });
+  await assert.rejects(completeBrandOnboarding(invalidRevision.client, "brand-1", 0, "request-brand-1"), /Save the latest/);
+  assert.equal(invalidRevision.calls.length, 0);
+
+  const mismatchedProfile = fakeClient({ rpcData: "other-brand" });
+  await assert.rejects(completeBrandOnboarding(mismatchedProfile.client, "brand-1", 4, "request-brand-1"), /unexpected profile/);
+  assert.deepEqual(mismatchedProfile.calls, [{
+    rpc: "complete_brand_onboarding",
+    params: { p_profile_id: "brand-1", p_expected_revision: 4, p_request_id: "request-brand-1" },
+  }]);
+});
+
+test("Brand email verification accepts only the server-confirmed boolean", async () => {
+  const { client, calls } = fakeClient({ rpcData: true });
+  assert.equal(await loadBrandWorkEmailVerification(client, "brand-1"), true);
+  assert.deepEqual(calls, [{
+    rpc: "brand_work_email_is_verified", params: { p_profile_id: "brand-1" },
+  }]);
+  const malformed = fakeClient({ rpcData: "true" });
+  await assert.rejects(loadBrandWorkEmailVerification(malformed.client, "brand-1"), /could not be confirmed/);
+  const failed = fakeClient({ rpcError: new Error("database unavailable") });
+  await assert.rejects(loadBrandWorkEmailVerification(failed.client, "brand-1"), /database unavailable/);
 });

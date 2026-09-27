@@ -5,10 +5,11 @@
 ## Latest verification
 
 - The `/demo` workspace now uses a website layout on desktop: Creator/Brand selection and role navigation sit in a left rail, with the bottom tab bar retained for narrow screens. Its Creator and Brand destinations match the product navigation; preview data is labeled illustrative. The demo follows device appearance and has no Light/Dark selector; signed-in account Settings retains the saved Light/Dark/Device preference. The onboarding explanation distinguishes a new account's device default from an existing saved preference.
-- After the demo, navigation, and appearance updates, all 266 web tests pass. TypeScript and the production build pass. The unsigned generic iOS build succeeds; interactive simulator review is unavailable because CoreSimulatorService and an installed simulator runtime are unavailable.
+- Onboarding review now calls the existing owner-scoped completion RPC from both web and iOS, using the last saved draft revision and a stable retry ID. Creator completion stays gated on a provider-verified account; Brand completion stays gated on server-confirmed work-email verification. RPC failures leave the saved review in place with retry guidance. Web tests, TypeScript, the production build, and the unsigned generic iOS build pass. The work-email sender/verification round trip and provider-backed social linking remain unavailable; those account gates cannot be completed until the real services are configured.
+- The full web test set now passes 269 tests. TypeScript and the production build pass. The unsigned generic iOS build succeeds; interactive simulator review is unavailable because CoreSimulatorService and an installed simulator runtime are unavailable.
 - The demo workspace selector has a 44px target and boundary contrast above 3:1 in both themes (3.05:1 light, 3.21:1 dark). The current checkout includes the follow-up desktop/responsive changes; local commit `ae08c52` is the preceding verified checkpoint.
 - The live Supabase dashboard and MCP connection were rechecked for `hecmarjdbxnconcipnxp`: Auth state and migration 41 remain unchanged. The security catalog check found all 46 public and 18 private-schema `SECURITY DEFINER` functions pin `search_path`; no hosted settings, users, migrations, or schema were changed.
-- The `codex/foundation` checkout is seven commits ahead of origin before this work is committed. No push was attempted because an earlier push was rejected by automatic review; that rejection does not permit a workaround.
+- After this checkpoint is committed, `codex/foundation` will be nine commits ahead of origin. I did not retry the push because an earlier push was rejected by automatic review.
 
 ## Phase
 

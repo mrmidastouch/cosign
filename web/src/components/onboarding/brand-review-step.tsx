@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import type { BrandDraft } from "@/lib/supabase/onboarding-drafts";
 import type { OnboardingAppearance } from "./appearance-choice";
 
@@ -17,10 +18,27 @@ type Props = {
   onEditBusiness: () => void;
   onEditIntent: () => void;
   onSaveProgress: () => void;
+  workEmailVerified: boolean;
+  onComplete: () => Promise<void>;
 };
 
 export function BrandReviewStep({ appearance, brandName, draft, onEditBusiness, onEditIntent,
-  onSaveProgress }: Props) {
+  onSaveProgress, workEmailVerified, onComplete }: Props) {
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
+
+  async function finishSetup() {
+    if (!workEmailVerified || finishing) return;
+    setFinishing(true);
+    setFinishError(null);
+    try {
+      await onComplete();
+    } catch {
+      setFinishError("We couldn’t finish setup. Your saved details are safe; try again or review them.");
+      setFinishing(false);
+    }
+  }
+
   return (
     <main className={`brand-business brand-business--${appearance}`} aria-labelledby="brand-review-title">
       <div className="brand-business__inner">
@@ -37,7 +55,7 @@ export function BrandReviewStep({ appearance, brandName, draft, onEditBusiness, 
           <dl className="brand-review__list">
             <div><dt>Brand name</dt><dd>{brandName}</dd></div>
             <div><dt>Logo</dt><dd>{draft.logo_path ? "Saved" : "Missing"}</dd></div>
-            <div><dt>Work email</dt><dd>{draft.work_email || "Missing"} <span className="brand-review__unverified">Not verified</span></dd></div>
+            <div><dt>Work email</dt><dd>{draft.work_email || "Missing"} <span className={workEmailVerified ? "brand-review__verified" : "brand-review__unverified"}>{workEmailVerified ? "Verified" : "Not verified"}</span></dd></div>
             <div><dt>Website</dt><dd>{draft.website || "Not added"}</dd></div>
             <div><dt>Years in business</dt><dd>{draft.years_in_business ?? "Missing"}</dd></div>
             <div><dt>Industry or focus</dt><dd>{draft.industry || "Missing"}</dd></div>
@@ -55,10 +73,16 @@ export function BrandReviewStep({ appearance, brandName, draft, onEditBusiness, 
           </dl>
         </section>
         <p className="brand-review__notice" role="status">
-          Your Brand draft is saved. Come back after you verify your work email to finish setup.
+          {workEmailVerified
+            ? "Your work email is verified. Finish setup to open your Brand Desk."
+            : "Your Brand draft is saved. Come back after you verify your work email to finish setup."}
         </p>
-        <button className="brand-business__continue" type="button" disabled>Finish setup</button>
-        <button className="brand-business__save-later" type="button" onClick={onSaveProgress}>
+        {finishError && <p className="brand-review__error" role="alert">{finishError}</p>}
+        <button className="brand-business__continue" type="button" onClick={() => { void finishSetup(); }}
+          disabled={!workEmailVerified || finishing}>
+          {finishing ? "Finishing…" : "Finish setup"}
+        </button>
+        <button className="brand-business__save-later" type="button" onClick={onSaveProgress} disabled={finishing}>
           Save progress and leave setup
         </button>
       </div>

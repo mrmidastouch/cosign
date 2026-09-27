@@ -111,6 +111,10 @@ private struct CompleteOnboardingParameters: Encodable {
     let p_request_id: UUID
 }
 
+private struct BrandWorkEmailVerificationParameters: Encodable {
+    let p_profile_id: UUID
+}
+
 enum OnboardingDraftService {
     static func ensureCreator(profileID: UUID) async throws -> CreatorOnboardingDraft {
         if let existing = try await loadCreator(profileID: profileID) { return existing }
@@ -170,6 +174,15 @@ enum OnboardingDraftService {
             expectedRevision: expectedRevision,
             requestID: requestID
         )
+    }
+
+    static func isBrandWorkEmailVerified(profileID: UUID) async throws -> Bool {
+        try await CosignBackend.client
+            .rpc("brand_work_email_is_verified", params: BrandWorkEmailVerificationParameters(
+                p_profile_id: profileID
+            ))
+            .execute()
+            .value
     }
 
     static func loadCreator(profileID: UUID) async throws -> CreatorOnboardingDraft? {

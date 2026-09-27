@@ -613,6 +613,11 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .brand-review__list dt { color: var(--brand-muted); font-size: 13px; }
 .brand-review__list dd { margin: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; line-height: 1.45; }
 .brand-review__unverified { display: block; margin-top: 4px; color: #a5214c; font-size: 12px; font-weight: 600; }
+.brand-review__verified { display: block; margin-top: 4px; color: #216b45; font-size: 12px; font-weight: 700; }
+.brand-review__error { margin: 14px 0 0; color: #a5214c; font-size: 13px; line-height: 1.5; }
+.brand-business--dark .brand-review__unverified { color: #ff9cbd; }
+.brand-business--dark .brand-review__verified { color: #8fe0b0; }
+.brand-business--dark .brand-review__error { color: #ff9cbd; }
 .brand-review__notice { margin: 20px 0 0; padding: 16px 18px; border-radius: 14px; background: #f1ebff; color: #40346e; font-size: 14px; line-height: 1.5; }
 .brand-business--dark .brand-review__notice { background: #342a4d; color: #eee7ff; }
 .brand-business--dark .brand-review__heading button, .brand-business--dark .brand-workspace__arrow { color: #b5a5ff; }

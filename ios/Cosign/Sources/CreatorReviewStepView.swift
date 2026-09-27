@@ -11,6 +11,10 @@ struct CreatorReviewStepView: View {
     let onEditNiches: () -> Void
     let onEditWork: () -> Void
     let onSaveProgress: () -> Void
+    let onComplete: () async throws -> Void
+
+    @State private var finishing = false
+    @State private var finishError: String?
 
     private var dark: Bool { appearance == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
@@ -46,7 +50,7 @@ struct CreatorReviewStepView: View {
                         .font(.subheadline).foregroundStyle(muted)
                         .padding(.top, 12).padding(.bottom, 28)
 
-                    reviewSection("Your identity", edit: onEditAccounts) {
+                    reviewSection("Your identity", edit: onEditAccounts, disabled: finishing) {
                         reviewRow("Name", displayName)
                         reviewRow("Cosign handle", "@\(handle)")
                         reviewRow("Profile photo", draft.avatar_path == nil ? "Not added" : "Saved")
@@ -54,28 +58,29 @@ struct CreatorReviewStepView: View {
                                   ? "None linked" : "\(connections.count) account\(connections.count == 1 ? "" : "s") on record")
                         if !hasVerifiedAccount {
                             Text("Provider verification required before finishing")
-                                .font(.footnote.weight(.semibold)).foregroundStyle(.red)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
                                 .padding(.bottom, 8)
                         }
                     }
-                    reviewSection("Experience and interests", edit: onEditExperience) {
+                    reviewSection("Experience and interests", edit: onEditExperience, disabled: finishing) {
                         reviewRow("Experience", draft.experience ?? "Missing")
                         reviewRow("Campaign types", campaignLabels.isEmpty ? "Missing" : campaignLabels)
                         reviewRow("About you", draft.bio ?? "Not added")
                     }
-                    reviewSection("Niches and signature", edit: onEditNiches) {
+                    reviewSection("Niches and signature", edit: onEditNiches, disabled: finishing) {
                         reviewRow("Niches", draft.niches.isEmpty ? "Missing" : draft.niches.joined(separator: ", "))
                         reviewRow("Creative Signature", draft.creative_signature.isEmpty
                                   ? "Missing" : draft.creative_signature.joined(separator: ", "))
                     }
-                    reviewSection("Your reel", edit: onEditWork) {
+                    reviewSection("Your reel", edit: onEditWork, disabled: finishing) {
                         ForEach(draft.work_example_urls.indices, id: \.self) { index in
                             reviewRow("Example \(index + 1)", draft.work_example_urls[index])
                         }
                     }
 
                     Text(hasVerifiedAccount
-                         ? "Your details are saved. Creator Desk entry is being prepared."
+                         ? "Your verified account is ready. Finish setup to open Creator Desk."
                          : "Your profile is saved. Come back after you connect a verified social account to finish setup.")
                         .font(.subheadline)
                         .foregroundStyle(dark ? CosignTheme.darkInk : Color(red: 64/255, green: 52/255, blue: 110/255))
@@ -83,11 +88,20 @@ struct CreatorReviewStepView: View {
                         .background(dark ? Color(red: 52/255, green: 42/255, blue: 77/255) : CosignTheme.lavenderWash,
                                     in: RoundedRectangle(cornerRadius: 14))
                         .padding(.top, 4)
-                    Button("Finish setup") {}
+                    if let finishError {
+                        Text(finishError)
+                            .font(.footnote)
+                            .foregroundStyle(dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
+                    }
+                    Button {
+                        Task { await finishSetup() }
+                    } label: {
+                        Text(finishing ? "Finishing…" : "Finish setup")
+                    }
                         .font(.headline).frame(maxWidth: .infinity, minHeight: 54)
                         .buttonStyle(.plain).foregroundStyle(.white)
                         .background(CosignTheme.purple, in: Capsule())
-                        .disabled(true).padding(.top, 20)
+                        .disabled(!hasVerifiedAccount || finishing).padding(.top, 20)
                     Button(action: onSaveProgress) {
                         Text("Save progress and leave setup")
                             .font(.headline)
@@ -97,6 +111,7 @@ struct CreatorReviewStepView: View {
                             .overlay(Capsule().stroke(muted.opacity(0.35), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
+                    .disabled(finishing)
                     .padding(.top, 9)
                 }
                 .frame(maxWidth: 540, alignment: .leading).frame(maxWidth: .infinity)
@@ -109,6 +124,7 @@ struct CreatorReviewStepView: View {
 
     private func reviewSection<Content: View>(
         _ title: String, edit: @escaping () -> Void,
+        disabled: Bool,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -118,6 +134,7 @@ struct CreatorReviewStepView: View {
                 Button("Edit", action: edit)
                     .font(.subheadline.weight(.bold)).foregroundStyle(CosignTheme.purple)
                     .frame(minHeight: 44)
+                    .disabled(disabled)
             }
             .padding(.bottom, 14)
             content()
@@ -128,6 +145,19 @@ struct CreatorReviewStepView: View {
             RoundedRectangle(cornerRadius: 17).stroke(muted.opacity(0.18), lineWidth: 1)
         }
         .padding(.bottom, 16)
+    }
+
+    @MainActor
+    private func finishSetup() async {
+        guard hasVerifiedAccount, !finishing else { return }
+        finishing = true
+        finishError = nil
+        do {
+            try await onComplete()
+        } catch {
+            finishError = "We couldn’t finish setup. Your saved details are safe; try again or review them."
+            finishing = false
+        }
     }
 
     private func reviewRow(_ label: String, _ value: String) -> some View {
