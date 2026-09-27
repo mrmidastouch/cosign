@@ -13,6 +13,7 @@ private enum DeskRouteState {
 struct AuthenticatedWorkspaceRouterView: View {
     @State private var route: DeskRouteState = .checking
     @State private var appearance: CosignAppearance = .system
+    @State private var retryBrandWorkspaceID: UUID?
 
     private var creatorDeskEnabled: Bool {
         Self.flag("COSIGN_ENABLE_CREATOR_DESK_PREVIEW")
@@ -29,7 +30,13 @@ struct AuthenticatedWorkspaceRouterView: View {
             case .failed:
                 VStack(spacing: 14) {
                     status("Your workspace could not load.")
-                    Button("Try again") { Task { await loadWorkspace() } }
+                    Button("Try again") {
+                        let selectedID = retryBrandWorkspaceID
+                        Task {
+                            if let selectedID { await selectBrandWorkspace(selectedID) }
+                            else { await loadWorkspace() }
+                        }
+                    }
                         .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
                         .frame(minHeight: 44)
                 }
@@ -66,6 +73,7 @@ struct AuthenticatedWorkspaceRouterView: View {
 
     @MainActor
     private func loadWorkspace() async {
+        retryBrandWorkspaceID = nil
         route = .checking
         do {
             appearance = (try? await AppearancePreferenceService.load()) ?? .system
@@ -95,11 +103,19 @@ struct AuthenticatedWorkspaceRouterView: View {
 
     @MainActor
     private func selectBrandWorkspace(_ workspaceID: UUID) async {
+        retryBrandWorkspaceID = workspaceID
         route = .checking
         do {
             switch try await OnboardingResumeService.brand(selectedWorkspaceID: workspaceID) {
-            case .ready(let selectedID, _, let name): route = .brand(selectedID, name)
-            case .identityRequired, .chooseWorkspace, .draft: route = .onboarding
+            case .ready(let selectedID, _, let name):
+                retryBrandWorkspaceID = nil
+                route = .brand(selectedID, name)
+            case .chooseWorkspace(let workspaces):
+                retryBrandWorkspaceID = nil
+                route = .chooseBrand(workspaces)
+            case .identityRequired, .draft:
+                retryBrandWorkspaceID = nil
+                route = .onboarding
             }
         } catch {
             route = .failed
@@ -164,6 +180,7 @@ struct SelectedRoleDeskEntryView: View {
     @State private var appearance: CosignAppearance
 
     @State private var route: SelectedDeskEntryRoute = .checking
+    @State private var retryBrandWorkspaceID: UUID?
 
     init(role: SignupRole, appearance: CosignAppearance) {
         self.role = role
@@ -194,7 +211,13 @@ struct SelectedRoleDeskEntryView: View {
                         title: "We couldn’t open your \(roleName) Desk.",
                         detail: "Your saved setup is still on your account. Check your connection and try again."
                     )
-                    Button("Try again") { Task { await loadDesk() } }
+                    Button("Try again") {
+                        let selectedID = retryBrandWorkspaceID
+                        Task {
+                            if let selectedID { await selectBrand(selectedID) }
+                            else { await loadDesk() }
+                        }
+                    }
                         .buttonStyle(.borderedProminent).tint(CosignTheme.purple)
                         .frame(minHeight: 44)
                 }
@@ -223,6 +246,7 @@ struct SelectedRoleDeskEntryView: View {
 
     @MainActor
     private func loadDesk() async {
+        retryBrandWorkspaceID = nil
         route = .checking
         do {
             if role == .creator {
@@ -246,12 +270,19 @@ struct SelectedRoleDeskEntryView: View {
 
     @MainActor
     private func selectBrand(_ workspaceID: UUID) async {
+        retryBrandWorkspaceID = workspaceID
         route = .checking
         do {
             switch try await OnboardingResumeService.brand(selectedWorkspaceID: workspaceID) {
             case .ready(let selectedID, _, let name):
+                retryBrandWorkspaceID = nil
                 route = previewEnabled ? .brand(selectedID, name) : .unavailable
-            case .identityRequired, .chooseWorkspace, .draft: route = .onboarding
+            case .chooseWorkspace(let workspaces):
+                retryBrandWorkspaceID = nil
+                route = .chooseBrand(workspaces)
+            case .identityRequired, .draft:
+                retryBrandWorkspaceID = nil
+                route = .onboarding
             }
         } catch {
             route = .failed
