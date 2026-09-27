@@ -68,6 +68,12 @@ end;
 $$;
 reset role;
 
+select set_config('cosign.test.support_ticket', (
+  select ticket.id::text from cosign_private.support_tickets ticket
+  where ticket.requester_user_id = 'c0000000-0000-0000-0000-000000000098'
+    and ticket.create_request_id = 'c3000000-0000-0000-0000-000000000101'
+), false);
+
 select set_config('request.jwt.claim.sub', 'c0000000-0000-0000-0000-000000000097', false);
 set role authenticated;
 do $$
@@ -75,6 +81,13 @@ begin
   if (select count(*) from public.list_my_support_tickets()) <> 0 then
     raise exception 'another user saw a private support ticket';
   end if;
+  begin
+    perform * from public.list_support_ticket_messages(
+      current_setting('cosign.test.support_ticket')::uuid);
+    raise exception 'another user read an existing private support conversation';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'staff_operation_unavailable' then raise; end if;
+  end;
   begin
     perform * from public.list_support_ticket_messages(
       '00000000-0000-0000-0000-000000000001');
