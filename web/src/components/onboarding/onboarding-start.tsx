@@ -111,16 +111,8 @@ export function ConnectedOnboardingStart({ deskReady }: {
       completeBrand: (profileId, revision, requestId) => completeBrandOnboarding(client, profileId, revision, requestId),
       loadBrandWorkEmailVerification: (profileId) => loadBrandWorkEmailVerification(client, profileId),
       uploadBrandLogo: (plan, file) => uploadAndRegisterProfileMedia(client, plan, file),
-      beginCreator: async (input) => {
-        const identity = await beginCreatorSignup(client, input);
-        await ensureCreatorDraft(client, identity.profileId);
-        return identity;
-      },
-      beginBrand: async (input) => {
-        const identity = await beginBrandSignup(client, input);
-        await ensureBrandDraft(client, identity.profileId);
-        return identity;
-      },
+      beginCreator: (input) => beginCreatorSignup(client, input),
+      beginBrand: (input) => beginBrandSignup(client, input),
     };
   }, []);
   return <OnboardingStart services={services} deskReady={deskReady} />;
