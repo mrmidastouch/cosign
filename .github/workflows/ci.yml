@@ -65,6 +65,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Verify native Auth callback URLs
         run: sh ios/scripts/test-auth-callback-urls.sh
+      - name: Verify beta accountless preview gate
+        run: sh ios/scripts/test-accountless-preview-config.sh
       - name: Build unsigned iOS Simulator app
         run: >-
           xcodebuild
