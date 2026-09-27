@@ -1,0 +1,97 @@
+.screen {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 40px 24px;
+  background: radial-gradient(circle at 50% 26%, #e8defa, transparent 48%), #f8f7fb;
+  color: #17151c;
+  color-scheme: light;
+}
+
+.content {
+  width: min(100%, 520px);
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  color: #5d49bd;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.content h1 {
+  margin: 0;
+  font-size: clamp(36px, 7vw, 50px);
+  line-height: 1.1;
+  letter-spacing: -.05em;
+}
+
+.content h1:focus-visible {
+  outline: 3px solid #5d49bd;
+  outline-offset: 6px;
+}
+
+.detail {
+  max-width: 45ch;
+  margin: 18px 0 28px;
+  color: #655f70;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.retry,
+.support {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.retry {
+  border: 1px solid #725ddf;
+  background: #725ddf;
+  color: #fff;
+  cursor: pointer;
+}
+
+.support {
+  border: 1px solid #8d8299;
+  background: #fff;
+  color: #17151c;
+}
+
+.retry:focus-visible,
+.support:focus-visible {
+  outline: 3px solid #5d49bd;
+  outline-offset: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .screen {
+    background: radial-gradient(circle at 50% 26%, #28203e, transparent 48%), #0e0d12;
+    color: #f6f3fc;
+    color-scheme: dark;
+  }
+
+  .eyebrow { color: #c8b9ff; }
+  .content h1:focus-visible { outline-color: #c8b9ff; }
+  .detail { color: #c1b9ca; }
+  .support { border-color: #7a6f89; background: #24212b; color: #f6f3fc; }
+  .retry { border-color: #725ddf; background: #725ddf; }
+  .retry:focus-visible,
+  .support:focus-visible { outline-color: #c8b9ff; }
+}
