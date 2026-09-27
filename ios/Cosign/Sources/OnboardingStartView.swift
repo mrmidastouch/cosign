@@ -106,9 +106,9 @@ struct OnboardingStartView: View {
         case creatorNiches(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
         case creatorWork(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
         case creatorReview(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
-        case brandBusiness(name: String, draft: BrandOnboardingDraft)
-        case brandIntent(name: String, draft: BrandOnboardingDraft)
-        case brandReview(name: String, draft: BrandOnboardingDraft, workEmailVerified: Bool)
+        case brandBusiness(workspaceID: UUID, name: String, draft: BrandOnboardingDraft)
+        case brandIntent(workspaceID: UUID, name: String, draft: BrandOnboardingDraft)
+        case brandReview(workspaceID: UUID, name: String, draft: BrandOnboardingDraft, workEmailVerified: Bool)
         case chooseWorkspace([BrandWorkspaceOption])
         case saved(SignupRole, SavedState)
     }
@@ -249,32 +249,42 @@ struct OnboardingStartView: View {
                     onSaveProgress: { stage = .saved(.creator, .inProgress) },
                     onComplete: { try await finishCreatorSetup(draft) }
                 )
-            case .brandBusiness(let name, let draft):
+            case .brandBusiness(let workspaceID, let name, let draft):
                 BrandBusinessStepView(
                     appearance: effectiveAppearance,
                     brandName: name,
                     draft: draft,
                     onUploadLogo: actions.uploadBrandLogo,
                     onSave: actions.saveBrandDraft,
-                    onSaved: { saved in stage = .brandIntent(name: name, draft: saved) },
+                    onSaved: { saved in
+                        stage = .brandIntent(workspaceID: workspaceID, name: name, draft: saved)
+                    },
                     onBack: { stage = .role }
                 )
-            case .brandIntent(let name, let draft):
+            case .brandIntent(let workspaceID, let name, let draft):
                 BrandIntentStepView(
                     appearance: effectiveAppearance,
                     draft: draft,
                     onSave: actions.saveBrandDraft,
-                    onSaved: { saved in refreshBrandReview(name: name, draft: saved) },
-                    onBack: { saved in stage = .brandBusiness(name: name, draft: saved) }
+                    onSaved: { saved in
+                        refreshBrandReview(workspaceID: workspaceID, name: name, draft: saved)
+                    },
+                    onBack: { saved in
+                        stage = .brandBusiness(workspaceID: workspaceID, name: name, draft: saved)
+                    }
                 )
-            case .brandReview(let name, let draft, let workEmailVerified):
+            case .brandReview(let workspaceID, let name, let draft, let workEmailVerified):
                 BrandReviewStepView(
                     appearance: effectiveAppearance,
                     brandName: name,
                     draft: draft,
                     workEmailVerified: workEmailVerified,
-                    onEditBusiness: { stage = .brandBusiness(name: name, draft: draft) },
-                    onEditIntent: { stage = .brandIntent(name: name, draft: draft) },
+                    onEditBusiness: {
+                        stage = .brandBusiness(workspaceID: workspaceID, name: name, draft: draft)
+                    },
+                    onEditIntent: {
+                        stage = .brandIntent(workspaceID: workspaceID, name: name, draft: draft)
+                    },
                     onSaveProgress: { stage = .saved(.brand, .inProgress) },
                     onComplete: { try await finishBrandSetup(draft) }
                 )
@@ -362,6 +372,7 @@ struct OnboardingStartView: View {
     private func resumeBrand(workspaceID: UUID?) async {
         checkGeneration += 1
         let generation = checkGeneration
+        var resolvedWorkspaceID = workspaceID
         stage = .checking(.brand)
         do {
             let resume = try await actions.loadBrandResume(workspaceID)
@@ -373,30 +384,34 @@ struct OnboardingStartView: View {
                 stage = .chooseWorkspace(workspaces)
             case .ready:
                 stage = .saved(.brand, .complete)
-            case .draft(_, let profileID, let brandName, let screen, let existing):
-                if screen == "BR-ONB-001" || screen == "BR-ONB-002" {
+            case .draft(let selectedID, let profileID, let brandName, let screen, let existing):
+                resolvedWorkspaceID = selectedID
+                switch screen {
+                case "BR-ONB-001", "BR-ONB-002":
                     let draft: BrandOnboardingDraft
                     if let existing { draft = existing }
                     else { draft = try await actions.ensureBrandDraft(profileID) }
                     guard generation == checkGeneration else { return }
                     stage = screen == "BR-ONB-001"
-                        ? .brandBusiness(name: brandName, draft: draft)
-                        : .brandIntent(name: brandName, draft: draft)
-                } else {
+                        ? .brandBusiness(workspaceID: selectedID, name: brandName, draft: draft)
+                        : .brandIntent(workspaceID: selectedID, name: brandName, draft: draft)
+                case "BR-ONB-003":
                     guard let existing else { throw OnboardingResumeError.inconsistentState }
                     let workEmailVerified = try await actions.isBrandWorkEmailVerified(profileID)
                     guard generation == checkGeneration else { return }
-                    stage = .brandReview(name: brandName, draft: existing,
+                    stage = .brandReview(workspaceID: selectedID, name: brandName, draft: existing,
                                          workEmailVerified: workEmailVerified)
+                default:
+                    throw OnboardingResumeError.inconsistentState
                 }
             }
         } catch {
-            if generation == checkGeneration { stage = .checkError(.brand, workspaceID) }
+            if generation == checkGeneration { stage = .checkError(.brand, resolvedWorkspaceID) }
         }
     }
 
     @MainActor
-    private func refreshBrandReview(name: String, draft: BrandOnboardingDraft) {
+    private func refreshBrandReview(workspaceID: UUID, name: String, draft: BrandOnboardingDraft) {
         checkGeneration += 1
         let generation = checkGeneration
         stage = .checking(.brand)
@@ -404,9 +419,10 @@ struct OnboardingStartView: View {
             do {
                 let workEmailVerified = try await actions.isBrandWorkEmailVerified(draft.profile_id)
                 guard generation == checkGeneration else { return }
-                stage = .brandReview(name: name, draft: draft, workEmailVerified: workEmailVerified)
+                stage = .brandReview(workspaceID: workspaceID, name: name, draft: draft,
+                                     workEmailVerified: workEmailVerified)
             } catch {
-                if generation == checkGeneration { stage = .checkError(.brand, nil) }
+                if generation == checkGeneration { stage = .checkError(.brand, workspaceID) }
             }
         }
     }

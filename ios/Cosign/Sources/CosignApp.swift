@@ -18,9 +18,11 @@ private struct OnboardingPreviewGateView: View {
     @AppStorage("cosign.onboardingIntro.completed.v1") private var introCompleted = false
     @State private var checked = false
     @State private var authenticated = false
+    @State private var accountCheckFailed = false
     @State private var showingProductPreview = false
     @State private var recoveryRequired = false
     @State private var showingSignOutConfirmation = false
+    @State private var showingLocalSignOutConfirmation = false
     @State private var signingOut = false
     @State private var showingAlert = false
     @State private var alertTitle = ""
@@ -48,6 +50,35 @@ private struct OnboardingPreviewGateView: View {
                 ProgressView("Checking your account…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(dark ? CosignTheme.darkCanvas : CosignTheme.canvas)
+            } else if accountCheckFailed {
+                VStack(spacing: 16) {
+                    Text("We couldn’t check your account.")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(ink)
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Check your connection and try again. Your setup has not been restarted.")
+                        .font(.subheadline)
+                        .foregroundStyle(dark ? CosignTheme.darkMuted : CosignTheme.muted)
+                        .multilineTextAlignment(.center)
+                    Button("Try again") { Task { await checkAccount() } }
+                        .font(.headline)
+                        .foregroundStyle(dark ? CosignTheme.darkCanvas : .white)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .background(dark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple,
+                                    in: Capsule())
+                    Button("Sign out on this device") {
+                        showingLocalSignOutConfirmation = true
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(ink)
+                    .frame(minHeight: 44)
+                    .disabled(signingOut)
+                }
+                .frame(maxWidth: 340)
+                .padding(28)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(dark ? CosignTheme.darkCanvas : CosignTheme.canvas)
             } else if authenticated {
                 AuthenticatedWorkspaceRouterView()
                     .overlay(alignment: .topTrailing) {
@@ -82,6 +113,13 @@ private struct OnboardingPreviewGateView: View {
         } message: {
             Text("Changes not yet saved on this screen may be lost.")
         }
+        .confirmationDialog("Sign out on this device?", isPresented: $showingLocalSignOutConfirmation) {
+            Button("Sign out on this device", role: .destructive) {
+                Task { await signOutLocally() }
+            }
+        } message: {
+            Text("Use this if you need to sign in with another account. Saved setup stays on your account.")
+        }
         .alert(alertTitle, isPresented: $showingAlert) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -92,18 +130,41 @@ private struct OnboardingPreviewGateView: View {
         }
         .task {
             guard !checked else { return }
-            if recoveryRequired {
+            await checkAccount()
+        }
+    }
+
+    @MainActor
+    private func checkAccount() async {
+        if recoveryRequired {
+            checked = true
+            return
+        }
+        checked = false
+        do {
+            let client = try CosignBackend.client
+            // A missing local session is a signed-out visit. A failed network
+            // check while one exists must not restart the welcome flow.
+            guard client.auth.currentSession != nil else {
+                authenticated = false
+                accountCheckFailed = false
                 checked = true
                 return
             }
-            do {
-                _ = try await CosignBackend.client.auth.user()
-                authenticated = true
-            } catch {
-                authenticated = false
-            }
-            checked = true
+            _ = try await client.auth.user()
+            authenticated = true
+            accountCheckFailed = false
+        } catch is CosignBackend.ConfigurationError {
+            // The unsigned Demo can intentionally omit the native backend.
+            // There is no configured client/session to verify in that build,
+            // so keep the signed-out intro and read-only preview accessible.
+            authenticated = false
+            accountCheckFailed = false
+        } catch {
+            authenticated = false
+            accountCheckFailed = true
         }
+        checked = true
     }
 
     @MainActor
@@ -114,6 +175,30 @@ private struct OnboardingPreviewGateView: View {
         do {
             try await EmailAuthService.signOut()
             authenticated = false
+        } catch {
+            alertTitle = "Couldn’t sign out"
+            alertMessage = "Please try again."
+            showingAlert = true
+        }
+    }
+
+    @MainActor
+    private func signOutLocally() async {
+        guard !signingOut else { return }
+        signingOut = true
+        defer { signingOut = false }
+        do {
+            let client = try CosignBackend.client
+            do {
+                try await client.auth.signOut(scope: .local)
+            } catch {
+                // The SDK removes this device's session before attempting the
+                // provider request. An offline response can still throw.
+                guard client.auth.currentSession == nil else { throw error }
+            }
+            authenticated = false
+            accountCheckFailed = false
+            checked = true
         } catch {
             alertTitle = "Couldn’t sign out"
             alertMessage = "Please try again."

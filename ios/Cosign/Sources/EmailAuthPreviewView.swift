@@ -24,7 +24,11 @@ struct EmailAuthPreviewView: View {
     private var surface: Color { isDark ? CosignTheme.darkSurface : .white }
     private var border: Color { isDark ? CosignTheme.darkBorder : CosignTheme.lavenderWash }
     private var errorInk: Color { isDark ? CosignTheme.darkErrorInk : CosignTheme.errorInk }
+    private var accountServiceAvailable: Bool { (try? CosignBackend.client) != nil }
     private var providerAvailabilityNote: String {
+        guard accountServiceAvailable else {
+            return "Account sign-in isn’t connected in this Demo build. Explore the app below without an account."
+        }
         let unavailable = NativeSocialAuthProvider.allCases.filter {
             !NativeSocialAuthConfiguration.isEnabled($0)
         }
@@ -191,16 +195,18 @@ struct EmailAuthPreviewView: View {
     private var providerChoices: some View {
         VStack(spacing: 12) {
             authPill("Continue with Apple", black: true,
-                     unavailable: !NativeSocialAuthConfiguration.isEnabled(.apple)) {
+                     unavailable: !accountServiceAvailable || !NativeSocialAuthConfiguration.isEnabled(.apple)) {
                 Task { await signInWithSocialProvider(.apple) }
             }
             .disabled(busy)
             authPill("Continue with Google",
-                     unavailable: !NativeSocialAuthConfiguration.isEnabled(.google)) {
+                     unavailable: !accountServiceAvailable || !NativeSocialAuthConfiguration.isEnabled(.google)) {
                 Task { await signInWithSocialProvider(.google) }
             }
             .disabled(busy)
-            authPill("Continue with email") { showingEmailForm = true }
+            authPill("Continue with email", unavailable: !accountServiceAvailable) {
+                showingEmailForm = true
+            }
                 .disabled(busy)
             if let errorMessage {
                 Text(errorMessage)
@@ -326,7 +332,7 @@ struct EmailAuthPreviewView: View {
 
     private var signupForm: some View {
         VStack(alignment: .leading, spacing: 11) {
-            if !NativeEmailAuthConfiguration.signupEnabled {
+            if !accountServiceAvailable || !NativeEmailAuthConfiguration.signupEnabled {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "envelope.badge")
                         .font(.subheadline.weight(.semibold))
@@ -336,7 +342,9 @@ struct EmailAuthPreviewView: View {
                         Text("Email sign-up isn’t ready yet")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(ink)
-                        Text("We’re finishing the confirmation-email link so sign-up can return safely to Cosign. Existing members can sign in from the app or website.")
+                        Text(accountServiceAvailable
+                             ? "We’re finishing the confirmation-email link so sign-up can return safely to Cosign. Existing members can sign in from the app or website."
+                             : "Account access isn’t connected in this Demo build. You can explore the app below without an account.")
                             .font(.footnote)
                             .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -398,7 +406,7 @@ struct EmailAuthPreviewView: View {
                 productPreviewCard
             }
 
-            if !signupConfirmationSent {
+            if accountServiceAvailable && !signupConfirmationSent {
                 Button("Already have an account? Sign in") {
                     showingSignupForm = false
                     showingEmailForm = true
@@ -521,7 +529,8 @@ private struct AuthPillButtonStyle: ButtonStyle {
             errorMessage = "The passwords do not match."
             return
         }
-        guard NativeEmailAuthConfiguration.signupEnabled,
+        guard accountServiceAvailable,
+              NativeEmailAuthConfiguration.signupEnabled,
               let redirectTo = NativeEmailAuthConfiguration.signupConfirmationRedirectURL else {
             errorMessage = "Account creation is unavailable."
             return
