@@ -46,7 +46,7 @@ node --env-file=web/.env.local scripts/check-anon-api.mjs
 
 ## iOS
 
-To see the current app without an account, open [`ios/Cosign.xcodeproj`](ios/Cosign.xcodeproj) in Xcode, select **Cosign Demo** and an iPhone Simulator, then press **Run**. The introduction ends at the signed-out screen; tap **Explore the app** to switch between the read-only Creator and Brand tabs. This tour labels example content and does not save or send anything. It is separate from real signup and authenticated workspaces, which stay closed until the hosted confirmation and account checks pass.
+To see the current app without an account, open [`ios/Cosign.xcodeproj`](ios/Cosign.xcodeproj) in Xcode, select **Cosign Demo** and an iPhone Simulator, then press **Run**. On the final introduction slide, tap **Explore the app**, or tap the same card near the top of the signed-out screen. The tour lets you switch between read-only Creator and Brand tabs; it labels example content and does not save or send anything. Leaving the tour returns to the signed-out screen without replaying the introduction. Real signup and authenticated workspaces stay closed until hosted confirmation and account checks pass.
 
 To see the website locally, run `npm run dev -- --port 3001` from `web/` and open `http://127.0.0.1:3001/demo`. The web demo also switches between Creator and Brand and needs no account.
 
