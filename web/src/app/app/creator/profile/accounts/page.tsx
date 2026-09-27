@@ -6,6 +6,7 @@ import { loadAppearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadMyCreatorAccountSettings } from "@/lib/supabase/creator-profile-accounts";
+import { resolveCreatorAccountSettingsEntry } from "@/lib/creator-account-settings-route";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -16,13 +17,12 @@ export default async function CreatorProfileAccountsPage() {
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError || !auth.user) redirect("/auth");
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
-  const resume = await loadCreatorOnboardingResume(client).catch(() => null);
-  if (!resume || resume.kind !== "creator_ready") notFound();
-
-  try {
-    const accounts = await loadMyCreatorAccountSettings(client, resume.profileId);
-    return <CreatorAccountsEditor profileId={resume.profileId} initial={accounts} appearance={appearance}/>;
-  } catch {
-    return <CreatorAccountsLoadFailure appearance={appearance}/>;
-  }
+  const entry = await resolveCreatorAccountSettingsEntry(
+    () => loadCreatorOnboardingResume(client),
+    (profileId) => loadMyCreatorAccountSettings(client, profileId),
+  );
+  if (entry.kind === "not_ready") notFound();
+  if (entry.kind === "retry") return <CreatorAccountsLoadFailure appearance={appearance}/>;
+  return <CreatorAccountsEditor profileId={entry.profileId} initial={entry.accounts}
+    appearance={appearance}/>;
 }
