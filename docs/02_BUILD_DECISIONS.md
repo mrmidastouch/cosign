@@ -483,3 +483,11 @@
 **Implementation meaning:** Creator and Brand settings and the public support page may link to this Discord. State clearly that Discord is a public channel: users must not post passwords, payment information, or private campaign/account details there. Do not promise staffed coverage or response times unless those operations are confirmed. The separate private support-ticket workflow stays gated until its migration and operator requirements are met.
 
 **Agent rule:** Do not replace the invite with an unapproved email address or claim Discord is a private or staffed support channel.
+
+## APP-052 — LOCKED
+
+**Decision:** Cosign follows the device appearance by default. Light, Dark, and Device controls belong in signed-in account Settings on both web and iOS; neither onboarding nor the product demo shows appearance controls.
+
+**Implementation meaning:** Honor a saved account preference when one exists. Otherwise use the current system appearance. Keep the demo in sync with the device and expose appearance changes from Settings only.
+
+**Agent rule:** Do not add a Light/Dark toggle to onboarding or the demo unless the founder changes this decision.

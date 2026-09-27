@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AppearanceChoice, type OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-choice";
 import { BrandBusinessStep } from "./brand-business-step";
 import { BrandIntentStep } from "./brand-intent-step";
 import { BrandReviewStep } from "./brand-review-step";
@@ -15,7 +15,7 @@ import { CreatorReviewStep } from "./creator-review-step";
 import { BrandIdentityStep, CreatorIdentityStep } from "./identity-step";
 import { RoleChoice, type SignupRole } from "./role-choice";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
-import { loadAppearance, saveAppearance, type Appearance } from "@/lib/supabase/appearance";
+import { loadAppearance, type Appearance } from "@/lib/supabase/appearance";
 import {
   beginBrandSignup,
   beginCreatorSignup,
@@ -45,7 +45,6 @@ import { deskEntryDestination } from "@/lib/desks/desk-model";
 export type OnboardingStartServices = {
   loadAppearance: () => Promise<Appearance | null>;
   loadOwnedSignupIdentities: () => Promise<OwnedSignupIdentities>;
-  saveAppearance: (appearance: Appearance) => Promise<Appearance>;
   loadCreatorResume: () => Promise<CreatorOnboardingResume>;
   loadCreatorConnections: () => Promise<CreatorSocialConnection[]>;
   loadBrandResume: (workspaceId?: string) => Promise<BrandOnboardingResume>;
@@ -68,7 +67,6 @@ type Stage =
   | { kind: "role" }
   | { kind: "checking"; role: SignupRole }
   | { kind: "check_error"; role: SignupRole }
-  | { kind: "appearance"; role: SignupRole }
   | { kind: "identity"; role: SignupRole }
   | { kind: "creator_accounts"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
   | { kind: "creator_experience"; draft: CreatorDraft; displayName: string; handle: string; connections: CreatorSocialConnection[] }
@@ -89,7 +87,6 @@ export function ConnectedOnboardingStart({ deskReady }: {
     return {
       loadAppearance: () => loadAppearance(client),
       loadOwnedSignupIdentities: () => loadOwnedSignupIdentities(client),
-      saveAppearance: (appearance) => saveAppearance(client, appearance),
       loadCreatorResume: () => loadCreatorOnboardingResume(client),
       loadCreatorConnections: async () => {
         const { data, error } = await client.auth.getUser();
@@ -196,7 +193,7 @@ export function OnboardingStart({ services, deskReady }: {
   async function presentBrandResume(resume: BrandOnboardingResume, token: number) {
     if (token !== checkToken.current) return;
     if (resume.kind === "identity_required") {
-      setStage({ kind: "appearance", role: "brand" });
+      setStage({ kind: "identity", role: "brand" });
     } else if (resume.kind === "choose_brand_workspace") {
       setStage({ kind: "choose_workspace", workspaces: resume.workspaces });
     } else if (resume.kind === "brand_ready") {
@@ -216,7 +213,7 @@ export function OnboardingStart({ services, deskReady }: {
   async function presentCreatorResume(resume: CreatorOnboardingResume, token: number) {
     if (token !== checkToken.current) return;
     if (resume.kind === "identity_required") {
-      setStage({ kind: "appearance", role: "creator" });
+      setStage({ kind: "identity", role: "creator" });
     } else if (resume.kind === "creator_ready") {
       setStage({ kind: "saved", role: "creator", state: "complete" });
     } else {
@@ -304,7 +301,7 @@ export function OnboardingStart({ services, deskReady }: {
       </main>
     );
   }
-  if (stage.kind === "role") return <RoleChoice onContinue={(role) => { void chooseRole(role); }} />;
+  if (stage.kind === "role") return <RoleChoice appearance={effectiveAppearance} onContinue={(role) => { void chooseRole(role); }} />;
 
   if (stage.kind === "choose_workspace") return <BrandWorkspaceChoice
     appearance={effectiveAppearance}
@@ -312,24 +309,6 @@ export function OnboardingStart({ services, deskReady }: {
     onChoose={(workspaceId) => { void chooseWorkspace(workspaceId); }}
     onBack={() => setStage({ kind: "role" })}
   />;
-
-  if (stage.kind === "appearance") {
-    return (
-      <div className="onboarding-start__frame">
-        <button className="onboarding-start__back" onClick={() => setStage({ kind: "role" })}>← Back</button>
-        <AppearanceChoice
-          initialAppearance={appearance}
-          deviceAppearance={deviceAppearance}
-          onSave={async (selected) => {
-            const confirmed = await services.saveAppearance(selected);
-            if (confirmed === selected) setAppearance(selected);
-            return confirmed;
-          }}
-          onContinue={() => setStage({ kind: "identity", role: stage.role })}
-        />
-      </div>
-    );
-  }
 
   if (stage.kind === "identity") {
     const props = {
@@ -343,7 +322,7 @@ export function OnboardingStart({ services, deskReady }: {
     };
     return (
       <div className="onboarding-start__frame">
-        <button className="onboarding-start__back" onClick={() => setStage({ kind: "appearance", role: stage.role })}>← Back</button>
+        <button className="onboarding-start__back" onClick={() => setStage({ kind: "role" })}>← Back</button>
         {stage.role === "creator"
           ? <CreatorIdentityStep {...props} onCreate={services.beginCreator} />
           : <BrandIdentityStep appearance={props.appearance} onCreate={services.beginBrand} onCreated={(identity) => {

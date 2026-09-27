@@ -19,6 +19,13 @@ function cssColor(rule, property) {
     : color;
 }
 
+function declaredColor(rule, property) {
+  const value = rule.match(new RegExp(`${property}:\\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)`, "i"))?.[1];
+  return value?.length === 4
+    ? `#${[...value.slice(1)].map((channel) => channel + channel).join("")}`
+    : value?.toLowerCase();
+}
+
 function luminance(hex) {
   const channels = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
   const linear = channels.map((channel) => channel <= 0.04045
@@ -161,5 +168,25 @@ test("appearance accents and status colors meet WCAG AA in light and dark themes
       `${themeName} hint and unselected-option text must have at least 4.5:1 contrast`);
     assert.ok(contrastRatio(accent, canvas) >= 3,
       `${themeName} custom-radio focus outline must have at least 3:1 contrast`);
+  }
+});
+
+test("onboarding disabled actions keep readable text in both themes", () => {
+  const buttons = [
+    [".role-choice__continue:disabled", "light"],
+    [".role-choice--dark .role-choice__continue:disabled", "dark"],
+    [".identity-step__continue:disabled", "light"],
+    [".identity-step--dark .identity-step__continue:disabled", "dark"],
+    [".brand-business__continue:disabled", "light"],
+    [".brand-business--dark .brand-business__continue:disabled", "dark"],
+  ];
+
+  for (const [selector, theme] of buttons) {
+    const rule = cssRule(selector);
+    const foreground = declaredColor(rule, "color");
+    const background = declaredColor(rule, "background");
+    assert.ok(foreground && background, `${selector} defines explicit text and fill colors`);
+    assert.ok(contrastRatio(foreground, background) >= 4.5,
+      `${theme} disabled onboarding text meets WCAG AA for ${selector}`);
   }
 });

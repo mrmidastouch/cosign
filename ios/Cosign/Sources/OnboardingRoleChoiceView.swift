@@ -6,14 +6,14 @@ enum SignupRole: String {
 }
 
 struct OnboardingRoleChoiceView: View {
+    let appearance: CosignAppearance
     let onContinue: (SignupRole) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.colorScheme) private var colorScheme
     @State private var selectedRole: SignupRole?
 
-    private var dark: Bool { colorScheme == .dark }
+    private var dark: Bool { appearance == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var surface: Color { dark ? CosignTheme.darkSurface : .white }
@@ -55,11 +55,15 @@ struct OnboardingRoleChoiceView: View {
                             .frame(maxWidth: .infinity, minHeight: 54)
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(dark ? CosignTheme.darkCanvas : .white)
-                    .background(
-                        accent.opacity(selectedRole == nil ? 0.56 : 1),
-                        in: Capsule()
-                    )
+                    .foregroundStyle(selectedRole == nil
+                                     ? (dark ? Color.white : CosignTheme.ink)
+                                     : (dark ? CosignTheme.darkCanvas : .white))
+                    .background(selectedRole == nil
+                                ? (dark
+                                   ? Color(red: 94.0 / 255, green: 78.0 / 255, blue: 135.0 / 255)
+                                   : Color(red: 183.0 / 255, green: 173.0 / 255, blue: 223.0 / 255))
+                                : accent,
+                                in: Capsule())
                     .disabled(selectedRole == nil)
                     .padding(.top, 18)
                 }

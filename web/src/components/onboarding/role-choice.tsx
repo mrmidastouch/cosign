@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
+import type { OnboardingAppearance } from "./appearance-choice";
 
 export type SignupRole = "creator" | "brand";
 
 type Props = {
+  appearance: OnboardingAppearance;
   onContinue: (role: SignupRole) => void;
   busy?: boolean;
 };
@@ -23,7 +25,7 @@ const choices: { role: SignupRole; title: string; description: string }[] = [
   },
 ];
 
-export function RoleChoice({ onContinue, busy = false }: Props) {
+export function RoleChoice({ appearance, onContinue, busy = false }: Props) {
   const [selected, setSelected] = useState<SignupRole | null>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -32,7 +34,7 @@ export function RoleChoice({ onContinue, busy = false }: Props) {
   }
 
   return (
-    <main className="role-choice" aria-labelledby="role-choice-title">
+    <main className={`role-choice role-choice--${appearance}`} aria-labelledby="role-choice-title">
       <div className="role-choice__inner">
         <Image
           src="/cosign-wordmark.png"

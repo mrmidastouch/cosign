@@ -3,7 +3,6 @@ import SwiftUI
 struct OnboardingStartActions {
     let loadAppearance: () async throws -> CosignAppearance?
     let loadOwnedSignupIdentities: () async throws -> OwnedSignupIdentities
-    let saveAppearance: (CosignAppearance) async throws -> CosignAppearance
     let loadCreatorResume: () async throws -> CreatorOnboardingResume
     let loadCreatorConnections: () async throws -> [CreatorSocialConnection]
     let loadBrandResume: (UUID?) async throws -> BrandOnboardingResume
@@ -24,7 +23,6 @@ struct OnboardingStartActions {
         .init(
             loadAppearance: { try await AppearancePreferenceService.load() },
             loadOwnedSignupIdentities: { try await IdentityService.loadOwnedSignupIdentities() },
-            saveAppearance: { try await AppearancePreferenceService.save($0) },
             loadCreatorResume: { try await OnboardingResumeService.creator() },
             loadCreatorConnections: {
                 let user = try await CosignBackend.client.auth.user()
@@ -102,7 +100,6 @@ struct OnboardingStartView: View {
         case role
         case checking(SignupRole)
         case checkError(SignupRole, UUID?)
-        case appearance(SignupRole)
         case identity(SignupRole)
         case creatorAccounts(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
         case creatorExperience(name: String, handle: String, connections: [CreatorSocialConnection], draft: CreatorOnboardingDraft)
@@ -121,7 +118,21 @@ struct OnboardingStartView: View {
     @State private var checkGeneration = 0
     @State private var completionRequestIDs: [UUID: UUID] = [:]
 
-    private var isDark: Bool { colorScheme == .dark }
+    private var effectiveAppearance: CosignAppearance {
+        switch appearance {
+        case .some(.light): .light
+        case .some(.dark): .dark
+        case .some(.system), .none: colorScheme == .dark ? .dark : .light
+        }
+    }
+    private var preferredColorSchemeOverride: ColorScheme? {
+        switch appearance {
+        case .some(.light): .light
+        case .some(.dark): .dark
+        case .some(.system), .none: nil
+        }
+    }
+    private var isDark: Bool { effectiveAppearance == .dark }
     private var canvas: Color { isDark ? CosignTheme.darkCanvas : CosignTheme.canvas }
     private var ink: Color { isDark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { isDark ? CosignTheme.darkMuted : CosignTheme.muted }
@@ -136,12 +147,12 @@ struct OnboardingStartView: View {
                     Task { await loadInitial() }
                 }
             case .role:
-                OnboardingRoleChoiceView { role in
+                OnboardingRoleChoiceView(appearance: effectiveAppearance) { role in
                     Task { await chooseRole(role) }
                 }
             case .chooseWorkspace(let workspaces):
                 BrandWorkspaceChoiceView(
-                    appearance: appearance ?? .light,
+                    appearance: effectiveAppearance,
                     workspaces: workspaces,
                     onChoose: { workspaceID in Task { await resumeBrand(workspaceID: workspaceID) } },
                     onBack: { stage = .role }
@@ -158,35 +169,24 @@ struct OnboardingStartView: View {
                         else { await chooseRole(role) }
                     }
                 }
-            case .appearance(let role):
-                OnboardingAppearanceChoiceView(
-                    initialAppearance: appearance,
-                    onSave: { selected in
-                        let confirmed = try await actions.saveAppearance(selected)
-                        if confirmed == selected { appearance = selected }
-                        return confirmed
-                    },
-                    onContinue: { stage = .identity(role) }
-                )
-                .overlay(alignment: .topLeading) { backButton { stage = .role } }
             case .identity(let role):
                 Group {
                     if role == .creator {
-                        CreatorIdentityStepView(appearance: appearance ?? .light, onCreate: actions.beginCreator) { _ in
+                        CreatorIdentityStepView(appearance: effectiveAppearance, onCreate: actions.beginCreator) { _ in
                             Task { await chooseRole(.creator) }
                         }
                     } else {
-                        BrandIdentityStepView(appearance: appearance ?? .light, onCreate: actions.beginBrand) { identity in
+                        BrandIdentityStepView(appearance: effectiveAppearance, onCreate: actions.beginBrand) { identity in
                             // The selected workspace ID resolves this newly created Brand even
                             // when the account owns more than one workspace.
                             Task { await resumeBrand(workspaceID: identity.workspaceID) }
                         }
                     }
                 }
-                .overlay(alignment: .topLeading) { backButton { stage = .appearance(role) } }
+                .overlay(alignment: .topLeading) { backButton { stage = .role } }
             case .creatorAccounts(let name, let handle, let connections, let draft):
                 CreatorAccountsStepView(
-                    appearance: appearance ?? .light,
+                    appearance: effectiveAppearance,
                     displayName: name, handle: handle, connections: connections,
                     draft: draft,
                     onUploadPhoto: actions.uploadCreatorPhoto,
@@ -198,7 +198,7 @@ struct OnboardingStartView: View {
                 )
             case .creatorExperience(let name, let handle, let connections, let draft):
                 CreatorExperienceStepView(
-                    appearance: appearance ?? .light,
+                    appearance: effectiveAppearance,
                     draft: draft, onSave: actions.saveCreatorDraft,
                     onSaved: { saved in
                         stage = .creatorNiches(name: name, handle: handle, connections: connections, draft: saved)
@@ -209,7 +209,7 @@ struct OnboardingStartView: View {
                 )
             case .creatorNiches(let name, let handle, let connections, let draft):
                 CreatorNichesStepView(
-                    appearance: appearance ?? .light,
+                    appearance: effectiveAppearance,
                     draft: draft, onSave: actions.saveCreatorDraft,
                     onSaved: { saved in
                         stage = .creatorWork(name: name, handle: handle, connections: connections, draft: saved)
@@ -220,7 +220,7 @@ struct OnboardingStartView: View {
                 )
             case .creatorWork(let name, let handle, let connections, let draft):
                 CreatorWorkStepView(
-                    appearance: appearance ?? .light,
+                    appearance: effectiveAppearance,
                     draft: draft, onSave: actions.saveCreatorDraft,
                     onSaved: { saved in
                         stage = .creatorReview(name: name, handle: handle, connections: connections, draft: saved)
@@ -231,7 +231,7 @@ struct OnboardingStartView: View {
                 )
             case .creatorReview(let name, let handle, let connections, let draft):
                 CreatorReviewStepView(
-                    appearance: appearance ?? .light,
+                    appearance: effectiveAppearance,
                     displayName: name, handle: handle, connections: connections,
                     draft: draft,
                     onEditAccounts: {
@@ -251,7 +251,7 @@ struct OnboardingStartView: View {
                 )
             case .brandBusiness(let name, let draft):
                 BrandBusinessStepView(
-                    appearance: appearance ?? .light,
+                    appearance: effectiveAppearance,
                     brandName: name,
                     draft: draft,
                     onUploadLogo: actions.uploadBrandLogo,
@@ -261,7 +261,7 @@ struct OnboardingStartView: View {
                 )
             case .brandIntent(let name, let draft):
                 BrandIntentStepView(
-                    appearance: appearance ?? .light,
+                    appearance: effectiveAppearance,
                     draft: draft,
                     onSave: actions.saveBrandDraft,
                     onSaved: { saved in refreshBrandReview(name: name, draft: saved) },
@@ -269,7 +269,7 @@ struct OnboardingStartView: View {
                 )
             case .brandReview(let name, let draft, let workEmailVerified):
                 BrandReviewStepView(
-                    appearance: appearance ?? .light,
+                    appearance: effectiveAppearance,
                     brandName: name,
                     draft: draft,
                     workEmailVerified: workEmailVerified,
@@ -279,7 +279,7 @@ struct OnboardingStartView: View {
                     onComplete: { try await finishBrandSetup(draft) }
                 )
             case .saved(let role, .complete):
-                SelectedRoleDeskEntryView(role: role, appearance: appearance ?? .light)
+                SelectedRoleDeskEntryView(role: role, appearance: effectiveAppearance)
             case .saved(let role, .inProgress):
                 statusView(
                     title: role == .creator ? "Creator setup" : "Brand setup",
@@ -290,6 +290,7 @@ struct OnboardingStartView: View {
                 ) { Task { await chooseRole(role) } }
             }
         }
+        .preferredColorScheme(preferredColorSchemeOverride)
         .task {
             if case .loading = stage { await loadInitial() }
         }
@@ -328,7 +329,7 @@ struct OnboardingStartView: View {
             let resume = try await actions.loadCreatorResume()
             guard generation == checkGeneration else { return }
             switch resume {
-            case .identityRequired: stage = .appearance(role)
+            case .identityRequired: stage = .identity(role)
             case .draft(let profileID, let name, let handle, let screen, let existing):
                 let draft: CreatorOnboardingDraft
                 if let existing { draft = existing }
@@ -367,7 +368,7 @@ struct OnboardingStartView: View {
             guard generation == checkGeneration else { return }
             switch resume {
             case .identityRequired:
-                stage = .appearance(.brand)
+                stage = .identity(.brand)
             case .chooseWorkspace(let workspaces):
                 stage = .chooseWorkspace(workspaces)
             case .ready:
@@ -441,7 +442,7 @@ struct OnboardingStartView: View {
     }
 
     private func backButton(action: @escaping () -> Void) -> some View {
-        CosignBackButton(title: "Back", isDark: appearance == .dark, action: action)
+        CosignBackButton(title: "Back", isDark: isDark, action: action)
             .padding(.leading, 12)
             .padding(.top, 8)
     }
