@@ -939,6 +939,7 @@ private struct CreatorOfficeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var progression: CreatorProgressionSnapshot?
     @State private var progressionLoaded = false
+    @State private var progressionLoadFailed = false
     @State private var showRankPath = false
     @State private var showQuestList = false
 
@@ -982,6 +983,17 @@ private struct CreatorOfficeView: View {
                             title: "Daily quests are not live yet.",
                             detail: "This balance includes only credits recorded by Cosign’s verified server ledger. Quest progress and rewards will appear after the quest system launches."
                         )
+                    } else if progressionLoadFailed {
+                        VStack(alignment: .leading, spacing: 10) {
+                            unavailableCard(
+                                title: "Verified progress couldn't load.",
+                                detail: "Your credits and rank could not be checked right now. No balance or progress is estimated."
+                            )
+                            Button("Try again") { Task { await loadProgression() } }
+                                .buttonStyle(.borderedProminent)
+                                .tint(CosignTheme.purple)
+                                .frame(minHeight: 44)
+                        }
                     } else if progressionLoaded {
                         unavailableCard(
                             title: "Progress tracking is not active yet.",
@@ -1091,8 +1103,19 @@ private struct CreatorOfficeView: View {
     }
 
     private func loadProgression() async {
-        defer { progressionLoaded = true }
-        progression = try? await CreatorProgressionService.load()
+        progression = nil
+        progressionLoaded = false
+        progressionLoadFailed = false
+        do {
+            let snapshot = try await CreatorProgressionService.load()
+            guard !Task.isCancelled else { return }
+            progression = snapshot
+            progressionLoaded = true
+        } catch {
+            guard !Task.isCancelled else { return }
+            progressionLoadFailed = true
+            progressionLoaded = true
+        }
     }
 
     private func progressionCard(_ snapshot: CreatorProgressionSnapshot) -> some View {
