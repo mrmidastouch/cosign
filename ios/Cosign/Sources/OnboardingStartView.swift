@@ -284,8 +284,8 @@ struct OnboardingStartView: View {
                 statusView(
                     title: role == .creator ? "Creator setup" : "Brand setup",
                     message: role == .creator
-                        ? "Your Creator profile is saved. Continue from the review step when your verified social account is ready."
-                        : "Your Brand profile is saved. Continue from the review step when your work email is verified.",
+                        ? "Your Creator profile is saved. Social account linking isn’t available in this build, so Creator setup can’t finish yet."
+                        : "Your Brand profile is saved. Work-email verification isn’t available in this build, so setup can’t finish yet.",
                     actionTitle: "Continue setup"
                 ) { Task { await chooseRole(role) } }
             }

@@ -179,7 +179,9 @@ struct BrandBusinessStepView: View {
                         .brandField(dark: dark)
                         .disabled(busy)
                         .onChange(of: workEmail) { _, _ in clear("work_email") }
-                    issue("work_email").padding(.bottom, 18)
+                    issue("work_email")
+                    hint("Use an address you can access. Verification email delivery isn’t connected in this build.")
+                        .padding(.bottom, 18)
 
                     fieldLabel("Website", optional: true)
                     TextField("https://", text: $website)

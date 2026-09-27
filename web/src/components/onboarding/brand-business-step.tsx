@@ -187,9 +187,11 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
           <div className="brand-business__field">
             <label htmlFor="brand-business-email">Work email</label>
             <input id="brand-business-email" type="email" autoComplete="email" value={fields.work_email ?? ""} disabled={busy}
-              aria-invalid={Boolean(issues.work_email)} aria-describedby={issues.work_email ? "brand-business-email-error" : undefined}
+              aria-invalid={Boolean(issues.work_email)} aria-describedby={issues.work_email
+                ? "brand-business-email-error brand-business-email-hint" : "brand-business-email-hint"}
               onChange={(event) => update("work_email", event.target.value)} />
             {issues.work_email && <p id="brand-business-email-error" className="brand-business__field-error">{issues.work_email}</p>}
+            <p id="brand-business-email-hint" className="brand-business__hint">Use an address you can access. Verification email delivery isn’t connected in this build.</p>
           </div>
           <div className="brand-business__field">
             <label htmlFor="brand-business-website">Website <span>Optional</span></label>

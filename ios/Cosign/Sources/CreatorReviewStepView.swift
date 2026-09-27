@@ -81,7 +81,7 @@ struct CreatorReviewStepView: View {
 
                     Text(hasVerifiedAccount
                          ? "Your verified account is ready. Finish setup to open Creator Desk."
-                         : "Your profile is saved. Come back after you connect a verified social account to finish setup.")
+                         : "Your profile is saved. Social account linking isn’t available in this build, so Creator setup can’t finish yet.")
                         .font(.subheadline)
                         .foregroundStyle(dark ? CosignTheme.darkInk : Color(red: 64/255, green: 52/255, blue: 110/255))
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading)

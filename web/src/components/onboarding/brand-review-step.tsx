@@ -75,7 +75,7 @@ export function BrandReviewStep({ appearance, brandName, draft, onEditBusiness, 
         <p className="brand-review__notice" role="status">
           {workEmailVerified
             ? "Your work email is verified. Finish setup to open your Brand Desk."
-            : "Your Brand draft is saved. Come back after you verify your work email to finish setup."}
+            : "Your Brand draft is saved. Work-email verification isn’t available in this build, so setup can’t finish yet."}
         </p>
         {finishError && <p className="brand-review__error" role="alert">{finishError}</p>}
         <button className="brand-business__continue" type="button" onClick={() => { void finishSetup(); }}

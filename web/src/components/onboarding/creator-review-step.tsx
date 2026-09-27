@@ -85,7 +85,7 @@ export function CreatorReviewStep({ appearance, displayName, handle, connections
       </section>
       <p className="brand-review__notice" role="status">{hasVerifiedAccount
         ? "Your verified account is ready. Finish setup to open Creator Desk."
-        : "Your profile is saved. Come back after you connect a verified social account to finish setup."}</p>
+        : "Your profile is saved. Social account linking isn’t available in this build, so Creator setup can’t finish yet."}</p>
       {finishError && <p className="brand-review__error" role="alert">{finishError}</p>}
       <button className="brand-business__continue" type="button" onClick={() => { void finishSetup(); }}
         disabled={!hasVerifiedAccount || finishing}>

@@ -74,7 +74,7 @@ struct BrandReviewStepView: View {
 
                     Text(workEmailVerified
                          ? "Your work email is verified. Finish setup to open your Brand Desk."
-                         : "Your Brand draft is saved. Come back after you verify your work email to finish setup.")
+                         : "Your Brand draft is saved. Work-email verification isn’t available in this build, so setup can’t finish yet.")
                         .font(.subheadline)
                         .foregroundStyle(dark ? CosignTheme.darkInk : Color(red: 64/255, green: 52/255, blue: 110/255))
                         .padding(16)

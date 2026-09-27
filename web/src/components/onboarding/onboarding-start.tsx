@@ -464,8 +464,8 @@ export function OnboardingStart({ services, deskReady }: {
       ? "Your profile is ready. Open your role-specific Desk to see what’s next."
       : "Your profile is ready and your information is saved. Your Desk will open after its preview checks are complete."
     : stage.role === "creator"
-      ? "Your Creator profile is saved. Return to the review step when your verified social account is ready."
-      : "Your Brand profile is saved. Return to the review step when your work email is verified.";
+      ? "Your Creator profile is saved. Social account linking isn’t available in this build, so Creator setup can’t finish yet."
+      : "Your Brand profile is saved. Work-email verification isn’t available in this build, so setup can’t finish yet.";
   return (
     <main className="onboarding-start__status">
       <h1>{stage.role === "creator" ? "Creator setup" : "Brand setup"}</h1>

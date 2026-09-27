@@ -151,7 +151,7 @@ struct CreatorAccountsStepView: View {
                             .background(surface, in: RoundedRectangle(cornerRadius: 14))
                         }
                     }
-                    Text("New account connections are being set up. You can keep filling out your profile; a provider-verified account is required before finishing.")
+                    Text("Social account linking isn’t available in this build. You can save your profile, but Creator setup can’t finish until a provider verifies account ownership.")
                         .font(.footnote).foregroundStyle(muted).padding(.top, 11)
 
                     if let errorMessage {

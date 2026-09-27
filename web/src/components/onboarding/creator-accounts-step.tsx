@@ -175,7 +175,7 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
                 </div>;
               })}
             </div>
-            <p className="brand-business__hint">New account connections are being set up. You can keep filling out your profile; a provider-verified account is required before finishing.</p>
+            <p className="brand-business__hint">Social account linking isn’t available in this build. You can save your profile, but Creator setup can’t finish until a provider verifies account ownership.</p>
           </fieldset>
           {error && <p className="brand-business__error" role="alert">{error}</p>}
           <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Draft saved" : autosave.status === "saving" ? "Saving draft…" : autosave.status === "error" ? "Draft couldn’t save. Your entries are still here." : "Unsaved changes"}</p>
