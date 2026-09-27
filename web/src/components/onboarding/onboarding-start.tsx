@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import type { OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-mode";
 import { BrandBusinessStep } from "./brand-business-step";
 import { BrandIntentStep } from "./brand-intent-step";
 import { BrandReviewStep } from "./brand-review-step";

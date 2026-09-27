@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import type { CreatorSocialConnection } from "@/lib/supabase/applications";
 import type { CreatorDraft } from "@/lib/supabase/onboarding-drafts";
-import type { OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-mode";
 
 const CAMPAIGN_LABELS: Record<string, string> = {
   tiktok_shop: "TikTok Shop", ugc: "UGC", meta_ads: "Meta Ads",

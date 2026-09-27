@@ -5,7 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { validateCreatorStep } from "@/lib/onboarding-validation";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { CreatorDraft, CreatorDraftFields } from "@/lib/supabase/onboarding-drafts";
-import type { OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-mode";
 
 type Props = {
   appearance: OnboardingAppearance;

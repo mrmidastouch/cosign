@@ -6,7 +6,7 @@ import { validateBrandStep } from "@/lib/onboarding-validation";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { BrandDraft, BrandDraftFields } from "@/lib/supabase/onboarding-drafts";
 import { createProfileMediaUploadPlan, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
-import type { OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-mode";
 
 const INDUSTRIES = [
   "Beauty & personal care",

@@ -6,7 +6,7 @@ import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { CreatorDraft, CreatorDraftFields } from "@/lib/supabase/onboarding-drafts";
 import type { CreatorSocialConnection } from "@/lib/supabase/applications";
 import { createProfileMediaUploadPlan, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
-import type { OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-mode";
 
 const PLATFORMS = [
   { label: "TikTok", keys: ["tiktok", "tiktok_shop"] },

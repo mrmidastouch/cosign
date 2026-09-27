@@ -240,6 +240,21 @@ test("appearance controls stay in Settings while the public demo follows the dev
     "the preview resolves dark mode from the current device setting");
 });
 
+test("onboarding inherits the saved or device appearance without a theme picker", () => {
+  const webOnboarding = source("../src/components/onboarding/onboarding-start.tsx");
+  const iosOnboarding = source("../../ios/Cosign/Sources/OnboardingStartView.swift");
+  const iosSettings = source("../../ios/Cosign/Sources/AppearanceSettingsView.swift");
+  const xcodeProject = source("../../ios/Cosign.xcodeproj/project.pbxproj");
+
+  assert.match(webOnboarding, /services\.loadAppearance\(\)/);
+  assert.match(webOnboarding, /matchMedia\("\(prefers-color-scheme: dark\)"\)/);
+  assert.doesNotMatch(webOnboarding, /AppearanceChoice|appearance-choice|saveAppearance/);
+  assert.match(iosOnboarding, /AppearancePreferenceService\.load\(\)/);
+  assert.doesNotMatch(iosOnboarding, /OnboardingAppearanceChoiceView/);
+  assert.match(iosSettings, /Text\("Appearance"\)/);
+  assert.doesNotMatch(xcodeProject, /OnboardingAppearanceChoiceView\.swift/);
+});
+
 test("saved dark appearance gives workspace cards, controls, and categories dark surfaces", () => {
   const darkTokens = cssRule(".role-desk--dark");
   for (const property of ["--desk-card-surface", "--desk-subtle-surface", "--desk-muted-ink", "--desk-active-ink"]) {

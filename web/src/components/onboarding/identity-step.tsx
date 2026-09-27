@@ -12,7 +12,7 @@ import type {
   CreatorSignupIdentity,
 } from "@/lib/supabase/onboarding";
 import { SignupIdentityMismatchError } from "@/lib/supabase/onboarding";
-import type { OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-mode";
 
 type IdentityResult = { profileId: string };
 type IdentityStepProps<T extends IdentityResult> = {

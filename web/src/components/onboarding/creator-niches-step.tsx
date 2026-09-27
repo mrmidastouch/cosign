@@ -6,7 +6,7 @@ import { CREATOR_NICHES, CREATIVE_SIGNATURE_TRAITS } from "@/lib/creator-profile
 import { toggleCreativeSignatureTrait, validateCreatorStep } from "@/lib/onboarding-validation";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { CreatorDraft, CreatorDraftFields } from "@/lib/supabase/onboarding-drafts";
-import type { OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-mode";
 
 type Props = {
   appearance: OnboardingAppearance;

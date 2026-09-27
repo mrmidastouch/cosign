@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { BrandDraft } from "@/lib/supabase/onboarding-drafts";
-import type { OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-mode";
 
 const LABELS: Record<string, string> = {
   tiktok_shop: "TikTok Shop",

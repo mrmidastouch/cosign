@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import type { BrandWorkspaceOption } from "@/lib/supabase/onboarding-resume";
-import type { OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-mode";
 
 type Props = {
   appearance: OnboardingAppearance;

@@ -5,7 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { validateBrandStep } from "@/lib/onboarding-validation";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { BrandDraft, BrandDraftFields } from "@/lib/supabase/onboarding-drafts";
-import type { OnboardingAppearance } from "./appearance-choice";
+import type { OnboardingAppearance } from "./appearance-mode";
 
 const CAMPAIGN_TYPES = [
   { value: "tiktok_shop", label: "TikTok Shop" },
