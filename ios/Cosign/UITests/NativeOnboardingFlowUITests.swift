@@ -92,6 +92,29 @@ final class NativeOnboardingFlowUITests: XCTestCase {
                     "The Board heading must start below the fixed Creator/Brand picker."
                 )
             }
+            if tab == "Office" {
+                let scrollView = app.scrollViews.firstMatch
+                let supportNoticeLabel = "Join Cosign on Discord for support. Keep passwords, payment details, and private account or campaign information out of public channels."
+                let supportNotice = app.staticTexts.matching(
+                    NSPredicate(format: "label == %@", supportNoticeLabel)
+                ).firstMatch
+                let discordInvite = app.links["Join Cosign on Discord"]
+                for _ in 0..<3 {
+                    if discordInvite.isHittable,
+                       discordInvite.frame.maxY <= app.buttons["Office"].frame.minY {
+                        break
+                    }
+                    scrollView.swipeUp()
+                }
+                XCTAssertTrue(supportNotice.waitForExistence(timeout: 5))
+                XCTAssertTrue(supportNotice.isHittable, "The support notice should be readable after scrolling the Office.")
+                XCTAssertTrue(discordInvite.isHittable, "The Discord invite should be reachable after scrolling the Office.")
+                XCTAssertLessThanOrEqual(
+                    discordInvite.frame.maxY,
+                    app.buttons["Office"].frame.minY,
+                    "The Discord invite should remain fully above the fixed bottom navigation."
+                )
+            }
             try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast])
         }
 
