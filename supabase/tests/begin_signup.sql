@@ -2,7 +2,7 @@
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-000000000005'),
   ('00000000-0000-0000-0000-000000000006'),
-  ('00000000-0000-0000-0000-000000000007');
+  ('f0000000-0000-0000-0000-000000000007');
 
 do $$
 begin
@@ -51,10 +51,6 @@ begin
     if not v_role_conflict then
       raise exception 'Creator account was also assigned Brand access';
     end if;
-    if (select count(*) from public.brand_workspaces) <> 0
-        or (select count(*) from public.profiles) <> 1 then
-      raise exception 'rejected cross-role signup left partial Brand records';
-    end if;
   end;
   begin
     insert into public.creator_accounts (user_id, profile_id)
@@ -65,6 +61,19 @@ begin
 end;
 $$;
 reset role;
+
+do $$
+begin
+  if (select count(*) from public.profiles
+      where owner_user_id = '00000000-0000-0000-0000-000000000005') <> 1
+      or (select count(*) from public.creator_accounts
+          where user_id = '00000000-0000-0000-0000-000000000005') <> 1
+      or exists (select 1 from public.brand_workspaces
+                 where created_by_user_id = '00000000-0000-0000-0000-000000000005') then
+    raise exception 'rejected cross-role signup left partial Brand records';
+  end if;
+end;
+$$;
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000006', false);
 set role authenticated;
@@ -79,7 +88,8 @@ begin
     raise exception 'cross-role handle collision was accepted';
   exception when unique_violation then null;
   end;
-  if (select count(*) from public.brand_workspaces) <> 0 then
+  if (select count(*) from public.brand_workspaces
+      where created_by_user_id = auth.uid()) <> 0 then
     raise exception 'failed brand signup left a partial workspace';
   end if;
 
@@ -88,11 +98,13 @@ begin
   if v_first <> v_retry then
     raise exception 'brand signup retry was not idempotent';
   end if;
-  if (select count(*) from public.brand_workspaces) <> 1 then
+  if (select count(*) from public.brand_workspaces
+      where created_by_user_id = auth.uid()) <> 1 then
     raise exception 'brand owner cannot read its own workspace';
   end if;
   select profile_id into v_profile_id
-    from public.brand_workspaces where id = v_first;
+    from public.brand_workspaces
+    where id = v_first and created_by_user_id = auth.uid();
   if v_profile_id is null then
     raise exception 'brand signup workspace has no readable profile ID';
   end if;
@@ -104,7 +116,8 @@ begin
   end if;
 
   perform public.begin_brand_signup('second_brand', 'Second Brand');
-  if (select count(*) from public.brand_workspaces) <> 2 then
+  if (select count(*) from public.brand_workspaces
+      where created_by_user_id = auth.uid()) <> 2 then
     raise exception 'Brand account could not create a second workspace';
   end if;
 
@@ -120,24 +133,41 @@ begin
     if not v_role_conflict then
       raise exception 'Brand account was also assigned Creator access';
     end if;
-    if (select count(*) from public.creator_accounts) <> 0
-        or (select count(*) from public.profiles) <> 2 then
-      raise exception 'rejected cross-role signup left partial Creator records';
-    end if;
   end;
 end;
 $$;
 reset role;
 
+do $$
+begin
+  if (select count(*) from public.profiles
+      where owner_user_id = '00000000-0000-0000-0000-000000000006') <> 2
+      or (select count(*) from public.brand_workspaces
+          where created_by_user_id = '00000000-0000-0000-0000-000000000006') <> 2
+      or exists (select 1 from public.creator_accounts
+                 where user_id = '00000000-0000-0000-0000-000000000006')
+      or exists (select 1 from public.profiles
+                 where owner_user_id = '00000000-0000-0000-0000-000000000006'
+                   and handle = 'brand_second_role') then
+    raise exception 'rejected cross-role signup left partial Creator records';
+  end if;
+  if exists (select 1 from public.profiles
+             where owner_user_id = '00000000-0000-0000-0000-000000000006'
+               and handle = 'NEW_CREATOR') then
+    raise exception 'failed handle collision left a partial profile';
+  end if;
+end;
+$$;
+
 -- Revoking workspace access does not change a user's Brand account assignment.
 insert into public.brand_memberships (workspace_id, user_id, role, revoked_at)
-select workspace.id, '00000000-0000-0000-0000-000000000007', 'member', now()
+select workspace.id, 'f0000000-0000-0000-0000-000000000007', 'member', now()
 from public.brand_workspaces workspace
 where workspace.created_by_user_id = '00000000-0000-0000-0000-000000000006'
 order by workspace.created_at
 limit 1;
 
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000007', false);
+select set_config('request.jwt.claim.sub', 'f0000000-0000-0000-0000-000000000007', false);
 set role authenticated;
 do $$
 declare
@@ -155,7 +185,7 @@ begin
   if exists (select 1 from public.profiles
              where handle = 'revoked_brand_member')
       or exists (select 1 from public.creator_accounts
-                 where user_id = '00000000-0000-0000-0000-000000000007') then
+                 where user_id = 'f0000000-0000-0000-0000-000000000007') then
     raise exception 'rejected revoked-member signup left partial Creator records';
   end if;
 end;

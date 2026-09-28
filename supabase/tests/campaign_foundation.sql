@@ -91,8 +91,11 @@ begin
   update public.brand_onboarding_drafts
     set about = 'Still editable after campaign migration'
     where owner_user_id = auth.uid();
-  if not found or (select revision from public.brand_onboarding_drafts
-      where owner_user_id = auth.uid()) <> 2 then
+  if not found
+      or (select count(*) from public.brand_onboarding_drafts
+          where owner_user_id = auth.uid()) <> 2
+      or exists (select 1 from public.brand_onboarding_drafts
+                 where owner_user_id = auth.uid() and revision <> 2) then
     raise exception 'existing onboarding draft trigger was disrupted';
   end if;
 end;

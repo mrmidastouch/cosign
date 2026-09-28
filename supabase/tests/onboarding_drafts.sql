@@ -90,8 +90,8 @@ where created_by_user_id = '00000000-0000-0000-0000-000000000006';
 
 do $$
 begin
-  if (select count(*) from public.brand_onboarding_drafts) <> 1 then
-    raise exception 'brand owner cannot resume draft';
+  if (select count(*) from public.brand_onboarding_drafts) <> 2 then
+    raise exception 'brand owner cannot resume drafts for both workspaces';
   end if;
   begin
     update public.brand_onboarding_drafts
