@@ -1,6 +1,6 @@
 # Cosign Documentation Pack
 
-Initial pack generated 2026-09-23 from the founder handoff, 50-question build decisions, prototype walkthrough, and logo-pack metadata. `05_DESIGN_PARITY.md` was replaced with the founder-provided expanded visual contract on 2026-09-24. Topical documents are maintained as current sources; `COSIGN_MASTER_BIBLE.md` remains the initial consolidated snapshot with current founder overrides in its reading rule. The source index and manifest were refreshed on 2026-09-27.
+Initial pack generated 2026-09-23 from the founder handoff, build decisions, prototype walkthrough, and logo-pack metadata. `05_DESIGN_PARITY.md` was replaced with the founder-provided expanded visual contract on 2026-09-24. Topical documents are maintained as current sources; `COSIGN_MASTER_BIBLE.md` remains the initial consolidated snapshot with current founder overrides in its reading rule. The source index and manifest were refreshed on 2026-09-28.
 
 ## Start here
 
@@ -11,6 +11,7 @@ Initial pack generated 2026-09-23 from the founder handoff, 50-question build de
 5. `COSIGN_MASTER_BIBLE.md`
 6. `17_FAILURE_MATRIX.md`
 7. `05_DESIGN_PARITY.md`
+8. `34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md`
 
 ## Document index
 
@@ -18,8 +19,8 @@ Initial pack generated 2026-09-23 from the founder handoff, 50-question build de
 |---|---:|---:|
 | `00_GOAL.md` | 51 | 371 |
 | `01_AGENTS.md` | 70 | 614 |
-| `02_BUILD_DECISIONS.md` | 501 | 3,479 |
-| `03_CURRENT_STATE.md` | 174 | 10,234 |
+| `02_BUILD_DECISIONS.md` | 525 | 3,857 |
+| `03_CURRENT_STATE.md` | 235 | 15,528 |
 | `04_PRODUCT_SCOPE.md` | 40 | 234 |
 | `05_DESIGN_PARITY.md` | 1,801 | 9,845 |
 | `06_IOS_APP_SPEC.md` | 913 | 5,706 |
@@ -48,15 +49,17 @@ Initial pack generated 2026-09-23 from the founder handoff, 50-question build de
 | `28_MIGRATIONS_RLS_POLICY_PLAN.md` | 27 | 185 |
 | `29_WEB_IA_ROUTE_MAP.md` | 42 | 356 |
 | `30_APP_STORE_RELEASE_CHECKLIST.md` | 24 | 179 |
+| `31_ACCOUNT_LIFECYCLE_READINESS.md` | 47 | 806 |
 | `31_CHANGE_CONTROL.md` | 35 | 157 |
-| `32_OPEN_DECISIONS.md` | 24 | 167 |
+| `32_OPEN_DECISIONS.md` | 25 | 218 |
 | `33_SOURCE_EVIDENCE_MAP.md` | 19 | 204 |
+| `34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md` | 42 | 480 |
 | `COSIGN_MASTER_BIBLE.md` | 50,146 | 531,600 |
 
 ## Repository placement
 
-Place this entire folder under the new Cosign repository, ideally as `docs/`. Keep `00_GOAL.md`, `01_AGENTS.md`, and `03_CURRENT_STATE.md` either at repo root or duplicated as short root entrypoints if the coding agent benefits from always seeing them.
+Place this folder under the Cosign repository as `docs/`. Keep `00_GOAL.md`, `01_AGENTS.md`, and `03_CURRENT_STATE.md` as the agent's operating and status references.
 
 ## Source artifacts
 
-Keep the original handoff/walkthrough/logo pack outside production app source or under a clearly labeled `reference/` directory. The old HTML prototype does not need to be migrated or touched.
+Keep the original handoff, walkthrough, screenshots, and logo pack outside production app source or under a clearly labeled `reference/` directory. The old HTML prototype does not need to be migrated or touched.

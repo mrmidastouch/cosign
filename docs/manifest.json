@@ -10,14 +10,14 @@
     "lines": 70
   },
   "02_BUILD_DECISIONS.md": {
-    "bytes": 25161,
-    "sha256": "6c06291dc1f25eb9347e9a2b152f435cdafdd1d312dac075c411871492431fca",
-    "lines": 501
+    "bytes": 27713,
+    "sha256": "648d7c14b322ad07a7a5e9b768859a3fbbcc1644f8da479fe9e41178062b34c7",
+    "lines": 525
   },
   "03_CURRENT_STATE.md": {
-    "bytes": 72898,
-    "sha256": "025c8881728863eb44211bb46fabde40b6e0e2fb0723954dbe14a8ce30bbdb8c",
-    "lines": 174
+    "bytes": 109840,
+    "sha256": "8122f996ea3d54fce85fe5a7b59bfad3064ba958cbce47c9662f7e76584bdd92",
+    "lines": 235
   },
   "04_PRODUCT_SCOPE.md": {
     "bytes": 1837,
@@ -159,20 +159,30 @@
     "sha256": "0228419bb6d45892ea76331497e4dc65b9d928b26a731679c4f18d5e6c40c6bd",
     "lines": 24
   },
+  "31_ACCOUNT_LIFECYCLE_READINESS.md": {
+    "bytes": 5998,
+    "sha256": "0e279cd7932fb38cd4b04c9551fc15808ce50ef15d31ff9a949d3f149f33751f",
+    "lines": 47
+  },
   "31_CHANGE_CONTROL.md": {
     "bytes": 1222,
     "sha256": "6a4df747faed1dc16daeed5924fd79a019d9fc8a94d24e5fa81d02bdb6516566",
     "lines": 35
   },
   "32_OPEN_DECISIONS.md": {
-    "bytes": 1375,
-    "sha256": "83a57a6598a96427ce6c61fd6a7580d7637e2ffd3153dd3e82e07fb8b4cb37d7",
-    "lines": 24
+    "bytes": 1713,
+    "sha256": "776e2bbab78391c137e304380312f6284b0cab5daf51ef5387f81f9b4b636f1d",
+    "lines": 25
   },
   "33_SOURCE_EVIDENCE_MAP.md": {
     "bytes": 1626,
     "sha256": "43f703adab6eece5c50fbb67d4b14c4a9809dd8cddf335e2b4191aab53f6528d",
     "lines": 19
+  },
+  "34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md": {
+    "bytes": 3210,
+    "sha256": "694eeacda81cff0395e1ec5bfefd9e627b5025058cb50bbb7fe7729a8c1d9511",
+    "lines": 42
   },
   "COSIGN_MASTER_BIBLE.md": {
     "bytes": 4151305,
@@ -180,8 +190,8 @@
     "lines": 50146
   },
   "README.md": {
-    "bytes": 2853,
-    "sha256": "d41c2b6b85ba40c2ecef3f59ea40ddb30ced50a282e9d027e91e5c3771a82cc3",
-    "lines": 62
+    "bytes": 2917,
+    "sha256": "0e616d6261f84205a4904ac0a1a17abbe82c4476f0f9a6990c47d0b9210c97f9",
+    "lines": 65
   }
 }
