@@ -25,6 +25,36 @@ assert_preview_config() {
 assert_preview_config Cosign Release NO
 assert_preview_config 'Cosign Demo' Preview YES
 
+assert_release_feature_flags_disabled() {
+    build_settings=$(xcodebuild \
+        -project ios/Cosign.xcodeproj \
+        -target Cosign \
+        -configuration Release \
+        -sdk iphonesimulator \
+        -showBuildSettings 2>/dev/null)
+
+    settings=$(grep -Eo '<key>COSIGN_ENABLE_[A-Z0-9_]+_PREVIEW</key>' ios/Cosign/Info.plist \
+        | sed -E 's#</?key>##g' | sort -u)
+    if [ -z "$settings" ]; then
+        printf 'No iOS preview flags were found in Info.plist.\n' >&2
+        exit 1
+    fi
+
+    for setting in $settings; do
+        actual_value=$(printf '%s\n' "$build_settings" \
+            | awk -v name="$setting" '$1 == name && $2 == "=" { print $3 }' \
+            | sort -u)
+        if [ "$actual_value" != NO ]; then
+            printf 'Release must keep %s disabled; got %s.\n' \
+                "$setting" "${actual_value:-unset}" >&2
+            exit 1
+        fi
+    done
+    printf '%s\n' 'All iOS Release preview flags resolve to NO.'
+}
+
+assert_release_feature_flags_disabled
+
 assert_email_auth_gates() {
     scheme_name="$1"
     configuration_name="$2"
