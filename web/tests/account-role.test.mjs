@@ -28,6 +28,7 @@ test("every private Creator and Brand route tree uses the server-side account-ro
     ["../src/app/notifications/layout.tsx", 'requireAccountSection("creator")'],
     ["../src/app/app/brand/layout.tsx", 'requireAccountSection("brand")'],
     ["../src/app/brand/layout.tsx", 'requireAccountSection("brand")'],
+    ["../src/app/settings/notifications/page.tsx", "requireAccountSection(role)"],
   ];
   for (const [route, guard] of routes) {
     const source = readFileSync(fileURLToPath(new URL(route, import.meta.url)), "utf8");
