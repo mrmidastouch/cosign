@@ -301,20 +301,18 @@ struct EmailAuthPreviewView: View {
                 .disabled(busy)
             }
 
-            if NativeEmailAuthConfiguration.signupEnabled {
-                Button("Create an account") {
-                    showingSignupForm = true
-                    signupConfirmationSent = false
-                    signupConfirmationResendRequested = false
-                    password = ""
-                    passwordConfirmation = ""
-                    errorMessage = nil
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .disabled(busy)
+            Button("Create an account") {
+                showingSignupForm = true
+                signupConfirmationSent = false
+                signupConfirmationResendRequested = false
+                password = ""
+                passwordConfirmation = ""
+                errorMessage = nil
             }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .disabled(busy)
         }
         .onChange(of: email) { _, _ in errorMessage = nil }
         .onChange(of: password) { _, _ in errorMessage = nil }

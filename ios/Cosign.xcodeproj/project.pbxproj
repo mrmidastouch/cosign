@@ -52,6 +52,7 @@
 		6A95FC875FF6BC85A7FDB3A1 /* CreatorDealsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E404D84F6D4AD2F82F897209 /* CreatorDealsView.swift */; };
 		6EC3565F7E325977A2BDAEB0 /* ProfileEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2618E63E4D1667B70150E6C5 /* ProfileEditorView.swift */; };
 		72529470741C989BAFDA93F2 /* CreatorProfileOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27B53CF6B7B2509F98B8BD9C /* CreatorProfileOptions.swift */; };
+		727165DFC1478D2CFE9BE93D /* NativeProductionAuthEntryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A06F116EEA77AFD35E80D9E /* NativeProductionAuthEntryUITests.swift */; };
 		73E6089D2FF85E208796317B /* CampaignRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FA216DD6F290C66D0D5621D /* CampaignRoomView.swift */; };
 		7564C0551FDA3F7E79C1B7F9 /* CosignProductPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4429571B99C356F123009453 /* CosignProductPreviewView.swift */; };
 		76E2403DC7B3B01B0AFD633F /* BrandCampaignsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A31CE1E683FB41377494DEA /* BrandCampaignsView.swift */; };
@@ -175,6 +176,7 @@
 		7077216B7FC1854A3D613185 /* DealDeliverablesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DealDeliverablesView.swift; sourceTree = "<group>"; };
 		783486735E9CD1C0DA40E139 /* OnboardingStartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStartView.swift; sourceTree = "<group>"; };
 		78D23746F0ED394603E7F340 /* CreatorCommunityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorCommunityView.swift; sourceTree = "<group>"; };
+		7A06F116EEA77AFD35E80D9E /* NativeProductionAuthEntryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeProductionAuthEntryUITests.swift; sourceTree = "<group>"; };
 		8225036FF227460C30C2FD64 /* AppearancePreferenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearancePreferenceService.swift; sourceTree = "<group>"; };
 		82DE5F6619D40F075DD249A4 /* OnboardingResumeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingResumeService.swift; sourceTree = "<group>"; };
 		841D64F1632506439693034F /* CreatorTrainingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorTrainingView.swift; sourceTree = "<group>"; };
@@ -348,6 +350,7 @@
 			isa = PBXGroup;
 			children = (
 				5B35BBDBDC2DE7AF9B80FFFD /* NativeOnboardingFlowUITests.swift */,
+				7A06F116EEA77AFD35E80D9E /* NativeProductionAuthEntryUITests.swift */,
 			);
 			name = UITests;
 			path = Cosign/UITests;
@@ -488,6 +491,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				89EF0A7FDDEB438917AAA154 /* NativeOnboardingFlowUITests.swift in Sources */,
+				727165DFC1478D2CFE9BE93D /* NativeProductionAuthEntryUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
