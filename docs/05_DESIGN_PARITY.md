@@ -1762,6 +1762,7 @@ These are not parity failures because later product decisions supersede the demo
 - Training stays locked until content exists.
 - Demo-only `Prototype report inbox` and replay controls do not belong in ordinary production settings.
 - Billing remains a simple no-subscription state until pricing is actually decided.
+- Final website polish, per founder request: bring the web visual language a little closer to the iOS app while retaining a clean desktop-first web layout. Defer implementation until the functional product work and acceptance checks are complete.
 
 ## 10. Acceptance checklist for every screen
 
