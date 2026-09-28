@@ -34,6 +34,11 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         app.buttons["Get started"].tap()
 
         XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
+        assertCentered(app.staticTexts["Get cosigned."], in: app)
+        let welcomeScreenshot = XCTAttachment(screenshot: app.screenshot())
+        welcomeScreenshot.name = "Centered Cosign welcome · \(appearanceName)"
+        welcomeScreenshot.lifetime = .keepAlways
+        add(welcomeScreenshot)
         try app.performAccessibilityAudit()
         let legalFooter = app.staticTexts.containing(
             NSPredicate(format: "label CONTAINS %@", "Final Terms and Privacy policies are not published.")
@@ -50,6 +55,11 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         XCTAssertTrue(unavailableAccountNote.exists)
         app.buttons["Create an account"].tap()
         XCTAssertTrue(app.staticTexts["Email sign-up isn’t ready yet"].waitForExistence(timeout: 5))
+        assertCentered(app.staticTexts["Create your account."], in: app)
+        let signupScreenshot = XCTAttachment(screenshot: app.screenshot())
+        signupScreenshot.name = "Centered account signup · \(appearanceName)"
+        signupScreenshot.lifetime = .keepAlways
+        add(signupScreenshot)
         try app.performAccessibilityAudit()
         XCTAssertTrue(app.buttons["Explore the app"].exists)
         app.buttons["Back"].tap()
@@ -203,5 +213,22 @@ final class NativeOnboardingFlowUITests: XCTestCase {
             }
             return true
         }
+    }
+
+    @MainActor
+    private func assertCentered(
+        _ element: XCUIElement,
+        in app: XCUIApplication,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertTrue(element.exists, "The heading should be present before measuring its alignment.", file: file, line: line)
+        XCTAssertLessThanOrEqual(
+            abs(element.frame.midX - app.frame.midX),
+            8,
+            "The heading should be centered in the iPhone viewport.",
+            file: file,
+            line: line
+        )
     }
 }
