@@ -31,6 +31,47 @@ $$;
 
 select 'security_definer_configuration PASS' as result;
 
+-- Anonymous reads are intentionally limited to the two published-campaign
+-- browse RPCs. New SECURITY DEFINER functions must not become anon APIs by
+-- adding a direct grant without reviewing the exposed response.
+do $$
+declare
+  v_unexpected_functions text[];
+begin
+  select pg_catalog.array_agg(p.oid::pg_catalog.regprocedure::text)
+  into v_unexpected_functions
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.prosecdef
+    and has_function_privilege('anon', p.oid, 'EXECUTE')
+    and p.oid not in (
+      'public.get_public_campaign_detail(uuid)'::pg_catalog.regprocedure,
+      'public.list_public_campaign_cards(public.cosign_campaign_type,text,timestamptz,uuid,integer)'::pg_catalog.regprocedure
+    );
+
+  if v_unexpected_functions is not null then
+    raise exception 'Unexpected anonymous SECURITY DEFINER APIs: %',
+      v_unexpected_functions;
+  end if;
+
+  if not has_function_privilege(
+        'anon',
+        'public.get_public_campaign_detail(uuid)',
+        'EXECUTE'
+      )
+      or not has_function_privilege(
+        'anon',
+        'public.list_public_campaign_cards(public.cosign_campaign_type,text,timestamptz,uuid,integer)',
+        'EXECUTE'
+      ) then
+    raise exception 'A required public campaign browse grant is missing';
+  end if;
+end;
+$$;
+
+select 'public_anon_function_acl PASS' as result;
+
 -- The private schema is usable by API roles because a few row-security and
 -- Storage policies call narrow Boolean helpers. Keep that execution surface
 -- explicit: a newly granted private SECURITY DEFINER function must receive a
