@@ -31,9 +31,9 @@ $$;
 
 select 'security_definer_configuration PASS' as result;
 
--- Anonymous reads are intentionally limited to the two published-campaign
--- browse RPCs. New SECURITY DEFINER functions must not become anon APIs by
--- adding a direct grant without reviewing the exposed response.
+-- Anonymous reads are intentionally limited to published campaign browse
+-- RPCs and explicitly featured public-profile fields. New SECURITY DEFINER
+-- functions must not become anon APIs without reviewing the exposed response.
 do $$
 declare
   v_unexpected_functions text[];
@@ -47,7 +47,9 @@ begin
     and has_function_privilege('anon', p.oid, 'EXECUTE')
     and p.oid not in (
       'public.get_public_campaign_detail(uuid)'::pg_catalog.regprocedure,
-      'public.list_public_campaign_cards(public.cosign_campaign_type,text,timestamptz,uuid,integer)'::pg_catalog.regprocedure
+      'public.list_public_campaign_cards(public.cosign_campaign_type,text,timestamptz,uuid,integer)'::pg_catalog.regprocedure,
+      'public.list_public_brand_campaign_cards(text,timestamptz,uuid,integer)'::pg_catalog.regprocedure,
+      'public.list_public_creator_featured_accounts(text)'::pg_catalog.regprocedure
     );
 
   if v_unexpected_functions is not null then
@@ -64,8 +66,18 @@ begin
         'anon',
         'public.list_public_campaign_cards(public.cosign_campaign_type,text,timestamptz,uuid,integer)',
         'EXECUTE'
+      )
+      or not has_function_privilege(
+        'anon',
+        'public.list_public_brand_campaign_cards(text,timestamptz,uuid,integer)',
+        'EXECUTE'
+      )
+      or not has_function_privilege(
+        'anon',
+        'public.list_public_creator_featured_accounts(text)',
+        'EXECUTE'
       ) then
-    raise exception 'A required public campaign browse grant is missing';
+    raise exception 'A required public browse/profile grant is missing';
   end if;
 end;
 $$;
