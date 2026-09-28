@@ -446,11 +446,11 @@
 
 ## IDENTITY-001 — LOCKED
 
-**Decision:** A Cosign handle is globally unique across accounts. A new account cannot claim a handle that another account already uses, regardless of capitalization or whether the existing account is a Creator or Brand.
+**Decision:** A Cosign handle is globally unique across accounts. A new account cannot claim a handle that another account already uses, regardless of capitalization or account type.
 
-**Implementation meaning:** Enforce uniqueness in the database as the final authority, including concurrent signup attempts, and show a clear “handle unavailable” message when a requested handle is taken. Keep the same rule across web and iOS signup.
+**Implementation meaning:** Enforce uniqueness in the database as the final authority, including concurrent signup attempts, and show a clear “handle unavailable” message when a requested handle is taken. Keep the same rule across web and iOS signup. The current profile index covers Creator and Brand handles; if Staff or another account type receives a claimable Cosign handle, it must join the same case-insensitive namespace before that flow is enabled.
 
-**Agent rule:** Do not allow duplicate handles through client-side checks, retries, or alternate signup paths. Preserve the shared case-insensitive namespace across Creator and Brand accounts.
+**Agent rule:** Do not allow duplicate handles through client-side checks, retries, or alternate signup paths. Preserve the shared case-insensitive namespace across every account type that can claim a Cosign handle.
 
 ## MONEY-001 — LOCKED
 
