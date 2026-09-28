@@ -506,7 +506,8 @@ struct CosignProductPreviewView: View {
         HStack(alignment: .top, spacing: 12) {
             Text(number)
                 .font(.caption.weight(.bold))
-                .foregroundStyle(accent)
+                .foregroundStyle(ink)
+                .accessibilityHidden(true)
                 .frame(width: 27, height: 27)
                 .background(dark ? CosignTheme.darkCanvas : CosignTheme.lavenderWash, in: Circle())
             VStack(alignment: .leading, spacing: 4) {
