@@ -2,7 +2,7 @@
 
 ## Locked role model
 
-Creator signup and Brand signup are separate screens and separate onboarding flows. A shared early role route may send the person to the appropriate flow, but the forms themselves do not become one role-toggle form. Staff accounts may see a top-right creator/brand preview switch. Regular users never see that switch and may not enter another party’s workspace.
+Creator signup and Brand signup are separate screens and separate onboarding flows. A shared early role route may send the person to the appropriate flow, but the forms themselves do not become one role-toggle form. Staff is a separately provisioned third account type: Staff accounts can switch between the Creator and Brand sections with the top-right selector. Regular Creator and Brand accounts never see that selector and may not enter the other section. A Staff section switch grants workspace navigation only; sensitive records and actions still require their own server-side capability checks and audit coverage.
 
 ## Recommended launch sequence
 

@@ -40,8 +40,8 @@
     "lines": 49
   },
   "08_ONBOARDING_AUTH_ROLES.md": {
-    "bytes": 4841,
-    "sha256": "13be64eebc2050eef861030426263b95a8379a464ed6fb92d4b7312c83bb7d69",
+    "bytes": 5098,
+    "sha256": "a5e2eec632b58b07f95e9675cf72854308fc73f006c59d5f832563fe3181338d",
     "lines": 79
   },
   "09_CAMPAIGNS_APPLICATIONS_DEALS.md": {
@@ -191,7 +191,7 @@
   },
   "README.md": {
     "bytes": 2917,
-    "sha256": "ca756b912b4317c91e4b0ccea3350c06a5d6eb154b3f99c0897b7c652b90219d",
+    "sha256": "ff109be5368a57c584fe1bf7ce3aebd1f0eec0e183a5c36feb47fb2d95497bbe",
     "lines": 65
   }
 }
