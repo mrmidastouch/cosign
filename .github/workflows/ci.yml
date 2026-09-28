@@ -69,6 +69,19 @@ jobs:
         run: sh ios/scripts/test-accountless-preview-config.sh
       - name: Verify review prompt eligibility and cooldown
         run: sh ios/scripts/test-review-prompt-policy.sh
+      - name: Run iOS onboarding and workspace UI regression
+        run: >-
+          xcodebuild
+          -quiet
+          -project ios/Cosign.xcodeproj
+          -scheme 'Cosign Demo'
+          -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2'
+          -derivedDataPath "$RUNNER_TEMP/CosignUITestsDerivedData"
+          -clonedSourcePackagesDirPath "$RUNNER_TEMP/CosignUITestPackages"
+          CODE_SIGNING_ALLOWED=NO
+          test
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       - name: Build unsigned iOS Simulator app
         run: >-
           xcodebuild
