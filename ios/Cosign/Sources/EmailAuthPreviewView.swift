@@ -30,9 +30,9 @@ struct EmailAuthPreviewView: View {
     private var providerAvailabilityNote: String {
         guard accountServiceAvailable else {
             if accountlessDemoPreviewAvailable {
-                return "Account access isn’t connected in this Demo build. Sign-in and sign-up aren’t available yet. You can browse Creator and Brand workspaces without an account."
+                return "Sign-in and new account creation aren’t available yet. You can still explore the read-only Creator and Brand preview."
             }
-            return "Account access isn’t connected in this build. Sign-in and sign-up aren’t available yet."
+            return "Sign-in and new account creation aren’t available yet."
         }
         let unavailable = NativeSocialAuthProvider.allCases.filter {
             !NativeSocialAuthConfiguration.isEnabled($0)
@@ -47,12 +47,12 @@ struct EmailAuthPreviewView: View {
     }
     private var signupUnavailableDescription: String {
         if accountServiceAvailable {
-            return "We’re finishing the confirmation-email link so sign-up can return safely to Cosign. Existing members can sign in from the app or website."
+            return "Email confirmation isn’t set up yet, so new accounts can’t be created. Existing members can still sign in from the app or website."
         }
         if accountlessDemoPreviewAvailable {
-            return "Account access isn’t connected in this Demo build. Sign-in and sign-up aren’t available yet. You can explore Creator and Brand workspaces below without an account."
+            return "Sign-in and new account creation aren’t available yet. You can still explore the read-only Creator and Brand preview below."
         }
-        return "Account access isn’t connected in this build. Sign-in and sign-up aren’t available yet."
+        return "Sign-in and new account creation aren’t available yet."
     }
 
     private var productPreviewCard: some View {
