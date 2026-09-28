@@ -30,3 +30,89 @@ end;
 $$;
 
 select 'security_definer_configuration PASS' as result;
+
+-- The private schema is usable by API roles because a few row-security and
+-- Storage policies call narrow Boolean helpers. Keep that execution surface
+-- explicit: a newly granted private SECURITY DEFINER function must receive a
+-- deliberate review instead of inheriting broad API access unnoticed.
+do $$
+declare
+  v_unexpected_functions text[];
+begin
+  select pg_catalog.array_agg(pg_catalog.format(
+    '%s (anon=%s, authenticated=%s)',
+    p.oid::pg_catalog.regprocedure,
+    has_function_privilege('anon', p.oid, 'EXECUTE'),
+    has_function_privilege('authenticated', p.oid, 'EXECUTE')
+  ))
+  into v_unexpected_functions
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'cosign_private'
+    and (
+      (has_function_privilege('anon', p.oid, 'EXECUTE') and p.oid not in (
+        'cosign_private.can_read_public_campaign_version(uuid,integer)'::pg_catalog.regprocedure,
+        'cosign_private.can_read_published_shop_media(text,text)'::pg_catalog.regprocedure
+      ))
+      or (has_function_privilege('authenticated', p.oid, 'EXECUTE') and p.oid not in (
+        'cosign_private.can_read_public_campaign_version(uuid,integer)'::pg_catalog.regprocedure,
+        'cosign_private.can_read_published_shop_media(text,text)'::pg_catalog.regprocedure,
+        'cosign_private.can_read_member_campaign_version(uuid)'::pg_catalog.regprocedure,
+        'cosign_private.can_access_shop_media(text,boolean)'::pg_catalog.regprocedure
+      ))
+    );
+
+  if v_unexpected_functions is not null then
+    raise exception 'Unexpected API execution grants in cosign_private: %',
+      v_unexpected_functions;
+  end if;
+
+  if not has_function_privilege(
+        'anon',
+        'cosign_private.can_read_public_campaign_version(uuid,integer)',
+        'EXECUTE'
+      )
+      or not has_function_privilege(
+        'anon',
+        'cosign_private.can_read_published_shop_media(text,text)',
+        'EXECUTE'
+      )
+      or not has_function_privilege(
+        'authenticated',
+        'cosign_private.can_read_public_campaign_version(uuid,integer)',
+        'EXECUTE'
+      )
+      or not has_function_privilege(
+        'authenticated',
+        'cosign_private.can_read_member_campaign_version(uuid)',
+        'EXECUTE'
+      )
+      or not has_function_privilege(
+        'authenticated',
+        'cosign_private.can_access_shop_media(text,boolean)',
+        'EXECUTE'
+      )
+      or not has_function_privilege(
+        'authenticated',
+        'cosign_private.can_read_published_shop_media(text,text)',
+        'EXECUTE'
+      ) then
+    raise exception 'A required row-security helper grant is missing';
+  end if;
+
+  if has_function_privilege(
+        'anon',
+        'cosign_private.can_read_member_campaign_version(uuid)',
+        'EXECUTE'
+      )
+      or has_function_privilege(
+        'anon',
+        'cosign_private.can_access_shop_media(text,boolean)',
+        'EXECUTE'
+      ) then
+    raise exception 'Anon can execute an authenticated-only private helper';
+  end if;
+end;
+$$;
+
+select 'private_function_api_acl PASS' as result;
