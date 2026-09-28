@@ -133,6 +133,15 @@ export async function requestPasswordRecovery(
   if (error) throw error;
 }
 
+export async function requestCurrentUserPasswordRecovery(
+  client: SupabaseClient<Database>, redirectTo: string, siteOrigin: string | null,
+): Promise<void> {
+  const { data, error } = await client.auth.getUser();
+  const email = data.user?.email;
+  if (error || !email) throw new Error("A signed-in email account is required.");
+  await requestPasswordRecovery(client, email, redirectTo, siteOrigin);
+}
+
 export async function updateRecoveredPassword(
   client: SupabaseClient<Database>, password: string,
 ): Promise<string> {

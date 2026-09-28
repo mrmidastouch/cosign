@@ -205,6 +205,14 @@ enum EmailAuthService {
         )
     }
 
+    static func requestCurrentUserPasswordRecovery(redirectTo: URL) async throws {
+        let user = try await CosignBackend.client.auth.user()
+        guard let email = user.email?.trimmingCharacters(in: .whitespacesAndNewlines), !email.isEmpty else {
+            throw EmailRecoveryError.emailUnavailable
+        }
+        try await requestPasswordRecovery(email: email, redirectTo: redirectTo)
+    }
+
     static func updateRecoveredPassword(_ password: String) async throws {
         let client = try CosignBackend.client
         let currentUser = try await client.auth.user()
@@ -225,6 +233,7 @@ enum EmailAuthService {
 
 enum EmailRecoveryError: Error {
     case userMismatch
+    case emailUnavailable
 }
 
 enum NativeEmailAuthConfiguration {

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CreatorProfileEditor, ProfileEditorLoadFailure } from "@/components/profile/profile-editor";
-import { appearanceSettingsPreviewReady, creatorDeskPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
+import { appearanceSettingsPreviewReady, creatorDeskPreviewReady, passwordRecoveryPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadMyCreatorProfileForEdit } from "@/lib/supabase/profile-editor";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { profileEditorRetryPath } from "@/lib/profile-editor-route";
+import { getOptionalSiteOrigin } from "@/lib/site-origin";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -17,6 +18,9 @@ export default async function CreatorProfileEditPage() {
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError || !auth.user) redirect("/auth");
+  let recoverySiteOrigin: string | null = null;
+  try { recoverySiteOrigin = getOptionalSiteOrigin(); } catch { /* Keep the recovery action unavailable for invalid origins. */ }
+  const recoveryReady = passwordRecoveryPreviewReady() && recoverySiteOrigin !== null;
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume) {
@@ -33,6 +37,7 @@ export default async function CreatorProfileEditPage() {
     return <CreatorProfileEditor initial={profile} initialAvatarUrl={avatarUrl} appearance={appearance}
       appearanceHref={appearanceSettingsPreviewReady()
         ? "/settings/appearance?role=creator&from=profile" : undefined}
+      recoveryReady={recoveryReady} recoverySiteOrigin={recoverySiteOrigin}
       supportEnabled={supportTicketsPreviewReady()}/>;
   } catch {
     return <ProfileEditorLoadFailure role="creator" backHref="/app/creator/desk"

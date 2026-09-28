@@ -12,11 +12,15 @@ struct AccountLifecycleView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
+    @State private var passwordRecoveryInProgress = false
+    @State private var passwordRecoveryFailed = false
+    @State private var passwordRecoveryMessage: String?
 
     private var ink: Color { colorScheme == .dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { colorScheme == .dark ? CosignTheme.darkMuted : CosignTheme.muted }
     private var surface: Color { colorScheme == .dark ? CosignTheme.darkSurface : .white }
     private var canvas: Color { colorScheme == .dark ? CosignTheme.darkCanvas : CosignTheme.canvas }
+    private var errorInk: Color { colorScheme == .dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk }
 
     var body: some View {
         ScrollView {
@@ -33,6 +37,7 @@ struct AccountLifecycleView: View {
                     .foregroundStyle(ink)
                     .accessibilityAddTraits(.isHeader)
 
+                passwordRecoveryCard
                 statusCard(
                     title: "Account deletion",
                     status: "Not available",
@@ -87,6 +92,64 @@ struct AccountLifecycleView: View {
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
         .preferredColorScheme(colorScheme(for: appearance))
+    }
+
+    private var passwordRecoveryCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Password and sign-in")
+                .font(.headline)
+                .foregroundStyle(ink)
+            Text("Send a secure reset link to the email on your Cosign sign-in.")
+                .font(.subheadline)
+                .foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                Task { await sendPasswordResetLink() }
+            } label: {
+                Text(passwordRecoveryInProgress ? "Sending reset link…" : "Send password reset link")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(CosignTheme.purple)
+            .disabled(!NativeEmailAuthConfiguration.recoveryEnabled || passwordRecoveryInProgress)
+            .accessibilityIdentifier("settings-password-reset")
+            .accessibilityHint("Sends a one-time password reset link to the email on your Cosign sign-in.")
+            if !NativeEmailAuthConfiguration.recoveryEnabled {
+                Text("Password recovery will be available after email callbacks are configured.")
+                    .font(.footnote)
+                    .foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let passwordRecoveryMessage {
+                Text(passwordRecoveryMessage)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(passwordRecoveryFailed ? errorInk : CosignTheme.purple)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("settings-password-reset-status")
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(surface, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    @MainActor
+    private func sendPasswordResetLink() async {
+        guard !passwordRecoveryInProgress,
+              let redirectTo = NativeEmailAuthConfiguration.recoveryRedirectURL,
+              NativeEmailAuthConfiguration.recoveryEnabled else { return }
+        passwordRecoveryInProgress = true
+        passwordRecoveryFailed = false
+        passwordRecoveryMessage = nil
+        defer { passwordRecoveryInProgress = false }
+        do {
+            try await EmailAuthService.requestCurrentUserPasswordRecovery(redirectTo: redirectTo)
+            passwordRecoveryMessage = "If your sign-in email can receive a reset link, it’s on the way."
+        } catch {
+            passwordRecoveryFailed = true
+            passwordRecoveryMessage = "We couldn’t send a reset link. Check your connection and try again."
+        }
     }
 
     private func statusCard(title: String, status: String, detail: String) -> some View {

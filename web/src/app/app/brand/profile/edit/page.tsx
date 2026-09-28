@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BrandProfileEditor, ProfileEditorLoadFailure } from "@/components/profile/profile-editor";
-import { appearanceSettingsPreviewReady, brandBillingPreviewReady, brandDeskPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
+import { appearanceSettingsPreviewReady, brandBillingPreviewReady, brandDeskPreviewReady, passwordRecoveryPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadMyBrandProfileForEdit } from "@/lib/supabase/profile-editor";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { profileEditorRetryPath } from "@/lib/profile-editor-route";
+import { getOptionalSiteOrigin } from "@/lib/site-origin";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -20,6 +21,9 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError || !auth.user) redirect("/auth");
+  let recoverySiteOrigin: string | null = null;
+  try { recoverySiteOrigin = getOptionalSiteOrigin(); } catch { /* Keep the recovery action unavailable for invalid origins. */ }
+  const recoveryReady = passwordRecoveryPreviewReady() && recoverySiteOrigin !== null;
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const { workspace } = await searchParams;
   if (workspace && !uuid.test(workspace)) notFound();
@@ -56,6 +60,7 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
       appearanceHref={appearanceSettingsPreviewReady()
         ? `/settings/appearance?role=brand&workspace=${encodeURIComponent(resume.workspaceId)}&from=profile`
         : undefined}
+      recoveryReady={recoveryReady} recoverySiteOrigin={recoverySiteOrigin}
       billingEnabled={brandBillingPreviewReady()}
       supportEnabled={supportTicketsPreviewReady()}/>;
   } catch {

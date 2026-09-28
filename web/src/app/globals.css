@@ -1901,6 +1901,11 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .profile-editor__section h2 { margin: 0; font-size: 19px; letter-spacing: -.025em; }
 .profile-editor__support-links { display: flex; flex-wrap: wrap; gap: 10px; }
 .profile-editor__support-links .profile-editor__secondary { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.profile-editor__password { display: grid; gap: 8px; margin-top: 18px; padding: 15px; border: 1px solid var(--editor-border); border-radius: 14px; background: var(--editor-surface); }
+.profile-editor__password h3 { margin: 0; color: var(--editor-ink); font-size: 15px; }
+.profile-editor__password-action { display: grid; justify-items: start; gap: 8px; }
+.profile-editor__password-action .profile-editor__hint { margin: 0; }
+.profile-editor__password-action .profile-editor__saved, .profile-editor__password-action .profile-editor__error { margin: 0; font-size: 13px; }
 .profile-editor__field { min-width: 0; display: grid; gap: 7px; }
 .profile-editor__field > label, .profile-editor__label, .profile-editor__fieldset legend { color: var(--editor-ink); font-size: 13px; font-weight: 750; }
 .profile-editor__field input, .profile-editor__field textarea, .profile-editor__list-row input, .profile-editor__verified-field input { width: 100%; min-height: 46px; padding: 11px 12px; border: 1px solid var(--editor-border); border-radius: 11px; background: var(--editor-surface); color: var(--editor-ink); font: inherit; font-size: 14px; }

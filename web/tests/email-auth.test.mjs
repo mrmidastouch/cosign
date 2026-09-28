@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  requestPasswordRecovery, resendSignupConfirmation, signInWithEmail, signUpWithEmail,
+  requestCurrentUserPasswordRecovery, requestPasswordRecovery, resendSignupConfirmation, signInWithEmail, signUpWithEmail,
   resolveEmailAuthReturnTo, signOut, updateRecoveredPassword,
 } from "../src/lib/supabase/email-auth.ts";
 
@@ -131,6 +131,26 @@ test("recovery requests use a fixed callback and never claim account existence",
     "https://example.test/auth/callback?flow=recovery&next=https%3A%2F%2Fevil.test", "https://example.test"), /Invalid/);
   await assert.rejects(requestPasswordRecovery(client, "creator@example.com",
     "http://example.test/auth/callback?flow=recovery", "https://example.test"), /Invalid/);
+});
+
+test("account settings sends recovery only to the authenticated account email", async () => {
+  let submitted;
+  const client = { auth: {
+    getUser: async () => ({ data: { user: { id: "creator", email: " owner@example.com " } }, error: null }),
+    resetPasswordForEmail: async (...args) => { submitted = args; return { error: null }; },
+  } };
+  await requestCurrentUserPasswordRecovery(client,
+    "https://example.test/auth/callback?flow=recovery", "https://example.test");
+  assert.deepEqual(submitted, ["owner@example.com", {
+    redirectTo: "https://example.test/auth/callback?flow=recovery",
+  }]);
+
+  const signedOut = { auth: {
+    getUser: async () => ({ data: { user: null }, error: null }),
+    resetPasswordForEmail: async () => { throw new Error("must not send"); },
+  } };
+  await assert.rejects(requestCurrentUserPasswordRecovery(signedOut,
+    "https://example.test/auth/callback?flow=recovery", "https://example.test"), /signed-in/);
 });
 
 test("password update requires a confirmed recovery session and matching user", async () => {

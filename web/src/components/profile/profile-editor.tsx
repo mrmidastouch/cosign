@@ -4,6 +4,7 @@ import Link from "next/link";
 import { cloneElement, isValidElement, useMemo, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { SignOutControl } from "@/components/auth/sign-out-control";
 import { BrandBillingTrigger } from "@/components/brand/brand-billing";
+import { PasswordRecoveryControl } from "@/components/profile/password-recovery-control";
 import { CREATOR_NICHES, CREATIVE_SIGNATURE_TRAITS } from "@/lib/creator-profile-options";
 import { validateCreatorStep, validateIdentity } from "@/lib/onboarding-validation";
 import {
@@ -78,12 +79,14 @@ function toBrandFields(profile: BrandEditableProfile): BrandFields {
 }
 
 function ProfileShell({ role, title, backHref, appearance = "system", appearanceHref,
-  supportEnabled = false, billingEnabled = false, children }: {
+  recoveryReady = false, recoverySiteOrigin = null, supportEnabled = false, billingEnabled = false, children }: {
   role: "creator" | "brand";
   title: string;
   backHref: string;
   appearance?: "light" | "dark" | "system";
   appearanceHref?: string;
+  recoveryReady?: boolean;
+  recoverySiteOrigin?: string | null;
   supportEnabled?: boolean;
   billingEnabled?: boolean;
   children: ReactNode;
@@ -99,6 +102,10 @@ function ProfileShell({ role, title, backHref, appearance = "system", appearance
       <section className="profile-editor__section" aria-labelledby="profile-account-heading">
         <h2 id="profile-account-heading">Account and policies</h2>
         <p className="profile-editor__hint">Signing out ends this session; it does not delete your account. Account deletion is not available in this preview.</p>
+        <div className="profile-editor__password">
+          <h3>Password and sign-in</h3>
+          <PasswordRecoveryControl ready={recoveryReady} siteOrigin={recoverySiteOrigin}/>
+        </div>
         <div className="profile-editor__support-links" aria-label="Account and policy links">
           {appearanceHref && <Link className="profile-editor__secondary" href={appearanceHref}>Appearance</Link>}
           {role === "brand" && billingEnabled && <BrandBillingTrigger appearance={appearance}/>}
@@ -247,11 +254,13 @@ function AvatarField({ profileId, kind, path, previewUrl, required, busy,
 }
 
 export function CreatorProfileEditor({ initial, initialAvatarUrl, appearance = "system",
-  appearanceHref, supportEnabled = false }: {
+  appearanceHref, recoveryReady = false, recoverySiteOrigin = null, supportEnabled = false }: {
   initial: CreatorEditableProfile;
   initialAvatarUrl: string | null;
   appearance?: "light" | "dark" | "system";
   appearanceHref?: string;
+  recoveryReady?: boolean;
+  recoverySiteOrigin?: string | null;
   supportEnabled?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
@@ -355,7 +364,8 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, appearance = "
   const traitOptions = [...CREATIVE_SIGNATURE_TRAITS, ...fields.creative_signature.filter((item) => !(CREATIVE_SIGNATURE_TRAITS as readonly string[]).includes(item))];
 
   return <ProfileShell role="creator" title="Creator profile" backHref="/app/creator/desk"
-    appearance={appearance} appearanceHref={appearanceHref} supportEnabled={supportEnabled}>
+    appearance={appearance} appearanceHref={appearanceHref} recoveryReady={recoveryReady}
+    recoverySiteOrigin={recoverySiteOrigin} supportEnabled={supportEnabled}>
     <p className="role-desk__eyebrow">Your public profile</p>
     <h1 id="profile-editor-title">Edit your profile</h1>
     <p className="profile-editor__intro">Changes save to the same profile Brands see on Cosign.</p>
@@ -471,12 +481,14 @@ function ListEditor({ title, rows, placeholder, countHint, disabled, issue, onCh
 }
 
 export function BrandProfileEditor({ initial, initialAvatarUrl, workspaceId, appearance = "system",
-  appearanceHref, supportEnabled = false, billingEnabled = false }: {
+  appearanceHref, recoveryReady = false, recoverySiteOrigin = null, supportEnabled = false, billingEnabled = false }: {
   initial: BrandEditableProfile;
   initialAvatarUrl: string | null;
   workspaceId: string;
   appearance?: "light" | "dark" | "system";
   appearanceHref?: string;
+  recoveryReady?: boolean;
+  recoverySiteOrigin?: string | null;
   supportEnabled?: boolean;
   billingEnabled?: boolean;
 }) {
@@ -572,7 +584,8 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, workspaceId, app
 
   return <ProfileShell role="brand" title={fields.display_name || "Brand profile"}
     backHref={`/app/brand/desk?workspace=${encodeURIComponent(workspaceId)}`}
-    appearance={appearance} appearanceHref={appearanceHref} supportEnabled={supportEnabled}
+    appearance={appearance} appearanceHref={appearanceHref} recoveryReady={recoveryReady}
+    recoverySiteOrigin={recoverySiteOrigin} supportEnabled={supportEnabled}
     billingEnabled={billingEnabled}>
     <p className="role-desk__eyebrow">Your public profile</p>
     <h1 id="profile-editor-title">Brand profile</h1>
