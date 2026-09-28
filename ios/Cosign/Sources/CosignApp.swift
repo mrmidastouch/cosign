@@ -12,8 +12,8 @@ struct CosignApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_ONBOARDING_PREVIEW") as? String == "YES" {
-                OnboardingPreviewGateView()
+            if NativeEmailAuthConfiguration.accountEntryEnabled {
+                AccountEntryGateView()
             } else {
                 FoundationView()
             }
@@ -21,7 +21,7 @@ struct CosignApp: App {
     }
 }
 
-private struct OnboardingPreviewGateView: View {
+private struct AccountEntryGateView: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("cosign.onboardingIntro.completed.v1") private var introCompleted = false
     @State private var checked = false
@@ -112,7 +112,7 @@ private struct OnboardingPreviewGateView: View {
                         .padding(.trailing, 12)
                         .padding(.top, 8)
                     }
-            } else if Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_EMAIL_AUTH_PREVIEW") as? String == "YES" {
+            } else if NativeEmailAuthConfiguration.accountEntryEnabled {
                 if introCompleted {
                     EmailAuthPreviewView(
                         accountlessDemoPreviewAvailable: accountlessDemoPreviewAvailable,

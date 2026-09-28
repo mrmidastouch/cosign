@@ -55,6 +55,27 @@ assert_release_feature_flags_disabled() {
 
 assert_release_feature_flags_disabled
 
+assert_production_email_auth_defaults_disabled() {
+    for setting in COSIGN_ENABLE_EMAIL_SIGNUP COSIGN_ENABLE_EMAIL_RECOVERY; do
+        project_value=$(awk -v name="$setting" '$1 == name ":" && $2 == "NO" { print $2 }' ios/project.yml | sort -u)
+        release_value=$(awk -v name="$setting" '$1 == name && $2 == "=" { print $3 }' ios/Cosign/Config/Release.xcconfig | sort -u)
+        if [ "$project_value" != NO ] || [ "$release_value" != NO ]; then
+            printf 'iOS production must default %s off in XcodeGen and Release.xcconfig.\n' "$setting" >&2
+            exit 1
+        fi
+    done
+    printf '%s\n' 'Production signup and password recovery default to off until Auth callbacks and templates are verified.'
+}
+
+assert_production_email_auth_defaults_disabled
+
+if ! grep -Fq 'if NativeEmailAuthConfiguration.accountEntryEnabled {' ios/Cosign/Sources/CosignApp.swift \
+    || ! grep -Fq 'authPreviewEnabled || CosignBackend.productionAuthAvailable' ios/Cosign/Sources/CosignBackend.swift; then
+    printf 'iOS account entry must accept the QA preview or a validated production backend.\n' >&2
+    exit 1
+fi
+printf '%s\n' 'iOS account entry opens for Preview QA or a validated production backend.'
+
 assert_email_auth_gates() {
     scheme_name="$1"
     configuration_name="$2"

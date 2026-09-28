@@ -92,6 +92,13 @@ enum CosignBackend {
         get throws { try configuredClient.get() }
     }
 
+    static var productionAuthAvailable: Bool {
+        guard (Bundle.main.infoDictionary?["COSIGN_BACKEND_ENVIRONMENT"] as? String) == "production" else {
+            return false
+        }
+        return (try? configuration.get()) != nil
+    }
+
     static var publicClient: SupabaseClient {
         get throws { try configuredPublicClient.get() }
     }
@@ -255,15 +262,33 @@ enum NativeEmailAuthConfiguration {
             && info["COSIGN_ENABLE_EMAIL_AUTH_PREVIEW"] as? String == "YES"
     }
 
+    static var accountEntryEnabled: Bool {
+        authPreviewEnabled || CosignBackend.productionAuthAvailable
+    }
+
+    static var usesPreviewConfiguration: Bool { authPreviewEnabled }
+
+    private static func featureEnabled(previewKey: String, productionKey: String) -> Bool {
+        let info = Bundle.main.infoDictionary ?? [:]
+        if authPreviewEnabled {
+            return info[previewKey] as? String == "YES"
+        }
+        return CosignBackend.productionAuthAvailable && info[productionKey] as? String == "YES"
+    }
+
     static var recoveryEnabled: Bool {
-        authPreviewEnabled
-            && Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW") as? String == "YES"
+        featureEnabled(
+            previewKey: "COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW",
+            productionKey: "COSIGN_ENABLE_EMAIL_RECOVERY"
+        )
             && recoveryRedirectURL != nil
     }
 
     static var signupEnabled: Bool {
-        authPreviewEnabled
-            && Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_EMAIL_SIGNUP_PREVIEW") as? String == "YES"
+        featureEnabled(
+            previewKey: "COSIGN_ENABLE_EMAIL_SIGNUP_PREVIEW",
+            productionKey: "COSIGN_ENABLE_EMAIL_SIGNUP"
+        )
             && signupConfirmationRedirectURL != nil
     }
 
@@ -283,7 +308,7 @@ enum NativeEmailAuthConfiguration {
     }
 
     static func callbackKind(for url: URL) -> NativeEmailAuthCallbackKind? {
-        guard authPreviewEnabled,
+        guard accountEntryEnabled,
               let expected = callbackURL(path: "/recovery"),
               let incoming = URLComponents(url: url, resolvingAgainstBaseURL: false),
               incoming.scheme?.lowercased() == expected.scheme?.lowercased(),

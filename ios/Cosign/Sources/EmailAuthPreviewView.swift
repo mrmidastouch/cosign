@@ -150,7 +150,9 @@ struct EmailAuthPreviewView: View {
                                 providerChoices
                             }
 
-                            Text("Final Terms and Privacy policies are not published. Account deletion is not available in this preview.")
+                            Text(NativeEmailAuthConfiguration.usesPreviewConfiguration
+                                ? "Final Terms and Privacy policies are not published. Account deletion is not available in this preview."
+                                : "Final Terms and Privacy policies are not published. Account deletion is not available yet.")
                                 .font(.footnote)
                                 .foregroundStyle(muted)
                                 .frame(maxWidth: 360)
