@@ -4,7 +4,7 @@ Native SwiftUI specification for the iOS app. Preserve design parity while repla
 
 ## Navigation
 
-Creator: Desk, Board, Community, Deals, Training, Office. Brand: Desk, Campaigns, Creators, Contracts, Inbox. Staff-only preview switch may change which workspace shell is shown. Regular users do not receive that control.
+Creator: Desk, Board, Community, Deals, Training, Office. Brand: Desk, Campaigns, Creators, Contracts, Inbox. A separately provisioned Staff account can switch between both workspace sections. Creator and Brand accounts never receive that control. The section switch does not grant access to sensitive records or actions without their own server-side capability checks and audit coverage.
 
 ## Screen contracts
 
@@ -882,13 +882,13 @@ The prototype’s early appearance-choice screen is not part of current iOS onbo
 - Support light/dark, Dynamic Type, VoiceOver, Reduce Motion, keyboard, safe area.
 - Test fresh/empty accounts and realistic populated accounts separately.
 
-### ST-001 — Staff preview switch
+### ST-001 — Staff section switch
 
 - Role: Staff
 - Entry: Authorized staff header
 - Primary action: Switch view
 - Reference: 43-onboarding-brand-or-creator.jpg
-- Preserve: Staff-only top-right creator/brand preview switch; regular users never see.
+- Preserve: Staff-only top-right switch between the Creator and Brand sections; regular users never see it. Enforce Staff provisioning and each sensitive action on the server.
 - Data must come from shared server/service state.
 - Every consequential action must have disabled/loading/success/error/retry behavior.
 - Do not duplicate creator-side and brand-side records for the same campaign/deal/thread/payment.

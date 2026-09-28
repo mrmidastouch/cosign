@@ -30,8 +30,8 @@
     "lines": 1801
   },
   "06_IOS_APP_SPEC.md": {
-    "bytes": 45491,
-    "sha256": "21d06eeb1962013851820ee16f300098fd6e1d97ccfd361048729024a7493c0e",
+    "bytes": 45746,
+    "sha256": "85d80d0658d914f3061365c5d76313e5d5dce6e5282042c91a0a059615aba6dc",
     "lines": 913
   },
   "07_WEBSITE_SPEC.md": {
@@ -121,7 +121,7 @@
   },
   "24_ROUTE_SCREEN_REGISTER.md": {
     "bytes": 8345,
-    "sha256": "26f33aae81f759e846cf77f5911add9f1f91bb246eac714d1d41be98d0aa5fc3",
+    "sha256": "66a0cd4b99fadde6bf814724f7740cf73b87ce4825903b5f6665fd3bab7a9b44",
     "lines": 83
   },
   "25_SCREEN_STATE_CONTRACTS.md": {
@@ -191,7 +191,7 @@
   },
   "README.md": {
     "bytes": 2917,
-    "sha256": "8646d76ecb1cad9e4b0d3c980a48e64b304197267f8930308286a689ccdc8659",
+    "sha256": "fbea6973eacdc534ccb46a504663d9f0276b77c54d6b0cf102c968af13b25f06",
     "lines": 65
   }
 }
