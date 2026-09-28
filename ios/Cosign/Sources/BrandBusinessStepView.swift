@@ -171,11 +171,17 @@ struct BrandBusinessStepView: View {
                     .padding(.bottom, 18)
 
                     fieldLabel("Work email")
-                    TextField("name@company.com", text: $workEmail)
+                    TextField(
+                        text: $workEmail,
+                        prompt: Text("name@company.com").foregroundColor(muted)
+                    ) {
+                        Text("Work email")
+                    }
                         .keyboardType(.emailAddress)
                         .textContentType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .accessibilityHint("Required. Verification email delivery is not connected in this build.")
                         .brandField(dark: dark)
                         .disabled(busy)
                         .onChange(of: workEmail) { _, _ in clear("work_email") }
@@ -184,7 +190,12 @@ struct BrandBusinessStepView: View {
                         .padding(.bottom, 18)
 
                     fieldLabel("Website", optional: true)
-                    TextField("https://", text: $website)
+                    TextField(
+                        text: $website,
+                        prompt: Text("https://").foregroundColor(muted)
+                    ) {
+                        Text("Website")
+                    }
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -211,7 +222,12 @@ struct BrandBusinessStepView: View {
                     }
                     if customYears {
                         fieldLabel("Exact years").padding(.top, 12)
-                        TextField("5", text: $exactYears)
+                        TextField(
+                            text: $exactYears,
+                            prompt: Text("5").foregroundColor(muted)
+                        ) {
+                            Text("Exact years in business")
+                        }
                             .keyboardType(.numberPad)
                             .brandField(dark: dark)
                             .disabled(busy)
@@ -239,7 +255,12 @@ struct BrandBusinessStepView: View {
                     }
                     if customIndustry {
                         fieldLabel("Describe your focus").padding(.top, 12)
-                        TextField("Your focus", text: $industry)
+                        TextField(
+                            text: $industry,
+                            prompt: Text("Your focus").foregroundColor(muted)
+                        ) {
+                            Text("Describe your focus")
+                        }
                             .brandField(dark: dark)
                             .disabled(busy)
                             .onChange(of: industry) { _, _ in clear("industry") }
@@ -250,6 +271,8 @@ struct BrandBusinessStepView: View {
                     TextEditor(text: $about)
                         .scrollContentBackground(.hidden)
                         .frame(minHeight: 110)
+                        .accessibilityLabel("About the brand")
+                        .accessibilityHint("Optional")
                         .brandField(dark: dark)
                         .disabled(busy)
                         .padding(.bottom, 18)
