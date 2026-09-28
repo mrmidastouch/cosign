@@ -6,14 +6,17 @@ import {
   brandDeskPreviewReady, creatorDeskPreviewReady, onboardingPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadAccountSignupIdentities } from "@/lib/supabase/onboarding";
 import { loadBrandOnboardingResume, loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-function AccountAccessStatus({ title, detail, support = false }: { title: string; detail: string; support?: boolean }) {
-  return <>
+function AccountAccessStatus({ title, detail, support = false, appearance }: {
+  title: string; detail: string; support?: boolean; appearance: "light" | "dark" | "system";
+}) {
+  return <div className={`account-access-shell account-access-shell--${appearance}`}>
     <SiteHeader />
     <main id="main-content" tabIndex={-1} className="public-status" aria-labelledby="account-status-title">
       <p className="eyebrow">Your Cosign account</p>
@@ -30,7 +33,7 @@ function AccountAccessStatus({ title, detail, support = false }: { title: string
       <SignOutControl destination="/" placement="inline" />
     </main>
     <SiteFooter />
-  </>;
+  </div>;
 }
 
 export default async function WorkspaceEntryPage() {
@@ -38,12 +41,14 @@ export default async function WorkspaceEntryPage() {
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/auth?mode=signin");
 
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const identities = await loadAccountSignupIdentities(client);
   const onboardingReady = onboardingPreviewReady();
   if (identities.role === "conflict") {
     return <AccountAccessStatus
       title="We need to review your account access."
       detail="This account is linked to both Creator and Brand workspaces. Cosign accounts use one role, so contact support to restore the correct access."
+      appearance={appearance}
       support
     />;
   }
@@ -56,6 +61,7 @@ export default async function WorkspaceEntryPage() {
       detail={resume.kind === "creator_ready"
         ? "The Creator workspace is not open in this website preview yet. Your completed profile remains on your account."
         : "Your setup will resume at the saved step after the onboarding screens are enabled."}
+      appearance={appearance}
     />;
   }
   if (identities.role === "brand" && identities.brands.length > 0) {
@@ -65,6 +71,7 @@ export default async function WorkspaceEntryPage() {
       return <AccountAccessStatus
         title="Your Brand workspaces are saved."
         detail={`This account has ${identities.brands.length} Brand workspaces. Their saved setup can be resumed once onboarding is enabled.`}
+        appearance={appearance}
       />;
     }
     const resume = await loadBrandOnboardingResume(client);
@@ -75,6 +82,7 @@ export default async function WorkspaceEntryPage() {
       detail={resume.kind === "brand_ready"
         ? "The Brand workspace is not open in this website preview yet. Your completed setup remains on your account."
         : "Your setup will resume at the saved step after the onboarding screens are enabled."}
+      appearance={appearance}
     />;
   }
 
@@ -85,5 +93,6 @@ export default async function WorkspaceEntryPage() {
     detail={identities.role === "brand"
       ? "No owned Brand workspace is available in this website preview. Contact support if you expected to see one."
       : "Account setup is not open in this preview yet. You’re signed in to the website."}
+    appearance={appearance}
   />;
 }

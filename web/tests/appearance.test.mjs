@@ -683,6 +683,36 @@ test("Creator Community, friend messaging, and staff review follow the saved app
     /background:\s*var\(--staff-subtle\);\s*color:\s*var\(--staff-ink\)/);
 });
 
+test("signed-in account access status follows saved appearance across its public shell", () => {
+  const route = source("../src/app/app/page.tsx");
+  assert.match(route, /loadAppearance\(client\)/);
+  const statusCalls = [...route.matchAll(/<AccountAccessStatus\b[\s\S]*?\/>/g)];
+  assert.ok(statusCalls.length >= 4, "all account status outcomes use the shared shell");
+  for (const call of statusCalls) assert.match(call[0], /appearance=\{appearance\}/);
+  assert.match(route, /account-access-shell--\$\{appearance\}/);
+
+  const systemDark = appearanceCss.match(
+    /@media \(prefers-color-scheme: dark\)\s*\{\s*\.account-access-shell--system\s*\{([^}]*)\}/,
+  )?.[1] ?? "";
+  for (const [mode, rule] of [
+    ["light", cssRule(".account-access-shell")],
+    ["dark", cssRule(".account-access-shell--dark")],
+    ["device dark", systemDark],
+  ]) {
+    for (const [foregroundToken, backgroundToken, minimum] of [
+      ["--account-ink", "--account-surface", 4.5],
+      ["--account-muted", "--account-surface", 4.5],
+      ["--account-lilac-ink", "--account-surface", 4.5],
+      ["--account-primary-ink", "--account-lilac", 4.5],
+      ["--account-notice-ink", "--account-notice-bg", 4.5],
+      ["--account-notice-copy", "--account-notice-bg", 4.5],
+    ]) {
+      assert.ok(contrastRatio(declaredToken(rule, foregroundToken), declaredToken(rule, backgroundToken)) >= minimum,
+        `${mode} ${foregroundToken} on ${backgroundToken} meets ${minimum}:1`);
+    }
+  }
+});
+
 test("public pages follow dark device appearance with readable text and primary actions", () => {
   const darkPublicTheme = cssRule("body:has(.site-header)");
   const canvas = declaredColor(darkPublicTheme, "--surface");

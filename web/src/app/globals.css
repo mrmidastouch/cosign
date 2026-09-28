@@ -2771,3 +2771,92 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .staff-report__state--resolved { background: var(--staff-done-bg); color: var(--staff-done-ink); }
 .staff-report__details { background: var(--staff-subtle); color: var(--staff-ink); }
 .staff-report__actions .staff-report__primary { border-color: var(--staff-primary); background: var(--staff-primary); color: #fff; }
+
+.account-access-shell {
+  --account-ink: #17151c;
+  --account-muted: #676370;
+  --account-surface: #f7f6fb;
+  --account-surface-soft: #f0eff6;
+  --account-lilac: #725ddf;
+  --account-lilac-ink: #5e49c2;
+  --account-border: #e8e5ee;
+  --account-primary-ink: #fff;
+  --account-notice-bg: #f4f0fc;
+  --account-notice-border: #d9ccef;
+  --account-notice-ink: #33264d;
+  --account-notice-copy: #514466;
+  min-height: 100svh;
+  background: var(--account-surface);
+  color: var(--account-ink);
+}
+.account-access-shell--light { color-scheme: light; }
+.account-access-shell--dark {
+  --account-ink: #f6f3fc;
+  --account-muted: #c1b9ca;
+  --account-surface: #17151d;
+  --account-surface-soft: #211e29;
+  --account-lilac: #c8b9ff;
+  --account-lilac-ink: #c8b9ff;
+  --account-border: #4a4058;
+  --account-primary-ink: #17151d;
+  --account-notice-bg: #292433;
+  --account-notice-border: #55466e;
+  --account-notice-ink: #f2ebff;
+  --account-notice-copy: #cfc3e0;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .account-access-shell--system {
+    --account-ink: #f6f3fc;
+    --account-muted: #c1b9ca;
+    --account-surface: #17151d;
+    --account-surface-soft: #211e29;
+    --account-lilac: #c8b9ff;
+    --account-lilac-ink: #c8b9ff;
+    --account-border: #4a4058;
+    --account-primary-ink: #17151d;
+    --account-notice-bg: #292433;
+    --account-notice-border: #55466e;
+    --account-notice-ink: #f2ebff;
+    --account-notice-copy: #cfc3e0;
+    color-scheme: dark;
+  }
+}
+.account-access-shell {
+  --ink: var(--account-ink);
+  --muted: var(--account-muted);
+  --surface: var(--account-surface);
+  --surface-soft: var(--account-surface-soft);
+  --lilac: var(--account-lilac);
+  --lilac-ink: var(--account-lilac-ink);
+  --border: var(--account-border);
+}
+.account-access-shell .public-status { color: var(--account-ink); }
+.account-access-shell.account-access-shell .public-status p { color: var(--account-muted); }
+.account-access-shell.account-access-shell .public-status__notice {
+  border-color: var(--account-notice-border);
+  background: var(--account-notice-bg);
+  color: var(--account-notice-ink);
+}
+.account-access-shell.account-access-shell .public-status__notice p { color: var(--account-notice-copy); }
+.account-access-shell.account-access-shell .site-nav .site-nav__auth {
+  border-color: var(--account-border);
+  background: var(--account-surface-soft);
+  color: var(--account-ink);
+}
+.account-access-shell.account-access-shell .site-nav .site-nav__auth--primary {
+  border-color: var(--account-lilac);
+  background: var(--account-lilac);
+  color: var(--account-primary-ink);
+}
+.account-access-shell.account-access-shell .site-nav .site-nav__auth--primary:hover,
+.account-access-shell.account-access-shell .site-nav .site-nav__auth--primary:focus-visible {
+  border-color: var(--account-lilac);
+  background: var(--account-lilac);
+  color: var(--account-primary-ink);
+}
+body:has(.site-header) .account-access-shell--light .site-header .wordmark { filter: none; }
+body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filter: brightness(0) invert(1); }
+@media (prefers-color-scheme: dark) {
+  body:has(.site-header) .account-access-shell--system .site-header .wordmark { filter: brightness(0) invert(1); }
+}
