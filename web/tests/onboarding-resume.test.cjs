@@ -23,9 +23,18 @@ function fakeClient({
   profiles = {},
   creatorDrafts = {},
   brandDrafts = {},
+  staffAccount = false,
+  staffRpcError = null,
 } = {}) {
   const calls = [];
   const client = {
+    rpc(name) {
+      calls.push({ rpc: name });
+      if (name !== "has_current_staff_account") {
+        return Promise.resolve({ data: null, error: new Error(`Unexpected RPC ${name}`) });
+      }
+      return Promise.resolve({ data: staffAccount, error: staffRpcError });
+    },
     auth: {
       getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: null }),
     },
@@ -88,6 +97,36 @@ test("signed-out users cannot resolve onboarding state", async () => {
   const { client, calls } = fakeClient({ userId: null });
   await assert.rejects(loadCreatorOnboardingResume(client), /Authentication is required/);
   assert.equal(calls.length, 0);
+});
+
+test("Staff identity lookup stays off unless the migration-backed switch is enabled", async () => {
+  const original = process.env.NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH;
+  delete process.env.NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH;
+  try {
+    const disabled = fakeClient({ staffAccount: true });
+    assert.equal((await loadAccountSignupIdentities(disabled.client)).role, "unassigned");
+    assert.equal(disabled.calls.some(({ rpc }) => rpc === "has_current_staff_account"), false);
+
+    process.env.NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH = "true";
+    const enabled = fakeClient({ staffAccount: true });
+    assert.equal((await loadAccountSignupIdentities(enabled.client)).role, "staff");
+    assert.equal(enabled.calls.some(({ rpc }) => rpc === "has_current_staff_account"), true);
+
+    const conflict = fakeClient({
+      creator: { profile_id: "creator-1", onboarding_state: "in_progress" },
+      staffAccount: true,
+    });
+    assert.equal((await loadAccountSignupIdentities(conflict.client)).role, "conflict");
+
+    const unavailable = fakeClient({ staffRpcError: new Error("RPC unavailable") });
+    await assert.rejects(loadAccountSignupIdentities(unavailable.client), /RPC unavailable/);
+
+    const regular = fakeClient();
+    assert.equal((await loadAccountSignupIdentities(regular.client)).role, "unassigned");
+  } finally {
+    if (original === undefined) delete process.env.NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH;
+    else process.env.NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH = original;
+  }
 });
 
 test("Brand membership history prevents a second Creator role, including revoked memberships", async () => {

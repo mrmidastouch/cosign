@@ -1525,6 +1525,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      has_current_staff_account: {
+        Args: never
+        Returns: boolean
+      }
       accept_campaign_application: {
         Args: {
           p_application_id: string

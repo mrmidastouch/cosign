@@ -9,6 +9,9 @@ test("signup identity selects exactly one account section", () => {
   assert.equal(resolveAccountRole(false, true), "brand");
   assert.equal(resolveAccountRole(false, false), "unassigned");
   assert.equal(resolveAccountRole(true, true), "conflict");
+  assert.equal(resolveAccountRole(false, false, true), "staff");
+  assert.equal(resolveAccountRole(true, false, true), "conflict");
+  assert.equal(resolveAccountRole(false, true, true), "conflict");
 });
 
 test("regular account roles cannot enter the other section or a dual-role route", () => {
@@ -18,6 +21,8 @@ test("regular account roles cannot enter the other section or a dual-role route"
   assert.equal(accountRoleAllowsSection("brand", "brand"), true);
   assert.equal(accountRoleAllowsSection("conflict", "creator"), false);
   assert.equal(accountRoleAllowsSection("conflict", "brand"), false);
+  assert.equal(accountRoleAllowsSection("staff", "creator"), true);
+  assert.equal(accountRoleAllowsSection("staff", "brand"), true);
 });
 
 test("every private Creator and Brand route tree uses the server-side account-role gate", () => {

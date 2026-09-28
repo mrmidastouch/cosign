@@ -61,6 +61,27 @@ assert_email_auth_gates() {
 assert_email_auth_gates Cosign Release NO
 assert_email_auth_gates 'Cosign Demo' Preview YES
 
+assert_staff_workspace_switch_disabled() {
+    scheme_name="$1"
+    configuration_name="$2"
+    build_settings=$(xcodebuild \
+        -project ios/Cosign.xcodeproj \
+        -scheme "$scheme_name" \
+        -configuration "$configuration_name" \
+        -showBuildSettings 2>/dev/null)
+    actual_value=$(printf '%s\n' "$build_settings" \
+        | awk '$1 == "COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH" && $2 == "=" { print $3 }' \
+        | sort -u)
+    if [ "$actual_value" != NO ]; then
+        printf '%s (%s) must keep the Staff section switch disabled until hosted migration verification.\n' \
+            "$scheme_name" "$configuration_name" >&2
+        exit 1
+    fi
+}
+
+assert_staff_workspace_switch_disabled Cosign Release
+assert_staff_workspace_switch_disabled 'Cosign Demo' Preview
+
 assert_backend_config() {
     scheme_name="$1"
     configuration_name="$2"

@@ -47,11 +47,12 @@ export default async function WorkspaceEntryPage() {
   if (identities.role === "conflict") {
     return <AccountAccessStatus
       title="We need to review your account access."
-      detail="This account is linked to both Creator and Brand workspaces. Cosign accounts use one role, so contact support to restore the correct access."
+      detail="This account has conflicting Creator, Brand, or Staff assignments. These roles are separate, so contact support to restore the correct access."
       appearance={appearance}
       support
     />;
   }
+  if (identities.role === "staff") redirect("/app/creator/desk");
   if (identities.role === "creator" && identities.creator) {
     const resume = await loadCreatorOnboardingResume(client);
     if (resume.kind === "creator_ready" && creatorDeskPreviewReady()) redirect("/app/creator/desk");

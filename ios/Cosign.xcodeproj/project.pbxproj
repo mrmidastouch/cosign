@@ -25,6 +25,7 @@
 		1E683A1031C2BCE184A52A8A /* OnboardingStartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 783486735E9CD1C0DA40E139 /* OnboardingStartView.swift */; };
 		259B0E15F99FD81907C2EDB7 /* CampaignApplicationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5601CC3E70C8C62D7FD819D5 /* CampaignApplicationService.swift */; };
 		28DB871F73EC7C4494EA17E7 /* CosignApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C15FB0F0FDC4833E828170F /* CosignApp.swift */; };
+		2DC04E48183C075FE6BDBCDB /* StaffWorkspaceSwitchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63C774BF04246A83E9F1D5B9 /* StaffWorkspaceSwitchView.swift */; };
 		2FA0F5F041F8660D3C8DB676 /* BrandContractsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2D93BD51BF6620C2E1FD5A5 /* BrandContractsView.swift */; };
 		30735BA0CAA17C415DB9201A /* DealMessageAttemptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3953DA06CA94F2547D33B7F3 /* DealMessageAttemptStore.swift */; };
 		330E622B2F321AA8BDBEEB98 /* CampaignApplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BB5457838125A96029E25BA /* CampaignApplicationView.swift */; };
@@ -163,6 +164,7 @@
 		5B45382C0919D86284DFD80F /* CreatorProfileAccountsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorProfileAccountsView.swift; sourceTree = "<group>"; };
 		5D706F2534D7FA7A4264DC77 /* Preview.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Preview.xcconfig; sourceTree = "<group>"; };
 		5FCE3A063612C39FBF39127F /* NativeAuthCallbackURL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAuthCallbackURL.swift; sourceTree = "<group>"; };
+		63C774BF04246A83E9F1D5B9 /* StaffWorkspaceSwitchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaffWorkspaceSwitchView.swift; sourceTree = "<group>"; };
 		6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignSnapshotService.swift; sourceTree = "<group>"; };
 		6A72B19DA945E2215DC86297 /* CreatorBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorBoardView.swift; sourceTree = "<group>"; };
 		6C15FB0F0FDC4833E828170F /* CosignApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosignApp.swift; sourceTree = "<group>"; };
@@ -330,6 +332,7 @@
 				AC2CB357D7FA399866FF6979 /* PublishedProfileView.swift */,
 				52B6E7B202E0288401A97398 /* RoleDeskViews.swift */,
 				54120153CA6D0B17D75340A9 /* ShopMediaService.swift */,
+				63C774BF04246A83E9F1D5B9 /* StaffWorkspaceSwitchView.swift */,
 				9344992BF7AADEB5176E6B3F /* SupportTicketAttemptStore.swift */,
 				F0DF3D3C4EF0DA1F081299C3 /* SupportTicketsService.swift */,
 				454A5F917D069166D033A7DC /* SupportTicketsView.swift */,
@@ -581,6 +584,7 @@
 				A11F6C8FDFF49A36159CA5B6 /* PublishedProfileView.swift in Sources */,
 				E591D75BB7613FC2AC7391C7 /* RoleDeskViews.swift in Sources */,
 				CD82624E8EC95AB1C9AC8C97 /* ShopMediaService.swift in Sources */,
+				2DC04E48183C075FE6BDBCDB /* StaffWorkspaceSwitchView.swift in Sources */,
 				B9BEDFC5F6284CA580363043 /* SupportTicketAttemptStore.swift in Sources */,
 				809B67887A641D43268152F1 /* SupportTicketsService.swift in Sources */,
 				CB0BEBC33777BE42D6DFC44A /* SupportTicketsView.swift in Sources */,
@@ -705,6 +709,7 @@
 				COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = NO;
 				COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW = NO;
+				COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH = NO;
 				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;
 				COSIGN_SITE_ORIGIN = "";
 				INFOPLIST_FILE = Cosign/Info.plist;
@@ -939,6 +944,7 @@
 				COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = YES;
 				COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW = NO;
+				COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH = NO;
 				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;
 				COSIGN_SITE_ORIGIN = "";
 				INFOPLIST_FILE = Cosign/Info.plist;
@@ -988,6 +994,7 @@
 				COSIGN_ENABLE_NOTIFICATION_PREFERENCES_PREVIEW = NO;
 				COSIGN_ENABLE_ONBOARDING_PREVIEW = NO;
 				COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW = NO;
+				COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH = NO;
 				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;
 				COSIGN_SITE_ORIGIN = "";
 				INFOPLIST_FILE = Cosign/Info.plist;

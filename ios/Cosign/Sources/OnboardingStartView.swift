@@ -95,6 +95,7 @@ struct OnboardingStartView: View {
         case loading
         case loadError
         case roleConflict
+        case staffWorkspace
         case brandWorkspaceUnavailable
         case role
         case checking(SignupRole)
@@ -148,9 +149,11 @@ struct OnboardingStartView: View {
             case .roleConflict:
                 statusView(
                     title: "This account has conflicting workspace access.",
-                    message: "Cosign accounts are either Creator or Brand. Contact support so we can review the account and restore the correct access.",
+                    message: "Creator, Brand, and Staff assignments are separate. Contact support so we can review the account and restore the correct access.",
                     actionTitle: "Contact Cosign support"
                 ) { openSupport() }
+            case .staffWorkspace:
+                StaffWorkspaceSwitchView(appearance: effectiveAppearance)
             case .brandWorkspaceUnavailable:
                 statusView(
                     title: "No Brand workspace is available.",
@@ -326,6 +329,8 @@ struct OnboardingStartView: View {
             switch identities.role {
             case .conflict:
                 stage = .roleConflict
+            case .staff:
+                stage = .staffWorkspace
             case .creator:
                 guard identities.creator != nil else { throw OnboardingResumeError.inconsistentState }
                 await chooseRole(.creator)

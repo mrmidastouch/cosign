@@ -5,6 +5,7 @@ private enum DeskRouteState {
     case checking
     case failed
     case onboarding
+    case staff
     case creator
     case brand(UUID, String)
     case chooseBrand([BrandWorkspaceOption])
@@ -42,6 +43,8 @@ struct AuthenticatedWorkspaceRouterView: View {
                 }
             case .onboarding:
                 OnboardingStartView(actions: .live)
+            case .staff:
+                StaffWorkspaceSwitchView(appearance: appearance)
             case .creator:
                 if creatorDeskEnabled {
                     CreatorDeskView(appearance: appearance, onAppearanceChanged: { appearance = $0 })
@@ -93,8 +96,12 @@ struct AuthenticatedWorkspaceRouterView: View {
                 }
                 return
             }
-            // New accounts use the shared role route. A dual-role account is
-            // not given a workspace switch in its Desk navigation.
+            if identities.role == .staff {
+                route = .staff
+                return
+            }
+            // New accounts use the shared role route; conflicting assignments
+            // are handled by onboarding's support state.
             route = .onboarding
         } catch {
             route = .failed

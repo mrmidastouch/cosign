@@ -36,6 +36,14 @@ test("web preview flags are documented as default-off environment settings", () 
   }
 });
 
+test("Staff section access is a documented default-off flag", () => {
+  const environment = readFileSync(path.join(repoRoot, "web/.env.example"), "utf8");
+  const sourceFiles = filesUnder(path.join(repoRoot, "web/src"), new Set([".js", ".jsx", ".ts", ".tsx"]));
+  assert.ok(sourceFiles.some((filePath) =>
+    readFileSync(filePath, "utf8").includes("NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH")));
+  assert.match(environment, /^NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH=false$/m);
+});
+
 test("iOS preview flags are plumbed through Info.plist and XcodeGen with default-off values", () => {
   const sourceFiles = filesUnder(path.join(repoRoot, "ios/Cosign/Sources"), new Set([".swift"]));
   const sourceFlags = previewFlagsInFiles(sourceFiles);
@@ -53,6 +61,16 @@ test("iOS preview flags are plumbed through Info.plist and XcodeGen with default
     assert.match(generatedProject, new RegExp(`^\\s*${flag} = NO;$`, "m"),
       `${flag} must default to off in the checked-in Xcode project used by CI`);
   }
+});
+
+test("iOS Staff section access is plumbed through Info.plist and defaults off", () => {
+  const infoPlist = readFileSync(path.join(repoRoot, "ios/Cosign/Info.plist"), "utf8");
+  const projectYml = readFileSync(path.join(repoRoot, "ios/project.yml"), "utf8");
+  const generatedProject = readFileSync(path.join(repoRoot, "ios/Cosign.xcodeproj/project.pbxproj"), "utf8");
+  assert.match(infoPlist, /<key>COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH<\/key>\s*<string>\$\(COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH\)<\/string>/);
+  assert.match(projectYml, /^\s{8}COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH: "\$\(COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH\)"$/m);
+  assert.match(projectYml, /^\s{8}COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH: NO$/m);
+  assert.match(generatedProject, /^\s*COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH = NO;$/m);
 });
 
 test("iOS defaults are fail-closed and the approved QA project uses production validation", () => {

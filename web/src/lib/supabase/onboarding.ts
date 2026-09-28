@@ -60,6 +60,16 @@ export async function loadAccountSignupIdentities(
   if (brandsResult.error) throw brandsResult.error;
   if (membershipsResult.error) throw membershipsResult.error;
 
+  // This public build flag only controls whether clients query the Staff role
+  // signal. Authorization remains in the database; the private Staff table is
+  // never exposed to clients. Keep it off until the migration is deployed.
+  let hasStaffAccount = false;
+  if (process.env.NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH === "true") {
+    const { data, error } = await client.rpc("has_current_staff_account");
+    if (error) throw error;
+    hasStaffAccount = data === true;
+  }
+
   const brands = brandsResult.data ?? [];
   const creator = creatorResult.data;
   const hasBrandAccount = brands.length > 0 || (membershipsResult.data?.length ?? 0) > 0;
@@ -75,7 +85,7 @@ export async function loadAccountSignupIdentities(
       workspaceId: brand.id,
       profileId: brand.profile_id,
     })),
-    role: resolveAccountRole(creator !== null, hasBrandAccount),
+    role: resolveAccountRole(creator !== null, hasBrandAccount, hasStaffAccount),
   };
 }
 

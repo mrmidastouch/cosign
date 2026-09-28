@@ -140,20 +140,23 @@ struct AccountSignupIdentities {
     let creator: Creator?
     let brands: [BrandSignupIdentity]
     let hasBrandRole: Bool
+    let hasStaffRole: Bool
 
     var role: CosignAccountRole {
-        switch (creator != nil, hasBrandRole) {
-        case (true, true): .conflict
-        case (true, false): .creator
-        case (false, true): .brand
-        case (false, false): .unassigned
+        if (creator != nil && hasBrandRole) || (hasStaffRole && (creator != nil || hasBrandRole)) {
+            return .conflict
         }
+        if hasStaffRole { return .staff }
+        if creator != nil { return .creator }
+        if hasBrandRole { return .brand }
+        return .unassigned
     }
 }
 
 enum CosignAccountRole: Equatable {
     case creator
     case brand
+    case staff
     case conflict
     case unassigned
 }
@@ -320,13 +323,28 @@ enum IdentityService {
             .limit(1)
             .execute()
             .value
+        let hasStaffRole: Bool
+        if staffWorkspaceSwitchEnabled {
+            hasStaffRole = try await CosignBackend.client
+                .rpc("has_current_staff_account")
+                .execute()
+                .value
+        } else {
+            hasStaffRole = false
+        }
         return AccountSignupIdentities(
             creator: creator.map {
                 .init(profileID: $0.profile_id, onboardingState: $0.onboarding_state)
             },
             brands: brands.map { .init(workspaceID: $0.id, profileID: $0.profile_id) },
-            hasBrandRole: !brands.isEmpty || !memberships.isEmpty
+            hasBrandRole: !brands.isEmpty || !memberships.isEmpty,
+            hasStaffRole: hasStaffRole
         )
+    }
+
+    private static var staffWorkspaceSwitchEnabled: Bool {
+        let value = Bundle.main.object(forInfoDictionaryKey: "COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH")
+        return value as? String == "YES" || value as? Bool == true
     }
 
     static func beginCreatorSignup(
