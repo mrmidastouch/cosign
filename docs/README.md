@@ -20,7 +20,7 @@ Initial pack generated 2026-09-23 from the founder handoff, build decisions, pro
 | `00_GOAL.md` | 51 | 371 |
 | `01_AGENTS.md` | 70 | 614 |
 | `02_BUILD_DECISIONS.md` | 525 | 3,857 |
-| `03_CURRENT_STATE.md` | 236 | 15,592 |
+| `03_CURRENT_STATE.md` | 236 | 15,612 |
 | `04_PRODUCT_SCOPE.md` | 40 | 234 |
 | `05_DESIGN_PARITY.md` | 1,801 | 9,845 |
 | `06_IOS_APP_SPEC.md` | 913 | 5,706 |

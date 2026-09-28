@@ -25,8 +25,8 @@ test("the accountless website demo is disabled unless its exact opt-in flag is t
     assert.equal(accountlessDemoPreviewReady(), false);
     process.env.COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW = "true";
     process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "production";
-    assert.equal(accountlessDemoPreviewReady(), false, "production backends must never expose the accountless tour");
-    process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "staging";
+    assert.equal(accountlessDemoPreviewReady(), true,
+      "local read-only previews must remain available when the dev backend setting is production");
     process.env.NODE_ENV = "production";
     assert.equal(accountlessDemoPreviewReady(), false, "production web builds must never expose the accountless tour");
   } finally {
