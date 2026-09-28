@@ -2,6 +2,11 @@
 select set_config('cosign.test.brand_workspace_id', (
   select id::text from public.brand_workspaces
   where created_by_user_id = '00000000-0000-0000-0000-000000000006'
+    and id in (
+      select brand_workspace_id from public.deals
+      where creator_user_id = '00000000-0000-0000-0000-000000000001'
+    )
+  order by id
   limit 1
 ), false);
 select set_config('cosign.test.deal_one_id', (

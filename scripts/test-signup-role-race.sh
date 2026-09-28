@@ -15,7 +15,9 @@ insert into auth.users (id) values
   ('00000000-0000-0000-0000-000000000013'),
   ('00000000-0000-0000-0000-000000000014'),
   ('00000000-0000-0000-0000-000000000015'),
-  ('00000000-0000-0000-0000-000000000016');
+  ('00000000-0000-0000-0000-000000000016'),
+  ('e8000000-0000-0000-0000-000000000001'),
+  ('e8000000-0000-0000-0000-000000000002');
 SQL
 
 run_role_race() {
@@ -241,3 +243,140 @@ run_handle_race creator brand creator_wins \
 run_handle_race brand creator brand_wins \
   00000000-0000-0000-0000-000000000015 \
   00000000-0000-0000-0000-000000000016
+
+run_staff_role_race() {
+  local first_actor="$1"
+  local signup_role="$2"
+  local suffix="$3"
+  local account_user="$4"
+  local first_ready="$race_dir/${suffix}_staff_first_ready"
+  local second_app="cosign_staff_role_${suffix}_second"
+  local signup_handle="staff_role_${suffix}"
+
+  if [[ "$first_actor" == "signup" ]]; then
+    PGAPPNAME="cosign_staff_role_${suffix}_first" \
+      psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 \
+        > "$race_dir/${suffix}_staff_first.log" 2>&1 <<SQL &
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '$account_user', true);
+select public.begin_${signup_role}_signup('$signup_handle', 'Staff Race Winner');
+\\! touch "$first_ready"
+select pg_sleep(5);
+commit;
+SQL
+  else
+    PGAPPNAME="cosign_staff_role_${suffix}_first" \
+      psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 \
+        > "$race_dir/${suffix}_staff_first.log" 2>&1 <<SQL &
+begin;
+insert into cosign_private.staff_accounts (user_id) values ('$account_user');
+\\! touch "$first_ready"
+select pg_sleep(5);
+commit;
+SQL
+  fi
+  local first_pid=$!
+
+  for _ in {1..60}; do
+    [[ -f "$first_ready" ]] && break
+    sleep 0.1
+  done
+  if [[ ! -f "$first_ready" ]]; then
+    wait "$first_pid" || true
+    cat "$race_dir/${suffix}_staff_first.log"
+    echo "${first_actor} did not reach its uncommitted Staff-role hold" >&2
+    exit 1
+  fi
+
+  if [[ "$first_actor" == "signup" ]]; then
+    PGAPPNAME="$second_app" \
+      psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 \
+        > "$race_dir/${suffix}_staff_second.log" 2>&1 <<SQL &
+begin;
+do \$do\$
+declare v_conflict boolean := false;
+begin
+  begin
+    insert into cosign_private.staff_accounts (user_id) values ('$account_user');
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'account_role_conflict' then raise; end if;
+    v_conflict := true;
+  end;
+  if not v_conflict then raise exception 'concurrent Staff grant was accepted'; end if;
+  raise notice 'staff_role_conflict PASS';
+end;
+\$do\$;
+commit;
+SQL
+  else
+    PGAPPNAME="$second_app" \
+      psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 \
+        > "$race_dir/${suffix}_staff_second.log" 2>&1 <<SQL &
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '$account_user', true);
+do \$do\$
+declare v_conflict boolean := false;
+begin
+  begin
+    perform public.begin_${signup_role}_signup('$signup_handle', 'Staff Race Loser');
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'account_role_conflict' then raise; end if;
+    v_conflict := true;
+  end;
+  if not v_conflict then raise exception 'signup crossed an active Staff account'; end if;
+  raise notice 'staff_role_conflict PASS';
+end;
+\$do\$;
+commit;
+SQL
+  fi
+  local second_pid=$!
+
+  local blocked=0
+  for _ in {1..60}; do
+    local waiting
+    waiting="$(psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 \
+      -c "select count(*) from pg_stat_activity where application_name = '$second_app' and wait_event_type = 'Lock' and wait_event = 'advisory'")"
+    if [[ "$waiting" == '1' ]]; then blocked=1; break; fi
+    sleep 0.1
+  done
+
+  wait "$second_pid"
+  wait "$first_pid"
+  [[ "$blocked" == '1' ]] || {
+    cat "$race_dir/${suffix}_staff_second.log"
+    echo "second ${signup_role} or Staff operation did not wait on the shared account-role lock" >&2
+    exit 1
+  }
+  grep -Fq 'staff_role_conflict PASS' "$race_dir/${suffix}_staff_second.log"
+
+  local result
+  result="$(psql "$COSIGN_TEST_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 <<SQL
+select
+  (select count(*)::text from public.creator_accounts where user_id = '$account_user')
+  || ':' || (select count(*)::text from public.brand_workspaces where created_by_user_id = '$account_user')
+  || ':' || (select count(*)::text from cosign_private.staff_accounts
+      where user_id = '$account_user' and revoked_at is null)
+  || ':' || (select count(*)::text from public.profiles where owner_user_id = '$account_user')
+  || ':' || (select count(*)::text from public.audit_events where actor_user_id = '$account_user'
+      and action in ('creator_signup_started', 'brand_signup_started'));
+SQL
+  )"
+
+  local expected
+  if [[ "$first_actor" == "signup" ]]; then
+    if [[ "$signup_role" == "creator" ]]; then expected="1:0:0:1:1"; else expected="0:1:0:1:1"; fi
+  else
+    expected="0:0:1:0:0"
+  fi
+  if [[ "$result" != "$expected" ]]; then
+    echo "Unexpected Staff/${signup_role} race state; expected $expected, got $result" >&2
+    exit 1
+  fi
+  echo "${first_actor}_${signup_role}_staff_account_role_race PASS"
+}
+
+run_staff_role_race signup creator creator_wins_staff  e8000000-0000-0000-0000-000000000001
+run_staff_role_race staff brand staff_wins_brand      e8000000-0000-0000-0000-000000000002

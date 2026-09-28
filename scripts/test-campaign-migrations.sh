@@ -112,11 +112,13 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/tests/brand_contract_templates.sql \
   -f supabase/tests/security_definer_configuration.sql
 
-# Migration 57 is timestamped after migrations 1–56. Apply it only after the
-# full preceding schema chain so CI exercises the same order as Supabase.
+# Migrations 57 and 58 are timestamped after migrations 1–56. Apply them only
+# after the full preceding schema chain so CI exercises the same order as Supabase.
 psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260928022503_prevent_cross_role_signup.sql \
   -f supabase/tests/begin_signup_role_guard.sql \
+  -f supabase/migrations/20260928185852_staff_workspace_access.sql \
+  -f supabase/tests/staff_workspace_access.sql \
   -f supabase/tests/security_definer_configuration.sql
 
 bash scripts/test-accept-capacity-race.sh
