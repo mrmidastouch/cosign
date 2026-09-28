@@ -55,19 +55,26 @@ test("iOS preview flags are plumbed through Info.plist and XcodeGen with default
   }
 });
 
-test("iOS Release uses production backend validation while Debug and Preview stay development", () => {
+test("iOS defaults are fail-closed and the approved QA project uses production validation", () => {
   const projectYml = readFileSync(path.join(repoRoot, "ios/project.yml"), "utf8");
   const generatedProject = readFileSync(path.join(repoRoot, "ios/Cosign.xcodeproj/project.pbxproj"), "utf8");
   const releaseConfig = readFileSync(path.join(repoRoot, "ios/Cosign/Config/Release.xcconfig"), "utf8");
   const previewConfig = readFileSync(path.join(repoRoot, "ios/Cosign/Config/Preview.xcconfig"), "utf8");
+  const localBackendGenerator = readFileSync(path.join(repoRoot, "ios/scripts/configure-local-backend.py"), "utf8");
   assert.match(projectYml, /^      Release: Cosign\/Config\/Release\.xcconfig$/m,
     "XcodeGen must attach the production xcconfig to the app Release configuration");
   assert.match(projectYml, /^      Preview: Cosign\/Config\/Preview\.xcconfig$/m,
-    "XcodeGen must attach the development xcconfig to QA Preview");
+    "XcodeGen must attach the QA fallback xcconfig to Preview");
   assert.match(releaseConfig, /^COSIGN_BACKEND_ENVIRONMENT = production$/m,
     "the app Release xcconfig must validate against production");
   assert.match(previewConfig, /^COSIGN_BACKEND_ENVIRONMENT = development$/m,
-    "QA Preview must retain development backend validation");
+    "Preview must fail closed to development when no local backend is configured");
+  assert.match(localBackendGenerator, /APPROVED_HOST = "hecmarjdbxnconcipnxp\.supabase\.co"/,
+    "the local QA backend must be restricted to the approved Cosign project");
+  assert.match(localBackendGenerator, /"COSIGN_BACKEND_ENVIRONMENT = production\\n"/,
+    "the local QA build must use production validation when it includes the approved production host");
+  assert.match(localBackendGenerator, /sb_publishable_\[A-Za-z0-9_\-\]\+/,
+    "the local QA backend must reject Supabase secret keys");
 
   assert.match(generatedProject, /baseConfigurationReference = [A-F0-9]+ \/\* Release\.xcconfig \*\//,
     "the checked-in Xcode app Release configuration must consume the production xcconfig");
