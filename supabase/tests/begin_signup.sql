@@ -153,7 +153,7 @@ begin
     raise exception 'revoked Brand membership was allowed to create a Creator account';
   end if;
   if exists (select 1 from public.profiles
-             where owner_user_id = '00000000-0000-0000-0000-000000000007')
+             where handle = 'revoked_brand_member')
       or exists (select 1 from public.creator_accounts
                  where user_id = '00000000-0000-0000-0000-000000000007') then
     raise exception 'rejected revoked-member signup left partial Creator records';
