@@ -6,7 +6,7 @@ import {
   brandDeskPreviewReady, creatorDeskPreviewReady, onboardingPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { loadOwnedSignupIdentities } from "@/lib/supabase/onboarding";
+import { loadAccountSignupIdentities } from "@/lib/supabase/onboarding";
 import { loadBrandOnboardingResume, loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export default async function WorkspaceEntryPage() {
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/auth?mode=signin");
 
-  const identities = await loadOwnedSignupIdentities(client);
+  const identities = await loadAccountSignupIdentities(client);
   const onboardingReady = onboardingPreviewReady();
   if (identities.role === "conflict") {
     return <AccountAccessStatus

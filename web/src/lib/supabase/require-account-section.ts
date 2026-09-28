@@ -2,7 +2,7 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import type { CosignWorkspaceSection } from "./account-role";
 import { accountRoleAllowsSection } from "./account-role";
-import { loadOwnedSignupIdentities } from "./onboarding";
+import { loadAccountSignupIdentities } from "./onboarding";
 import { createServerSupabaseClient } from "./server";
 
 export async function requireAccountSection(section: CosignWorkspaceSection) {
@@ -10,7 +10,7 @@ export async function requireAccountSection(section: CosignWorkspaceSection) {
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/auth?mode=signin");
 
-  const identities = await loadOwnedSignupIdentities(client);
+  const identities = await loadAccountSignupIdentities(client);
   if (identities.role === "unassigned") redirect("/onboarding");
   if (!accountRoleAllowsSection(identities.role, section)) notFound();
 

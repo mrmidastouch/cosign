@@ -19,10 +19,10 @@ import { loadAppearance, type Appearance } from "@/lib/supabase/appearance";
 import {
   beginBrandSignup,
   beginCreatorSignup,
-  loadOwnedSignupIdentities,
+  loadAccountSignupIdentities,
   type BrandSignupIdentity,
   type CreatorSignupIdentity,
-  type OwnedSignupIdentities,
+  type AccountSignupIdentities,
 } from "@/lib/supabase/onboarding";
 import {
   loadBrandOnboardingResume,
@@ -47,7 +47,7 @@ import {
 
 export type OnboardingStartServices = {
   loadAppearance: () => Promise<Appearance | null>;
-  loadOwnedSignupIdentities: () => Promise<OwnedSignupIdentities>;
+  loadAccountSignupIdentities: () => Promise<AccountSignupIdentities>;
   loadCreatorResume: () => Promise<CreatorOnboardingResume>;
   loadCreatorConnections: () => Promise<CreatorSocialConnection[]>;
   loadBrandResume: (workspaceId?: string) => Promise<BrandOnboardingResume>;
@@ -91,7 +91,7 @@ export function ConnectedOnboardingStart({ deskReady }: {
     const client = createBrowserSupabaseClient();
     return {
       loadAppearance: () => loadAppearance(client),
-      loadOwnedSignupIdentities: () => loadOwnedSignupIdentities(client),
+      loadAccountSignupIdentities: () => loadAccountSignupIdentities(client),
       loadCreatorResume: () => loadCreatorOnboardingResume(client),
       loadCreatorConnections: async () => {
         const { data, error } = await client.auth.getUser();
@@ -165,7 +165,7 @@ export function OnboardingStart({ services, deskReady }: {
       try {
         const [stored, identities] = await Promise.all([
           services.loadAppearance(),
-          services.loadOwnedSignupIdentities(),
+          services.loadAccountSignupIdentities(),
         ]);
         if (!active || token !== checkToken.current) return;
         setAppearance(stored);
@@ -307,7 +307,7 @@ export function OnboardingStart({ services, deskReady }: {
     return (
       <main className="onboarding-start__status" aria-labelledby="onboarding-brand-unavailable-title">
         <h1 id="onboarding-brand-unavailable-title">No Brand workspace is available.</h1>
-        <p>This account is assigned to the Brand section, but no owned workspace can be resumed here. Contact support if you think this is a mistake.</p>
+        <p>This account is assigned to the Brand section, but no workspace you can currently access can be resumed here. Contact support if you think this is a mistake.</p>
         <a href="https://discord.gg/GXcPAjk84h" target="_blank" rel="noreferrer">Contact Cosign support on Discord</a>
       </main>
     );

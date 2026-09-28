@@ -9,7 +9,7 @@ const {
   process.env.COSIGN_RESUME_TEST_BUILD_DIR,
   "lib/supabase/onboarding-resume.js",
 ));
-const { loadOwnedSignupIdentities } = require(path.join(
+const { loadAccountSignupIdentities } = require(path.join(
   process.env.COSIGN_RESUME_TEST_BUILD_DIR,
   "lib/supabase/onboarding.js",
 ));
@@ -18,6 +18,7 @@ function fakeClient({
   userId = "owner-1",
   creator = null,
   brands = [],
+  memberBrands = [],
   brandMemberships = [],
   profiles = {},
   creatorDrafts = {},
@@ -57,10 +58,23 @@ function fakeClient({
           return { data: profiles[filters.id] ?? null, error: null };
         },
         then(resolve, reject) {
+          const activeMemberships = new Set(brandMemberships
+            .filter((membership) => !membership.revoked_at)
+            .map((membership) => membership.workspace_id));
+          const allBrands = [
+            ...brands.map((brand) => ({ ...brand, created_by_user_id: brand.created_by_user_id ?? userId })),
+            ...memberBrands,
+          ];
+          const accessibleBrands = allBrands.filter((brand) =>
+            brand.created_by_user_id === userId || activeMemberships.has(brand.id));
           const data = table === "profiles"
             ? (filters.id ?? []).map((id) => profiles[id]).filter(Boolean)
             : table === "brand_memberships" ? brandMemberships
-              : table === "brand_workspaces" ? brands : [];
+              : table === "brand_workspaces"
+                ? filters.created_by_user_id
+                  ? accessibleBrands.filter((brand) => brand.created_by_user_id === filters.created_by_user_id)
+                  : accessibleBrands
+                : [];
           return Promise.resolve({ data, error: null }).then(resolve, reject);
         },
       };
@@ -79,9 +93,14 @@ test("signed-out users cannot resolve onboarding state", async () => {
 test("Brand membership history prevents a second Creator role, including revoked memberships", async () => {
   const { client } = fakeClient({
     creator: { profile_id: "creator-1", onboarding_state: "in_progress" },
+    memberBrands: [{
+      id: "workspace-1",
+      profile_id: "brand-1",
+      created_by_user_id: "brand-owner-1",
+    }],
     brandMemberships: [{ workspace_id: "workspace-1", revoked_at: "2026-09-26T12:00:00Z" }],
   });
-  const identities = await loadOwnedSignupIdentities(client);
+  const identities = await loadAccountSignupIdentities(client);
   assert.equal(identities.role, "conflict");
   assert.equal(identities.brands.length, 0);
   assert.deepEqual(await loadCreatorOnboardingResume(client), {
@@ -89,14 +108,63 @@ test("Brand membership history prevents a second Creator role, including revoked
   });
 });
 
-test("a Brand membership without an owned workspace remains a Brand assignment", async () => {
+test("a Brand membership without an accessible workspace remains a Brand assignment", async () => {
   const { client } = fakeClient({
     brandMemberships: [{ workspace_id: "workspace-1", revoked_at: null }],
   });
-  const identities = await loadOwnedSignupIdentities(client);
+  const identities = await loadAccountSignupIdentities(client);
   assert.equal(identities.role, "brand");
   assert.deepEqual(await loadBrandOnboardingResume(client), {
     kind: "identity_required", role: "brand",
+  });
+});
+
+test("a revoked Brand membership cannot resume a teammate workspace", async () => {
+  const { client } = fakeClient({
+    userId: "brand-member-1",
+    memberBrands: [{
+      id: "workspace-owned-by-teammate",
+      profile_id: "brand-1",
+      created_by_user_id: "brand-owner-1",
+    }],
+    brandMemberships: [{
+      workspace_id: "workspace-owned-by-teammate",
+      revoked_at: "2026-09-26T12:00:00Z",
+    }],
+  });
+
+  const identities = await loadAccountSignupIdentities(client);
+  assert.equal(identities.role, "brand");
+  assert.equal(identities.brands.length, 0);
+  assert.deepEqual(await loadBrandOnboardingResume(client), {
+    kind: "identity_required", role: "brand",
+  });
+});
+
+test("an active Brand team member resumes a workspace created by another user", async () => {
+  const { client } = fakeClient({
+    userId: "brand-member-1",
+    memberBrands: [{
+      id: "workspace-owned-by-teammate",
+      profile_id: "brand-1",
+      created_by_user_id: "brand-owner-1",
+    }],
+    brandMemberships: [{ workspace_id: "workspace-owned-by-teammate", revoked_at: null }],
+    profiles: {
+      "brand-1": {
+        id: "brand-1",
+        published_at: "2026-09-26T12:00:00Z",
+        display_name: "Lumen Skin",
+        handle: "lumen_skin",
+      },
+    },
+  });
+
+  assert.deepEqual(await loadBrandOnboardingResume(client), {
+    kind: "brand_ready",
+    workspaceId: "workspace-owned-by-teammate",
+    profileId: "brand-1",
+    brandName: "Lumen Skin",
   });
 });
 

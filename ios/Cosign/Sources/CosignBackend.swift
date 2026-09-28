@@ -131,7 +131,7 @@ struct BrandSignupIdentity: Sendable {
     let profileID: UUID
 }
 
-struct OwnedSignupIdentities {
+struct AccountSignupIdentities {
     struct Creator {
         let profileID: UUID
         let onboardingState: String
@@ -289,7 +289,7 @@ enum NativeEmailAuthConfiguration {
 }
 
 enum IdentityService {
-    static func loadOwnedSignupIdentities() async throws -> OwnedSignupIdentities {
+    static func loadAccountSignupIdentities() async throws -> AccountSignupIdentities {
         let user = try await CosignBackend.client.auth.user()
         let creator: CreatorAccountReference? = try await CosignBackend.client
             .from("creator_accounts")
@@ -298,10 +298,10 @@ enum IdentityService {
             .maybeSingle()
             .execute()
             .value
+        // RLS limits this to workspaces the user can access through active membership.
         let brands: [BrandWorkspaceReference] = try await CosignBackend.client
             .from("brand_workspaces")
             .select("id, profile_id")
-            .eq("created_by_user_id", value: user.id.uuidString)
             .execute()
             .value
         let memberships: [BrandMembershipReference] = try await CosignBackend.client
@@ -311,7 +311,7 @@ enum IdentityService {
             .limit(1)
             .execute()
             .value
-        return OwnedSignupIdentities(
+        return AccountSignupIdentities(
             creator: creator.map {
                 .init(profileID: $0.profile_id, onboardingState: $0.onboarding_state)
             },

@@ -22,7 +22,7 @@ export class SignupRoleConflictError extends Error {
     this.name = "SignupRoleConflictError";
   }
 }
-export type OwnedSignupIdentities = {
+export type AccountSignupIdentities = {
   creator: { profileId: string; onboardingState: "in_progress" | "complete" } | null;
   brands: BrandSignupIdentity[];
   role: CosignAccountRole;
@@ -33,9 +33,9 @@ function creatorOnboardingState(value: string): "in_progress" | "complete" {
   throw new Error("Creator onboarding state is not recognized.");
 }
 
-export async function loadOwnedSignupIdentities(
+export async function loadAccountSignupIdentities(
   client: SupabaseClient<Database>,
-): Promise<OwnedSignupIdentities> {
+): Promise<AccountSignupIdentities> {
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError) throw authError;
   if (!auth.user) throw new Error("Authentication is required to resume onboarding.");
@@ -46,8 +46,9 @@ export async function loadOwnedSignupIdentities(
       .eq("user_id", auth.user.id)
       .maybeSingle(),
     client.from("brand_workspaces")
-      .select("id,profile_id")
-      .eq("created_by_user_id", auth.user.id),
+      // RLS returns only workspaces this user can currently access through
+      // active Brand membership, including workspaces created by teammates.
+      .select("id,profile_id"),
     // Membership history preserves the account's Brand assignment if an
     // individual workspace access is later revoked.
     client.from("brand_memberships")

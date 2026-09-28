@@ -2,7 +2,7 @@ import SwiftUI
 
 struct OnboardingStartActions {
     let loadAppearance: () async throws -> CosignAppearance?
-    let loadOwnedSignupIdentities: () async throws -> OwnedSignupIdentities
+    let loadAccountSignupIdentities: () async throws -> AccountSignupIdentities
     let loadCreatorResume: () async throws -> CreatorOnboardingResume
     let loadCreatorConnections: () async throws -> [CreatorSocialConnection]
     let loadBrandResume: (UUID?) async throws -> BrandOnboardingResume
@@ -22,7 +22,7 @@ struct OnboardingStartActions {
     static var live: Self {
         .init(
             loadAppearance: { try await AppearancePreferenceService.load() },
-            loadOwnedSignupIdentities: { try await IdentityService.loadOwnedSignupIdentities() },
+            loadAccountSignupIdentities: { try await IdentityService.loadAccountSignupIdentities() },
             loadCreatorResume: { try await OnboardingResumeService.creator() },
             loadCreatorConnections: {
                 let user = try await CosignBackend.client.auth.user()
@@ -154,7 +154,7 @@ struct OnboardingStartView: View {
             case .brandWorkspaceUnavailable:
                 statusView(
                     title: "No Brand workspace is available.",
-                    message: "This account is assigned to the Brand section, but no owned workspace can be resumed here. Contact support if you think this is a mistake.",
+                    message: "This account is assigned to the Brand section, but no workspace you can currently access can be resumed here. Contact support if you think this is a mistake.",
                     actionTitle: "Contact Cosign support"
                 ) { openSupport() }
             case .role:
@@ -322,7 +322,7 @@ struct OnboardingStartView: View {
         stage = .loading
         do {
             appearance = try await actions.loadAppearance()
-            let identities = try await actions.loadOwnedSignupIdentities()
+            let identities = try await actions.loadAccountSignupIdentities()
             switch identities.role {
             case .conflict:
                 stage = .roleConflict

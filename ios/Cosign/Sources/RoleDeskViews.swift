@@ -77,7 +77,7 @@ struct AuthenticatedWorkspaceRouterView: View {
         route = .checking
         do {
             appearance = (try? await AppearancePreferenceService.load()) ?? .system
-            let identities = try await IdentityService.loadOwnedSignupIdentities()
+            let identities = try await IdentityService.loadAccountSignupIdentities()
             if identities.role == .creator, identities.creator != nil {
                 switch try await OnboardingResumeService.creator() {
                 case .ready: route = .creator

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import {
-  loadOwnedSignupIdentities,
+  loadAccountSignupIdentities,
   type BrandSignupIdentity,
 } from "./onboarding";
 import {
@@ -43,7 +43,7 @@ async function loadProfileState(
 export async function loadCreatorOnboardingResume(
   client: SupabaseClient<Database>,
 ): Promise<CreatorOnboardingResume> {
-  const identities = await loadOwnedSignupIdentities(client);
+  const identities = await loadAccountSignupIdentities(client);
   const creator = identities.creator;
   if (identities.role !== "creator" || !creator) {
     return { kind: "identity_required", role: "creator" };
@@ -71,7 +71,7 @@ export async function loadBrandOnboardingResume(
   client: SupabaseClient<Database>,
   selectedWorkspaceId?: string,
 ): Promise<BrandOnboardingResume> {
-  const identities = await loadOwnedSignupIdentities(client);
+  const identities = await loadAccountSignupIdentities(client);
   if (identities.role !== "brand" || identities.brands.length === 0) {
     return { kind: "identity_required", role: "brand" };
   }
