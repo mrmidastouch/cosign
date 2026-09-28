@@ -18,6 +18,7 @@ enum CosignTheme {
     static let darkSurface = Color(red: 36.0 / 255, green: 33.0 / 255, blue: 43.0 / 255)
     static let darkInk = Color(red: 246.0 / 255, green: 243.0 / 255, blue: 252.0 / 255)
     static let darkMuted = Color(red: 187.0 / 255, green: 181.0 / 255, blue: 200.0 / 255)
+    static let backButtonLightBorder = Color(red: 142.0 / 255, green: 122.0 / 255, blue: 196.0 / 255)
     static let darkBorder = Color.white.opacity(0.36)
     static let wordmarkOpticalCenterOffset: CGFloat = 0.08167
 }
@@ -76,7 +77,7 @@ struct CosignBackButton: View {
                 .padding(.vertical, 2)
                 .background(isDark ? CosignTheme.darkSurface : .white, in: Capsule())
                 .overlay {
-                    Capsule().stroke(isDark ? CosignTheme.darkBorder : CosignTheme.lavenderWash, lineWidth: 1)
+                    Capsule().stroke(isDark ? CosignTheme.darkBorder : CosignTheme.backButtonLightBorder, lineWidth: 1)
                 }
         }
         .buttonStyle(.plain)

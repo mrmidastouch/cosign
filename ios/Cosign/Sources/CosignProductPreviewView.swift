@@ -191,6 +191,7 @@ struct CosignProductPreviewView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(accent)
                 .padding(.top, 2)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Preview only")
                     .font(.subheadline.weight(.semibold))
@@ -206,7 +207,6 @@ struct CosignProductPreviewView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(dark ? CosignTheme.darkSurface : .white.opacity(0.8), in: RoundedRectangle(cornerRadius: 15))
         .overlay(RoundedRectangle(cornerRadius: 15).stroke(border, lineWidth: 1))
-        .accessibilityElement(children: .combine)
     }
 
     private var exampleBriefCard: some View {

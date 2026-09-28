@@ -53,6 +53,27 @@ function contrastRatio(first, second) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+function swiftColor(theme, name) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = theme.match(new RegExp(
+    `static let ${escaped} = Color\\(red:\\s*([^,]+),\\s*green:\\s*([^,]+),\\s*blue:\\s*([^)]+)\\)`,
+  ));
+  if (!match) return undefined;
+  const channels = match.slice(1).map((expression) => {
+    const [numerator, denominator] = expression.trim().split("/").map(Number);
+    return expression.includes("/") ? numerator / denominator : Number(expression);
+  });
+  return `#${channels.map((channel) => Math.round(channel * 255).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function blend(foreground, background, opacity) {
+  const channels = [1, 3, 5].map((offset) => Math.round(
+    Number.parseInt(foreground.slice(offset, offset + 2), 16) * opacity
+      + Number.parseInt(background.slice(offset, offset + 2), 16) * (1 - opacity),
+  ));
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
 test("appearance reads only the signed-in owner's preference", async () => {
   let query;
   const client = {
@@ -787,4 +808,32 @@ test("onboarding disabled actions keep readable text in both themes", () => {
     assert.ok(contrastRatio(foreground, background) >= 4.5,
       `${theme} disabled onboarding text meets WCAG AA for ${selector}`);
   }
+});
+
+test("native compact Back control keeps a visible outline and 44-point target", () => {
+  const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
+  const backButton = theme.match(/struct CosignBackButton:[\s\S]*?\n\}/)?.[0] ?? "";
+  assert.match(backButton,
+    /stroke\(isDark \? CosignTheme\.darkBorder : CosignTheme\.backButtonLightBorder/);
+  assert.match(backButton, /frame\(minWidth: 44, minHeight: 44\)/);
+
+  const lightBorder = swiftColor(theme, "backButtonLightBorder");
+  const lightSurface = "#ffffff";
+  const lightCanvas = swiftColor(theme, "canvas");
+  const darkSurface = swiftColor(theme, "darkSurface");
+  const darkInk = swiftColor(theme, "darkInk");
+  const lightInk = swiftColor(theme, "ink");
+  const darkOpacity = Number(theme.match(/static let darkBorder = Color\.white\.opacity\(([\d.]+)\)/)?.[1]);
+  assert.ok(lightBorder && lightCanvas && darkSurface && darkInk && lightInk && darkOpacity);
+  const darkBorder = blend("#ffffff", darkSurface, darkOpacity);
+  assert.ok(contrastRatio(lightBorder, lightSurface) >= 3,
+    "light outline meets the non-text contrast target against the button surface");
+  assert.ok(contrastRatio(lightBorder, lightCanvas) >= 3,
+    "light outline remains distinguishable from the page canvas");
+  assert.ok(contrastRatio(darkBorder, darkSurface) >= 3,
+    "dark outline meets the non-text contrast target against the button surface");
+  assert.ok(contrastRatio(lightInk, lightSurface) >= 4.5,
+    "light Back label meets WCAG AA");
+  assert.ok(contrastRatio(darkInk, darkSurface) >= 4.5,
+    "dark Back label meets WCAG AA");
 });
