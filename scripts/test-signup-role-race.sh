@@ -171,7 +171,7 @@ SQL
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '$loser_user', true);
-do \\$do\\$
+do \$do\$
 declare
   v_collision boolean := false;
 begin
@@ -184,7 +184,7 @@ begin
   if not v_collision then raise exception 'handle collision was not reported'; end if;
   raise notice 'case_insensitive_handle_conflict PASS';
 end;
-\\$do\\$;
+\$do\$;
 commit;
 SQL
   local second_pid=$!
