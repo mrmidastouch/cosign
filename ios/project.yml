@@ -65,10 +65,11 @@ targets:
             CFBundleTypeRole: Editor
             CFBundleURLSchemes:
               - "$(PRODUCT_BUNDLE_IDENTIFIER)"
-        UILaunchScreen: {}
+        UILaunchStoryboardName: LaunchScreen
     sources:
       - path: Cosign/Sources
       - path: Cosign/Assets.xcassets
+      - path: Cosign/LaunchScreen.storyboard
     dependencies:
       - package: Supabase
         product: Supabase
