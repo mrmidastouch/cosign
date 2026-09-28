@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+
+function luminance(hex) {
+  const channels = hex.slice(1).match(/../g).map((part) => parseInt(part, 16) / 255);
+  const linear = channels.map((channel) => channel <= 0.04045
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4);
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+}
+
+test("public skip link stays readable and does not cover the wordmark when focused", () => {
+  const focusRule = css.match(
+    /body:has\(\.site-header\)\s+\.skip-link:focus\s*\{([^}]*)\}/,
+  )?.[1] ?? "";
+
+  assert.match(focusRule, /position:\s*relative/,
+    "the focused public skip link participates in layout instead of covering the header");
+  assert.match(focusRule, /background:\s*#17151c/i);
+  assert.match(focusRule, /color:\s*#fff/i);
+
+  const [lighter, darker] = [luminance("#ffffff"), luminance("#17151c")]
+    .sort((a, b) => b - a);
+  assert.ok((lighter + 0.05) / (darker + 0.05) >= 4.5,
+    "focused skip-link text meets WCAG AA contrast in both system themes");
+});

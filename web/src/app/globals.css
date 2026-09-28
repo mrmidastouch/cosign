@@ -20,6 +20,7 @@ a:focus-visible { outline: 3px solid var(--lilac); outline-offset: 4px; }
 .site-header, .site-footer { max-width: 1200px; margin: auto; padding: 28px 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .skip-link { position: absolute; z-index: 1000; top: 8px; left: 8px; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; transform: translateY(calc(-100% - 16px)); border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; }
 .skip-link:focus { transform: translateY(0); }
+body:has(.site-header) .skip-link:focus { position: relative; top: auto; left: auto; margin: 8px; transform: none; background: #17151c; color: #fff; }
 .site-nav, .site-footer nav { display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px; font-weight: 600; }
 .site-nav a, .site-footer nav a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 .site-nav a:hover, .site-nav a:focus-visible, .site-footer nav a:hover, .site-footer nav a:focus-visible { color: var(--lilac-ink); }
