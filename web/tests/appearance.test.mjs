@@ -713,6 +713,32 @@ test("signed-in account access status follows saved appearance across its public
   }
 });
 
+test("password recovery follows the account appearance on the signed-in reset screen", () => {
+  const route = source("../src/app/auth/recovery/new-password/page.tsx");
+  const screen = source("../src/components/auth/new-password-screen.tsx");
+  assert.match(route, /loadAppearance\(client\)/);
+  assert.match(route, /NewPasswordScreen appearance=\{appearance\}/);
+  assert.match(screen, /email-auth--\$\{appearance\}/);
+
+  for (const [mode, rule] of [
+    ["light", cssRule(".email-auth--light")],
+    ["dark", cssRule(".email-auth--dark")],
+  ]) {
+    for (const [foregroundToken, backgroundToken, minimum] of [
+      ["--auth-ink", "--auth-canvas", 4.5],
+      ["--auth-muted", "--auth-canvas", 4.5],
+      ["--auth-link", "--auth-canvas", 4.5],
+      ["--auth-ink", "--auth-surface", 4.5],
+      ["--auth-control-border", "--auth-surface", 3],
+    ]) {
+      assert.ok(contrastRatio(declaredToken(rule, foregroundToken), declaredToken(rule, backgroundToken)) >= minimum,
+        `${mode} ${foregroundToken} on ${backgroundToken} meets ${minimum}:1`);
+    }
+  }
+  assert.match(cssRule(".email-auth--dark .email-auth__form input:focus-visible"),
+    /outline-color:\s*#c8b9ff/);
+});
+
 test("public pages follow dark device appearance with readable text and primary actions", () => {
   const darkPublicTheme = cssRule("body:has(.site-header)");
   const canvas = declaredColor(darkPublicTheme, "--surface");

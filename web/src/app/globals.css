@@ -2860,3 +2860,34 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
 @media (prefers-color-scheme: dark) {
   body:has(.site-header) .account-access-shell--system .site-header .wordmark { filter: brightness(0) invert(1); }
 }
+.email-auth--light {
+  --auth-canvas: #f8f7fb;
+  --auth-surface: #fff;
+  --auth-ink: #17151c;
+  --auth-muted: #655f70;
+  --auth-border: #e3deeb;
+  --auth-control-border: #8d8299;
+  --auth-input-border: #8d8299;
+  --auth-link: #5d49bd;
+  --auth-placeholder: #777181;
+  --auth-error: #a5214c;
+  color-scheme: light;
+  background: radial-gradient(circle at 50% 34%, #e8defa 0, #eee8f8 22%, transparent 48%), var(--auth-canvas);
+}
+.email-auth--dark {
+  --auth-canvas: #0e0d12;
+  --auth-surface: #24212b;
+  --auth-ink: #f6f3fc;
+  --auth-muted: #c1b9ca;
+  --auth-border: #4a4058;
+  --auth-control-border: #81758f;
+  --auth-input-border: #81758f;
+  --auth-link: #c8b9ff;
+  --auth-placeholder: #c1b9ca;
+  --auth-error: #ff9cbd;
+  color-scheme: dark;
+  background: radial-gradient(circle at 50% 34%, #28203e 0, transparent 48%), var(--auth-canvas);
+}
+.email-auth--dark .email-auth__form input:focus-visible { outline-color: #c8b9ff; }
+.email-auth--light .email-auth__form .email-auth__pill:disabled,
+.email-auth--dark .email-auth__form .email-auth__pill:disabled { background: #6d5ca7; border-color: #6d5ca7; color: #fff; }

@@ -5,7 +5,9 @@ import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { updateRecoveredPassword } from "@/lib/supabase/email-auth";
 
-export function NewPasswordScreen() {
+export function NewPasswordScreen({ appearance = "system" }: {
+  appearance?: "light" | "dark" | "system";
+}) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -45,7 +47,7 @@ export function NewPasswordScreen() {
     }
   }
 
-  return <main className="email-auth" aria-labelledby="email-auth-title">
+  return <main className={`email-auth email-auth--${appearance}`} aria-labelledby="email-auth-title">
     <div className="email-auth__inner">
       {complete ? <>
         <h1 id="email-auth-title">Password updated.</h1>
