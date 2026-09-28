@@ -443,16 +443,19 @@ struct EmailAuthPreviewView: View {
             }
 
             if accountServiceAvailable && !signupConfirmationSent {
-                Button("Already have an account? Sign in") {
+                Button {
                     showingSignupForm = false
                     showingEmailForm = true
                     password = ""
                     passwordConfirmation = ""
                     errorMessage = nil
+                } label: {
+                    Text("Already have an account? Sign in")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
                 }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
-                .frame(maxWidth: .infinity, minHeight: 44)
                 .disabled(busy)
             }
 

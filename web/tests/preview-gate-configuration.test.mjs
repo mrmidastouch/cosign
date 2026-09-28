@@ -58,17 +58,17 @@ test("iOS preview flags are plumbed through Info.plist and XcodeGen with default
 test("iOS Release uses production backend validation while Debug and Preview stay development", () => {
   const projectYml = readFileSync(path.join(repoRoot, "ios/project.yml"), "utf8");
   const generatedProject = readFileSync(path.join(repoRoot, "ios/Cosign.xcodeproj/project.pbxproj"), "utf8");
-  assert.match(projectYml, /^        Release:\n          COSIGN_BACKEND_ENVIRONMENT: production$/m,
-    "XcodeGen must set the app Release backend environment to production");
-  assert.match(projectYml, /^        COSIGN_BACKEND_ENVIRONMENT: development$/m,
-    "Debug and QA Preview must retain the development backend environment");
+  const releaseConfig = readFileSync(path.join(repoRoot, "ios/Cosign/Config/Release.xcconfig"), "utf8");
+  const previewConfig = readFileSync(path.join(repoRoot, "ios/Cosign/Config/Preview.xcconfig"), "utf8");
+  assert.match(projectYml, /^      Release: Cosign\/Config\/Release\.xcconfig$/m,
+    "XcodeGen must attach the production xcconfig to the app Release configuration");
+  assert.match(projectYml, /^      Preview: Cosign\/Config\/Preview\.xcconfig$/m,
+    "XcodeGen must attach the development xcconfig to QA Preview");
+  assert.match(releaseConfig, /^COSIGN_BACKEND_ENVIRONMENT = production$/m,
+    "the app Release xcconfig must validate against production");
+  assert.match(previewConfig, /^COSIGN_BACKEND_ENVIRONMENT = development$/m,
+    "QA Preview must retain development backend validation");
 
-  const releaseBlocks = [...generatedProject.matchAll(
-    /\/\* Release \*\/ = \{\s*isa = XCBuildConfiguration;\s*buildSettings = \{([\s\S]*?)\n\s*\};\s*name = Release;\s*\};/g,
-  )];
-  const appRelease = releaseBlocks.find((match) =>
-    /PRODUCT_BUNDLE_IDENTIFIER = com\.example\.cosign;/.test(match[1]));
-  assert.ok(appRelease, "the generated Xcode project must contain the app Release configuration");
-  assert.match(appRelease[1], /COSIGN_BACKEND_ENVIRONMENT = production;/,
-    "the checked-in Xcode project used by CI must validate Release against production");
+  assert.match(generatedProject, /baseConfigurationReference = [A-F0-9]+ \/\* Release\.xcconfig \*\//,
+    "the checked-in Xcode app Release configuration must consume the production xcconfig");
 });

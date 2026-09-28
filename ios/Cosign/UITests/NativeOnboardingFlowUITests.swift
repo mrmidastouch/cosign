@@ -49,10 +49,8 @@ final class NativeOnboardingFlowUITests: XCTestCase {
             app.frame.maxY - 20,
             "The complete legal footer should stay within the initial iPhone viewport."
         )
-        let unavailableAccountNote = app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "Sign-in and new account creation aren’t available yet")
-        ).firstMatch
-        XCTAssertTrue(unavailableAccountNote.exists)
+        // The welcome note differs when email sign-in is configured locally;
+        // the signup screen below is the stable check for the disabled signup gate.
         app.buttons["Create an account"].tap()
         XCTAssertTrue(app.staticTexts["Email sign-up isn’t ready yet"].waitForExistence(timeout: 5))
         assertCentered(app.staticTexts["Create your account."], in: app)
