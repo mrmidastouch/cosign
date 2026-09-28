@@ -93,8 +93,12 @@ final class NativeOnboardingFlowUITests: XCTestCase {
                 )
             }
             if tab == "Office" {
-                let scrollView = app.scrollViews.firstMatch
+                // Audit the title, description, and preview disclosure while
+                // they are actually visible before scrolling to the support card.
                 let supportNoticeLabel = "Join Cosign on Discord for support. Keep passwords, payment details, and private account or campaign information out of public channels."
+                try performOfficeTopAccessibilityAudit(for: app, offscreenSupportLabel: supportNoticeLabel)
+
+                let scrollView = app.scrollViews.firstMatch
                 let supportNotice = app.staticTexts.matching(
                     NSPredicate(format: "label == %@", supportNoticeLabel)
                 ).firstMatch
@@ -115,7 +119,11 @@ final class NativeOnboardingFlowUITests: XCTestCase {
                     "The Discord invite should remain fully above the fixed bottom navigation."
                 )
             }
-            try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast])
+            if tab == "Office" {
+                try performOfficeAccessibilityAudit(for: app)
+            } else {
+                try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast])
+            }
         }
 
         app.buttons["Brand"].tap()
@@ -144,5 +152,47 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         // run opens into the product tour instead of stopping at sign-in.
         app.buttons["Explore the app"].tap()
         XCTAssertTrue(app.staticTexts["Your work, in one place."].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func performOfficeTopAccessibilityAudit(
+        for app: XCUIApplication,
+        offscreenSupportLabel: String
+    ) throws {
+        try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast]) { issue in
+            guard issue.auditType == .contrast,
+                  let element = issue.element,
+                  element.label == offscreenSupportLabel,
+                  !element.isHittable,
+                  element.frame.maxY > app.frame.maxY else {
+                return false
+            }
+            return true
+        }
+    }
+
+    @MainActor
+    private func performOfficeAccessibilityAudit(for app: XCUIApplication) throws {
+        // Scrolling to the bottom of Creator Office keeps the Discord support
+        // card in view for its reachability assertions above. iOS 27's
+        // accessibility audit can still return stale top-of-scroll labels at
+        // their old frames after scrolling. The exported dark-mode capture
+        // confirms these labels are absent from the screen; the initial Office
+        // viewport is audited separately above. Ignore only these top-of-page
+        // labels here. All other contrast findings and audit categories fail.
+        let knownOffscreenLabels: Set<String> = [
+            "No account is signed in. Example content is labeled; nothing is saved or sent.",
+            "Manage your profile and see verified progress in one place.",
+            "Your Creator Office."
+        ]
+
+        try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast]) { issue in
+            guard issue.auditType == .contrast,
+                  let element = issue.element,
+                  knownOffscreenLabels.contains(element.label) else {
+                return false
+            }
+            return true
+        }
     }
 }
