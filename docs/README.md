@@ -20,7 +20,7 @@ Initial pack generated 2026-09-23 from the founder handoff, build decisions, pro
 | `00_GOAL.md` | 51 | 371 |
 | `01_AGENTS.md` | 70 | 614 |
 | `02_BUILD_DECISIONS.md` | 525 | 3,857 |
-| `03_CURRENT_STATE.md` | 235 | 15,528 |
+| `03_CURRENT_STATE.md` | 236 | 15,592 |
 | `04_PRODUCT_SCOPE.md` | 40 | 234 |
 | `05_DESIGN_PARITY.md` | 1,801 | 9,845 |
 | `06_IOS_APP_SPEC.md` | 913 | 5,706 |
@@ -48,7 +48,7 @@ Initial pack generated 2026-09-23 from the founder handoff, build decisions, pro
 | `27_ASSET_MANIFEST.md` | 40 | 180 |
 | `28_MIGRATIONS_RLS_POLICY_PLAN.md` | 27 | 185 |
 | `29_WEB_IA_ROUTE_MAP.md` | 42 | 356 |
-| `30_APP_STORE_RELEASE_CHECKLIST.md` | 24 | 179 |
+| `30_APP_STORE_RELEASE_CHECKLIST.md` | 24 | 192 |
 | `31_ACCOUNT_LIFECYCLE_READINESS.md` | 47 | 806 |
 | `31_CHANGE_CONTROL.md` | 35 | 157 |
 | `32_OPEN_DECISIONS.md` | 25 | 218 |

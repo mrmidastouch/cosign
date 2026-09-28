@@ -6,8 +6,15 @@ import { accountlessDemoPreviewReady } from "../src/lib/accountless-demo-preview
 const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("the accountless website demo is disabled unless its exact opt-in flag is true", () => {
-  const original = process.env.COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW;
+  const keys = [
+    "COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW",
+    "NEXT_PUBLIC_COSIGN_BACKEND_ENV",
+    "NODE_ENV",
+  ];
+  const original = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   try {
+    process.env.NODE_ENV = "development";
+    process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "development";
     delete process.env.COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW;
     assert.equal(accountlessDemoPreviewReady(), false);
     process.env.COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW = "false";
@@ -16,9 +23,17 @@ test("the accountless website demo is disabled unless its exact opt-in flag is t
     assert.equal(accountlessDemoPreviewReady(), true);
     process.env.COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW = "TRUE";
     assert.equal(accountlessDemoPreviewReady(), false);
+    process.env.COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW = "true";
+    process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "production";
+    assert.equal(accountlessDemoPreviewReady(), false, "production backends must never expose the accountless tour");
+    process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "staging";
+    process.env.NODE_ENV = "production";
+    assert.equal(accountlessDemoPreviewReady(), false, "production web builds must never expose the accountless tour");
   } finally {
-    if (original === undefined) delete process.env.COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW;
-    else process.env.COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW = original;
+    for (const key of keys) {
+      if (original[key] === undefined) delete process.env[key];
+      else process.env[key] = original[key];
+    }
   }
 });
 
