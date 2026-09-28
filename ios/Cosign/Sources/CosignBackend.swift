@@ -61,7 +61,15 @@ enum CosignBackend {
 
     private static let configuredClient: Result<SupabaseClient, Error> = {
         configuration.map {
-            SupabaseClient(supabaseURL: $0.url, supabaseKey: $0.publishableKey)
+            // Keep startup aligned with Supabase Swift's next auth-event behavior.
+            // Account routing still validates the user through Auth before opening a workspace.
+            SupabaseClient(
+                supabaseURL: $0.url,
+                supabaseKey: $0.publishableKey,
+                options: SupabaseClientOptions(auth: .init(
+                    emitLocalSessionAsInitialSession: true
+                ))
+            )
         }
     }()
 
@@ -73,7 +81,8 @@ enum CosignBackend {
                 options: SupabaseClientOptions(auth: .init(
                     storage: PublicReadAuthStorage(),
                     storageKey: "cosign.public.read",
-                    autoRefreshToken: false
+                    autoRefreshToken: false,
+                    emitLocalSessionAsInitialSession: true
                 ))
             )
         }
