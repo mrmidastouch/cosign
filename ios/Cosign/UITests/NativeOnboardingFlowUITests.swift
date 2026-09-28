@@ -12,6 +12,7 @@ final class NativeOnboardingFlowUITests: XCTestCase {
     @MainActor
     private func exerciseProductFlow(in appearance: XCUIDevice.Appearance) throws {
         XCUIDevice.shared.appearance = appearance
+        let appearanceName = appearance == .dark ? "Dark" : "Light"
 
         let app = XCUIApplication()
         let introTitle = app.staticTexts["Creator and brand work, together."]
@@ -129,6 +130,10 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         app.buttons["Brand"].tap()
         XCTAssertTrue(app.staticTexts["Your brand workspace."].waitForExistence(timeout: 5))
         try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast])
+        let brandWorkspaceScreenshot = XCTAttachment(screenshot: app.screenshot())
+        brandWorkspaceScreenshot.name = "Cosign Brand workspace · \(appearanceName)"
+        brandWorkspaceScreenshot.lifetime = .keepAlways
+        add(brandWorkspaceScreenshot)
         let brandDestinations = [
             ("Campaigns", "Campaigns and reviews."),
             ("Creators", "Discover creators."),
@@ -152,6 +157,11 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         // run opens into the product tour instead of stopping at sign-in.
         app.buttons["Explore the app"].tap()
         XCTAssertTrue(app.staticTexts["Your work, in one place."].waitForExistence(timeout: 5))
+
+        let workspaceScreenshot = XCTAttachment(screenshot: app.screenshot())
+        workspaceScreenshot.name = "Cosign workspace preview · \(appearanceName)"
+        workspaceScreenshot.lifetime = .keepAlways
+        add(workspaceScreenshot)
     }
 
     @MainActor
