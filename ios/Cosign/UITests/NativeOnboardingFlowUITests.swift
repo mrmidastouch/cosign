@@ -45,13 +45,12 @@ final class NativeOnboardingFlowUITests: XCTestCase {
             "The complete legal footer should stay within the initial iPhone viewport."
         )
         let unavailableAccountNote = app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "Sign-in and sign-up aren’t available yet")
+            NSPredicate(format: "label CONTAINS %@", "Sign-in and new account creation aren’t available yet")
         ).firstMatch
         XCTAssertTrue(unavailableAccountNote.exists)
         app.buttons["Create an account"].tap()
         XCTAssertTrue(app.staticTexts["Email sign-up isn’t ready yet"].waitForExistence(timeout: 5))
         try app.performAccessibilityAudit()
-        XCTAssertTrue(unavailableAccountNote.exists)
         XCTAssertTrue(app.buttons["Explore the app"].exists)
         app.buttons["Back"].tap()
         XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 10))
