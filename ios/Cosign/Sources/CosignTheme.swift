@@ -21,6 +21,11 @@ enum CosignTheme {
     static let backButtonLightBorder = Color(red: 142.0 / 255, green: 122.0 / 255, blue: 196.0 / 255)
     static let darkBorder = Color.white.opacity(0.36)
     static let wordmarkOpticalCenterOffset: CGFloat = 0.08167
+
+    static func primaryActionForeground(isEnabled: Bool, isDark: Bool) -> Color {
+        guard isEnabled else { return isDark ? darkInk : ink }
+        return .white
+    }
 }
 
 enum CosignSupportLinks {

@@ -334,8 +334,12 @@ struct PublicCampaignDetailView: View {
                     detail.application_intake, closesAt: detail.applications_close_at
                 )
                 Button("Apply to partnership") { showingApplication = true }
+                    .buttonStyle(.plain)
                     .disabled(!open)
-                    .font(.headline).foregroundStyle(.white)
+                    .font(.headline)
+                    .foregroundStyle(
+                        CosignTheme.primaryActionForeground(isEnabled: open, isDark: dark)
+                    )
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(CosignTheme.purple.opacity(open ? 1 : 0.55), in: Capsule())
                 if !open {

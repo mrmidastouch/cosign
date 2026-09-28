@@ -76,6 +76,10 @@ struct CampaignApplicationView: View {
             )
     }
 
+    private var isSubmitDisabled: Bool {
+        sending || (pending == nil && !canSubmit)
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -180,11 +184,14 @@ struct CampaignApplicationView: View {
                    : sending ? "Submitting…" : "Submit application") {
                 Task { await submit(retry: pending != nil) }
             }
-            .disabled(sending || (pending == nil && !canSubmit))
-            .font(.headline).foregroundStyle(.white)
+            .buttonStyle(.plain)
+            .disabled(isSubmitDisabled)
+            .font(.headline)
+            .foregroundStyle(CosignTheme.primaryActionForeground(
+                isEnabled: !isSubmitDisabled, isDark: dark
+            ))
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(CosignTheme.purple.opacity(sending || (pending == nil && !canSubmit)
-                                                   ? 0.5 : 1), in: Capsule())
+            .background(CosignTheme.purple.opacity(isSubmitDisabled ? 0.5 : 1), in: Capsule())
         }
     }
 

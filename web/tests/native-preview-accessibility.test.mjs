@@ -4,6 +4,8 @@ import test from "node:test";
 
 const theme = readFileSync(new URL("../../ios/Cosign/Sources/CosignTheme.swift", import.meta.url), "utf8");
 const preview = readFileSync(new URL("../../ios/Cosign/Sources/CosignProductPreviewView.swift", import.meta.url), "utf8");
+const campaignApplication = readFileSync(new URL("../../ios/Cosign/Sources/CampaignApplicationView.swift", import.meta.url), "utf8");
+const publicCampaignDetail = readFileSync(new URL("../../ios/Cosign/Sources/PublicCampaignDetailView.swift", import.meta.url), "utf8");
 
 function color(name) {
   const expression = new RegExp(
@@ -25,6 +27,10 @@ function luminance(rgb) {
 function contrastRatio(first, second) {
   const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+function blend(foreground, background, opacity) {
+  return foreground.map((channel, index) => channel * opacity + background[index] * (1 - opacity));
 }
 
 test("native preview audit exceptions remain tied to explicit WCAG AA theme tokens", () => {
@@ -49,5 +55,34 @@ test("native preview audit exceptions remain tied to explicit WCAG AA theme toke
           `${themeName} native preview text token meets 4.5:1 on every preview surface`);
       }
     }
+  }
+});
+
+test("native campaign action labels remain readable when disabled in both appearances", () => {
+  assert.match(theme, /static func primaryActionForeground\(isEnabled: Bool, isDark: Bool\) -> Color \{\s*guard isEnabled else \{ return isDark \? darkInk : ink \}\s*return \.white\s*\}/);
+  assert.match(campaignApplication, /private var isSubmitDisabled: Bool \{\s*sending \|\| \(pending == nil && !canSubmit\)\s*\}/);
+  assert.match(campaignApplication, /\.buttonStyle\(\.plain\)\s*\.disabled\(isSubmitDisabled\)/);
+  assert.match(campaignApplication, /primaryActionForeground\([\s\S]{0,100}isEnabled: !isSubmitDisabled, isDark: dark/);
+  assert.match(campaignApplication, /background\(CosignTheme\.purple\.opacity\(isSubmitDisabled \? 0\.5 : 1\)/);
+  assert.match(publicCampaignDetail, /primaryActionForeground\(isEnabled: open, isDark: dark\)/);
+  assert.match(publicCampaignDetail, /CosignTheme\.purple\.opacity\(open \? 1 : 0\.55\)/);
+  assert.match(publicCampaignDetail, /\.buttonStyle\(\.plain\)\s*\.disabled\(!open\)/);
+
+  const white = [255, 255, 255];
+  const purple = color("purple");
+  const lightInk = color("ink");
+  const darkInk = color("darkInk");
+  const lightBases = [white, color("canvas")];
+  const darkBases = [color("darkCanvas"), color("darkSurface")];
+
+  assert.ok(contrastRatio(white, purple) >= 4.5,
+    "enabled primary action labels meet WCAG AA on the purple action fill");
+  for (const background of lightBases) {
+    assert.ok(contrastRatio(lightInk, blend(purple, background, 0.5)) >= 4.5,
+      "disabled light appearance labels remain readable on the faded action fill");
+  }
+  for (const background of darkBases) {
+    assert.ok(contrastRatio(darkInk, blend(purple, background, 0.5)) >= 4.5,
+      "disabled dark appearance labels remain readable on the faded action fill");
   }
 });
