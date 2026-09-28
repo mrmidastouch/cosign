@@ -2034,6 +2034,8 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .desk-support-entry__actions > a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 .support-center, .staff-support {
+  --support-primary-bg: #725ddf;
+  --support-primary-ink: #fff;
   --support-bg: var(--surface);
   --support-surface: #fff;
   --support-input: #fff;
@@ -2061,6 +2063,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
   background: var(--support-bg); color: var(--support-text);
 }
 .support-center--dark, .staff-support--dark {
+  --support-primary-bg: #c8b9ff; --support-primary-ink: #17151d;
   --support-bg: #181522; --support-surface: #282331; --support-input: #181522;
   --support-border: #4a4058; --support-text: #f6f2fb; --support-muted: #c1b9ca;
   --support-note-bg: #302941; --support-note-text: #e4dcf3; --support-hover: #332c3d;
@@ -2077,6 +2080,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .support-center--system, .staff-support--system { color-scheme: light dark; }
 @media (prefers-color-scheme: dark) {
   .support-center--system, .staff-support--system {
+    --support-primary-bg: #c8b9ff; --support-primary-ink: #17151d;
     --support-bg: #181522; --support-surface: #282331; --support-input: #181522;
     --support-border: #4a4058; --support-text: #f6f2fb; --support-muted: #c1b9ca;
     --support-note-bg: #302941; --support-note-text: #e4dcf3; --support-hover: #332c3d;
@@ -2109,7 +2113,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .support-center__section-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .support-primary, .support-secondary { min-height: 44px; padding: 0 15px; border: 1px solid var(--support-border); border-radius: 12px; background: var(--support-input); color: var(--support-text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .support-center > a.support-primary, .support-center > a.support-secondary { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
-.support-primary { border-color: var(--lilac); background: var(--lilac); color: #fff; }
+.support-primary { border-color: var(--support-primary-bg); background: var(--support-primary-bg); color: var(--support-primary-ink); }
 .support-primary:hover { filter: brightness(.96); }
 .support-secondary:hover { border-color: var(--lilac); }
 .support-primary:disabled, .support-secondary:disabled { cursor: wait; opacity: .62; }
