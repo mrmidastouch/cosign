@@ -26,6 +26,12 @@ begin
   exception when unique_violation then null;
   end;
   begin
+    insert into public.profiles (kind, handle, display_name, owner_user_id)
+      values ('creator', 'BRAND_ONE', 'Cross-role duplicate', '00000000-0000-0000-0000-000000000004');
+    raise exception 'Creator and Brand handles must share one case-insensitive namespace';
+  exception when unique_violation then null;
+  end;
+  begin
     insert into public.creator_accounts (user_id, profile_id)
       values ('00000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000002');
     raise exception 'creator account accepted brand profile or wrong owner';
