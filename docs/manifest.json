@@ -155,8 +155,8 @@
     "lines": 42
   },
   "30_APP_STORE_RELEASE_CHECKLIST.md": {
-    "bytes": 1453,
-    "sha256": "8b00e35eff573ca97ccc472bffb21b4b4fbcba0a55517a4a40c3a91eda070d96",
+    "bytes": 1545,
+    "sha256": "76c69a27604321263c1b52ca83df01b1b765ef32568dcc6d3ea45629d8a9afe2",
     "lines": 24
   },
   "31_ACCOUNT_LIFECYCLE_READINESS.md": {
@@ -191,7 +191,7 @@
   },
   "README.md": {
     "bytes": 2917,
-    "sha256": "40244becf0a8a093bd1d3b3e74ac9b19d33cee51d9f51983ed7d3c03b9b81200",
+    "sha256": "2c2728a36cc30c5d0d48474508383ce2c0aa78c5a2409e94d3338b9f523570d6",
     "lines": 65
   }
 }

@@ -48,7 +48,7 @@ Initial pack generated 2026-09-23 from the founder handoff, build decisions, pro
 | `27_ASSET_MANIFEST.md` | 40 | 180 |
 | `28_MIGRATIONS_RLS_POLICY_PLAN.md` | 27 | 185 |
 | `29_WEB_IA_ROUTE_MAP.md` | 42 | 356 |
-| `30_APP_STORE_RELEASE_CHECKLIST.md` | 24 | 192 |
+| `30_APP_STORE_RELEASE_CHECKLIST.md` | 24 | 204 |
 | `31_ACCOUNT_LIFECYCLE_READINESS.md` | 47 | 806 |
 | `31_CHANGE_CONTROL.md` | 35 | 157 |
 | `32_OPEN_DECISIONS.md` | 25 | 218 |
