@@ -169,3 +169,151 @@ end;
 $$;
 
 select 'private_function_api_acl PASS' as result;
+
+-- Supabase's advisor flags every authenticated SECURITY DEFINER RPC. Most bind
+-- the actor directly with auth.uid(); reviewed RPCs may instead derive the
+-- actor through a role- or ownership-checking private helper. Keep those
+-- delegations explicit so a new RPC cannot silently become unscoped.
+do $$
+declare
+  v_unreviewed text[];
+  v_missing_guards text[];
+  v_missing_wrappers text[];
+  v_missing_writers text[];
+begin
+  select pg_catalog.array_agg(p.oid::pg_catalog.regprocedure::text)
+  into v_unreviewed
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.prosecdef
+    and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    and p.prosrc !~* 'auth[.]uid[(]'
+    and p.oid not in (
+      'public.get_public_campaign_detail(uuid)'::pg_catalog.regprocedure,
+      'public.list_public_campaign_cards(public.cosign_campaign_type,text,timestamptz,uuid,integer)'::pg_catalog.regprocedure,
+      'public.list_public_brand_campaign_cards(text,timestamptz,uuid,integer)'::pg_catalog.regprocedure,
+      'public.list_public_creator_featured_accounts(text)'::pg_catalog.regprocedure
+    )
+    and p.proname not in (
+      'approve_deal_deliverable',
+      'begin_deal_deliverable_review',
+      'request_deal_deliverable_revision',
+      'submit_deal_deliverable_link',
+      'save_shop_campaign_draft',
+      'save_ugc_campaign_draft',
+      'save_meta_ads_campaign_draft',
+      'save_shop_campaign_draft_with_deliverables',
+      'save_ugc_campaign_draft_with_deliverables',
+      'save_meta_ads_campaign_draft_with_deliverables',
+      'list_creator_safety_reports',
+      'transition_creator_safety_report',
+      'list_support_tickets',
+      'transition_support_ticket',
+      'get_my_notification_preferences',
+      'save_my_notification_preferences'
+    );
+
+  if v_unreviewed is not null then
+    raise exception 'Authenticated SECURITY DEFINER functions must check auth.uid() or be explicitly reviewed wrappers: %',
+      v_unreviewed;
+  end if;
+
+  with reviewed_wrappers(function_name, guard_call) as (
+    values
+      ('approve_deal_deliverable', 'cosign_private.mutate_deal_deliverable'),
+      ('begin_deal_deliverable_review', 'cosign_private.mutate_deal_deliverable'),
+      ('request_deal_deliverable_revision', 'cosign_private.mutate_deal_deliverable'),
+      ('submit_deal_deliverable_link', 'cosign_private.mutate_deal_deliverable'),
+      ('save_shop_campaign_draft', 'cosign_private.begin_campaign_draft_save'),
+      ('save_ugc_campaign_draft', 'cosign_private.begin_campaign_draft_save'),
+      ('save_meta_ads_campaign_draft', 'cosign_private.begin_campaign_draft_save'),
+      ('save_shop_campaign_draft_with_deliverables', 'cosign_private.begin_campaign_deliverable_save'),
+      ('save_ugc_campaign_draft_with_deliverables', 'cosign_private.begin_campaign_deliverable_save'),
+      ('save_meta_ads_campaign_draft_with_deliverables', 'cosign_private.begin_campaign_deliverable_save'),
+      ('list_creator_safety_reports', 'cosign_private.require_staff_capability'),
+      ('transition_creator_safety_report', 'cosign_private.require_staff_capability'),
+      ('list_support_tickets', 'cosign_private.require_staff_capability'),
+      ('transition_support_ticket', 'cosign_private.require_staff_capability'),
+      ('get_my_notification_preferences', 'cosign_private.require_notification_preference_role'),
+      ('save_my_notification_preferences', 'cosign_private.require_notification_preference_role')
+  )
+  select pg_catalog.array_agg(p.oid::pg_catalog.regprocedure::text)
+  into v_missing_guards
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+  join reviewed_wrappers reviewed on reviewed.function_name = p.proname
+  where n.nspname = 'public'
+    and p.prosecdef
+    and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    and coalesce(pg_catalog.strpos(
+      pg_catalog.lower(p.prosrc), reviewed.guard_call
+    ), 0) = 0;
+
+  if v_missing_guards is not null then
+    raise exception 'Reviewed SECURITY DEFINER wrapper is missing its authorization guard: %',
+      v_missing_guards;
+  end if;
+
+  with reviewed_wrappers(function_name, guard_call) as (
+    values
+      ('approve_deal_deliverable', 'cosign_private.mutate_deal_deliverable'),
+      ('begin_deal_deliverable_review', 'cosign_private.mutate_deal_deliverable'),
+      ('request_deal_deliverable_revision', 'cosign_private.mutate_deal_deliverable'),
+      ('submit_deal_deliverable_link', 'cosign_private.mutate_deal_deliverable'),
+      ('save_shop_campaign_draft', 'cosign_private.begin_campaign_draft_save'),
+      ('save_ugc_campaign_draft', 'cosign_private.begin_campaign_draft_save'),
+      ('save_meta_ads_campaign_draft', 'cosign_private.begin_campaign_draft_save'),
+      ('save_shop_campaign_draft_with_deliverables', 'cosign_private.begin_campaign_deliverable_save'),
+      ('save_ugc_campaign_draft_with_deliverables', 'cosign_private.begin_campaign_deliverable_save'),
+      ('save_meta_ads_campaign_draft_with_deliverables', 'cosign_private.begin_campaign_deliverable_save'),
+      ('list_creator_safety_reports', 'cosign_private.require_staff_capability'),
+      ('transition_creator_safety_report', 'cosign_private.require_staff_capability'),
+      ('list_support_tickets', 'cosign_private.require_staff_capability'),
+      ('transition_support_ticket', 'cosign_private.require_staff_capability'),
+      ('get_my_notification_preferences', 'cosign_private.require_notification_preference_role'),
+      ('save_my_notification_preferences', 'cosign_private.require_notification_preference_role')
+  )
+  select pg_catalog.array_agg(reviewed.function_name)
+  into v_missing_wrappers
+  from reviewed_wrappers reviewed
+  where not exists (
+    select 1 from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = reviewed.function_name
+      and p.prosecdef
+      and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+  );
+
+  if v_missing_wrappers is not null then
+    raise exception 'Expected reviewed SECURITY DEFINER wrappers are missing: %',
+      v_missing_wrappers;
+  end if;
+
+  with compound_wrappers(function_name, writer_call) as (
+    values
+      ('save_shop_campaign_draft_with_deliverables', 'public.save_shop_campaign_draft('),
+      ('save_ugc_campaign_draft_with_deliverables', 'public.save_ugc_campaign_draft('),
+      ('save_meta_ads_campaign_draft_with_deliverables', 'public.save_meta_ads_campaign_draft(')
+  )
+  select pg_catalog.array_agg(p.oid::pg_catalog.regprocedure::text)
+  into v_missing_writers
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+  join compound_wrappers compound on compound.function_name = p.proname
+  where n.nspname = 'public'
+    and p.prosecdef
+    and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    and coalesce(pg_catalog.strpos(
+      pg_catalog.lower(p.prosrc), compound.writer_call
+    ), 0) = 0;
+
+  if v_missing_writers is not null then
+    raise exception 'Deliverable wrapper must also invoke its owner-authorized campaign writer: %',
+      v_missing_writers;
+  end if;
+end;
+$$;
+
+select 'authenticated_security_definer_delegation PASS' as result;
