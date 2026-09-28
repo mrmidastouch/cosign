@@ -13,10 +13,15 @@ function luminance(hex) {
 }
 
 test("public skip link stays readable and does not cover the wordmark when focused", () => {
+  const baseRule = css.match(/\.skip-link\s*\{([^}]*)\}/)?.[1] ?? "";
   const focusRule = css.match(
     /body:has\(\.site-header\)\s+\.skip-link:focus\s*\{([^}]*)\}/,
   )?.[1] ?? "";
 
+  assert.match(baseRule, /min-height:\s*44px/);
+  assert.match(baseRule, /background:\s*#17151c/i,
+    "the shared skip link uses a fixed dark surface instead of a theme-dependent ink color");
+  assert.match(baseRule, /color:\s*#fff/i);
   assert.match(focusRule, /position:\s*relative/,
     "the focused public skip link participates in layout instead of covering the header");
   assert.match(focusRule, /background:\s*#17151c/i);
