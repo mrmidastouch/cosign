@@ -4,13 +4,17 @@ final class NativeProductionAuthEntryUITests: XCTestCase {
     @MainActor
     func testValidatedProductionBackendOpensSignInWithoutAccountlessSignup() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-cosign.resetIntroForUITests"]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["Creator and brand work, together."].waitForExistence(timeout: 10))
-        app.buttons["Continue"].tap()
-        XCTAssertTrue(app.staticTexts["Start with your role."].waitForExistence(timeout: 5))
-        app.buttons["Get started"].tap()
+        // The Preview UI suite runs first on the same simulator and may leave
+        // the persisted intro complete. Release builds intentionally ignore
+        // the DEBUG-only reset argument, so accept either first-run or return.
+        let introTitle = app.staticTexts["Creator and brand work, together."]
+        if introTitle.waitForExistence(timeout: 3) {
+            app.buttons["Continue"].tap()
+            XCTAssertTrue(app.staticTexts["Start with your role."].waitForExistence(timeout: 5))
+            app.buttons["Get started"].tap()
+        }
 
         XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
         let productionStatus = app.staticTexts.containing(

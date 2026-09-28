@@ -82,6 +82,25 @@ jobs:
           test
         env:
           DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      - name: Run iOS Release auth-gate UI regression
+        run: >-
+          xcodebuild
+          -quiet
+          -project ios/Cosign.xcodeproj
+          -scheme 'Cosign Demo'
+          -configuration Release
+          -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2'
+          -derivedDataPath "$RUNNER_TEMP/CosignUITestsDerivedData"
+          -clonedSourcePackagesDirPath "$RUNNER_TEMP/CosignUITestPackages"
+          -parallel-testing-enabled NO
+          -only-testing:CosignUITests/NativeProductionAuthEntryUITests/testValidatedProductionBackendOpensSignInWithoutAccountlessSignup
+          CODE_SIGNING_ALLOWED=NO
+          COSIGN_BACKEND_ENVIRONMENT=production
+          COSIGN_SUPABASE_URL=https://hecmarjdbxnconcipnxp.supabase.co
+          COSIGN_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_test_key
+          test
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       - name: Build unsigned iOS Simulator app
         run: >-
           xcodebuild
