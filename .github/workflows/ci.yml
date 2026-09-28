@@ -67,6 +67,8 @@ jobs:
         run: sh ios/scripts/test-auth-callback-urls.sh
       - name: Verify beta accountless preview gate
         run: sh ios/scripts/test-accountless-preview-config.sh
+      - name: Verify review prompt eligibility and cooldown
+        run: sh ios/scripts/test-review-prompt-policy.sh
       - name: Build unsigned iOS Simulator app
         run: >-
           xcodebuild

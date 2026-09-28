@@ -10,6 +10,8 @@ Consider the system review request after one of these, with cooldown/eligibility
 - first successfully completed paid campaign after payment becomes available/withdrawn, or
 - later meaningful success milestone after several completed deals if the first moment was suppressed.
 
+The native app implements the later Creator fallback after three server-confirmed completed deals. It waits for all deal pages to load, suppresses the request while any deal remains active, and stores a one-year cooldown per signed-in account on that device. Payment-backed first-success triggers remain unavailable until payments are implemented.
+
 ### Recommended brand trigger
 Consider the review request after:
 - first successfully completed creator campaign with contract, deliverables, and payment completed without active dispute, or

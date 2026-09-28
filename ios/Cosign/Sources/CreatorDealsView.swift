@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 // Reusable REF-015 Creator Deals preview. Release routing waits for the
 // hosted reader migration, real Auth testing, and missing reference imagery.
@@ -21,6 +22,7 @@ struct CreatorDealsView: View {
     }
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.requestReview) private var requestReview
     @State private var items: [DealItem] = []
     @State private var cursor: CreatorDealCursor?
     @State private var loading = true
@@ -314,6 +316,8 @@ struct CreatorDealsView: View {
         let request = generation
         loading = true
         failed = false
+        loadingMore = false
+        moreFailed = false
         items = []
         cursor = nil
         do {
@@ -322,6 +326,7 @@ struct CreatorDealsView: View {
             items = page.deals.map { DealItem(card: $0) }
             cursor = page.nextCursor
             loading = false
+            await considerReviewRequest()
             await loadAvatars(for: page.deals, generation: request)
         } catch {
             guard request == generation else { return }
@@ -343,6 +348,8 @@ struct CreatorDealsView: View {
             items += fresh.map { DealItem(card: $0) }
             self.cursor = page.nextCursor
             loadingMore = false
+            moreFailed = false
+            await considerReviewRequest()
             await loadAvatars(for: fresh, generation: request)
         } catch {
             if request == generation {
@@ -386,6 +393,36 @@ struct CreatorDealsView: View {
         case .completed: "Completed"
         case .readOnlyArchive: "Archived"
         }
+    }
+
+    @MainActor private func considerReviewRequest() async {
+        guard !loading, !failed, !loadingMore, !moreFailed, cursor == nil else { return }
+        let userID: UUID
+        do {
+            userID = try await CosignBackend.client.auth.user().id
+        } catch {
+            return
+        }
+        guard !loading, !failed, !loadingMore, !moreFailed, cursor == nil else { return }
+
+        let hasActiveDeal = items.contains { item in
+            item.card.deal_stage != .completed && item.card.deal_stage != .readOnlyArchive
+        }
+        let completedCount = items.filter { $0.card.deal_stage == .completed }.count
+        let defaultsKey = "cosign.reviewPrompt.lastRequested.\(userID.uuidString)"
+        let lastRequestAt = UserDefaults.standard.object(forKey: defaultsKey) as? Date
+        let now = Date()
+        guard ReviewPromptPolicy.mayRequest(
+            completedDealCount: completedCount,
+            hasActiveDeal: hasActiveDeal,
+            hasMorePages: cursor != nil,
+            lastRequestAt: lastRequestAt,
+            now: now
+        ) else { return }
+
+        // Record before asking; the system may choose not to display the prompt.
+        UserDefaults.standard.set(now, forKey: defaultsKey)
+        requestReview()
     }
 
     private func dateLabel(_ value: String) -> String {
