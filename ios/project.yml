@@ -14,6 +14,9 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
     ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+    COSIGN_BACKEND_ENVIRONMENT: development
+    COSIGN_SUPABASE_URL: ""
+    COSIGN_SUPABASE_PUBLISHABLE_KEY: ""
 packages:
   Supabase:
     url: https://github.com/supabase/supabase-swift.git
@@ -22,6 +25,9 @@ targets:
   Cosign:
     type: application
     platform: iOS
+    configFiles:
+      Preview: Cosign/Config/Preview.xcconfig
+      Release: Cosign/Config/Release.xcconfig
     info:
       path: Cosign/Info.plist
       properties:
@@ -80,13 +86,8 @@ targets:
           COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW: YES
           COSIGN_ENABLE_EMAIL_AUTH_PREVIEW: YES
           ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        Release:
-          COSIGN_BACKEND_ENVIRONMENT: production
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.cosign
-        COSIGN_BACKEND_ENVIRONMENT: development
-        COSIGN_SUPABASE_URL: ""
-        COSIGN_SUPABASE_PUBLISHABLE_KEY: ""
         COSIGN_SITE_ORIGIN: ""
         COSIGN_ENABLE_ONBOARDING_PREVIEW: NO
         COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW: NO

@@ -1,0 +1,5 @@
+// The local-only include connects QA sign-in without enabling signup or recovery.
+COSIGN_BACKEND_ENVIRONMENT = development
+COSIGN_SUPABASE_URL =
+COSIGN_SUPABASE_PUBLISHABLE_KEY =
+#include? "Supabase.local.xcconfig"

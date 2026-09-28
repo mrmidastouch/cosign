@@ -1,0 +1,5 @@
+// Release stays fail-closed until the local production values are configured.
+COSIGN_BACKEND_ENVIRONMENT = production
+COSIGN_SUPABASE_URL =
+COSIGN_SUPABASE_PUBLISHABLE_KEY =
+#include? "Supabase.local.xcconfig"

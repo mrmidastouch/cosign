@@ -58,7 +58,9 @@ node --env-file=web/.env.local scripts/check-anon-api.mjs
 
 ## iOS
 
-To see the current app without an account, open [`ios/Cosign.xcodeproj`](ios/Cosign.xcodeproj) in Xcode, select **Cosign Demo** and an iPhone Simulator, then press **Run**. The Demo scheme opens directly into the read-only Creator tour; use **Back to sign in** to return to the signed-out screen. The tour lets you switch between Creator and Brand tabs; it labels example content and does not save or send anything. The demo launch argument exists only in this development scheme; release builds do not include this accountless entry. Real signup and authenticated workspaces stay closed until hosted confirmation and account checks pass.
+To see the current app without an account, open [`ios/Cosign.xcodeproj`](ios/Cosign.xcodeproj) in Xcode, select **Cosign Demo** and an iPhone Simulator, then press **Run**. The Demo scheme opens directly into the read-only Creator tour; use **Back to sign in** to return to the signed-out screen. The tour lets you switch between Creator and Brand tabs; it labels example content and does not save or send anything. The demo launch argument exists only in this development scheme; release builds do not include this accountless entry.
+
+To connect Xcode's **Cosign Demo** sign-in to the same Supabase project as the website, run `python3 ios/scripts/configure-local-backend.py` from the repository root. It copies only the website's public publishable key and approved project URL into a gitignored Xcode config. The sign-in screen can then use the shared backend; this does not enable signup or password recovery, create an account, or change hosted settings. Signup and authenticated workspaces stay closed until hosted confirmation and account checks pass. A clean checkout without the local config remains disconnected by default.
 
 The `Cosign Demo` scheme includes a UI regression test for both intro slides, the immediate transition to account access, the unavailable signup explanation, Creator and Brand destinations, and returning without repeating the introduction. In Xcode, choose **Product → Test** (⌘U) to run it.
 
@@ -72,7 +74,7 @@ xcodegen generate
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Cosign.xcodeproj -scheme Cosign -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-The bundle identifier is provisional. Build settings require an explicit backend environment, Supabase URL, and publishable key for configured builds. Never put the service-role key in iOS or browser code. Signing, Apple capabilities, production bundle registration, and TestFlight require the Apple-account setup described in [`docs/01_AGENTS.md`](docs/01_AGENTS.md).
+The bundle identifier is provisional. Xcode's local Preview and Release builds can read the website's public backend configuration from the ignored `ios/Cosign/Config/Supabase.local.xcconfig`; CI and clean checkouts stay empty and fail closed. Never put a Supabase secret or service-role key in iOS or browser code. Signing, Apple capabilities, production bundle registration, and TestFlight require the Apple-account setup described in [`docs/01_AGENTS.md`](docs/01_AGENTS.md).
 
 ## Working rules
 

@@ -161,6 +161,7 @@
 		5A39E4CBF4FDFE120516C3D1 /* CreatorCirclesPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorCirclesPanel.swift; sourceTree = "<group>"; };
 		5B35BBDBDC2DE7AF9B80FFFD /* NativeOnboardingFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeOnboardingFlowUITests.swift; sourceTree = "<group>"; };
 		5B45382C0919D86284DFD80F /* CreatorProfileAccountsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorProfileAccountsView.swift; sourceTree = "<group>"; };
+		5D706F2534D7FA7A4264DC77 /* Preview.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Preview.xcconfig; sourceTree = "<group>"; };
 		5FCE3A063612C39FBF39127F /* NativeAuthCallbackURL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAuthCallbackURL.swift; sourceTree = "<group>"; };
 		6A0AC604E4C73F6358A07148 /* CampaignSnapshotService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignSnapshotService.swift; sourceTree = "<group>"; };
 		6A72B19DA945E2215DC86297 /* CreatorBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorBoardView.swift; sourceTree = "<group>"; };
@@ -181,6 +182,7 @@
 		931F903C4AFD1D00E2165CC1 /* CampaignPublicationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignPublicationService.swift; sourceTree = "<group>"; };
 		9344992BF7AADEB5176E6B3F /* SupportTicketAttemptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportTicketAttemptStore.swift; sourceTree = "<group>"; };
 		9735B183010D838F2C47ECB7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		977414983EF226C784F994E8 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		98AE2CA13FFBD4C2C1580744 /* DealDeliverableAttemptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DealDeliverableAttemptStore.swift; sourceTree = "<group>"; };
 		99FC9718335AC3E8F5A33F61 /* BrandDraftAutosave.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandDraftAutosave.swift; sourceTree = "<group>"; };
 		9A380AA287908C53467234A9 /* BrandBusinessStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandBusinessStepView.swift; sourceTree = "<group>"; };
@@ -354,6 +356,16 @@
 			path = Cosign;
 			sourceTree = "<group>";
 		};
+		2DC997CA3FD0656D7C3C8931 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				5D706F2534D7FA7A4264DC77 /* Preview.xcconfig */,
+				977414983EF226C784F994E8 /* Release.xcconfig */,
+			);
+			name = Config;
+			path = Cosign/Config;
+			sourceTree = "<group>";
+		};
 		4928EA981350ABEDF22793A8 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -366,6 +378,7 @@
 		AC4A5219126F02BBBF92BC4F = {
 			isa = PBXGroup;
 			children = (
+				2DC997CA3FD0656D7C3C8931 /* Config */,
 				26AA9E45BE224B6634E72A38 /* Cosign */,
 				079786023B5CA22C180247C6 /* Sources */,
 				1D65C30BE600CB3211FCF444 /* UITests */,
@@ -620,6 +633,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				COSIGN_BACKEND_ENVIRONMENT = development;
+				COSIGN_SUPABASE_PUBLISHABLE_KEY = "";
+				COSIGN_SUPABASE_URL = "";
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -654,11 +670,11 @@
 		};
 		3B8E9F42B3218ECA51140F05 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 977414983EF226C784F994E8 /* Release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				COSIGN_BACKEND_ENVIRONMENT = production;
 				COSIGN_CREATOR_CIRCLES_SCHEMA_READY = NO;
 				COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW = NO;
 				COSIGN_ENABLE_APPLE_AUTH_PREVIEW = NO;
@@ -691,8 +707,6 @@
 				COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW = NO;
 				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;
 				COSIGN_SITE_ORIGIN = "";
-				COSIGN_SUPABASE_PUBLISHABLE_KEY = "";
-				COSIGN_SUPABASE_URL = "";
 				INFOPLIST_FILE = Cosign/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -773,6 +787,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				COSIGN_BACKEND_ENVIRONMENT = development;
+				COSIGN_SUPABASE_PUBLISHABLE_KEY = "";
+				COSIGN_SUPABASE_URL = "";
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -840,6 +857,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				COSIGN_BACKEND_ENVIRONMENT = development;
+				COSIGN_SUPABASE_PUBLISHABLE_KEY = "";
+				COSIGN_SUPABASE_URL = "";
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -884,11 +904,11 @@
 		};
 		CB148599ED01EF4ECA7A249F /* Preview */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5D706F2534D7FA7A4264DC77 /* Preview.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				COSIGN_BACKEND_ENVIRONMENT = development;
 				COSIGN_CREATOR_CIRCLES_SCHEMA_READY = NO;
 				COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW = YES;
 				COSIGN_ENABLE_APPLE_AUTH_PREVIEW = NO;
@@ -921,8 +941,6 @@
 				COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW = NO;
 				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;
 				COSIGN_SITE_ORIGIN = "";
-				COSIGN_SUPABASE_PUBLISHABLE_KEY = "";
-				COSIGN_SUPABASE_URL = "";
 				INFOPLIST_FILE = Cosign/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -940,7 +958,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				COSIGN_BACKEND_ENVIRONMENT = development;
 				COSIGN_CREATOR_CIRCLES_SCHEMA_READY = NO;
 				COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW = NO;
 				COSIGN_ENABLE_APPLE_AUTH_PREVIEW = NO;
@@ -973,8 +990,6 @@
 				COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW = NO;
 				COSIGN_ENABLE_SUPPORT_TICKETS_PREVIEW = NO;
 				COSIGN_SITE_ORIGIN = "";
-				COSIGN_SUPABASE_PUBLISHABLE_KEY = "";
-				COSIGN_SUPABASE_URL = "";
 				INFOPLIST_FILE = Cosign/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

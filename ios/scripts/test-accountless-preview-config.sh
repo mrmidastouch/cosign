@@ -25,4 +25,84 @@ assert_preview_config() {
 assert_preview_config Cosign Release NO
 assert_preview_config 'Cosign Demo' Preview YES
 
-printf '%s\n' 'Release disables accountless preview; Cosign Demo Preview enables it for QA.'
+assert_email_auth_gates() {
+    scheme_name="$1"
+    configuration_name="$2"
+    expected_auth="$3"
+
+    build_settings=$(xcodebuild \
+        -project ios/Cosign.xcodeproj \
+        -target Cosign \
+        -configuration "$configuration_name" \
+        -sdk iphonesimulator \
+        -showBuildSettings 2>/dev/null)
+    for setting in COSIGN_ENABLE_EMAIL_AUTH_PREVIEW; do
+        actual_value=$(printf '%s\n' "$build_settings" \
+            | awk -v name="$setting" '$1 == name && $2 == "=" { print $3 }' \
+            | sort -u)
+        if [ "$actual_value" != "$expected_auth" ]; then
+            printf '%s (%s) expected %s=%s.\n' \
+                "$scheme_name" "$configuration_name" "$setting" "$expected_auth" >&2
+            exit 1
+        fi
+    done
+    for setting in COSIGN_ENABLE_EMAIL_SIGNUP_PREVIEW COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW; do
+        actual_value=$(printf '%s\n' "$build_settings" \
+            | awk -v name="$setting" '$1 == name && $2 == "=" { print $3 }' \
+            | sort -u)
+        if [ "$actual_value" != NO ]; then
+            printf '%s (%s) must keep %s disabled.\n' \
+                "$scheme_name" "$configuration_name" "$setting" >&2
+            exit 1
+        fi
+    done
+}
+
+assert_email_auth_gates Cosign Release NO
+assert_email_auth_gates 'Cosign Demo' Preview YES
+
+assert_backend_config() {
+    scheme_name="$1"
+    configuration_name="$2"
+    default_environment="$3"
+
+    build_settings=$(xcodebuild \
+        -project ios/Cosign.xcodeproj \
+        -target Cosign \
+        -configuration "$configuration_name" \
+        -sdk iphonesimulator \
+        -showBuildSettings 2>/dev/null)
+    backend_environment=$(printf '%s\n' "$build_settings" \
+        | awk '$1 == "COSIGN_BACKEND_ENVIRONMENT" && $2 == "=" { print $3 }' \
+        | sort -u)
+    backend_url=$(printf '%s\n' "$build_settings" \
+        | awk '$1 == "COSIGN_SUPABASE_URL" && $2 == "=" { print $3 }' \
+        | sort -u)
+    publishable_key=$(printf '%s\n' "$build_settings" \
+        | awk '$1 == "COSIGN_SUPABASE_PUBLISHABLE_KEY" && $2 == "=" { print $3 }' \
+        | sort -u)
+
+    if [ -z "$backend_url" ] && [ -z "$publishable_key" ] \
+        && [ "$backend_environment" = "$default_environment" ]; then
+        return
+    fi
+
+    case "$publishable_key" in
+        sb_publishable_*) ;;
+        *) printf '%s (%s) must use an empty backend or a publishable key.\n' \
+            "$scheme_name" "$configuration_name" >&2; exit 1 ;;
+    esac
+    if [ "$backend_environment" != production ] \
+        || [ "$backend_url" != "https://hecmarjdbxnconcipnxp.supabase.co" ]; then
+        printf '%s (%s) backend does not match the approved Cosign production project.\n' \
+            "$scheme_name" "$configuration_name" >&2
+        exit 1
+    fi
+}
+
+assert_backend_config Cosign Release production
+assert_backend_config 'Cosign Demo' Preview development
+
+printf '%s\n' 'Release disables the accountless preview; Cosign Demo Preview enables it for QA.'
+printf '%s\n' 'Xcode backend settings are either fail-closed or use the approved project and a publishable key.'
+printf '%s\n' 'The Demo Preview exposes sign-in only; signup and password recovery remain disabled.'
