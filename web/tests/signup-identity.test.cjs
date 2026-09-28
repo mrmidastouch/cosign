@@ -11,14 +11,14 @@ const {
   "lib/supabase/onboarding.js",
 ));
 
-function fakeClient({ rpcResult, workspace, profile, profileError = null }) {
+function fakeClient({ rpcResult, rpcError = null, workspace, profile, profileError = null }) {
   const calls = [];
   return {
     calls,
     client: {
       async rpc(operation, parameters) {
         calls.push({ operation, parameters });
-        return { data: rpcResult, error: null };
+        return { data: rpcResult, error: rpcError };
       },
       from(table) {
         const filters = {};
@@ -57,6 +57,19 @@ test("creator signup confirms the stored identity before returning success", asy
   assert.deepEqual(calls.at(-1), { table: "profiles", filters: { id: "creator-1" } });
 });
 
+test("creator signup preserves the database rejection for a handle used by another account type", async () => {
+  const duplicateHandle = Object.assign(new Error("duplicate key value violates unique constraint"), {
+    code: "23505",
+  });
+  const { client, calls } = fakeClient({ rpcError: duplicateHandle });
+
+  await assert.rejects(
+    beginCreatorSignup(client, { handle: "brand_one", displayName: "New Creator" }),
+    (error) => error === duplicateHandle,
+  );
+  assert.deepEqual(calls.map(({ operation }) => operation), ["begin_creator_signup"]);
+});
+
 test("creator retry with changed details cannot silently reuse a prior identity", async () => {
   const { client } = fakeClient({
     rpcResult: "creator-1",
@@ -78,6 +91,19 @@ test("brand signup resolves workspace to profile and verifies the saved identity
     workspaceId: "workspace-1", profileId: "brand-1",
   });
   assert.deepEqual(calls.at(-1), { table: "profiles", filters: { id: "brand-1" } });
+});
+
+test("brand signup preserves the database rejection for a handle used by another account type", async () => {
+  const duplicateHandle = Object.assign(new Error("duplicate key value violates unique constraint"), {
+    code: "23505",
+  });
+  const { client, calls } = fakeClient({ rpcError: duplicateHandle });
+
+  await assert.rejects(
+    beginBrandSignup(client, { handle: "creator_one", displayName: "New Brand" }),
+    (error) => error === duplicateHandle,
+  );
+  assert.deepEqual(calls.map(({ operation }) => operation), ["begin_brand_signup"]);
 });
 
 test("brand retry with the same handle but changed name reports the stored difference", async () => {
