@@ -776,7 +776,11 @@ struct CreatorProfileEditorView: View {
             phase = .failed
             pendingSave = nil
             message = "This profile is unavailable to this account."
-        } else if ["22023", "23505"].contains(code ?? "") {
+        } else if code == "23505" {
+            phase = .ready
+            pendingSave = nil
+            message = "That handle is unavailable. Choose another."
+        } else if code == "22023" {
             phase = .ready
             pendingSave = nil
             message = "The server could not save these details. Check the handle, required fields and links."
@@ -1244,7 +1248,11 @@ struct BrandProfileEditorView: View {
             phase = .failed
             pendingSave = nil
             message = "This profile is unavailable to this account."
-        } else if ["22023", "23505"].contains(code ?? "") {
+        } else if code == "23505" {
+            phase = .ready
+            pendingSave = nil
+            message = "That handle is unavailable. Choose another."
+        } else if code == "22023" {
             phase = .ready
             pendingSave = nil
             message = "The server could not save these details. Check the handle, industry, years and website."

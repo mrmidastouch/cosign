@@ -305,6 +305,8 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, appearance = "
         setPhase("ready");
         setFeedback({ kind: "error", text: error.operation === "unavailable"
           ? "This Creator profile is no longer available to this account."
+          : error.operation === "handle-unavailable"
+            ? error.message
           : "The server could not save these details. Check your handle, required fields and links." });
       }
     }
@@ -523,6 +525,8 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, workspaceId, app
         setPhase("ready");
         setFeedback({ kind: "error", text: error.operation === "unavailable"
           ? "This Brand profile is no longer available to this account."
+          : error.operation === "handle-unavailable"
+            ? error.message
           : "The server could not save these details. Check the handle, industry, years and website." });
       }
     }

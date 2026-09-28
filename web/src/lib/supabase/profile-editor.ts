@@ -83,7 +83,7 @@ type ProfileEditorDatabase = Omit<Database, "public"> & {
   };
 };
 
-type EditorOperation = "invalid" | "conflict" | "unavailable" | "retryable";
+type EditorOperation = "invalid" | "handle-unavailable" | "conflict" | "unavailable" | "retryable";
 
 export class ProfileEditorError extends Error {
   readonly operation: EditorOperation;
@@ -93,6 +93,8 @@ export class ProfileEditorError extends Error {
       ? "This profile changed in another session. Reload the latest profile before saving."
       : operation === "unavailable"
         ? "This profile is unavailable to this account."
+        : operation === "handle-unavailable"
+          ? "That handle is unavailable. Choose another."
         : operation === "invalid"
           ? "Review your profile details and try again."
           : "Cosign could not confirm the save. Retry the same save to check its status.");
@@ -111,9 +113,8 @@ function editorClient(client: SupabaseClient<Database>) {
 function mapError(error: { code?: string | null }): ProfileEditorError {
   if (error.code === "40001") return new ProfileEditorError("conflict");
   if (error.code === "42501") return new ProfileEditorError("unavailable");
-  if (error.code === "22023" || error.code === "23505") {
-    return new ProfileEditorError("invalid");
-  }
+  if (error.code === "23505") return new ProfileEditorError("handle-unavailable");
+  if (error.code === "22023") return new ProfileEditorError("invalid");
   return new ProfileEditorError("retryable");
 }
 

@@ -131,3 +131,44 @@ test("stale revision errors are exposed as a profile conflict", async () => {
     partnership_goal: null,
   }), (error) => error instanceof ProfileEditorError && error.operation === "conflict");
 });
+
+test("a database handle collision is exposed as an unavailable handle", async () => {
+  for (const role of ["creator", "brand"]) {
+    const client = fakeClient({ data: null, error: { code: "23505" } });
+    const save = role === "creator" ? saveMyCreatorProfile : saveMyBrandProfile;
+    const profile = role === "creator" ? {
+      profile_id: creatorId,
+      expectedRevision: 1,
+      requestId,
+      handle: "taken",
+      display_name: "Creator Name",
+      avatar_path: null,
+      bio: null,
+      experience: "Experienced",
+      campaign_types: ["ugc"],
+      niches: ["beauty"],
+      creative_signature: ["warm", "honest", "bold"],
+      work_example_urls: [
+        "https://example.com/one", "https://example.com/two", "https://example.com/three",
+      ],
+    } : {
+      profile_id: brandId,
+      expectedRevision: 1,
+      requestId,
+      handle: "taken",
+      display_name: "Brand Name",
+      avatar_path: null,
+      website: null,
+      years_in_business: 1,
+      industry: "Beauty",
+      about: null,
+      campaign_types: ["ugc"],
+      partnership_goal: null,
+    };
+
+    await assert.rejects(save(client, profile), (error) =>
+      error instanceof ProfileEditorError
+        && error.operation === "handle-unavailable"
+        && error.message === "That handle is unavailable. Choose another.");
+  }
+});
