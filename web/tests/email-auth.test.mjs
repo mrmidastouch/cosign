@@ -20,7 +20,7 @@ test("email signup preserves callback and waits for required confirmation", asyn
     submitted = input;
     return { data: { user: { id: "created" }, session: null }, error: null };
   } } };
-  assert.deepEqual(await signUpWithEmail(client, "  creator@example.com  ", "private-password", "https://example.test/auth/callback"),
+  assert.deepEqual(await signUpWithEmail(client, "  creator@example.com  ", "private-password", "https://example.test/auth/callback", "https://example.test"),
     { kind: "confirmation_required" });
   assert.deepEqual(submitted, {
     email: "creator@example.com", password: "private-password",
@@ -32,8 +32,43 @@ test("email signup recognizes an actual authenticated session", async () => {
   const client = { auth: { signUp: async () => ({
     data: { user: { id: "created" }, session: { user: { id: "created" } } }, error: null,
   }) } };
-  assert.deepEqual(await signUpWithEmail(client, "creator@example.com", "private-password", "https://example.test/auth/callback"),
+  assert.deepEqual(await signUpWithEmail(client, "creator@example.com", "private-password", "https://example.test/auth/callback", "https://example.test"),
     { kind: "authenticated", userId: "created" });
+});
+
+test("email signup rejects callbacks outside the configured Cosign origin before sending", async () => {
+  let calls = 0;
+  const client = { auth: { signUp: async () => {
+    calls += 1;
+    return { data: { user: null, session: null }, error: null };
+  } } };
+  await assert.rejects(signUpWithEmail(client, "creator@example.com", "private-password",
+    "https://evil.example/auth/callback", "https://cosign.example"), /Invalid signup confirmation/);
+  await assert.rejects(signUpWithEmail(client, "creator@example.com", "private-password",
+    "https://cosign.example.evil/auth/callback", "https://cosign.example"), /Invalid signup confirmation/);
+  await assert.rejects(signUpWithEmail(client, "creator@example.com", "private-password",
+    "http://cosign.example/auth/callback", "https://cosign.example"), /Invalid signup confirmation/);
+  assert.equal(calls, 0);
+});
+
+test("email auth accepts loopback callbacks only in configured local development", async () => {
+  const previousEnvironment = process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV;
+  process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "development";
+  const client = { auth: { signUp: async () => ({
+    data: { user: { id: "created" }, session: null }, error: null,
+  }) } };
+  try {
+    assert.deepEqual(await signUpWithEmail(client, "creator@example.com", "private-password",
+      "http://localhost:3000/auth/callback", "http://localhost:3000"),
+    { kind: "confirmation_required" });
+    await assert.rejects(signUpWithEmail(client, "creator@example.com", "private-password",
+      "http://localhost:3000/auth/callback", "https://cosign.example"), /Invalid signup confirmation/);
+    await assert.rejects(signUpWithEmail(client, "creator@example.com", "private-password",
+      "http://127.0.0.1:3000/auth/callback", "http://localhost:3000"), /Invalid signup confirmation/);
+  } finally {
+    if (previousEnvironment === undefined) delete process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV;
+    else process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = previousEnvironment;
+  }
 });
 
 test("signup confirmation resend uses the fixed signup callback and neutral request", async () => {
@@ -42,7 +77,7 @@ test("signup confirmation resend uses the fixed signup callback and neutral requ
     submitted = input;
     return { error: null };
   } } };
-  await resendSignupConfirmation(client, "  creator@example.com  ", "https://cosign.example/auth/callback");
+  await resendSignupConfirmation(client, "  creator@example.com  ", "https://cosign.example/auth/callback", "https://cosign.example");
   assert.deepEqual(submitted, {
     type: "signup",
     email: "creator@example.com",
@@ -56,10 +91,11 @@ test("signup confirmation resend rejects unsafe or mismatched callback URLs befo
     calls += 1;
     return { error: null };
   } } };
-  await assert.rejects(resendSignupConfirmation(client, "bad", "https://cosign.example/auth/callback"), /Invalid/);
-  await assert.rejects(resendSignupConfirmation(client, "creator@example.com", "https://evil.example/fake"), /Invalid/);
-  await assert.rejects(resendSignupConfirmation(client, "creator@example.com", "https://cosign.example/auth/callback?flow=recovery"), /Invalid/);
-  await assert.rejects(resendSignupConfirmation(client, "creator@example.com", "https://cosign.example/auth/callback?next=https%3A%2F%2Fevil.example"), /Invalid/);
+  await assert.rejects(resendSignupConfirmation(client, "bad", "https://cosign.example/auth/callback", "https://cosign.example"), /Invalid/);
+  await assert.rejects(resendSignupConfirmation(client, "creator@example.com", "https://evil.example/auth/callback", "https://cosign.example"), /Invalid/);
+  await assert.rejects(resendSignupConfirmation(client, "creator@example.com", "https://cosign.example/auth/callback?flow=recovery", "https://cosign.example"), /Invalid/);
+  await assert.rejects(resendSignupConfirmation(client, "creator@example.com", "https://cosign.example/auth/callback?next=https%3A%2F%2Fevil.example", "https://cosign.example"), /Invalid/);
+  await assert.rejects(resendSignupConfirmation(client, "creator@example.com", "https://cosign.example@evil.example/auth/callback", "https://cosign.example"), /Invalid/);
   assert.equal(calls, 0);
 });
 
@@ -83,14 +119,18 @@ test("recovery requests use a fixed callback and never claim account existence",
     return { data: {}, error: null };
   } } };
   await requestPasswordRecovery(client, "  creator@example.com  ",
-    "https://example.test/auth/callback?flow=recovery");
+    "https://example.test/auth/callback?flow=recovery", "https://example.test");
   assert.deepEqual(submitted, ["creator@example.com", {
     redirectTo: "https://example.test/auth/callback?flow=recovery",
   }]);
   await assert.rejects(requestPasswordRecovery(client, "creator@example.com",
-    "https://evil.test/redirect?flow=recovery"), /Invalid/);
+    "https://evil.test/auth/callback?flow=recovery", "https://example.test"), /Invalid/);
   await assert.rejects(requestPasswordRecovery(client, "bad",
-    "https://example.test/auth/callback?flow=recovery"), /Invalid/);
+    "https://example.test/auth/callback?flow=recovery", "https://example.test"), /Invalid/);
+  await assert.rejects(requestPasswordRecovery(client, "creator@example.com",
+    "https://example.test/auth/callback?flow=recovery&next=https%3A%2F%2Fevil.test", "https://example.test"), /Invalid/);
+  await assert.rejects(requestPasswordRecovery(client, "creator@example.com",
+    "http://example.test/auth/callback?flow=recovery", "https://example.test"), /Invalid/);
 });
 
 test("password update requires a confirmed recovery session and matching user", async () => {

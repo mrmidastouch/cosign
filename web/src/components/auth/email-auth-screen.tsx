@@ -67,13 +67,13 @@ export function ConnectedEmailAuth({ siteOrigin, signupReady = false, accountles
   const services = useMemo<EmailAuthServices>(() => {
     const client = createBrowserSupabaseClient();
     return {
-      signUp: (email, password, redirectTo) => signUpWithEmail(client, email, password, redirectTo),
-      resendSignupConfirmation: (email, redirectTo) => resendSignupConfirmation(client, email, redirectTo),
+      signUp: (email, password, redirectTo) => signUpWithEmail(client, email, password, redirectTo, siteOrigin),
+      resendSignupConfirmation: (email, redirectTo) => resendSignupConfirmation(client, email, redirectTo, siteOrigin),
       signIn: (email, password) => signInWithEmail(client, email, password),
-      recover: (email, redirectTo) => requestPasswordRecovery(client, email, redirectTo),
+      recover: (email, redirectTo) => requestPasswordRecovery(client, email, redirectTo, siteOrigin),
       socialSignIn: (provider, origin, next) => startSocialAuth(client, provider, origin, next),
     };
-  }, []);
+  }, [siteOrigin]);
   const safeReturnTo = resolveEmailAuthReturnTo(returnTo);
   const safeSignupReturnTo = safeReturnTo === "/app/support" || safeReturnTo === "/app/support?mode=bug"
     ? safeReturnTo : "/onboarding";

@@ -7,23 +7,57 @@ const signupConfirmationCallbackPaths = new Set([
   "/app/support?mode=bug",
 ]);
 
-function isSignupConfirmationRedirect(redirectTo: string): boolean {
+function trustedAuthOrigin(siteOrigin: string | null): string | null {
+  if (!siteOrigin) return null;
+  let trusted: URL;
+  try {
+    trusted = new URL(siteOrigin);
+  } catch {
+    return null;
+  }
+  const localDevelopmentOrigin = ["localhost", "127.0.0.1"].includes(trusted.hostname)
+    && trusted.protocol === "http:"
+    && process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV === "development";
+  if ((trusted.protocol !== "https:" && !localDevelopmentOrigin)
+      || trusted.username || trusted.password || trusted.pathname !== "/"
+      || trusted.search || trusted.hash) {
+    return null;
+  }
+  return trusted.origin;
+}
+
+function isSignupConfirmationRedirect(redirectTo: string, siteOrigin: string | null): boolean {
+  const origin = trustedAuthOrigin(siteOrigin);
+  if (!origin) return false;
   let target: URL;
   try {
     target = new URL(redirectTo);
   } catch {
     return false;
   }
-  const localDevelopmentOrigin = ["localhost", "127.0.0.1"].includes(target.hostname)
-    && target.protocol === "http:"
-    && process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV === "development";
   const query = [...target.searchParams.entries()];
-  return (target.protocol === "https:" || localDevelopmentOrigin)
+  return target.origin === origin
     && target.pathname === "/auth/callback"
     && !target.username && !target.password && !target.hash
     && target.searchParams.get("flow") === null
     && query.every(([key, value]) => key === "next" && signupConfirmationCallbackPaths.has(value))
     && target.searchParams.getAll("next").length <= 1;
+}
+
+function isPasswordRecoveryRedirect(redirectTo: string, siteOrigin: string | null): boolean {
+  const origin = trustedAuthOrigin(siteOrigin);
+  if (!origin) return false;
+  let target: URL;
+  try {
+    target = new URL(redirectTo);
+  } catch {
+    return false;
+  }
+  const query = [...target.searchParams.entries()];
+  return target.origin === origin
+    && target.pathname === "/auth/callback"
+    && !target.username && !target.password && !target.hash
+    && query.length === 1 && query[0][0] === "flow" && query[0][1] === "recovery";
 }
 
 export type EmailSignupOutcome =
@@ -37,7 +71,11 @@ export async function signUpWithEmail(
   email: string,
   password: string,
   redirectTo: string,
+  siteOrigin: string | null,
 ): Promise<EmailSignupOutcome> {
+  if (!isSignupConfirmationRedirect(redirectTo, siteOrigin)) {
+    throw new Error("Invalid signup confirmation request.");
+  }
   const { data, error } = await client.auth.signUp({
     email: email.trim(),
     password,
@@ -52,10 +90,11 @@ export async function resendSignupConfirmation(
   client: SupabaseClient<Database>,
   email: string,
   redirectTo: string,
+  siteOrigin: string | null,
 ): Promise<void> {
   const address = email.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)
-      || !isSignupConfirmationRedirect(redirectTo)) {
+      || !isSignupConfirmationRedirect(redirectTo, siteOrigin)) {
     throw new Error("Invalid signup confirmation request.");
   }
   const { error } = await client.auth.resend({
@@ -83,14 +122,11 @@ export async function signInWithEmail(
 }
 
 export async function requestPasswordRecovery(
-  client: SupabaseClient<Database>, email: string, redirectTo: string,
+  client: SupabaseClient<Database>, email: string, redirectTo: string, siteOrigin: string | null,
 ): Promise<void> {
   const address = email.trim();
-  const target = new URL(redirectTo);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)
-      || !["https:", "http:"].includes(target.protocol)
-      || target.pathname !== "/auth/callback"
-      || target.searchParams.get("flow") !== "recovery") {
+      || !isPasswordRecoveryRedirect(redirectTo, siteOrigin)) {
     throw new Error("Invalid password recovery request.");
   }
   const { error } = await client.auth.resetPasswordForEmail(address, { redirectTo });
