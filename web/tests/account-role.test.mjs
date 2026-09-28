@@ -23,6 +23,7 @@ test("regular account roles cannot enter the other section or a dual-role route"
 test("every private Creator and Brand route tree uses the server-side account-role gate", () => {
   const routes = [
     ["../src/app/app/creator/layout.tsx", 'requireAccountSection("creator")'],
+    ["../src/app/board/layout.tsx", 'requireAccountSection("creator")'],
     ["../src/app/deals/layout.tsx", 'requireAccountSection("creator")'],
     ["../src/app/notifications/layout.tsx", 'requireAccountSection("creator")'],
     ["../src/app/app/brand/layout.tsx", 'requireAccountSection("brand")'],
