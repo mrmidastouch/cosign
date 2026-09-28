@@ -45,7 +45,9 @@ export async function loadCreatorOnboardingResume(
 ): Promise<CreatorOnboardingResume> {
   const identities = await loadOwnedSignupIdentities(client);
   const creator = identities.creator;
-  if (!creator) return { kind: "identity_required", role: "creator" };
+  if (identities.role !== "creator" || !creator) {
+    return { kind: "identity_required", role: "creator" };
+  }
 
   const { published, displayName, handle } = await loadProfileState(client, creator.profileId);
   if (creator.onboardingState === "complete") {
@@ -70,7 +72,7 @@ export async function loadBrandOnboardingResume(
   selectedWorkspaceId?: string,
 ): Promise<BrandOnboardingResume> {
   const identities = await loadOwnedSignupIdentities(client);
-  if (identities.brands.length === 0) {
+  if (identities.role !== "brand" || identities.brands.length === 0) {
     return { kind: "identity_required", role: "brand" };
   }
   if (!selectedWorkspaceId && identities.brands.length > 1) {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { NotificationPreferencesSettings } from "@/components/settings/notification-preferences";
 import {
   brandNotificationPreferencesPreviewReady,
@@ -9,8 +9,8 @@ import {
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inbox";
 import { loadAppearance, type Appearance } from "@/lib/supabase/appearance";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { notificationPreferencesBackHref } from "@/lib/notification-preferences-route";
+import { requireAccountSection } from "@/lib/supabase/require-account-section";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -28,14 +28,12 @@ export default async function NotificationPreferencesPage({
     : brandNotificationPreferencesPreviewReady();
   if (!ready) notFound();
 
-  const client = await createServerSupabaseClient();
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/");
+  const { client, user } = await requireAccountSection(role);
   if (role === "creator") {
     const resume = await loadCreatorOnboardingResume(client);
     if (resume.kind !== "creator_ready") notFound();
   } else {
-    const workspaces = await listActiveBrandInboxWorkspaces(client, data.user.id);
+    const workspaces = await listActiveBrandInboxWorkspaces(client, user.id);
     if (workspaces.length === 0 || (typeof workspace === "string" && !workspaces.some((option) =>
       option.id === workspace.toLowerCase()))) notFound();
   }

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import { resolveAccountRole, type CosignAccountRole } from "./account-role";
 import {
   OnboardingValidationError,
   validateIdentity,
@@ -15,9 +16,16 @@ export class SignupIdentityMismatchError extends Error {
     this.name = "SignupIdentityMismatchError";
   }
 }
+export class SignupRoleConflictError extends Error {
+  constructor() {
+    super("This account already has a different Cosign role. Sign in to continue with that account.");
+    this.name = "SignupRoleConflictError";
+  }
+}
 export type OwnedSignupIdentities = {
   creator: { profileId: string; onboardingState: "in_progress" | "complete" } | null;
   brands: BrandSignupIdentity[];
+  role: CosignAccountRole;
 };
 
 function creatorOnboardingState(value: string): "in_progress" | "complete" {
@@ -32,18 +40,28 @@ export async function loadOwnedSignupIdentities(
   if (authError) throw authError;
   if (!auth.user) throw new Error("Authentication is required to resume onboarding.");
 
-  const { data: creator, error: creatorError } = await client
-    .from("creator_accounts")
-    .select("profile_id,onboarding_state")
-    .eq("user_id", auth.user.id)
-    .maybeSingle();
-  if (creatorError) throw creatorError;
+  const [creatorResult, brandsResult, membershipsResult] = await Promise.all([
+    client.from("creator_accounts")
+      .select("profile_id,onboarding_state")
+      .eq("user_id", auth.user.id)
+      .maybeSingle(),
+    client.from("brand_workspaces")
+      .select("id,profile_id")
+      .eq("created_by_user_id", auth.user.id),
+    // Membership history preserves the account's Brand assignment if an
+    // individual workspace access is later revoked.
+    client.from("brand_memberships")
+      .select("workspace_id")
+      .eq("user_id", auth.user.id)
+      .limit(1),
+  ]);
+  if (creatorResult.error) throw creatorResult.error;
+  if (brandsResult.error) throw brandsResult.error;
+  if (membershipsResult.error) throw membershipsResult.error;
 
-  const { data: brands, error: brandsError } = await client
-    .from("brand_workspaces")
-    .select("id,profile_id")
-    .eq("created_by_user_id", auth.user.id);
-  if (brandsError) throw brandsError;
+  const brands = brandsResult.data ?? [];
+  const creator = creatorResult.data;
+  const hasBrandAccount = brands.length > 0 || (membershipsResult.data?.length ?? 0) > 0;
 
   return {
     creator: creator
@@ -52,10 +70,11 @@ export async function loadOwnedSignupIdentities(
           onboardingState: creatorOnboardingState(creator.onboarding_state),
         }
       : null,
-    brands: (brands ?? []).map((brand) => ({
+    brands: brands.map((brand) => ({
       workspaceId: brand.id,
       profileId: brand.profile_id,
     })),
+    role: resolveAccountRole(creator !== null, hasBrandAccount),
   };
 }
 
@@ -72,6 +91,9 @@ async function beginSignup(
     p_display_name: input.displayName.trim(),
   });
 
+  if (error?.code === "P0001" && error.message === "account_role_conflict") {
+    throw new SignupRoleConflictError();
+  }
   if (error) throw error;
   if (typeof data !== "string") throw new Error("Signup did not return an ID.");
   return data;

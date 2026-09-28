@@ -6,6 +6,7 @@ const {
   beginCreatorSignup,
   beginBrandSignup,
   SignupIdentityMismatchError,
+  SignupRoleConflictError,
 } = require(path.join(
   process.env.COSIGN_SIGNUP_TEST_BUILD_DIR,
   "lib/supabase/onboarding.js",
@@ -70,6 +71,16 @@ test("creator signup preserves the database rejection for a handle used by anoth
   assert.deepEqual(calls.map(({ operation }) => operation), ["begin_creator_signup"]);
 });
 
+test("creator signup gives a clear message when the account is assigned to Brand", async () => {
+  const roleConflict = Object.assign(new Error("account_role_conflict"), { code: "P0001" });
+  const { client, calls } = fakeClient({ rpcError: roleConflict });
+  await assert.rejects(
+    beginCreatorSignup(client, { handle: "creator_one", displayName: "Creator One" }),
+    SignupRoleConflictError,
+  );
+  assert.equal(calls.length, 1);
+});
+
 test("creator retry with changed details cannot silently reuse a prior identity", async () => {
   const { client } = fakeClient({
     rpcResult: "creator-1",
@@ -104,6 +115,16 @@ test("brand signup preserves the database rejection for a handle used by another
     (error) => error === duplicateHandle,
   );
   assert.deepEqual(calls.map(({ operation }) => operation), ["begin_brand_signup"]);
+});
+
+test("brand signup gives a clear message when the account is assigned to Creator", async () => {
+  const roleConflict = Object.assign(new Error("account_role_conflict"), { code: "P0001" });
+  const { client, calls } = fakeClient({ rpcError: roleConflict });
+  await assert.rejects(
+    beginBrandSignup(client, { handle: "brand_one", displayName: "Brand One" }),
+    SignupRoleConflictError,
+  );
+  assert.equal(calls.length, 1);
 });
 
 test("brand retry with the same handle but changed name reports the stored difference", async () => {

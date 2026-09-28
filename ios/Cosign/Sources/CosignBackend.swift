@@ -98,6 +98,10 @@ private struct BrandWorkspaceReference: Decodable {
     let profile_id: UUID
 }
 
+private struct BrandMembershipReference: Decodable {
+    let workspace_id: UUID
+}
+
 private struct CreatorAccountReference: Decodable {
     let profile_id: UUID
     let onboarding_state: String
@@ -112,6 +116,10 @@ private struct SignupProfileReference: Decodable {
 
 enum SignupIdentityMismatchError: Error {
     case existingDetails
+}
+
+enum SignupRoleConflictError: Error {
+    case alreadyAssigned
 }
 
 struct CreatorSignupIdentity: Sendable {
@@ -131,6 +139,23 @@ struct OwnedSignupIdentities {
 
     let creator: Creator?
     let brands: [BrandSignupIdentity]
+    let hasBrandRole: Bool
+
+    var role: CosignAccountRole {
+        switch (creator != nil, hasBrandRole) {
+        case (true, true): .conflict
+        case (true, false): .creator
+        case (false, true): .brand
+        case (false, false): .unassigned
+        }
+    }
+}
+
+enum CosignAccountRole: Equatable {
+    case creator
+    case brand
+    case conflict
+    case unassigned
 }
 
 enum EmailSignupOutcome {
@@ -279,11 +304,19 @@ enum IdentityService {
             .eq("created_by_user_id", value: user.id.uuidString)
             .execute()
             .value
+        let memberships: [BrandMembershipReference] = try await CosignBackend.client
+            .from("brand_memberships")
+            .select("workspace_id")
+            .eq("user_id", value: user.id.uuidString)
+            .limit(1)
+            .execute()
+            .value
         return OwnedSignupIdentities(
             creator: creator.map {
                 .init(profileID: $0.profile_id, onboardingState: $0.onboarding_state)
             },
-            brands: brands.map { .init(workspaceID: $0.id, profileID: $0.profile_id) }
+            brands: brands.map { .init(workspaceID: $0.id, profileID: $0.profile_id) },
+            hasBrandRole: !brands.isEmpty || !memberships.isEmpty
         )
     }
 
@@ -365,10 +398,15 @@ enum IdentityService {
             p_handle: handle.trimmingCharacters(in: .whitespacesAndNewlines),
             p_display_name: displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         )
-        let id: UUID = try await CosignBackend.client
-            .rpc(operation, params: parameters)
-            .execute()
-            .value
-        return id
+        do {
+            let id: UUID = try await CosignBackend.client
+                .rpc(operation, params: parameters)
+                .execute()
+                .value
+            return id
+        } catch let error as PostgrestError
+            where error.code == "P0001" && error.message == "account_role_conflict" {
+            throw SignupRoleConflictError.alreadyAssigned
+        }
     }
 }

@@ -1,0 +1,18 @@
+import "server-only";
+import { notFound, redirect } from "next/navigation";
+import type { CosignWorkspaceSection } from "./account-role";
+import { accountRoleAllowsSection } from "./account-role";
+import { loadOwnedSignupIdentities } from "./onboarding";
+import { createServerSupabaseClient } from "./server";
+
+export async function requireAccountSection(section: CosignWorkspaceSection) {
+  const client = await createServerSupabaseClient();
+  const { data, error } = await client.auth.getUser();
+  if (error || !data.user) redirect("/auth?mode=signin");
+
+  const identities = await loadOwnedSignupIdentities(client);
+  if (identities.role === "unassigned") redirect("/onboarding");
+  if (!accountRoleAllowsSection(identities.role, section)) notFound();
+
+  return { client, user: data.user, identities };
+}

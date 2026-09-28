@@ -37,6 +37,7 @@ private struct ProfilePublication: Decodable {
 enum OnboardingResumeService {
     static func creator() async throws -> CreatorOnboardingResume {
         let identities = try await IdentityService.loadOwnedSignupIdentities()
+        guard identities.role == .creator else { throw OnboardingResumeError.inconsistentState }
         guard let creator = identities.creator else { return .identityRequired }
 
         let profile = try await profileState(profileID: creator.profileID)
@@ -62,6 +63,7 @@ enum OnboardingResumeService {
 
     static func brand(selectedWorkspaceID: UUID? = nil) async throws -> BrandOnboardingResume {
         let identities = try await IdentityService.loadOwnedSignupIdentities()
+        guard identities.role == .brand else { throw OnboardingResumeError.inconsistentState }
         guard !identities.brands.isEmpty else { return .identityRequired }
         if selectedWorkspaceID == nil && identities.brands.count > 1 {
             var options: [BrandWorkspaceOption] = []

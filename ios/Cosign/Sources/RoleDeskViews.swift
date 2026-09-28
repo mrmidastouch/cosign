@@ -78,14 +78,14 @@ struct AuthenticatedWorkspaceRouterView: View {
         do {
             appearance = (try? await AppearancePreferenceService.load()) ?? .system
             let identities = try await IdentityService.loadOwnedSignupIdentities()
-            if identities.creator != nil, identities.brands.isEmpty {
+            if identities.role == .creator, identities.creator != nil {
                 switch try await OnboardingResumeService.creator() {
                 case .ready: route = .creator
                 case .identityRequired, .draft: route = .onboarding
                 }
                 return
             }
-            if identities.creator == nil, !identities.brands.isEmpty {
+            if identities.role == .brand, !identities.brands.isEmpty {
                 switch try await OnboardingResumeService.brand() {
                 case .ready(let workspaceID, _, let name): route = .brand(workspaceID, name)
                 case .chooseWorkspace(let workspaces): route = .chooseBrand(workspaces)

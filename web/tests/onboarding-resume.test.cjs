@@ -9,11 +9,16 @@ const {
   process.env.COSIGN_RESUME_TEST_BUILD_DIR,
   "lib/supabase/onboarding-resume.js",
 ));
+const { loadOwnedSignupIdentities } = require(path.join(
+  process.env.COSIGN_RESUME_TEST_BUILD_DIR,
+  "lib/supabase/onboarding.js",
+));
 
 function fakeClient({
   userId = "owner-1",
   creator = null,
   brands = [],
+  brandMemberships = [],
   profiles = {},
   creatorDrafts = {},
   brandDrafts = {},
@@ -38,6 +43,9 @@ function fakeClient({
           filters[column] = values;
           return query;
         },
+        limit() {
+          return query;
+        },
         async maybeSingle() {
           let data = null;
           if (table === "creator_accounts") data = creator;
@@ -51,7 +59,8 @@ function fakeClient({
         then(resolve, reject) {
           const data = table === "profiles"
             ? (filters.id ?? []).map((id) => profiles[id]).filter(Boolean)
-            : brands;
+            : table === "brand_memberships" ? brandMemberships
+              : table === "brand_workspaces" ? brands : [];
           return Promise.resolve({ data, error: null }).then(resolve, reject);
         },
       };
@@ -65,6 +74,30 @@ test("signed-out users cannot resolve onboarding state", async () => {
   const { client, calls } = fakeClient({ userId: null });
   await assert.rejects(loadCreatorOnboardingResume(client), /Authentication is required/);
   assert.equal(calls.length, 0);
+});
+
+test("Brand membership history prevents a second Creator role, including revoked memberships", async () => {
+  const { client } = fakeClient({
+    creator: { profile_id: "creator-1", onboarding_state: "in_progress" },
+    brandMemberships: [{ workspace_id: "workspace-1", revoked_at: "2026-09-26T12:00:00Z" }],
+  });
+  const identities = await loadOwnedSignupIdentities(client);
+  assert.equal(identities.role, "conflict");
+  assert.equal(identities.brands.length, 0);
+  assert.deepEqual(await loadCreatorOnboardingResume(client), {
+    kind: "identity_required", role: "creator",
+  });
+});
+
+test("a Brand membership without an owned workspace remains a Brand assignment", async () => {
+  const { client } = fakeClient({
+    brandMemberships: [{ workspace_id: "workspace-1", revoked_at: null }],
+  });
+  const identities = await loadOwnedSignupIdentities(client);
+  assert.equal(identities.role, "brand");
+  assert.deepEqual(await loadBrandOnboardingResume(client), {
+    kind: "identity_required", role: "brand",
+  });
 });
 
 test("creator resumes the saved server draft and exact screen", async () => {

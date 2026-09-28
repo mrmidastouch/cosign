@@ -12,7 +12,7 @@ import { loadBrandOnboardingResume, loadCreatorOnboardingResume } from "@/lib/su
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-function AccountAccessStatus({ title, detail }: { title: string; detail: string }) {
+function AccountAccessStatus({ title, detail, support = false }: { title: string; detail: string; support?: boolean }) {
   return <>
     <SiteHeader />
     <main id="main-content" tabIndex={-1} className="public-status" aria-labelledby="account-status-title">
@@ -21,6 +21,7 @@ function AccountAccessStatus({ title, detail }: { title: string; detail: string 
       <div className="public-status__notice" role="status">
         <strong>{detail}</strong>
         <p>iOS sign-in isn’t connected in this preview yet. Your account and saved setup remain available on the website.</p>
+        {support && <p><a href="https://discord.gg/GXcPAjk84h" target="_blank" rel="noreferrer">Contact Cosign support on Discord</a></p>}
       </div>
       <section aria-labelledby="account-status-next">
         <h2 id="account-status-next">What happens next</h2>
@@ -39,7 +40,14 @@ export default async function WorkspaceEntryPage() {
 
   const identities = await loadOwnedSignupIdentities(client);
   const onboardingReady = onboardingPreviewReady();
-  if (identities.creator && identities.brands.length === 0) {
+  if (identities.role === "conflict") {
+    return <AccountAccessStatus
+      title="We need to review your account access."
+      detail="This account is linked to both Creator and Brand workspaces. Cosign accounts use one role, so contact support to restore the correct access."
+      support
+    />;
+  }
+  if (identities.role === "creator" && identities.creator) {
     const resume = await loadCreatorOnboardingResume(client);
     if (resume.kind === "creator_ready" && creatorDeskPreviewReady()) redirect("/app/creator/desk");
     if (onboardingReady) redirect("/onboarding");
@@ -50,7 +58,7 @@ export default async function WorkspaceEntryPage() {
         : "Your setup will resume at the saved step after the onboarding screens are enabled."}
     />;
   }
-  if (!identities.creator && identities.brands.length > 0) {
+  if (identities.role === "brand" && identities.brands.length > 0) {
     if (identities.brands.length > 1) {
       if (brandDeskPreviewReady()) redirect("/app/brand/desk");
       if (onboardingReady) redirect("/onboarding");
@@ -70,13 +78,12 @@ export default async function WorkspaceEntryPage() {
     />;
   }
 
-  // Dual-role and new accounts use the existing role route once its account
-  // acceptance gate is open. Until then, keep users on a clear signed-in page.
+  // New accounts use the role route once its account acceptance gate is open.
   if (onboardingReady) redirect("/onboarding");
   return <AccountAccessStatus
-    title={identities.creator ? "Your Cosign account is ready." : "You’re signed in."}
-    detail={identities.creator
-      ? "Your Creator and Brand identities are saved on this account. Continue setup when onboarding is enabled."
+    title={identities.role === "brand" ? "Your Brand account is signed in." : "You’re signed in."}
+    detail={identities.role === "brand"
+      ? "No owned Brand workspace is available in this website preview. Contact support if you expected to see one."
       : "Account setup is not open in this preview yet. You’re signed in to the website."}
   />;
 }

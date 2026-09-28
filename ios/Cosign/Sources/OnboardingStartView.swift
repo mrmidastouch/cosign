@@ -84,6 +84,7 @@ struct OnboardingStartView: View {
     let actions: OnboardingStartActions
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openURL) private var openURL
 
     private enum SavedState {
         case inProgress
@@ -93,6 +94,8 @@ struct OnboardingStartView: View {
     private enum Stage {
         case loading
         case loadError
+        case roleConflict
+        case brandWorkspaceUnavailable
         case role
         case checking(SignupRole)
         case checkError(SignupRole, UUID?)
@@ -142,6 +145,18 @@ struct OnboardingStartView: View {
                 statusView(title: "We couldn’t load your setup.", message: "Your saved information is still on your account.", actionTitle: "Retry") {
                     Task { await loadInitial() }
                 }
+            case .roleConflict:
+                statusView(
+                    title: "This account has conflicting workspace access.",
+                    message: "Cosign accounts are either Creator or Brand. Contact support so we can review the account and restore the correct access.",
+                    actionTitle: "Contact Cosign support"
+                ) { openSupport() }
+            case .brandWorkspaceUnavailable:
+                statusView(
+                    title: "No Brand workspace is available.",
+                    message: "This account is assigned to the Brand section, but no owned workspace can be resumed here. Contact support if you think this is a mistake.",
+                    actionTitle: "Contact Cosign support"
+                ) { openSupport() }
             case .role:
                 OnboardingRoleChoiceView(appearance: effectiveAppearance) { role in
                     Task { await chooseRole(role) }
@@ -308,15 +323,21 @@ struct OnboardingStartView: View {
         do {
             appearance = try await actions.loadAppearance()
             let identities = try await actions.loadOwnedSignupIdentities()
-            if identities.creator != nil && identities.brands.isEmpty {
+            switch identities.role {
+            case .conflict:
+                stage = .roleConflict
+            case .creator:
+                guard identities.creator != nil else { throw OnboardingResumeError.inconsistentState }
                 await chooseRole(.creator)
-                return
-            }
-            if identities.creator == nil && !identities.brands.isEmpty {
+            case .brand:
+                guard !identities.brands.isEmpty else {
+                    stage = .brandWorkspaceUnavailable
+                    return
+                }
                 await resumeBrand(workspaceID: nil)
-                return
+            case .unassigned:
+                stage = .role
             }
-            stage = .role
         } catch {
             stage = .loadError
         }
@@ -457,6 +478,11 @@ struct OnboardingStartView: View {
         CosignBackButton(title: "Back", isDark: isDark, action: action)
             .padding(.leading, 12)
             .padding(.top, 8)
+    }
+
+    private func openSupport() {
+        guard let url = URL(string: "https://discord.gg/GXcPAjk84h") else { return }
+        openURL(url)
     }
 
     private func statusView(

@@ -67,6 +67,8 @@ export type OnboardingStartServices = {
 type Stage =
   | { kind: "loading" }
   | { kind: "load_error" }
+  | { kind: "role_conflict" }
+  | { kind: "brand_workspace_unavailable" }
   | { kind: "role" }
   | { kind: "checking"; target: OnboardingCheckTarget }
   | { kind: "check_error"; target: OnboardingCheckTarget }
@@ -168,10 +170,14 @@ export function OnboardingStart({ services, deskReady }: {
         if (!active || token !== checkToken.current) return;
         setAppearance(stored);
 
-        if (identities.creator && identities.brands.length === 0) {
+        if (identities.role === "conflict") {
+          setStage({ kind: "role_conflict" });
+        } else if (identities.role === "creator" && identities.creator) {
           await presentCreatorResume(await services.loadCreatorResume(), token);
-        } else if (!identities.creator && identities.brands.length > 0) {
+        } else if (identities.role === "brand" && identities.brands.length > 0) {
           await presentBrandResume(await services.loadBrandResume(), token);
+        } else if (identities.role === "brand") {
+          setStage({ kind: "brand_workspace_unavailable" });
         } else {
           setStage({ kind: "role" });
         }
@@ -287,6 +293,24 @@ export function OnboardingStart({ services, deskReady }: {
 
   if (stage.kind === "loading") {
     return <main className="onboarding-start__status" role="status">Loading your setup…</main>;
+  }
+  if (stage.kind === "role_conflict") {
+    return (
+      <main className="onboarding-start__status" aria-labelledby="onboarding-role-conflict-title">
+        <h1 id="onboarding-role-conflict-title">This account has conflicting workspace access.</h1>
+        <p>Cosign accounts are either Creator or Brand. Contact support so we can review the account and restore the correct access.</p>
+        <a href="https://discord.gg/GXcPAjk84h" target="_blank" rel="noreferrer">Contact Cosign support on Discord</a>
+      </main>
+    );
+  }
+  if (stage.kind === "brand_workspace_unavailable") {
+    return (
+      <main className="onboarding-start__status" aria-labelledby="onboarding-brand-unavailable-title">
+        <h1 id="onboarding-brand-unavailable-title">No Brand workspace is available.</h1>
+        <p>This account is assigned to the Brand section, but no owned workspace can be resumed here. Contact support if you think this is a mistake.</p>
+        <a href="https://discord.gg/GXcPAjk84h" target="_blank" rel="noreferrer">Contact Cosign support on Discord</a>
+      </main>
+    );
   }
   if (stage.kind === "checking") {
     return (

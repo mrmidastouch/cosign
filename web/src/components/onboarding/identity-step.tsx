@@ -11,7 +11,7 @@ import type {
   BrandSignupIdentity,
   CreatorSignupIdentity,
 } from "@/lib/supabase/onboarding";
-import { SignupIdentityMismatchError } from "@/lib/supabase/onboarding";
+import { SignupIdentityMismatchError, SignupRoleConflictError } from "@/lib/supabase/onboarding";
 import type { OnboardingAppearance } from "./appearance-mode";
 
 type IdentityResult = { profileId: string };
@@ -54,6 +54,8 @@ function IdentityStep<T extends IdentityResult>({
       if (cause instanceof OnboardingValidationError) {
         setIssues(Object.fromEntries(cause.issues.map(({ field, message }) => [field, message])));
       } else if (cause instanceof SignupIdentityMismatchError) {
+        setError(cause.message);
+      } else if (cause instanceof SignupRoleConflictError) {
         setError(cause.message);
       } else if (typeof cause === "object" && cause !== null && "code" in cause && cause.code === "23505") {
         setIssues({ handle: "That handle is unavailable. Choose another." });

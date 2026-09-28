@@ -1,7 +1,8 @@
 -- Run after the identity, signup, and anonymous-execute repair migrations.
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-000000000005'),
-  ('00000000-0000-0000-0000-000000000006');
+  ('00000000-0000-0000-0000-000000000006'),
+  ('00000000-0000-0000-0000-000000000007');
 
 do $$
 begin
@@ -38,6 +39,23 @@ begin
   if (select handle from public.profiles where id = v_first) <> 'new_creator' then
     raise exception 'creator signup did not reserve requested handle';
   end if;
+  declare
+    v_role_conflict boolean := false;
+  begin
+    begin
+      perform public.begin_brand_signup('creator_second_role', 'Unexpected Brand');
+    exception when sqlstate 'P0001' then
+      if sqlerrm <> 'account_role_conflict' then raise; end if;
+      v_role_conflict := true;
+    end;
+    if not v_role_conflict then
+      raise exception 'Creator account was also assigned Brand access';
+    end if;
+    if (select count(*) from public.brand_workspaces) <> 0
+        or (select count(*) from public.profiles) <> 1 then
+      raise exception 'rejected cross-role signup left partial Brand records';
+    end if;
+  end;
   begin
     insert into public.creator_accounts (user_id, profile_id)
       values ('00000000-0000-0000-0000-000000000006', v_first);
@@ -84,6 +102,62 @@ begin
   if (select role from public.brand_memberships where workspace_id = v_first) <> 'owner' then
     raise exception 'brand owner membership not created';
   end if;
+
+  perform public.begin_brand_signup('second_brand', 'Second Brand');
+  if (select count(*) from public.brand_workspaces) <> 2 then
+    raise exception 'Brand account could not create a second workspace';
+  end if;
+
+  declare
+    v_role_conflict boolean := false;
+  begin
+    begin
+      perform public.begin_creator_signup('brand_second_role', 'Unexpected Creator');
+    exception when sqlstate 'P0001' then
+      if sqlerrm <> 'account_role_conflict' then raise; end if;
+      v_role_conflict := true;
+    end;
+    if not v_role_conflict then
+      raise exception 'Brand account was also assigned Creator access';
+    end if;
+    if (select count(*) from public.creator_accounts) <> 0
+        or (select count(*) from public.profiles) <> 2 then
+      raise exception 'rejected cross-role signup left partial Creator records';
+    end if;
+  end;
+end;
+$$;
+reset role;
+
+-- Revoking workspace access does not change a user's Brand account assignment.
+insert into public.brand_memberships (workspace_id, user_id, role, revoked_at)
+select workspace.id, '00000000-0000-0000-0000-000000000007', 'member', now()
+from public.brand_workspaces workspace
+where workspace.created_by_user_id = '00000000-0000-0000-0000-000000000006'
+order by workspace.created_at
+limit 1;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000007', false);
+set role authenticated;
+do $$
+declare
+  v_role_conflict boolean := false;
+begin
+  begin
+    perform public.begin_creator_signup('revoked_brand_member', 'Unexpected Creator');
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'account_role_conflict' then raise; end if;
+    v_role_conflict := true;
+  end;
+  if not v_role_conflict then
+    raise exception 'revoked Brand membership was allowed to create a Creator account';
+  end if;
+  if exists (select 1 from public.profiles
+             where owner_user_id = '00000000-0000-0000-0000-000000000007')
+      or exists (select 1 from public.creator_accounts
+                 where user_id = '00000000-0000-0000-0000-000000000007') then
+    raise exception 'rejected revoked-member signup left partial Creator records';
+  end if;
 end;
 $$;
 reset role;
@@ -91,7 +165,7 @@ reset role;
 do $$
 begin
   if (select count(*) from public.audit_events
-      where action in ('creator_signup_started', 'brand_signup_started')) <> 2 then
+      where action in ('creator_signup_started', 'brand_signup_started')) <> 3 then
     raise exception 'signup events missing or duplicated';
   end if;
 end;
