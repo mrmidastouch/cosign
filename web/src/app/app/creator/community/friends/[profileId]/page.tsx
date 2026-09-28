@@ -13,6 +13,7 @@ import {
   signedCreatorFriendPortraitUrl,
   type CreatorFriendProfileDetail,
 } from "@/lib/supabase/creator-friends";
+import { loadAppearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -29,12 +30,13 @@ export default async function CreatorFriendProfilePage({
   if (authError || !auth.user) redirect("/auth");
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const { profileId } = await params;
   let profile: CreatorFriendProfileDetail | null;
   try {
     profile = await getCreatorFriendProfile(client, profileId);
   } catch {
-    return <div className="role-desk role-desk--creator community-page">
+    return <div className={`role-desk role-desk--creator role-desk--${appearance} community-page`}>
       <header className="role-desk__header">
         <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
         <span className="role-desk__role">Creator Community</span>
@@ -58,7 +60,7 @@ export default async function CreatorFriendProfilePage({
     ? await getCreatorFriendAnalyticsSharing(client, profileId).catch(() => null)
     : null;
 
-  return <div className="role-desk role-desk--creator community-page">
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} community-page`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator Community</span>

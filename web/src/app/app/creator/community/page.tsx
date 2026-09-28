@@ -8,13 +8,14 @@ import {
   creatorDeskPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
+import { loadAppearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-function CircleInvitationUnavailable() {
-  return <div className="role-desk role-desk--creator community-page">
+function CircleInvitationUnavailable({ appearance }: { appearance: "light" | "dark" | "system" }) {
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} community-page`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator Community</span>
@@ -52,11 +53,12 @@ export default async function CreatorCommunityPage({
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/auth");
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();
-  if (!communityReady) return <CircleInvitationUnavailable/>;
+  if (!communityReady) return <CircleInvitationUnavailable appearance={appearance}/>;
   return <CreatorCommunity circlesReady={circlesReady}
     deskReady={creatorDeskPreviewReady()}
     boardReady={boardPreviewReady()} dealsReady={creatorDealsPreviewReady()}
-    initialCircleInvitationId={circleInvitationId}/>;
+    initialCircleInvitationId={circleInvitationId} appearance={appearance}/>;
 }

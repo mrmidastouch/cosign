@@ -33,9 +33,10 @@ const buckets: { key: Bucket; label: string }[] = [
 ];
 
 export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsReady,
-  initialCircleInvitationId = null }: {
+  initialCircleInvitationId = null, appearance = "system" }: {
   circlesReady: boolean; deskReady: boolean; boardReady: boolean; dealsReady: boolean;
   initialCircleInvitationId?: string | null;
+  appearance?: "light" | "dark" | "system";
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const services = useMemo<CommunityServices>(() => {
@@ -216,7 +217,7 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
     loadState: "loading",
   });
 
-  return <div className="role-desk role-desk--creator community-page">
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} community-page`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator Community</span>

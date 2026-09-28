@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CreatorSafetyReportsQueue } from "@/components/staff/creator-safety-reports-queue";
 import { listCreatorSafetyReports } from "@/lib/supabase/creator-safety-reports";
+import { loadAppearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +12,11 @@ export default async function CreatorSafetyReportsPage() {
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/auth");
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
 
   try {
     const initial = await listCreatorSafetyReports(client, "open");
-    return <CreatorSafetyReportsQueue initial={initial}/>;
+    return <CreatorSafetyReportsQueue initial={initial} appearance={appearance}/>;
   } catch {
     // The server RPC checks a provisioned staff capability. A preview switch
     // or knowledge of this route never grants staff access.

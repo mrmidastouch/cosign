@@ -27,8 +27,9 @@ function reportTime(value: string): string {
     : "Time unavailable";
 }
 
-export function CreatorSafetyReportsQueue({ initial }: {
+export function CreatorSafetyReportsQueue({ initial, appearance = "system" }: {
   initial: CreatorSafetyReportPage;
+  appearance?: "light" | "dark" | "system";
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [reports, setReports] = useState(initial.reports);
@@ -104,7 +105,7 @@ export function CreatorSafetyReportsQueue({ initial }: {
     }
   }
 
-  return <main className="staff-reports" aria-labelledby="staff-reports-title">
+  return <main className={`staff-reports staff-reports--${appearance}`} aria-labelledby="staff-reports-title">
     <p className="eyebrow">Private operator tools</p>
     <h1 id="staff-reports-title">Creator safety reports</h1>
     <p className="staff-reports__intro">

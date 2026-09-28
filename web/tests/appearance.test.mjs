@@ -13,6 +13,12 @@ function cssRule(selector) {
   return appearanceCss.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
 }
 
+function lastCssRule(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const rules = [...appearanceCss.matchAll(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, "g"))];
+  return rules.at(-1)?.[1] ?? "";
+}
+
 function cssColor(rule, property) {
   const color = rule.match(new RegExp(`--settings-${property}:\\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)`, "i"))?.[1];
   return color?.length === 4
@@ -603,6 +609,78 @@ test("Brand campaign editor follows saved appearance across form, media, and pub
         `${mode} ${foregroundToken} on ${backgroundToken} meets ${minimum}:1`);
     }
   }
+});
+
+test("Creator Community, friend messaging, and staff review follow the saved appearance", () => {
+  const communityPage = source("../src/app/app/creator/community/page.tsx");
+  const friendProfilePage = source("../src/app/app/creator/community/friends/[profileId]/page.tsx");
+  const friendMessagesPage = source("../src/app/app/creator/community/friends/[profileId]/messages/page.tsx");
+  const staffReportsPage = source("../src/app/staff/reports/page.tsx");
+  const community = source("../src/components/community/creator-community.tsx");
+  const staffQueue = source("../src/components/staff/creator-safety-reports-queue.tsx");
+  for (const page of [communityPage, friendProfilePage, friendMessagesPage, staffReportsPage]) {
+    assert.match(page, /loadAppearance\(client\)/, "the authenticated route reads the saved appearance");
+  }
+  assert.match(communityPage, /appearance=\{appearance\}/);
+  assert.match(community, /role-desk--\$\{appearance\} community-page/);
+  assert.match(friendProfilePage, /role-desk--\$\{appearance\} community-page/);
+  assert.match(friendMessagesPage, /role-desk--\$\{appearance\} community-page/);
+  assert.match(staffReportsPage, /appearance=\{appearance\}/);
+  assert.match(staffQueue, /staff-reports--\$\{appearance\}/);
+
+  const systemDark = appearanceCss.match(
+    /@media \(prefers-color-scheme: dark\)\s*\{\s*\.community-page\.role-desk--system\s*\{([^}]*)\}/,
+  )?.[1] ?? "";
+  const palettes = [
+    ["light", cssRule(".community-page"), lastCssRule(".staff-reports")],
+    ["dark", cssRule(".community-page.role-desk--dark"), cssRule(".staff-reports--dark")],
+    ["device dark", systemDark, cssRule(".staff-reports--system")],
+  ];
+  for (const [mode, communityTheme, staffTheme] of palettes) {
+    for (const [foregroundToken, backgroundToken, minimum] of [
+      ["--community-ink", "--community-surface", 4.5],
+      ["--community-copy", "--community-surface", 4.5],
+      ["--community-muted", "--community-surface", 4.5],
+      ["--community-accent", "--community-surface", 4.5],
+      ["--community-control-border", "--community-track", 3],
+      ["#ffffff", "--community-primary", 4.5],
+      ["--community-warning-ink", "--community-warning-surface", 4.5],
+      ["--community-error-ink", "--community-error-surface", 4.5],
+    ]) {
+      const foreground = foregroundToken.startsWith("#")
+        ? foregroundToken : declaredToken(communityTheme, foregroundToken);
+      const background = backgroundToken.startsWith("#")
+        ? backgroundToken : declaredToken(communityTheme, backgroundToken);
+      assert.ok(foreground && background, `${mode} Community colors are defined`);
+      assert.ok(contrastRatio(foreground, background) >= minimum,
+        `${mode} Community ${foregroundToken} on ${backgroundToken} meets ${minimum}:1`);
+    }
+    for (const [foregroundToken, backgroundToken] of [
+      ["--staff-ink", "--staff-surface"],
+      ["--staff-muted", "--staff-surface"],
+      ["--staff-policy-ink", "--staff-policy"],
+      ["--staff-good-ink", "--staff-good-bg"],
+      ["--staff-error-ink", "--staff-error-bg"],
+      ["--staff-open-ink", "--staff-open-bg"],
+      ["--staff-review-ink", "--staff-review-bg"],
+      ["--staff-done-ink", "--staff-done-bg"],
+    ]) {
+      const foreground = declaredToken(staffTheme, foregroundToken);
+      const background = declaredToken(staffTheme, backgroundToken);
+      assert.ok(foreground && background, `${mode} staff colors are defined`);
+      assert.ok(contrastRatio(foreground, background) >= 4.5,
+        `${mode} staff ${foregroundToken} on ${backgroundToken} meets WCAG AA`);
+    }
+  }
+  assert.match(appearanceCss.match(/\.community-page \.community-search input,[\s\S]*?\{([^}]*)\}/)?.[1] ?? "",
+    /background:\s*var\(--community-track\);\s*color:\s*var\(--community-ink\)/);
+  assert.match(cssRule(".community-page .friend-chat__message"),
+    /background:\s*var\(--community-chat-message\);\s*color:\s*var\(--community-ink\)/);
+  assert.match(cssRule(".community-page .circle-create-preview > strong"),
+    /color:\s*var\(--community-accent\)/);
+  assert.match(cssRule(".staff-reports .eyebrow"), /color:\s*var\(--staff-accent\)/);
+  assert.match(lastCssRule(".staff-report__details"),
+    /background:\s*var\(--staff-subtle\);\s*color:\s*var\(--staff-ink\)/);
 });
 
 test("public pages follow dark device appearance with readable text and primary actions", () => {
