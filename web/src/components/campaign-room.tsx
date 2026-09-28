@@ -31,9 +31,10 @@ function roomError(cause: unknown, uncertain: boolean): string {
 }
 
 export function CampaignRoomView({ context, userId, backHref,
-  canAnnounce = true, readOnlyOverride = false }: {
+  canAnnounce = true, readOnlyOverride = false, appearance = "system" }: {
   context: CampaignRoomContext; userId: string; backHref: string;
   canAnnounce?: boolean; readOnlyOverride?: boolean;
+  appearance?: "light" | "dark" | "system";
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [tab, setTab] = useState<Tab>("brief");
@@ -136,7 +137,7 @@ export function CampaignRoomView({ context, userId, backHref,
     } finally { setBusy(false); }
   }
 
-  return <div className="deal-chat brand-room">
+  return <div className={`deal-chat deal-chat--${appearance} brand-room brand-room--${appearance}`}>
     <header className="deal-chat__header">
       <Link href={backHref} aria-label="Back to conversations">‹</Link>
       <div><strong>{context.title}</strong>

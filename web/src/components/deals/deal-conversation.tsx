@@ -25,9 +25,11 @@ function sendError(cause: unknown, uncertain: boolean): string {
 }
 
 export function DealConversation({ dealId, userId, backHref = "/deals",
-  expectedWorkspaceId, heading = "Deal conversation", subheading = "Private to this deal" }: {
+  expectedWorkspaceId, heading = "Deal conversation", subheading = "Private to this deal",
+  appearance = "system" }: {
   dealId: string; userId: string; backHref?: string; expectedWorkspaceId?: string;
   heading?: string; subheading?: string;
+  appearance?: "light" | "dark" | "system";
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const storageKey = `cosign:deal-message:${userId}:${dealId}`;
@@ -125,7 +127,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
   }
 
   const readOnly = stage === "completed" || stage === "read_only_archive";
-  return <div className="deal-chat">
+  return <div className={`deal-chat deal-chat--${appearance}`}>
     <header className="deal-chat__header">
       <Link href={backHref} aria-label="Back to conversations">‹</Link>
       <div><strong>{heading}</strong><span>{subheading}</span></div>

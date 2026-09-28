@@ -51,10 +51,11 @@ function Field({ label, children, hint }: { label: string; children: ReactNode; 
   </label>;
 }
 
-export function BrandCampaignEditor({ snapshot, workspaceId, brandName }: {
+export function BrandCampaignEditor({ snapshot, workspaceId, brandName, appearance = "system" }: {
   snapshot: CampaignSnapshot;
   workspaceId: string;
   brandName: string;
+  appearance?: "light" | "dark" | "system";
 }) {
   const initial = useMemo(() => formFromSnapshot(snapshot), [snapshot]);
   const [form, setForm] = useState<CampaignDraftForm>(initial);
@@ -193,7 +194,7 @@ export function BrandCampaignEditor({ snapshot, workspaceId, brandName }: {
         onChange={(event) => set(key, event.target.value)} />
     </Field>;
 
-  return <div className="campaign-editor">
+  return <div className={`campaign-editor campaign-editor--${appearance}`}>
     <header className="campaign-editor__top">
       <img src="/cosign-wordmark.png" alt="Cosign" />
       <span>{brandName}</span>

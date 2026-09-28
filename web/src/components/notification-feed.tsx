@@ -25,8 +25,9 @@ function eventCopy(event: InAppNotification["event_type"], role: NotificationRol
   return "New campaign room message";
 }
 
-export function NotificationFeed({ role, backHref, preferencesHref }: {
+export function NotificationFeed({ role, backHref, preferencesHref, appearance = "system" }: {
   role: NotificationRole; backHref: string; preferencesHref?: string;
+  appearance?: "light" | "dark" | "system";
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const router = useRouter();
@@ -94,7 +95,7 @@ export function NotificationFeed({ role, backHref, preferencesHref }: {
     setOpeningId(null);
   }
 
-  return <div className="notification-feed">
+  return <div className={`notification-feed notification-feed--${appearance}`}>
     <header className="notification-feed__header">
       <Link href={backHref} aria-label="Back">‹</Link>
       <div><h1>{role === "creator" ? "Creator" : "Brand"} notifications</h1>

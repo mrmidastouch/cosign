@@ -13,6 +13,7 @@ import {
   type PublicCampaignDetail,
 } from "@/lib/supabase/public-campaign-detail";
 import { formatMinorCurrency } from "@/lib/money-format.mjs";
+import { loadAppearance } from "@/lib/supabase/appearance";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -69,6 +70,7 @@ export default async function CampaignDetailPage({ params }: PageProps) {
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/");
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const resume = await loadCreatorOnboardingResume(client);
   if (resume.kind !== "creator_ready") notFound();
 
@@ -89,8 +91,8 @@ export default async function CampaignDetailPage({ params }: PageProps) {
     ...example, url: safeExternalUrl(example.reference_url),
   })).filter((example) => example.url !== null);
 
-  return <main className="campaign-detail-backdrop">
-    <article className="campaign-detail" aria-labelledby="campaign-title">
+  return <main className={`campaign-detail-backdrop campaign-detail-backdrop--${appearance}`}>
+    <article className={`campaign-detail campaign-detail--${appearance}`} aria-labelledby="campaign-title">
       <header className="campaign-detail__header">
         <a href="/board" className="campaign-detail__close" aria-label="Close campaign detail">×</a>
         <div className="campaign-detail__brand-row">

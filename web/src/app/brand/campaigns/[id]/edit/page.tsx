@@ -5,6 +5,7 @@ import { brandCampaignPreviewReady } from "@/lib/onboarding-preview-gate";
 import { loadCampaignSnapshot } from "@/lib/supabase/campaigns";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { loadAppearance } from "@/lib/supabase/appearance";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -35,10 +36,11 @@ export default async function BrandCampaignEditPage({ params, searchParams }: Pa
     .maybeSingle();
   if (membership.error) throw membership.error;
   if (membership.data?.role !== "owner" || membership.data.revoked_at !== null) notFound();
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const snapshot = await loadCampaignSnapshot(client, id, "latest");
   if (!snapshot || snapshot.campaign.brand_workspace_id !== resume.workspaceId ||
       snapshot.campaign.kind !== snapshot.kind || snapshot.version.kind !== snapshot.kind ||
       !["draft", "published", "paused"].includes(snapshot.campaign.state)) notFound();
   return <BrandCampaignEditor snapshot={snapshot} workspaceId={resume.workspaceId}
-    brandName={resume.brandName} />;
+    brandName={resume.brandName} appearance={appearance} />;
 }

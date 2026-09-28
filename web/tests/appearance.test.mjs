@@ -372,6 +372,239 @@ test("appearance accents and status colors meet WCAG AA in light and dark themes
   }
 });
 
+test("notification preference links and switches keep contrast in both dark modes", () => {
+  const systemDark = appearanceCss.match(
+    /@media \(prefers-color-scheme: dark\)\s*\{\s*\.notification-preferences-page--system\s*\{([^}]*)\}/,
+  )?.[1] ?? "";
+  const themes = [
+    ["light", cssRule(".notification-preferences-page")],
+    ["dark", cssRule(".notification-preferences-page--dark")],
+    ["system dark", systemDark],
+  ];
+  for (const [theme, rule] of themes) {
+    const canvas = declaredToken(rule, "--prefs-canvas");
+    const surface = declaredToken(rule, "--prefs-surface");
+    const accent = declaredToken(rule, "--prefs-accent");
+    const toggleBorder = declaredToken(rule, "--prefs-toggle-border");
+    const toggleOn = declaredToken(rule, "--prefs-toggle-on");
+    assert.ok(canvas && surface && accent && toggleBorder && toggleOn,
+      `${theme} preference colors are defined`);
+    assert.ok(contrastRatio(accent, surface) >= 4.5,
+      `${theme} back and retry text meets WCAG AA`);
+    assert.ok(contrastRatio(toggleBorder, surface) >= 3,
+      `${theme} toggle boundary meets non-text contrast`);
+    assert.ok(contrastRatio(toggleOn, "#ffffff") >= 3,
+      `${theme} selected toggle remains distinguishable from its thumb`);
+  }
+  for (const selector of [
+    ".notification-preferences-page__back",
+    ".notification-preferences__status button",
+  ]) {
+    assert.match(cssRule(selector), /color:\s*var\(--prefs-accent\)/,
+      `${selector} follows the accessible theme accent`);
+  }
+  assert.match(cssRule(".notification-preferences__switch"),
+    /border:\s*1px solid var\(--prefs-toggle-border\).*background:\s*var\(--prefs-toggle-track\)/);
+  assert.match(cssRule(".notification-preferences__switch.is-on"),
+    /border-color:\s*var\(--prefs-toggle-on\);\s*background:\s*var\(--prefs-toggle-on\)/);
+});
+
+test("deal details use the saved appearance and keep their controls readable in dark mode", () => {
+  const systemDarkRule = (selector) => appearanceCss.match(new RegExp(
+    `@media \\(prefers-color-scheme: dark\\)\\s*\\{\\s*${selector.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")}\\s*\\{([^}]*)\\}`,
+  ))?.[1] ?? "";
+  const creatorPage = source("../src/app/deals/[id]/page.tsx");
+  const messagesPage = source("../src/app/deals/[id]/messages/page.tsx");
+  const creatorRoomPage = source("../src/app/deals/[id]/room/page.tsx");
+  const brandPage = source("../src/app/brand/inbox/[id]/page.tsx");
+  const brandRoomPage = source("../src/app/brand/inbox/room/[id]/page.tsx");
+  const workspace = source("../src/components/deals/creator-deal-workspace.tsx");
+  const deliverables = source("../src/components/deals/deal-deliverables-panel.tsx");
+  const conversation = source("../src/components/deals/deal-conversation.tsx");
+  const campaignRoom = source("../src/components/campaign-room.tsx");
+  for (const page of [creatorPage, messagesPage, creatorRoomPage, brandPage, brandRoomPage]) {
+    assert.match(page, /loadAppearance\(client\)/);
+  }
+  assert.match(workspace, /creator-workspace--\$\{appearance\}/);
+  assert.match(workspace, /appearance=\{appearance\}/);
+  assert.match(deliverables, /deal-deliverables--\$\{appearance\}/);
+  assert.match(conversation, /deal-chat--\$\{appearance\}/);
+  assert.match(campaignRoom, /deal-chat--\$\{appearance\}/);
+  assert.match(cssRule(".brand-room__brief p"), /color:\s*var\(--chat-copy\)/);
+  assert.match(cssRule(".brand-room__tabs button.is-selected"), /color:\s*var\(--chat-accent\)/);
+
+  const palettes = [
+    ["Creator deal", cssRule(".creator-workspace--dark"), [
+      ["--workspace-ink", "--workspace-canvas", 4.5],
+      ["--workspace-muted", "--workspace-surface", 4.5],
+      ["--workspace-copy", "--workspace-surface", 4.5],
+      ["--workspace-accent", "--workspace-surface", 4.5],
+      ["--workspace-control-border", "--workspace-surface", 3],
+    ]],
+    ["Deliverables", cssRule(".deal-deliverables--dark"), [
+      ["--deliverable-ink", "--deliverable-surface", 4.5],
+      ["--deliverable-muted", "--deliverable-surface", 4.5],
+      ["--deliverable-copy", "--deliverable-surface", 4.5],
+      ["--deliverable-accent", "--deliverable-surface", 4.5],
+      ["--deliverable-control-border", "--deliverable-subtle", 3],
+      ["--deliverable-muted", "--deliverable-disabled-bg", 4.5],
+      ["#ffffff", "--deliverable-primary", 4.5],
+    ]],
+    ["Conversation", cssRule(".deal-chat--dark"), [
+      ["--chat-ink", "--chat-canvas", 4.5],
+      ["--chat-muted", "--chat-surface", 4.5],
+      ["--chat-copy", "--chat-subtle", 4.5],
+      ["--chat-accent", "--chat-surface", 4.5],
+      ["--chat-control-border", "--chat-subtle", 3],
+      ["#ffffff", "--chat-action", 4.5],
+      ["--chat-muted", "--chat-disabled-bg", 4.5],
+      ["#ffffff", "#7058d2", 4.5],
+    ]],
+  ];
+  for (const [name, darkRule, pairs] of palettes) {
+    const systemRule = systemDarkRule(name === "Creator deal" ? ".creator-workspace--system"
+      : name === "Deliverables" ? ".deal-deliverables--system" : ".deal-chat--system");
+    assert.ok(systemRule, `${name} has device-dark theme tokens`);
+    for (const [foregroundToken, backgroundToken, minimum] of pairs) {
+      const foreground = foregroundToken.startsWith("#")
+        ? foregroundToken : declaredToken(darkRule, foregroundToken);
+      const background = backgroundToken.startsWith("#")
+        ? backgroundToken : declaredToken(darkRule, backgroundToken);
+      const systemForeground = foregroundToken.startsWith("#")
+        ? foregroundToken : declaredToken(systemRule, foregroundToken);
+      const systemBackground = backgroundToken.startsWith("#")
+        ? backgroundToken : declaredToken(systemRule, backgroundToken);
+      assert.ok(foreground && background, `${name} dark colors are defined`);
+      assert.ok(contrastRatio(foreground, background) >= minimum,
+        `${name} dark contrast ${foregroundToken} on ${backgroundToken} meets ${minimum}:1`);
+      assert.ok(systemForeground && systemBackground
+        && contrastRatio(systemForeground, systemBackground) >= minimum,
+      `${name} device-dark contrast ${foregroundToken} on ${backgroundToken} meets ${minimum}:1`);
+    }
+  }
+});
+
+test("Creator and Brand notification feeds use saved dark appearance with readable controls", () => {
+  const creatorPage = source("../src/app/notifications/page.tsx");
+  const brandPage = source("../src/app/brand/notifications/page.tsx");
+  const feed = source("../src/components/notification-feed.tsx");
+  for (const page of [creatorPage, brandPage]) {
+    assert.match(page, /loadAppearance\(client\)/);
+    assert.match(page, /NotificationFeed[^>]*appearance=\{appearance\}/s);
+  }
+  assert.match(feed, /notification-feed--\$\{appearance\}/);
+  assert.match(cssRule(".notification-feed__row"),
+    /border:\s*1px solid var\(--feed-control-border\).*background:\s*var\(--feed-surface\);\s*color:\s*var\(--feed-ink\)/);
+  assert.match(cssRule(".notification-feed__header .notification-feed__preferences"),
+    /color:\s*var\(--feed-accent\)/);
+
+  const systemDark = appearanceCss.match(
+    /@media \(prefers-color-scheme: dark\)\s*\{\s*\.notification-feed--system\s*\{([^}]*)\}/,
+  )?.[1] ?? "";
+  for (const [mode, rule] of [
+    ["dark", cssRule(".notification-feed--dark")],
+    ["device dark", systemDark],
+  ]) {
+    const pairs = [
+      ["--feed-ink", "--feed-canvas", 4.5],
+      ["--feed-muted", "--feed-surface", 4.5],
+      ["--feed-accent", "--feed-surface", 4.5],
+      ["--feed-control-border", "--feed-surface", 3],
+      ["--feed-ink", "--feed-unread", 4.5],
+      ["--feed-dot", "--feed-unread", 3],
+    ];
+    for (const [foregroundToken, backgroundToken, minimum] of pairs) {
+      const foreground = declaredToken(rule, foregroundToken);
+      const background = declaredToken(rule, backgroundToken);
+      assert.ok(foreground && background, `${mode} notification colors are defined`);
+      assert.ok(contrastRatio(foreground, background) >= minimum,
+        `${mode} ${foregroundToken} on ${backgroundToken} meets ${minimum}:1`);
+    }
+  }
+});
+
+test("campaign detail and application controls use saved appearance and readable dark colors", () => {
+  const page = source("../src/app/board/campaigns/[id]/page.tsx");
+  assert.match(page, /loadAppearance\(client\)/);
+  assert.match(page, /campaign-detail--\$\{appearance\}/);
+  assert.match(cssRule(".campaign-application__pitch textarea"),
+    /background:\s*var\(--campaign-subtle\);\s*color:\s*var\(--campaign-ink\)/);
+  assert.match(cssRule(".campaign-detail__footer button:disabled"),
+    /background:\s*var\(--campaign-disabled-bg\);\s*color:\s*var\(--campaign-disabled-ink\)/);
+
+  const systemDark = appearanceCss.match(
+    /@media \(prefers-color-scheme: dark\)\s*\{\s*\.campaign-detail--system\s*\{([^}]*)\}/,
+  )?.[1] ?? "";
+  for (const [mode, rule] of [
+    ["dark", cssRule(".campaign-detail--dark")],
+    ["device dark", systemDark],
+  ]) {
+    const pairs = [
+      ["--campaign-ink", "--campaign-surface", 4.5],
+      ["--campaign-muted", "--campaign-surface", 4.5],
+      ["--campaign-copy", "--campaign-surface", 4.5],
+      ["--campaign-accent", "--campaign-surface", 4.5],
+      ["--campaign-control-border", "--campaign-subtle", 3],
+      ["#ffffff", "--campaign-primary", 4.5],
+      ["--campaign-disabled-ink", "--campaign-disabled-bg", 4.5],
+      ["--campaign-danger", "--campaign-surface", 4.5],
+    ];
+    for (const [foregroundToken, backgroundToken, minimum] of pairs) {
+      const foreground = foregroundToken.startsWith("#")
+        ? foregroundToken : declaredToken(rule, foregroundToken);
+      const background = backgroundToken.startsWith("#")
+        ? backgroundToken : declaredToken(rule, backgroundToken);
+      assert.ok(foreground && background, `${mode} campaign colors are defined`);
+      assert.ok(contrastRatio(foreground, background) >= minimum,
+        `${mode} ${foregroundToken} on ${backgroundToken} meets ${minimum}:1`);
+    }
+  }
+});
+
+test("Brand campaign editor follows saved appearance across form, media, and publish controls", () => {
+  const page = source("../src/app/brand/campaigns/[id]/edit/page.tsx");
+  const editor = source("../src/components/brand/brand-campaign-editor.tsx");
+  assert.match(page, /loadAppearance\(client\)/);
+  assert.match(page, /BrandCampaignEditor[^>]*appearance=\{appearance\}/s);
+  assert.match(editor, /campaign-editor--\$\{appearance\}/);
+  assert.match(cssRule(".campaign-editor__field input, .campaign-editor__field textarea"),
+    /background:\s*var\(--editor-input\);\s*color:\s*var\(--editor-ink\)/);
+  assert.match(cssRule(".campaign-editor__photo-actions button"),
+    /background:\s*var\(--editor-surface\);\s*color:\s*var\(--editor-accent\)/);
+  assert.match(appearanceCss,
+    /\.campaign-editor__retry\s*\{[^}]*background:\s*var\(--editor-subtle\);[^}]*color:\s*var\(--editor-accent\)/);
+
+  const systemDark = appearanceCss.match(
+    /@media \(prefers-color-scheme: dark\)\s*\{\s*\.campaign-editor--system\s*\{([^}]*)\}/,
+  )?.[1] ?? "";
+  for (const [mode, rule] of [
+    ["dark", cssRule(".campaign-editor--dark")],
+    ["device dark", systemDark],
+  ]) {
+    const pairs = [
+      ["--editor-ink", "--editor-surface", 4.5],
+      ["--editor-muted", "--editor-surface", 4.5],
+      ["--editor-hint", "--editor-surface", 4.5],
+      ["--editor-accent", "--editor-surface", 4.5],
+      ["--editor-control-border", "--editor-input", 3],
+      ["#ffffff", "--editor-primary", 4.5],
+      ["--editor-disabled-ink", "--editor-disabled-bg", 4.5],
+      ["--editor-notice-ink", "--editor-notice-bg", 4.5],
+      ["--editor-error-ink", "--editor-error-bg", 4.5],
+      ["--editor-selected-ink", "--editor-selected-bg", 4.5],
+    ];
+    for (const [foregroundToken, backgroundToken, minimum] of pairs) {
+      const foreground = foregroundToken.startsWith("#")
+        ? foregroundToken : declaredToken(rule, foregroundToken);
+      const background = backgroundToken.startsWith("#")
+        ? backgroundToken : declaredToken(rule, backgroundToken);
+      assert.ok(foreground && background, `${mode} editor colors are defined`);
+      assert.ok(contrastRatio(foreground, background) >= minimum,
+        `${mode} ${foregroundToken} on ${backgroundToken} meets ${minimum}:1`);
+    }
+  }
+});
+
 test("public pages follow dark device appearance with readable text and primary actions", () => {
   const darkPublicTheme = cssRule("body:has(.site-header)");
   const canvas = declaredColor(darkPublicTheme, "--surface");

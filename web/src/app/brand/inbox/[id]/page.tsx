@@ -8,6 +8,7 @@ import {
 } from "@/lib/supabase/brand-private-inbox";
 import { validDealId } from "@/lib/supabase/deal-messages";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { loadAppearance } from "@/lib/supabase/appearance";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -24,6 +25,7 @@ export default async function BrandConversationPage({
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/");
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const options = await listActiveBrandInboxWorkspaces(client, data.user.id);
   const selected = options.find((option) => option.id === workspace.toLowerCase());
   if (!selected) notFound();
@@ -31,8 +33,10 @@ export default async function BrandConversationPage({
   try { context = await loadBrandDealConversationContext(client, selected.id, id); }
   catch { notFound(); }
   return <>
-    <DealDeliverablesPanel dealId={id.toLowerCase()} userId={data.user.id} role="brand" />
+    <DealDeliverablesPanel dealId={id.toLowerCase()} userId={data.user.id} role="brand"
+      appearance={appearance} />
     <DealConversation dealId={id.toLowerCase()} userId={data.user.id}
+      appearance={appearance}
       expectedWorkspaceId={selected.id}
       heading={context.creatorName} subheading={context.campaignTitle}
       backHref={`/brand/inbox?workspace=${encodeURIComponent(selected.id)}`} />

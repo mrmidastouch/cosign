@@ -43,8 +43,8 @@ function rejected(cause: unknown): boolean {
     && ["40001", "42501", "28000", "55000", "22023", "23505"].includes(String(cause.code));
 }
 
-export function DealDeliverablesPanel({ dealId, userId, role }: {
-  dealId: string; userId: string; role: Role;
+export function DealDeliverablesPanel({ dealId, userId, role, appearance = "system" }: {
+  dealId: string; userId: string; role: Role; appearance?: "light" | "dark" | "system";
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const storageKey = "cosign:deliverable-submit:" + role + ":" + userId + ":" + dealId;
@@ -178,7 +178,8 @@ export function DealDeliverablesPanel({ dealId, userId, role }: {
     } finally { setBusyId(null); }
   }
 
-  return <section className="deal-deliverables" aria-labelledby={"deliverables-heading-" + role}>
+  return <section className={`deal-deliverables deal-deliverables--${appearance}`}
+    aria-labelledby={"deliverables-heading-" + role}>
     <div className="deal-deliverables__heading">
       <div><p className="deal-deliverables__eyebrow">
         {role === "creator" ? "Your work" : "Campaign review"}

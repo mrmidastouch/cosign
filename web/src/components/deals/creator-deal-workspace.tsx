@@ -53,8 +53,9 @@ function ProductImage({ url, index, onRetry }: {
     alt={`Campaign product ${index + 1}`} onError={() => setFailed(true)} />;
 }
 
-export function CreatorDealWorkspaceView({ dealId, userId, chatReady, roomReady }: {
+export function CreatorDealWorkspaceView({ dealId, userId, chatReady, roomReady, appearance = "system" }: {
   dealId: string; userId: string; chatReady: boolean; roomReady: boolean;
+  appearance?: "light" | "dark" | "system";
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [workspace, setWorkspace] = useState<CreatorDealWorkspace | null>(null);
@@ -78,7 +79,7 @@ export function CreatorDealWorkspaceView({ dealId, userId, chatReady, roomReady 
     return () => { active = false; };
   }, [client, dealId, retry]);
 
-  return <main className="creator-workspace">
+  return <main className={`creator-workspace creator-workspace--${appearance}`}>
     <header className="creator-workspace__header">
       <Link href="/deals" aria-label="Back to my deals">←</Link>
       <span>Creator · My deals</span>
@@ -163,7 +164,8 @@ export function CreatorDealWorkspaceView({ dealId, userId, chatReady, roomReady 
             </p>}
         </section>
 
-        <DealDeliverablesPanel dealId={workspace.deal_id} userId={userId} role="creator" />
+        <DealDeliverablesPanel dealId={workspace.deal_id} userId={userId} role="creator"
+          appearance={appearance} />
 
         <section className="creator-workspace__section" aria-labelledby="deal-next-heading">
           <h2 id="deal-next-heading">Stay connected</h2>

@@ -6,6 +6,7 @@ import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inb
 import { loadBrandCampaignRoomContext } from "@/lib/supabase/campaign-room";
 import { validDealId } from "@/lib/supabase/deal-messages";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { loadAppearance } from "@/lib/supabase/appearance";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -22,6 +23,7 @@ export default async function BrandCampaignRoomPage({
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/");
+  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const options = await listActiveBrandInboxWorkspaces(client, data.user.id);
   const selected = options.find((option) => option.id === workspace.toLowerCase());
   if (!selected) notFound();
@@ -29,5 +31,6 @@ export default async function BrandCampaignRoomPage({
   try { context = await loadBrandCampaignRoomContext(client, selected.id, id); }
   catch { notFound(); }
   return <CampaignRoomView context={context} userId={data.user.id}
+    appearance={appearance}
     backHref={`/brand/inbox?workspace=${encodeURIComponent(selected.id)}`} />;
 }
