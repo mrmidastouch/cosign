@@ -978,3 +978,27 @@ test("native profile and campaign editors keep selections readable in dark mode"
   assert.ok(contrastRatio(darkInk, darkSurface) >= 4.5,
     "selected campaign type labels remain readable on their dark fill");
 });
+
+test("native onboarding review actions remain visible in dark mode", () => {
+  const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
+  const creator = source("../../ios/Cosign/Sources/CreatorReviewStepView.swift");
+  const brand = source("../../ios/Cosign/Sources/BrandReviewStepView.swift");
+  const darkSurface = swiftColor(theme, "darkSurface");
+  const darkAccent = swiftColor(theme, "darkAppearanceAccent");
+  const darkOpacity = Number(theme.match(/static let darkBorder = Color\.white\.opacity\(([\d.]+)\)/)?.[1]);
+  assert.ok(darkSurface && darkAccent && Number.isFinite(darkOpacity));
+
+  for (const [label, view] of [["Creator", creator], ["Brand", brand]]) {
+    assert.match(view,
+      /Button\("Edit", action: edit\)[\s\S]{0,130}selectionAccent\(isDark: dark\)/,
+      `${label} edit action uses the readable appearance accent`);
+    assert.equal((view.match(/controlBorder\(isDark: dark\)/g) ?? []).length, 2,
+      `${label} review cards and save-progress action have visible boundaries`);
+  }
+
+  const darkBorder = blend("#ffffff", darkSurface, darkOpacity);
+  assert.ok(contrastRatio(darkAccent, darkSurface) >= 4.5,
+    "dark review edit labels meet WCAG AA");
+  assert.ok(contrastRatio(darkBorder, darkSurface) >= 3,
+    "dark review card and button outlines meet non-text contrast");
+});

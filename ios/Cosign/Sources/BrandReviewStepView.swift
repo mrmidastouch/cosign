@@ -106,7 +106,7 @@ struct BrandReviewStepView: View {
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .foregroundStyle(ink)
                             .background(surface, in: Capsule())
-                            .overlay(Capsule().stroke(muted.opacity(0.35), lineWidth: 1))
+                            .overlay(Capsule().stroke(CosignTheme.controlBorder(isDark: dark), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .disabled(finishing)
@@ -137,7 +137,7 @@ struct BrandReviewStepView: View {
                 Spacer()
                 Button("Edit", action: edit)
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(CosignTheme.purple)
+                    .foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
                     .frame(minHeight: 44)
                     .disabled(disabled)
             }
@@ -148,7 +148,7 @@ struct BrandReviewStepView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(surface, in: RoundedRectangle(cornerRadius: 17))
         .overlay {
-            RoundedRectangle(cornerRadius: 17).stroke(muted.opacity(0.18), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 17).stroke(CosignTheme.controlBorder(isDark: dark), lineWidth: 1)
         }
         .padding(.bottom, 16)
     }
