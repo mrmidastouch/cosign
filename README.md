@@ -6,10 +6,10 @@ Cosign is a creator and brand work platform with a native iOS app, a shared webs
 
 This repository is **not launch-ready**. It contains a tested foundation and substantial gated product flows:
 
-- A read-only Supabase MCP check on 2026-09-28 confirmed project `hecmarjdbxnconcipnxp` and hosted migration history through migration 41 (`deal_deliverable_submissions`). Migrations 42–56 and the local Creator/Brand role-guard migration (`20260928022503`) are not hosted. Production authorization does not cover those migrations; no hosted schema or settings were changed.
+- A read-only Supabase MCP check on 2026-09-28 confirmed project `hecmarjdbxnconcipnxp` and hosted migration history through migration 41 (`deal_deliverable_submissions`). Migrations 42–58 are local only, including the Creator/Brand role guard (`20260928022503`) and Staff access (`20260928185852`). Production authorization does not cover those migrations; no hosted schema or settings were changed.
 - Production signup and authenticated acceptance remain gated until a trusted HTTPS site origin, Supabase confirmation/recovery redirects and email templates are configured and tested with controlled Creator and Brand accounts. Local Supabase callbacks are configured for development only.
 - The founder's domain, hosting, and account-setup steps are in [`docs/34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md`](docs/34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md). A purchased domain is needed before hosted signup and the public beta, not for local demos or continued implementation.
-- The full local PostgreSQL 17 migration suite through migration 56 passed on 2026-09-28, including application-capacity, cross-role signup, and case-insensitive handle race tests. This is local verification; hosted migrations and account behavior still need separate approval and acceptance.
+- The full local PostgreSQL 17 migration suite through migration 58 passed on 2026-09-28, including application-capacity, cross-role signup, Staff-role, and case-insensitive handle race tests. This is local verification; migrations 42–58 need specific production approval before application, followed by hosted schema and controlled-account acceptance.
 - Web regression suites, TypeScript checking, and the optimized production build pass. Automated appearance checks cover light and dark states across public/auth pages and major workspace flows; this is not a complete manual accessibility certification. Public routes have page-specific share metadata, sitemap and crawler rules; absolute URLs require a trusted `COSIGN_SITE_ORIGIN` at build time.
 - The shared `Cosign Demo` Xcode scheme and UI regression pass on iPhone 18 Pro and iPhone 17e simulators in Light and Dark. VoiceOver, controlled-account acceptance, Apple signing, and full screenshot-based design review remain open.
 - Product routes that depend on unhosted migrations or unverified setup remain disabled by default. The accountless tour is for local QA only: the iOS Release configuration defaults it off, and the web forcibly disables it in production even if its preview flag is accidentally enabled.
@@ -50,7 +50,7 @@ Use a new, empty, disposable PostgreSQL 17 database. The migration tests install
 COSIGN_TEST_DATABASE_URL='postgresql://user:password@localhost:5432/empty_cosign_test' npm run db:test:campaign
 ```
 
-`db:test:campaign` runs the identity, campaign, product, and security-definer suites through migration 56, then tests a concurrent application-capacity race on the disposable database. `db:test:identity` runs the smaller identity-only suite. `scripts/check-anon-api.mjs` is a read-only hosted smoke check; run it only with the intended project's URL and publishable key:
+`db:test:campaign` runs the identity, campaign, product, and security-definer suites through migration 58, then tests a concurrent application-capacity race on the disposable database. `db:test:identity` runs the smaller identity-only suite. `scripts/check-anon-api.mjs` is a read-only hosted smoke check; run it only with the intended project's URL and publishable key:
 
 ```sh
 node --env-file=web/.env.local scripts/check-anon-api.mjs
