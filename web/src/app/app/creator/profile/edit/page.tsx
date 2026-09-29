@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CreatorProfileEditor, ProfileEditorLoadFailure } from "@/components/profile/profile-editor";
 import { appearanceSettingsPreviewReady, creatorDeskPreviewReady, passwordRecoveryPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadMyCreatorProfileForEdit } from "@/lib/supabase/profile-editor";
 import { loadAppearance } from "@/lib/supabase/appearance";
@@ -17,7 +18,7 @@ export default async function CreatorProfileEditPage() {
   if (!creatorDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) redirect("/auth");
+  if (authError || !auth.user) await redirectToSignIn();
   let recoverySiteOrigin: string | null = null;
   try { recoverySiteOrigin = getOptionalSiteOrigin(); } catch { /* Keep the recovery action unavailable for invalid origins. */ }
   const recoveryReady = passwordRecoveryPreviewReady() && recoverySiteOrigin !== null;

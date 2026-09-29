@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CreatorCommunity } from "@/components/community/creator-community";
 import { circleInvitationTargetStatus } from "@/lib/circle-invitation-target";
 import {
@@ -10,6 +10,7 @@ import {
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -52,7 +53,7 @@ export default async function CreatorCommunityPage({
   if (!communityReady && invitationTarget !== "unavailable") notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/auth");
+  if (error || !data.user) await redirectToSignIn();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();

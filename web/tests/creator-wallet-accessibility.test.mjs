@@ -60,6 +60,6 @@ test("Creator Wallet stays private and requires an authenticated, completed Crea
   assert.match(route, /export const dynamic = "force-dynamic";/);
   assert.match(route, /robots: \{ index: false, follow: false \}/);
   assert.match(route, /if \(!creatorDeskPreviewReady\(\)\) notFound\(\);/);
-  assert.match(route, /if \(authError \|\| !auth\.user\) redirect\("\/auth"\);/);
+  assert.match(route, /if \(authError \|\| !auth\.user\) await redirectToSignIn\(\)/);
   assert.match(route, /if \(!resume \|\| resume\.kind !== "creator_ready"\) notFound\(\);/);
 });

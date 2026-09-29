@@ -5,7 +5,7 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { signOut } from "@/lib/supabase/email-auth";
 
 export function SignOutControl({ destination, placement = "overlay" }: {
-  destination: "/auth" | "/";
+  destination: "/auth?mode=signin" | "/";
   placement?: "overlay" | "inline";
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);

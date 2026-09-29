@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { BrandBillingPage } from "@/components/brand/brand-billing";
 import { brandBillingPreviewReady } from "@/lib/onboarding-preview-gate";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -16,7 +17,7 @@ export default async function BrandBillingRoute({ searchParams }: PageProps) {
   if (!brandBillingPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) redirect("/auth");
+  if (authError || !auth.user) await redirectToSignIn();
 
   const { workspace } = await searchParams;
   if (workspace && !uuid.test(workspace)) notFound();

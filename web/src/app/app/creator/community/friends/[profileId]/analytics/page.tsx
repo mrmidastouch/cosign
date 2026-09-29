@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CreatorFriendSharedAnalytics, type FriendSharedAnalyticsState } from "@/components/community/creator-friend-shared-analytics";
 import {
   boardPreviewReady, creatorCommunityPreviewReady, creatorDealsPreviewReady,
@@ -11,6 +11,7 @@ import {
   getCreatorFriendAnalyticsSharing, getCreatorFriendProfile,
 } from "@/lib/supabase/creator-friends";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -26,7 +27,7 @@ export default async function CreatorFriendSharedAnalyticsPage({
   if (!creatorCommunityPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) redirect("/auth");
+  if (authError || !auth.user) await redirectToSignIn();
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();
 

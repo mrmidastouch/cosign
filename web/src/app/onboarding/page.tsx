@@ -22,7 +22,7 @@ export default async function OnboardingPage() {
   if (error || !data.user) await redirectToSignIn();
 
   return <>
-    <SignOutControl destination={emailAuthPreviewReady() ? "/auth" : "/"} />
+    <SignOutControl destination={emailAuthPreviewReady() ? "/auth?mode=signin" : "/"} />
     <ConnectedOnboardingStart deskReady={{
       creator: creatorDeskPreviewReady(),
       brand: brandDeskPreviewReady(),

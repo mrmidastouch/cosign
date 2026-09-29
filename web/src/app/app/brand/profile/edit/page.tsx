@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { BrandProfileEditor, ProfileEditorLoadFailure } from "@/components/profile/profile-editor";
 import { appearanceSettingsPreviewReady, brandBillingPreviewReady, brandDeskPreviewReady, passwordRecoveryPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { loadBrandOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadMyBrandProfileForEdit } from "@/lib/supabase/profile-editor";
 import { loadAppearance } from "@/lib/supabase/appearance";
@@ -20,7 +21,7 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
   if (!brandDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) redirect("/auth");
+  if (authError || !auth.user) await redirectToSignIn();
   let recoverySiteOrigin: string | null = null;
   try { recoverySiteOrigin = getOptionalSiteOrigin(); } catch { /* Keep the recovery action unavailable for invalid origins. */ }
   const recoveryReady = passwordRecoveryPreviewReady() && recoverySiteOrigin !== null;

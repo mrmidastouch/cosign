@@ -61,6 +61,21 @@ test("every private Creator and Brand route tree uses the server-side account-ro
     "../src/app/staff/reports/page.tsx",
     "../src/app/staff/support/page.tsx",
     "../src/app/app/support/page.tsx",
+    "../src/app/app/creator/community/page.tsx",
+    "../src/app/app/creator/community/friends/[profileId]/analytics/page.tsx",
+    "../src/app/app/creator/community/friends/[profileId]/messages/page.tsx",
+    "../src/app/app/creator/community/friends/[profileId]/page.tsx",
+    "../src/app/app/creator/desk/page.tsx",
+    "../src/app/app/creator/office/page.tsx",
+    "../src/app/app/creator/office/quests/page.tsx",
+    "../src/app/app/creator/office/rank-path/page.tsx",
+    "../src/app/app/creator/office/wallet/page.tsx",
+    "../src/app/app/creator/profile/accounts/page.tsx",
+    "../src/app/app/creator/profile/edit/page.tsx",
+    "../src/app/app/creator/training/page.tsx",
+    "../src/app/app/brand/billing/page.tsx",
+    "../src/app/app/brand/desk/page.tsx",
+    "../src/app/app/brand/profile/edit/page.tsx",
   ]) {
     const page = readFileSync(fileURLToPath(new URL(route, import.meta.url)), "utf8");
     assert.match(page, /redirectToSignIn/,
@@ -72,6 +87,15 @@ test("every private Creator and Brand route tree uses the server-side account-ro
   )), "utf8");
   assert.match(passwordRecovery, /redirect\("\/auth\?mode=signin"\)/,
     "an expired recovery session must return to sign-in instead of replaying the introduction");
+
+  const signOutControl = readFileSync(fileURLToPath(new URL(
+    "../src/components/auth/sign-out-control.tsx", import.meta.url,
+  )), "utf8");
+  assert.match(signOutControl, /destination: "\/auth\?mode=signin" \| "\/"/);
+  const onboarding = readFileSync(fileURLToPath(new URL(
+    "../src/app/onboarding/page.tsx", import.meta.url,
+  )), "utf8");
+  assert.match(onboarding, /emailAuthPreviewReady\(\) \? "\/auth\?mode=signin"/);
 
   for (const sourcePath of [
     "../src/components/demo/product-demo.tsx",

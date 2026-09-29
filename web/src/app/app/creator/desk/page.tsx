@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CreatorDeskView, DeskEntryFailure } from "@/components/desks/desk-views";
 import {
   boardPreviewReady, creatorDealWorkspacePreviewReady, creatorDealsPreviewReady,
@@ -13,6 +13,7 @@ import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -21,7 +22,7 @@ export default async function CreatorDeskPage() {
   if (!creatorDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) redirect("/auth");
+  if (authError || !auth.user) await redirectToSignIn();
 
   const [savedAppearance, resume] = await Promise.all([
     loadAppearance(client).catch(() => null),

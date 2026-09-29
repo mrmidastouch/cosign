@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CreatorAccountsEditor, CreatorAccountsLoadFailure } from "@/components/profile/creator-accounts-editor";
 import { creatorDeskPreviewReady } from "@/lib/onboarding-preview-gate";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadMyCreatorAccountSettings } from "@/lib/supabase/creator-profile-accounts";
 import { resolveCreatorAccountSettingsEntry } from "@/lib/creator-account-settings-route";
@@ -15,7 +16,7 @@ export default async function CreatorProfileAccountsPage() {
   if (!creatorDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) redirect("/auth");
+  if (authError || !auth.user) await redirectToSignIn();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const entry = await resolveCreatorAccountSettingsEntry(
     () => loadCreatorOnboardingResume(client),

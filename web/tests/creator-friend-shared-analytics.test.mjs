@@ -12,7 +12,7 @@ test("shared analytics route is private and only reads consent for accepted frie
   assert.match(route, /export const dynamic = "force-dynamic";/);
   assert.match(route, /robots: \{ index: false, follow: false \}/);
   assert.match(route, /if \(!creatorCommunityPreviewReady\(\)\) notFound\(\);/);
-  assert.match(route, /if \(authError \|\| !auth\.user\) redirect\("\/auth"\);/);
+  assert.match(route, /if \(authError \|\| !auth\.user\) await redirectToSignIn\(\)/);
   assert.match(route, /resume\.kind !== "creator_ready"/);
   assert.match(route, /if \(profile\.friendship_state === "friends"\) \{/);
   assert.match(route, /sharing\.shared_with_me \? "consented_unavailable" : "not_shared"/);

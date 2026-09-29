@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CreatorFriendProfileActions } from "@/components/community/creator-community";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import {
@@ -15,6 +15,7 @@ import {
 } from "@/lib/supabase/creator-friends";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -27,7 +28,7 @@ export default async function CreatorFriendProfilePage({
   if (!creatorCommunityPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) redirect("/auth");
+  if (authError || !auth.user) await redirectToSignIn();
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
