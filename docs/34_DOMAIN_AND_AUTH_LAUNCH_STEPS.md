@@ -35,6 +35,8 @@ Do not send passwords, API keys, or recovery codes in chat. Connect the relevant
 
 Supabase's [redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls) explains the Site URL and callback allowlist. Its [email template guide](https://supabase.com/docs/guides/auth/auth-email-templates) documents the confirmation and recovery template variables.
 
+The repository now includes branded local confirmation and password-recovery templates in `supabase/templates/`, referenced by the local `supabase/config.toml`. These prepare local Auth testing only; they have not been applied to hosted Auth. Before configuring hosted templates, check the project's plan and SMTP setup: Supabase's [email-template policy update](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier) says new Free-tier projects using Supabase's default SMTP cannot customize Auth templates. An eligible plan or a custom SMTP provider may be needed.
+
 ## Still needed for release
 
 - A final iOS bundle identifier and Apple Developer account setup for signed device builds and TestFlight.
