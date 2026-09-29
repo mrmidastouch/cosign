@@ -59,6 +59,12 @@ function UnavailablePanel({ title, detail }: { title: string; detail: string }) 
   return <div className="desk-unavailable"><strong>{title}</strong><p>{detail}</p></div>;
 }
 
+function DiscordSupportAction() {
+  return <a href="https://discord.gg/GXcPAjk84h" target="_blank" rel="noopener noreferrer">
+    Join Cosign on Discord <span aria-hidden="true">↗</span>
+  </a>;
+}
+
 function ProfileEditLink({ role, name, href, avatarUrl }: {
   role: "creator" | "brand"; name: string; href: string; avatarUrl: string | null;
 }) {
@@ -178,14 +184,17 @@ export function CreatorDeskView({ name, deals, campaigns, unreadCount,
         <div><p className="role-desk__eyebrow">Coming later</p><h2 id="creator-services-heading">Wallet and verified analytics</h2></div>
         <UnavailablePanel title="These services are not connected yet." detail="Cosign will show payment records and provider-verified performance once the processor and social platform integrations are approved and tested."/>
       </section>
-      {ready.support && <section className="role-desk__section desk-support-entry" aria-labelledby="creator-support-heading">
+      <section className="role-desk__section desk-support-entry" aria-labelledby="creator-support-heading">
         <div><p className="role-desk__eyebrow">Account help</p><h2 id="creator-support-heading">Need a hand?</h2></div>
-        <p>Send a private message to Cosign Support and keep replies with your account.</p>
+        <p>Join Cosign on Discord for support. Do not post passwords, payment details, private messages, or confidential campaign information in public channels.</p>
         <div className="desk-support-entry__actions">
-          <Link href="/app/support">Contact support</Link>
-          <Link href="/app/support?mode=bug">Report a bug</Link>
+          <DiscordSupportAction/>
+          {ready.support && <>
+            <Link href="/app/support">Private support ticket</Link>
+            <Link href="/app/support?mode=bug">Report a bug</Link>
+          </>}
         </div>
-      </section>}
+      </section>
     </main>
     <DeskNavigation role="creator" current="Desk" ready={{ Desk: true, Board: ready.board, Deals: ready.deals, Community: ready.community }}/>
   </div>;
@@ -304,14 +313,17 @@ export function BrandDeskView({ brandName, workspaceId, campaigns, creators, cre
             })}</div>}
       </section>
       <section className="role-desk__section"><UnavailablePanel title="Contracts, payouts, and verified analytics are not available yet." detail="Contract sending and payment activity will appear after approved legal terms, signature evidence, and a payment processor are in place."/></section>
-      {ready.support && <section className="role-desk__section desk-support-entry" aria-labelledby="brand-support-heading">
+      <section className="role-desk__section desk-support-entry" aria-labelledby="brand-support-heading">
         <div><p className="role-desk__eyebrow">Account help</p><h2 id="brand-support-heading">Need a hand?</h2></div>
-        <p>Send a private message to Cosign Support and keep replies with your account.</p>
+        <p>Join Cosign on Discord for support. Do not post passwords, payment details, private messages, or confidential campaign information in public channels.</p>
         <div className="desk-support-entry__actions">
-          <Link href="/app/support">Contact support</Link>
-          <Link href="/app/support?mode=bug">Report a bug</Link>
+          <DiscordSupportAction/>
+          {ready.support && <>
+            <Link href="/app/support">Private support ticket</Link>
+            <Link href="/app/support?mode=bug">Report a bug</Link>
+          </>}
         </div>
-      </section>}
+      </section>
     </main>
     <DeskNavigation role="brand" current="Desk" workspaceId={workspaceId}
       ready={{ Desk: true, Campaigns: ready.campaigns, Creators: ready.creators,

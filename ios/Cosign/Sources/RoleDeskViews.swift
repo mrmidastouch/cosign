@@ -335,6 +335,37 @@ private func loadCreatorDeskProfile(id profileID: UUID) async throws -> DeskProf
         .eq("id", value: profileID.uuidString).single().execute().value
 }
 
+private struct DeskDiscordSupportCard: View {
+    let dark: Bool
+    let ink: Color
+    let muted: Color
+    let surface: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Need support?")
+                .font(.headline).foregroundStyle(ink)
+            Text("Join Cosign on Discord for support. Do not post passwords, payment details, private messages, or confidential campaign information in public channels.")
+                .font(.footnote).foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Link(destination: CosignSupportLinks.discordInviteURL) {
+                Label("Join Cosign on Discord", systemImage: "bubble.left.and.bubble.right")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(dark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityHint("Opens the public Cosign Discord invite")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(
+            dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
+        ))
+    }
+}
+
 struct CreatorDeskView: View {
     @State private var appearance: CosignAppearance
     let onAppearanceChanged: (CosignAppearance) -> Void
@@ -422,6 +453,8 @@ struct CreatorDeskView: View {
                             title: "Wallet and verified analytics are not connected yet.",
                             detail: "Cosign has not connected a payment processor or social analytics providers. No earnings or performance totals are shown until records can be verified."
                         ).padding(.top, 27)
+                        DeskDiscordSupportCard(dark: dark, ink: ink, muted: muted, surface: surface)
+                            .padding(.top, 16)
                     }
                     .frame(maxWidth: 620, alignment: .leading)
                     .frame(maxWidth: .infinity)
@@ -1074,6 +1107,11 @@ private struct CreatorOfficeView: View {
                             }
                             .buttonStyle(.plain)
                         }
+                        Divider().padding(.leading, 58)
+                        Link(destination: CosignSupportLinks.discordInviteURL) {
+                            actionRow("Discord support", detail: "Join Cosign’s public support community.", icon: "bubble.left.and.bubble.right")
+                        }
+                        .accessibilityHint("Opens the public Cosign Discord invite")
                         if supportReady {
                             Divider().padding(.leading, 58)
                             NavigationLink {
@@ -1625,6 +1663,8 @@ struct BrandDeskView: View {
                             title: "Payouts and verified analytics are not available yet.",
                             detail: "Cosign has not connected a payment processor or social analytics providers."
                         ).padding(.top, 27)
+                        DeskDiscordSupportCard(dark: dark, ink: ink, muted: muted, surface: surface)
+                            .padding(.top, 16)
                     }
                     .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
                     .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 32)

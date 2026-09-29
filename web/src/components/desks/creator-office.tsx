@@ -90,6 +90,7 @@ export function CreatorOffice({ profile, progression, appearance, ready }: {
           <Link href="/app/creator/training"><span><strong>Training</strong><small>Training stays locked until lessons and curriculum are ready.</small></span><span aria-hidden="true">›</span></Link>
           {ready.deals && <Link href="/deals"><span><strong>Work history</strong><small>Open your server-recorded campaigns, deals, and deliverables.</small></span><span aria-hidden="true">›</span></Link>}
           <Link href="/account-deletion"><span><strong>Account and data</strong><small>Review current account deletion and data export availability.</small></span><span aria-hidden="true">›</span></Link>
+          <Link href="/support"><span><strong>Discord support</strong><small>Join Cosign’s public support community.</small></span><span aria-hidden="true">›</span></Link>
           {ready.support && <Link href="/app/support"><span><strong>Contact support</strong><small>Send a private support ticket and check for replies.</small></span><span aria-hidden="true">›</span></Link>}
         </div>
       </section>
