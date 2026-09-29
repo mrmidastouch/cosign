@@ -51,7 +51,7 @@ export function ProductDemo() {
 
   return <main className="product-demo" aria-labelledby="product-demo-title">
     <header className="product-demo__header">
-      <Link className="product-demo__back" href="/auth" aria-label="Back to Cosign sign in">← <span>Sign in</span></Link>
+      <Link className="product-demo__back" href="/auth?mode=signin" aria-label="Back to Cosign sign in">← <span>Sign in</span></Link>
       <Link className="product-demo__wordmark" href="/" aria-label="Cosign home">
         <img src="/cosign-wordmark.png" alt="Cosign" />
       </Link>

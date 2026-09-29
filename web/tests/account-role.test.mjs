@@ -72,4 +72,13 @@ test("every private Creator and Brand route tree uses the server-side account-ro
   )), "utf8");
   assert.match(passwordRecovery, /redirect\("\/auth\?mode=signin"\)/,
     "an expired recovery session must return to sign-in instead of replaying the introduction");
+
+  for (const sourcePath of [
+    "../src/components/demo/product-demo.tsx",
+    "../src/components/auth/new-password-screen.tsx",
+  ]) {
+    const source = readFileSync(fileURLToPath(new URL(sourcePath, import.meta.url)), "utf8");
+    assert.match(source, /href="\/auth\?mode=signin"/,
+      `${sourcePath} must open sign-in without replaying the introduction`);
+  }
 });

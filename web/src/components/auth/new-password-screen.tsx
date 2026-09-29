@@ -77,7 +77,7 @@ export function NewPasswordScreen({ appearance = "system" }: {
             {busy ? "Saving…" : "Save new password"}
           </button>
         </form>
-        <Link className="email-auth__text-action" href="/auth">Back to sign in</Link>
+        <Link className="email-auth__text-action" href="/auth?mode=signin">Back to sign in</Link>
       </>}
     </div>
   </main>;
