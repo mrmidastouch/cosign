@@ -19,11 +19,15 @@ async function sourceFiles(directory) {
 }
 
 test("web and iOS client source cannot reference Supabase service-role credentials", async () => {
-  const files = (await Promise.all(clientRoots.map((root) => sourceFiles(path.join(repositoryRoot, root)))))
-    .flat()
+  const groups = await Promise.all(clientRoots.map(async (root) => ({
+    root,
+    files: await sourceFiles(path.join(repositoryRoot, root)),
+  })));
+  for (const group of groups) assert.ok(group.files.length > 0, `expected to inspect ${group.root}`);
+
+  const files = groups.flatMap((group) => group.files)
     .concat(path.join(repositoryRoot, "web/next.config.ts"))
     .sort();
-  assert.ok(files.length > 0, "expected to inspect client source files");
 
   const forbiddenPatterns = [
     /\b(?:NEXT_PUBLIC_)?SUPABASE_SERVICE_ROLE_KEY\b/,
