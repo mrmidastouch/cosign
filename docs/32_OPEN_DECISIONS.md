@@ -19,6 +19,7 @@ These are intentionally unresolved. They are not permission for the agent to cho
 ## Deferred, not blockers for foundation
 - Android.
 - iPhone Duo foldable layout and simulator validation, after the core web and iOS flows work (APP-053).
+- Final Home Screen app icon polish based on the founder's supplied icon reference; defer this until the end-of-project visual pass.
 - Widgets.
 - Training curriculum.
 - Daily Featured Creators algorithm/fairness.

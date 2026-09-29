@@ -194,11 +194,11 @@ These are logical service contracts, not mandatory URL names. Keep iOS and web b
 
 **Direct-read alignment:** The nineteenth migrations changes campaign and version RLS so a direct table read also requires a published Brand for anonymous or unrelated authenticated readers. Active Brand members retain their own workspace reads. This repair is hosted; the anonymous path still needs runtime verification.
 
-## Profiles.listPublicBrandCampaigns (migration 48, local only)
+## Profiles.listPublicBrandCampaigns (migration 48, hosted 2026-09-29)
 
 **Purpose:** Show a Brand's real, public campaign listings on its published profile without scanning the global Board or exposing workspace data.
 
-**Prepared operation:** `list_public_brand_campaign_cards(brand_handle, before_at?, before_id?, limit?)` requires one exact, canonical Brand handle, caps the returned page at 21 rows, and orders by `(published_at, campaign_id)`. It returns only campaigns that are public, published, and owned by that published Brand profile. Each card joins the fixed `published_version`, public Brand identity, intake state, public compensation and deliverables, and the first registered Shop image path. A newer draft, invite-only campaign, unpublished Brand, workspace ID, owner ID, and work email are excluded. Execution is limited to anonymous and authenticated readers; the function exposes no direct table grants. The web and native iOS readers fetch a one-row pagination lookahead and sign only validated public media paths. Their separate preview flags also require the matching gated Board/detail route to be ready. Empty, error, and unavailable states are explicit, and both Brand trust panels state that verified feedback is not available rather than inventing a rating. Migration 48 remains local and the previews stay off until the hosted RPC and a real published campaign are verified.
+**Prepared operation:** `list_public_brand_campaign_cards(brand_handle, before_at?, before_id?, limit?)` requires one exact, canonical Brand handle, caps the returned page at 21 rows, and orders by `(published_at, campaign_id)`. It returns only campaigns that are public, published, and owned by that published Brand profile. Each card joins the fixed `published_version`, public Brand identity, intake state, public compensation and deliverables, and the first registered Shop image path. A newer draft, invite-only campaign, unpublished Brand, workspace ID, owner ID, and work email are excluded. Execution is limited to anonymous and authenticated readers; the function exposes no direct table grants. The web and native iOS readers fetch a one-row pagination lookahead and sign only validated public media paths. Their separate preview flags also require the matching gated Board/detail route to be ready. Empty, error, and unavailable states are explicit, and both Brand trust panels state that verified feedback is not available rather than inventing a rating. Migration 48 is hosted; keep these previews off until a real published campaign and controlled-account reads are verified.
 
 **Brand Campaigns list:** The twentieth migrations prepares `list_brand_campaign_summaries(workspace_id, before_at?, before_id?, limit?)`. It requires a current active Brand membership before reading any rows, caps pages at 50, orders by `(updated_at, campaign_id)`, and returns the display version (published when present, otherwise latest draft), the latest draft title, and applicant counts for the current published version. Web and iOS readers and gated read-only previews are prepared. It is hosted but still needs testing with an authenticated Brand account.
 
@@ -441,13 +441,13 @@ Migration thirty-eight adds the same `deal_origin` to `list_brand_private_inbox`
 - On timeout/unknown result, query authoritative object state before retrying mutation.
 - Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
 
-## Contracts.listBrandDrafts and Contracts.savePrivateDraft (migration 49, local only)
+## Contracts.listBrandDrafts and Contracts.savePrivateDraft (migration 49, hosted 2026-09-29)
 
 **Purpose:** Let an active Brand workspace review accepted work and prepare private terms on an unsent draft.
 
 **Prepared operations:** `list_brand_contract_cards(workspace_id, before_at?, before_id?, limit?)` checks active membership and returns a capped, cursor-paginated set of safe display fields rather than raw `commercial_terms`. `save_brand_contract_draft_terms(deal_id, expected_version, request_id, payment_schedule, additional_terms)` appends an immutable `draft_generated` version, keeps the accepted campaign's compensation and deliverables pinned, and records a content-free audit event. It requires an active Brand member, an editable deal stage, the current unsent draft version, a supported payment schedule, and at most 5,000 characters of additional terms. An exact retry returns its original version; reuse of the key with changed input and stale versions fail. Direct client writes to the contract or private idempotency tables are denied.
 
-**Scope boundary:** These operations do not create legal-template terms, expose drafts to Creators, send or sign contracts, or change payout/payment state. The web and native Brand Contracts screens remain default-off previews. Migration 49 has not been applied to Supabase; deployment requires separate specific approval, hosted schema/history verification, and legal review before any send/sign flow is built.
+**Scope boundary:** These operations do not create legal-template terms, expose drafts to Creators, send or sign contracts, or change payout/payment state. The web and native Brand Contracts screens remain default-off previews pending controlled Brand-account acceptance. Migration 49 is hosted. Legal review is still required before any send/sign flow is built.
 
 **Client behavior:** Pin the request UUID and payload during uncertain saves; offer only an exact retry until the result is known. Preserve the Brand's form contents after an error, refresh on stale-version conflicts, and identify the saved version as private and unsent.
 
@@ -918,7 +918,7 @@ Migration thirty-eight adds the same `deal_origin` to `list_brand_private_inbox`
 - On timeout/unknown result, query authoritative object state before retrying mutation.
 - Never infer success from optimistic UI alone for money, signatures, publication, or application submission.
 
-## Community.getFriendAnalyticsSharing (migration 55, local only)
+## Community.getFriendAnalyticsSharing (migration 55, hosted 2026-09-29)
 
 **Purpose:** Read only the two consent directions for an accepted Creator friendship: whether the signed-in Creator shares with this friend, and whether the friend shares with the signed-in Creator. Returns current versions with the booleans. The RPC returns no metric values and returns no row when the profile is unavailable, the relationship is not accepted, or either person has blocked the other. Consent defaults to off.
 
@@ -928,7 +928,7 @@ Migration thirty-eight adds the same `deal_origin` to `list_brand_private_inbox`
 - Expose only the current pair's directed consent booleans and versions; never read or return deal, payment, tracking-account, or analytics data.
 - Keep the backing state table inaccessible to client roles and protected by RLS.
 
-## Community.setFriendAnalyticsSharing (migration 55, local only)
+## Community.setFriendAnalyticsSharing (migration 55, hosted 2026-09-29)
 
 **Purpose:** Enable or revoke the signed-in Creator's analytics consent for one accepted friend.
 
@@ -1168,9 +1168,9 @@ Migration thirty-eight adds the same `deal_origin` to `list_brand_private_inbox`
 
 **Mutation contract:** `transition_creator_safety_report(report_id, expected_version, next_state, request_id)` allows only `open → reviewing`, `open → resolved`, or `reviewing → resolved`. It uses a row lock, current version check, exact retry key, and an audit event. The operation changes triage status only; it does not take moderation action. A stale version returns a conflict that the client resolves by reloading the queue.
 
-**Policy boundary:** The functions and the private route are local and must stay unavailable until the required migrations are explicitly approved and applied, a staff capability is provisioned for a verified operator, and published enforcement and appeal rules exist. Do not treat report resolution as a suspension or removal decision.
+**Policy boundary:** The functions and private route are hosted but remain gated from real staff accounts until a capability is provisioned for a verified MFA-enabled operator and published enforcement and appeal rules exist. Do not treat report resolution as a suspension or removal decision.
 
-## Support tickets (migration 47, local only)
+## Support tickets (migration 47, hosted 2026-09-29)
 
 All ticket and message tables are private, RLS-enabled, and have no direct client grants. Callers use authenticated RPCs. The support preview flag also requires the email-auth preview. No support capability is provisioned by migration.
 
@@ -1181,4 +1181,4 @@ All ticket and message tables are private, RLS-enabled, and have no direct clien
 - `reply_to_support_ticket(ticket_id, expected_version, message, request_id)` allows a requester to reply to their own case or an authorized staff reply. Replies advance the ticket version; requester replies move it to `awaiting_support`, staff replies move it to `awaiting_user`, and a requester reply reopens a resolved case. Exact retries return the recorded result; stale versions return a conflict.
 - `transition_support_ticket(ticket_id, expected_version, next_status, request_id)` is staff-only and allows `awaiting_user` or `resolved` when valid for the current status. It uses a locked version check, exact retry records, and a content-free audit event.
 
-The web and native clients validate response rows and preserve the same in-memory/Keychain request ID for an uncertain submission or reply. They page history, display the server case reference, and map authorization/conflict errors to safe copy. Web and native Report a Bug entry points keep the reference's one-textarea form and save the client version with the ticket. Email/push delivery, screenshot uploads, staff assignment/escalation, and account-retention controls are not implemented. Keep the feature disabled until migration 47 is approved and applied, the MFA-enabled staff operator is verified/provisioned, and a real support process and approved retention language exist.
+The web and native clients validate response rows and preserve the same in-memory/Keychain request ID for an uncertain submission or reply. They page history, display the server case reference, and map authorization/conflict errors to safe copy. Web and native Report a Bug entry points keep the reference's one-textarea form and save the client version with the ticket. Email/push delivery, screenshot uploads, staff assignment/escalation, and account-retention controls are not implemented. Keep the feature disabled until the MFA-enabled staff operator is verified/provisioned and a real support process and approved retention language exist.
