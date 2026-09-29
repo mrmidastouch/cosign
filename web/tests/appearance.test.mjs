@@ -837,3 +837,25 @@ test("native compact Back control keeps a visible outline and 44-point target", 
   assert.ok(contrastRatio(darkInk, darkSurface) >= 4.5,
     "dark Back label meets WCAG AA");
 });
+
+test("native onboarding identity fields keep readable text and visible dark boundaries", () => {
+  const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
+  const identity = source("../../ios/Cosign/Sources/OnboardingIdentityStepView.swift");
+  assert.match(identity, /private var ink: Color \{ isDark \? CosignTheme\.darkInk : CosignTheme\.ink \}/);
+  assert.match(identity, /private var muted: Color \{ isDark \? CosignTheme\.darkMuted : CosignTheme\.muted \}/);
+  assert.match(identity,
+    /stroke\(hasError \? Color\.red : \(isDark \? CosignTheme\.darkBorder : CosignTheme\.lavenderWash\)/);
+
+  const darkSurface = swiftColor(theme, "darkSurface");
+  const darkInk = swiftColor(theme, "darkInk");
+  const darkMuted = swiftColor(theme, "darkMuted");
+  const darkOpacity = Number(theme.match(/static let darkBorder = Color\.white\.opacity\(([\d.]+)\)/)?.[1]);
+  assert.ok(darkSurface && darkInk && darkMuted && Number.isFinite(darkOpacity));
+  const darkBorder = blend("#ffffff", darkSurface, darkOpacity);
+  assert.ok(contrastRatio(darkInk, darkSurface) >= 4.5,
+    "dark identity field text meets WCAG AA");
+  assert.ok(contrastRatio(darkMuted, darkSurface) >= 4.5,
+    "dark identity field placeholder text meets WCAG AA");
+  assert.ok(contrastRatio(darkBorder, darkSurface) >= 3,
+    "dark identity field outline meets the non-text contrast target");
+});
