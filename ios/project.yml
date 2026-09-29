@@ -79,6 +79,8 @@ targets:
       - path: Cosign/Sources
       - path: Cosign/Assets.xcassets
       - path: Cosign/LaunchScreen.storyboard
+      - path: Cosign/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: Supabase
         product: Supabase

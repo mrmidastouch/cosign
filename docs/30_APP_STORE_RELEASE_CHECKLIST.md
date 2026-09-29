@@ -13,6 +13,7 @@
 - Keep the signed-out `Explore the app` preview for development and QA. Before beta, verify that it cannot be enabled in either release target: iOS Release defaults the flag to `NO`, and web production hard-disables the route. Product access must require a real account and sign-in (`REL-053`).
 - No fake live payment/analytics/signature claims.
 - Privacy/Terms/support URLs live and correct.
+- A valid `PrivacyInfo.xcprivacy` is bundled and matches actual data collection and required-reason API use; update it before enabling iOS account collection.
 - Account deletion flow implemented and tested after retention and provider-disconnection rules are approved; the current route is status-only.
 - Support contact staffed/owned.
 - Critical failure matrix tests pass.

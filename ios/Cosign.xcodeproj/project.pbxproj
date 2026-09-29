@@ -85,6 +85,7 @@
 		B57060D210429DC675570468 /* OnboardingIdentityStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B511EC5CC270E401D6F8D8C8 /* OnboardingIdentityStepView.swift */; };
 		B798934AD2C7FE4D42BF8E58 /* PublicCampaignDetailService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E914D285F261FD35A41C5B2 /* PublicCampaignDetailService.swift */; };
 		B9BEDFC5F6284CA580363043 /* SupportTicketAttemptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9344992BF7AADEB5176E6B3F /* SupportTicketAttemptStore.swift */; };
+		BB524CC2F604C932A8E0924C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1704C20172E5C58BB6619C95 /* PrivacyInfo.xcprivacy */; };
 		BC6CDB2BED13EE973E60A0E0 /* BrandDraftAutosave.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99FC9718335AC3E8F5A33F61 /* BrandDraftAutosave.swift */; };
 		BD747359D932925F582EF174 /* CreatorDraftAutosave.swift in Sources */ = {isa = PBXBuildFile; fileRef = F129BB7C6F7BFDC9CC507B78 /* CreatorDraftAutosave.swift */; };
 		C2ADB6640D832C3B6E17E149 /* CreatorAccountsStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A22BD52E243812AE2C9259D /* CreatorAccountsStepView.swift */; };
@@ -128,6 +129,7 @@
 		06FC8BB38DAC7C5BD942103E /* DealConversationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DealConversationView.swift; sourceTree = "<group>"; };
 		0C3897CE6D6840BEA44A668A /* EmailPasswordRecoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailPasswordRecoveryView.swift; sourceTree = "<group>"; };
 		1427AEBBCD5C4723AA7C45A1 /* BrandBillingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandBillingView.swift; sourceTree = "<group>"; };
+		1704C20172E5C58BB6619C95 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1E81AC172E673DCE2E66F7D4 /* CampaignOutreachAttemptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignOutreachAttemptStore.swift; sourceTree = "<group>"; };
 		208CC134A6ABA4604AE28C4E /* Cosign.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Cosign.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		21131F2F0FF0737161613853 /* BrandApplicantDeepLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandApplicantDeepLinkView.swift; sourceTree = "<group>"; };
@@ -361,6 +363,7 @@
 			children = (
 				9735B183010D838F2C47ECB7 /* Assets.xcassets */,
 				E07942AD8DB2472F4930166E /* LaunchScreen.storyboard */,
+				1704C20172E5C58BB6619C95 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Cosign;
 			sourceTree = "<group>";
@@ -480,6 +483,7 @@
 			files = (
 				84547BB39709E5D25C1CC8DD /* Assets.xcassets in Resources */,
 				7F3881272A3D6F24036D807D /* LaunchScreen.storyboard in Resources */,
+				BB524CC2F604C932A8E0924C /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
