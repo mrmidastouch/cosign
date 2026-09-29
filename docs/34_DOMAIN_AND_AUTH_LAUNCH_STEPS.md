@@ -4,7 +4,9 @@ This is the founder-facing checklist for getting real Cosign accounts ready. Loc
 
 ## When to buy the domain
 
-Choose and buy the domain before setting up hosted signup and password recovery, and before the public beta. It is not needed to keep building or to view the local demos. The account pages stay gated until the production website has a stable HTTPS address and the matching Supabase email links are tested.
+Choose and buy the domain before enabling new-account signup and password recovery, and before the public beta. It is not needed to keep building or to view the local demos. Those flows stay gated until the production website has a stable HTTPS address and the matching Supabase email links are tested. The existing-member sign-in screen is available on the website, but a controlled-account end-to-end login has not been verified.
+
+The current local website is configured to reach the production Supabase project, but its signup preview flag and `COSIGN_SITE_ORIGIN` are unset. Signup correctly remains closed: loopback callbacks are allowed only with a development backend, not the production project. Do not open the local signup gate or point production email callbacks at localhost.
 
 Buy it in an account you control. The hosting provider is still undecided, so do not enter DNS records until a host has been chosen and gives us its exact records. We can use the selected domain to finish canonical website links and email callbacks once hosting is selected.
 

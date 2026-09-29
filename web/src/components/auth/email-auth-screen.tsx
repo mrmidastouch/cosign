@@ -390,7 +390,7 @@ export function EmailAuthScreen({ services, onAuthenticated, siteOrigin, recover
           <p className="email-auth__intro">Use email to start your Creator or Brand setup.</p>
           <div className="email-auth__gate" role="status">
             <h2>New accounts aren’t available yet.</h2>
-            <p>Email confirmation isn’t set up yet, so you can’t create an account. Existing members can still sign in on the website.</p>
+            <p>Cosign’s website address and confirmation-email flow still need to be set up before new accounts can be created. Existing members can still sign in on the website.</p>
             {error && <p className="email-auth__error" role="alert">{error}</p>}
           </div>
           {accountlessPreviewReady && <Link className="email-auth__demo-link" href="/demo">

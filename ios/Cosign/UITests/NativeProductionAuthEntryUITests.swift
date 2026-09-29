@@ -41,6 +41,8 @@ final class NativeProductionAuthEntryUITests: XCTestCase {
         let signupUnavailableNotice = app.descendants(matching: .any)["emailSignupUnavailableNotice"]
         XCTAssertTrue(signupUnavailableNotice.waitForExistence(timeout: 5))
         XCTAssertTrue(signupUnavailableNotice.label.contains("Email sign-up isn’t ready yet"))
+        XCTAssertTrue(signupUnavailableNotice.label.contains("website address"))
+        XCTAssertTrue(signupUnavailableNotice.label.contains("confirmation-email flow"))
         XCTAssertFalse(app.buttons["Explore the app"].exists)
         XCTAssertTrue(app.staticTexts.containing(
             NSPredicate(format: "label CONTAINS %@", "Account deletion is not available yet.")

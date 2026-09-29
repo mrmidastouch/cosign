@@ -37,6 +37,7 @@ test("the callback redirects all expected link failures without exposing provide
   assert.match(screen, /mode === "signup" && signupReady && confirmationLinkFailed/);
   assert.match(screen, /services\.resendSignupConfirmation\(address, redirectTo\)/);
   assert.match(screen, /Resend confirmation email/);
+  assert.match(screen, /Cosign’s website address and confirmation-email flow/);
   assert.match(screen, /error && <p className="email-auth__error" role="alert">\{error\}<\/p>/);
   assert.doesNotMatch(route, /error_description[^\n]*JSON/);
 });

@@ -47,7 +47,7 @@ struct EmailAuthPreviewView: View {
     }
     private var signupUnavailableDescription: String {
         if accountServiceAvailable {
-            return "Email confirmation isn’t set up yet, so new accounts can’t be created. Existing members can still sign in from the app or website."
+            return "The website address and confirmation-email flow still need to be set up before new accounts can be created. Existing members can still sign in from the app or website."
         }
         if accountlessDemoPreviewAvailable {
             return "Sign-in and new account creation aren’t available yet. You can still explore the read-only Creator and Brand preview below."
