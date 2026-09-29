@@ -113,8 +113,7 @@ struct AppearanceSettingsView: View {
         .padding(20)
         .background(surface, in: RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20)
-            .strokeBorder(dark ? Color.white.opacity(0.15) :
-                          CosignTheme.lavenderWash, lineWidth: 1))
+            .strokeBorder(CosignTheme.controlBorder(isDark: dark), lineWidth: 1))
     }
 
     private func choice(_ value: CosignAppearance, title: String) -> some View {

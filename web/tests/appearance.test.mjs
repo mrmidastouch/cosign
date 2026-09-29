@@ -929,3 +929,16 @@ test("native support forms and staff replies retain dark-mode contrast", () => {
   assert.ok(contrastRatio(darkInk, staffReplySurface) >= 4.5,
     "dark staff reply text remains readable on the tinted bubble");
 });
+
+test("native appearance settings panel keeps a visible dark-mode boundary", () => {
+  const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
+  const settings = source("../../ios/Cosign/Sources/AppearanceSettingsView.swift");
+  assert.match(settings, /strokeBorder\(CosignTheme\.controlBorder\(isDark: dark\), lineWidth: 1\)/);
+
+  const darkSurface = swiftColor(theme, "darkSurface");
+  const darkOpacity = Number(theme.match(/static let darkBorder = Color\.white\.opacity\(([\d.]+)\)/)?.[1]);
+  assert.ok(darkSurface && Number.isFinite(darkOpacity));
+  const boundary = blend("#ffffff", darkSurface, darkOpacity);
+  assert.ok(contrastRatio(boundary, darkSurface) >= 3,
+    "dark Appearance settings panel outline meets non-text contrast");
+});
