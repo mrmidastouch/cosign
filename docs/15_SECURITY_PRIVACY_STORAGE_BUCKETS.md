@@ -62,6 +62,7 @@ The sixteenth migration selects `campaign-shop-media` for TikTok Shop product im
 - Private circle content requires membership.
 - Friend analytics requires explicit share relationship/scope.
 - Staff access requires capability and audit; no blanket client-side staff flag.
+- Every private Staff operation requires an active separately provisioned Staff account, an AAL2 session, and that operation's specific capability. Revoking the Staff account immediately denies those operations even if an old capability row remains.
 - Credit ledger/payment ledger cannot be arbitrarily mutated by client roles.
 
 ## Privacy classes
