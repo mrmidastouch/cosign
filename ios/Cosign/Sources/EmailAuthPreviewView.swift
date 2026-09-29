@@ -130,6 +130,7 @@ struct EmailAuthPreviewView: View {
                                 .padding(.top, compact ? 20
                                     : showingEmailForm || showingRecoveryRequest || showingSignupForm ? 24 : 35)
                                 .accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier(showingSignupForm ? "signupScreenTitle" : "authScreenTitle")
 
                             Text(recoveryIntro)
                                 .font(.body)
@@ -371,6 +372,8 @@ struct EmailAuthPreviewView: View {
                             .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("emailSignupUnavailableNotice")
                 }
                 .padding(.leading, 14)
                 .overlay(alignment: .leading) {

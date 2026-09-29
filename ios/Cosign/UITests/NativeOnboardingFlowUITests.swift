@@ -52,8 +52,12 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         // The welcome note differs when email sign-in is configured locally;
         // the signup screen below is the stable check for the disabled signup gate.
         app.buttons["Create an account"].tap()
-        XCTAssertTrue(app.staticTexts["Email sign-up isn’t ready yet"].waitForExistence(timeout: 5))
-        assertCentered(app.staticTexts["Create your account."], in: app)
+        let signupUnavailableNotice = app.descendants(matching: .any)["emailSignupUnavailableNotice"]
+        let signupTitle = app.descendants(matching: .any)["signupScreenTitle"]
+        XCTAssertTrue(signupUnavailableNotice.waitForExistence(timeout: 5))
+        XCTAssertTrue(signupUnavailableNotice.label.contains("Email sign-up isn’t ready yet"))
+        assertCentered(signupTitle, in: app)
+        XCTAssertEqual(signupTitle.label, "Create your account.")
         let signupScreenshot = XCTAttachment(screenshot: app.screenshot())
         signupScreenshot.name = "Centered account signup · \(appearanceName)"
         signupScreenshot.lifetime = .keepAlways
