@@ -534,7 +534,7 @@ private struct FoundationView: View {
 
             GeometryReader { geometry in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .center, spacing: 0) {
                         Spacer(minLength: 72)
 
                         CosignMarkArtwork(size: 84)
@@ -554,11 +554,15 @@ private struct FoundationView: View {
                             .font(.largeTitle.weight(.bold))
                             .tracking(-1.2)
                             .foregroundStyle(ink)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
                             .padding(.top, 34)
 
                         Text("A shared place for creator and brand work is on its way.")
                             .font(.body)
                             .foregroundStyle(muted)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 12)
 
@@ -567,9 +571,11 @@ private struct FoundationView: View {
                         Text("Account access is being prepared.")
                             .font(.footnote)
                             .foregroundStyle(muted)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
                             .padding(.bottom, 28)
                     }
-                    .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .leading)
+                    .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .top)
                     .padding(.horizontal, 28)
                 }
                 .scrollIndicators(.hidden)

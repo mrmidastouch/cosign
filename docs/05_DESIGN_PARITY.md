@@ -217,8 +217,8 @@ For automated regression after the native layout stabilizes, add snapshot tests 
 - The actual app content is a narrow centered column on an extremely pale lavender-gray field.
 - A large soft lavender glow blooms behind the logo tile and fades outward without a hard boundary.
 - The logo tile is a rounded white square with a soft floating shadow. The purple signature mark is centered.
-- `Get cosigned.` is left aligned, heavy, and visually dominant beneath the logo.
-- The supporting sentence is muted gray, one compact block, and deliberately lower contrast.
+- `Get cosigned.` is heavy and visually dominant beneath the logo. The original reference left aligns it; the later founder-approved `AUTH-054` decision centers it within the auth column.
+- The supporting sentence is muted gray, one compact block, deliberately lower contrast, and centered with the welcome heading.
 - Three full-width pill buttons stack vertically: Apple is black, Google is white, email is white.
 - White buttons have a faint outline/shadow so they remain distinct from the background.
 - Terms/Privacy copy is tiny and quiet at the bottom of the action stack.
@@ -230,12 +230,12 @@ For automated regression after the native layout stabilizes, add snapshot tests 
 - Preserve the three-button vertical stack and ordering.
 - Preserve the black Apple CTA as the highest-contrast authentication route.
 - Preserve the lavender aura and very light canvas.
-- Preserve the left-aligned copy inside the centered column.
+- Center the `Get cosigned.` and `Welcome back.` headings and the welcome supporting copy. Keep sign-in and signup form labels and fields left aligned.
 - Native iPhone version should use the full screen width with approximately 24 to 32 pt horizontal safe padding instead of recreating desktop gutters.
 
 **Do not drift into**
 
-- a centered headline
+- a right-aligned auth heading
 - a large marketing illustration
 - a gradient-filled entire background
 - social login icon-only buttons

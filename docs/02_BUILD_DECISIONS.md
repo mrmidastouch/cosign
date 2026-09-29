@@ -523,3 +523,11 @@
 **Implementation meaning:** Keep the read-only preview available during development and QA. Before beta, remove the signed-out bypass from native iOS and the website, and verify that protected app access requires a real authenticated account. Do not treat the preview as a usable account or fabricate demo credentials.
 
 **Agent rule:** Do not remove the preview before the beta-readiness pass. At that pass, confirm both clients enforce signup/sign-in before entering the product.
+
+## AUTH-054 — LOCKED
+
+**Decision:** Center the `Get cosigned.` welcome heading and `Welcome back.` sign-in heading within the signed-out auth column on iOS and web. Center the welcome supporting copy with its heading; keep form labels and fields left aligned.
+
+**Implementation meaning:** Keep the auth column centered and preserve the full-width authentication buttons. This is a later founder-approved adjustment to the original prototype's left-aligned welcome heading.
+
+**Agent rule:** Do not restore left alignment for either auth heading to match the older reference screenshot. Keep form labels and entered content left aligned for readability.
