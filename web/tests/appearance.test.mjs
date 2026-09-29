@@ -942,3 +942,39 @@ test("native appearance settings panel keeps a visible dark-mode boundary", () =
   assert.ok(contrastRatio(boundary, darkSurface) >= 3,
     "dark Appearance settings panel outline meets non-text contrast");
 });
+
+test("native profile and campaign editors keep selections readable in dark mode", () => {
+  const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
+  const profiles = source("../../ios/Cosign/Sources/ProfileEditorView.swift");
+  const campaign = source("../../ios/Cosign/Sources/BrandCampaignDraftEditorView.swift");
+  const darkSurface = swiftColor(theme, "darkSurface");
+  const darkInk = swiftColor(theme, "darkInk");
+  const darkAccent = swiftColor(theme, "darkAppearanceAccent");
+  assert.ok(darkSurface && darkInk && darkAccent);
+
+  assert.equal((profiles.match(/CosignTheme\.selectionSurface\(isDark: dark\)/g) ?? []).length, 2,
+    "Creator and Brand profile selection chips use the dark selection fill");
+  assert.equal((profiles.match(/CosignTheme\.selectionAccent\(isDark: dark\)/g) ?? []).length, 4,
+    "selected profile chips use the matching label and outline accent");
+  assert.equal((profiles.match(/CosignTheme\.controlBorder\(isDark: dark\)/g) ?? []).length, 2,
+    "both profile editors use visible dark-mode field boundaries");
+  assert.doesNotMatch(profiles, /dark \? Color\.white\.opacity\(0\.16\)/,
+    "profile borders do not use the low-contrast white outline");
+
+  assert.match(campaign, /selectionSurface\(isDark: dark\)[\s\S]{0,100}foregroundStyle\(selected \? surface : muted\)/,
+    "campaign type chips pair the muted dark label with a tinted dark fill");
+  assert.match(campaign, /foregroundStyle\(CosignTheme\.selectionAccent\(isDark: dark\)\)/,
+    "campaign status and photo actions use the visible accent in dark mode");
+  assert.equal((campaign.match(/CosignTheme\.controlBorder\(isDark: dark\)/g) ?? []).length, 7,
+    "campaign cards and text controls use visible dark-mode boundaries");
+  assert.doesNotMatch(campaign, /strokeBorder\([\s\S]{0,100}CosignTheme\.lavenderWash/,
+    "campaign outlines do not use the nearly invisible light-theme border in dark mode");
+
+  const selectedSurface = blend(darkAccent, darkSurface, 0.16);
+  assert.ok(contrastRatio(darkAccent, selectedSurface) >= 3,
+    "dark-mode selection accent meets non-text contrast");
+  assert.ok(contrastRatio(darkAccent, selectedSurface) >= 4.5,
+    "dark-mode selected text and action labels meet WCAG AA");
+  assert.ok(contrastRatio(darkInk, darkSurface) >= 4.5,
+    "selected campaign type labels remain readable on their dark fill");
+});

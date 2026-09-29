@@ -620,10 +620,14 @@ struct CreatorProfileEditorView: View {
                             Spacer(minLength: 0)
                             Image(systemName: active ? "checkmark" : "plus").font(.caption.bold())
                         }
-                        .font(.caption.weight(.semibold)).foregroundStyle(active ? CosignTheme.purple : ink)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(active ? CosignTheme.selectionAccent(isDark: dark) : ink)
                         .padding(.horizontal, 11).frame(maxWidth: .infinity, minHeight: 44)
-                        .background(active ? CosignTheme.lavenderWash : canvas, in: Capsule())
-                        .overlay(Capsule().strokeBorder(active ? CosignTheme.purple.opacity(0.5) : borderColor, lineWidth: 1))
+                        .background(active ? CosignTheme.selectionSurface(isDark: dark) : canvas, in: Capsule())
+                        .overlay(Capsule().strokeBorder(
+                            active ? CosignTheme.selectionAccent(isDark: dark) : borderColor,
+                            lineWidth: 1
+                        ))
                     }
                     .buttonStyle(.plain).disabled(disabled).accessibilityAddTraits(active ? .isSelected : [])
                 }
@@ -677,7 +681,7 @@ struct CreatorProfileEditorView: View {
         source + selected.filter { !source.contains($0) }
     }
 
-    private var borderColor: Color { dark ? Color.white.opacity(0.16) : CosignTheme.lavenderWash }
+    private var borderColor: Color { CosignTheme.controlBorder(isDark: dark) }
 
     @MainActor private func load() async {
         phase = .loading
@@ -1121,10 +1125,14 @@ struct BrandProfileEditorView: View {
                             Spacer(minLength: 0)
                             Image(systemName: active ? "checkmark" : "plus").font(.caption.bold())
                         }
-                        .font(.caption.weight(.semibold)).foregroundStyle(active ? CosignTheme.purple : ink)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(active ? CosignTheme.selectionAccent(isDark: dark) : ink)
                         .padding(.horizontal, 11).frame(maxWidth: .infinity, minHeight: 44)
-                        .background(active ? CosignTheme.lavenderWash : canvas, in: Capsule())
-                        .overlay(Capsule().strokeBorder(active ? CosignTheme.purple.opacity(0.5) : borderColor, lineWidth: 1))
+                        .background(active ? CosignTheme.selectionSurface(isDark: dark) : canvas, in: Capsule())
+                        .overlay(Capsule().strokeBorder(
+                            active ? CosignTheme.selectionAccent(isDark: dark) : borderColor,
+                            lineWidth: 1
+                        ))
                     }
                     .buttonStyle(.plain).disabled(locked || (!active && selected.count >= maximum))
                     .accessibilityAddTraits(active ? .isSelected : [])
@@ -1155,7 +1163,7 @@ struct BrandProfileEditorView: View {
         message = nil
     }
 
-    private var borderColor: Color { dark ? Color.white.opacity(0.16) : CosignTheme.lavenderWash }
+    private var borderColor: Color { CosignTheme.controlBorder(isDark: dark) }
 
     @MainActor private func load() async {
         phase = .loading

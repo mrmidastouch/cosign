@@ -245,7 +245,7 @@ struct BrandCampaignDraftEditorView: View {
                     VStack(alignment: .leading, spacing: 20) {
                         Text("Draft · version \(version)")
                             .font(.caption.weight(.bold))
-                            .foregroundStyle(CosignTheme.purple)
+                            .foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
                         Text("Edit campaign")
                             .font(.largeTitle.weight(.bold)).foregroundStyle(ink)
                             .accessibilityAddTraits(.isHeader)
@@ -261,7 +261,7 @@ struct BrandCampaignDraftEditorView: View {
                         if let saveMessage {
                             Text(saveMessage + (form != confirmedForm ?
                                 " Newer edits remain unsaved." : ""))
-                                .font(.footnote).foregroundStyle(CosignTheme.purple)
+                                .font(.footnote).foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
                         }
                         if pending != nil {
                             Button(saving ? "Checking save…" : "Retry original save") {
@@ -283,7 +283,7 @@ struct BrandCampaignDraftEditorView: View {
                         if let publicationMessage {
                             Text(publicationMessage + (form != confirmedForm ?
                                 " Newer edits remain an unpublished draft." : ""))
-                                .font(.footnote).foregroundStyle(CosignTheme.purple)
+                                .font(.footnote).foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
                         }
                         if published { intakeControls }
                     }
@@ -357,7 +357,7 @@ struct BrandCampaignDraftEditorView: View {
             .padding(16)
             .background(surface, in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
-                CosignTheme.lavenderWash, lineWidth: 1
+                CosignTheme.controlBorder(isDark: dark), lineWidth: 1
             ))
         }
     }
@@ -394,7 +394,7 @@ struct BrandCampaignDraftEditorView: View {
                     .accessibilityAddTraits(.updatesFrequently)
             }
             if let intakeMessage {
-                Text(intakeMessage).font(.footnote).foregroundStyle(CosignTheme.purple)
+                Text(intakeMessage).font(.footnote).foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
             }
             if intakeError != nil && pendingIntake == nil && !loadingIntake {
                 Button("Reload intake") { Task { await refreshIntake() } }
@@ -406,7 +406,7 @@ struct BrandCampaignDraftEditorView: View {
         .padding(16)
         .background(surface, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
-            CosignTheme.lavenderWash, lineWidth: 1
+            CosignTheme.controlBorder(isDark: dark), lineWidth: 1
         ))
     }
 
@@ -414,7 +414,7 @@ struct BrandCampaignDraftEditorView: View {
         Text(title)
             .font(.caption.weight(.semibold))
             .padding(.horizontal, 11).padding(.vertical, 9)
-            .background(selected ? ink : CosignTheme.lavenderWash, in: Capsule())
+            .background(selected ? ink : CosignTheme.selectionSurface(isDark: dark), in: Capsule())
             .foregroundStyle(selected ? surface : muted)
             .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -491,7 +491,7 @@ struct BrandCampaignDraftEditorView: View {
                             }
                             .frame(width: 108, height: 105)
                             .clipped()
-                            .background(CosignTheme.lavenderWash,
+                            .background(CosignTheme.selectionSurface(isDark: dark),
                                         in: RoundedRectangle(cornerRadius: 11))
                             HStack(spacing: 4) {
                                 Button("←") { movePhoto(index, by: -1) }
@@ -519,9 +519,9 @@ struct BrandCampaignDraftEditorView: View {
                         }
                         .disabled(pendingPhoto != nil)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(CosignTheme.purple)
+                        .foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
                         .frame(width: 94, height: 105)
-                        .background(CosignTheme.lavenderWash,
+                        .background(CosignTheme.selectionSurface(isDark: dark),
                                     in: RoundedRectangle(cornerRadius: 11))
                     }
                 }
@@ -546,7 +546,7 @@ struct BrandCampaignDraftEditorView: View {
         .padding(15)
         .background(surface, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
-            CosignTheme.lavenderWash, lineWidth: 1
+            CosignTheme.controlBorder(isDark: dark), lineWidth: 1
         ))
     }
 
@@ -572,7 +572,7 @@ struct BrandCampaignDraftEditorView: View {
                         .frame(minHeight: 72)
                         .padding(4)
                         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(
-                            CosignTheme.lavenderWash, lineWidth: 1
+                            CosignTheme.controlBorder(isDark: dark), lineWidth: 1
                         ))
                     }
                     HStack {
@@ -589,7 +589,7 @@ struct BrandCampaignDraftEditorView: View {
                 .padding(13)
                 .background(surface, in: RoundedRectangle(cornerRadius: 13))
                 .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(
-                    CosignTheme.lavenderWash, lineWidth: 1
+                    CosignTheme.controlBorder(isDark: dark), lineWidth: 1
                 ))
             }
             Button {
@@ -627,7 +627,7 @@ struct BrandCampaignDraftEditorView: View {
                 .padding(15)
                 .background(surface, in: RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
-                    CosignTheme.lavenderWash, lineWidth: 1
+                    CosignTheme.controlBorder(isDark: dark), lineWidth: 1
                 ))
             }
         }
@@ -650,7 +650,7 @@ struct BrandCampaignDraftEditorView: View {
                 .padding(5)
                 .background(surface, in: RoundedRectangle(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(
-                    CosignTheme.lavenderWash, lineWidth: 1
+                    CosignTheme.controlBorder(isDark: dark), lineWidth: 1
                 ))
         }
     }
