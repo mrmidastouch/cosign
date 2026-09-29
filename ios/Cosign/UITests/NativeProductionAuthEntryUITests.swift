@@ -27,7 +27,13 @@ final class NativeProductionAuthEntryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Continue with email"].isEnabled)
         app.buttons["Continue with email"].tap()
 
-        XCTAssertTrue(app.staticTexts["Welcome back."].waitForExistence(timeout: 5))
+        let welcomeHeading = app.staticTexts["Welcome back."]
+        XCTAssertTrue(welcomeHeading.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(
+            abs(welcomeHeading.frame.midX - app.frame.midX),
+            8,
+            "The sign-in heading should be centered in the iPhone viewport."
+        )
         XCTAssertTrue(app.buttons["Sign in"].exists)
         app.buttons["Create an account"].tap()
 
