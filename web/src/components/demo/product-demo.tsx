@@ -30,7 +30,8 @@ export function ProductDemo() {
   const [workspace, setWorkspace] = useState<Workspace>("creator");
   const [destination, setDestination] = useState<Destination>("Desk");
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const initialView = useRef(true);
+  const focusRoute = `${workspace}:${destination}`;
+  const previousFocusRoute = useRef(focusRoute);
   const creator = workspace === "creator";
   const destinations = roleNavigationDestinations[workspace];
   const copy = pages[workspace][destination] ?? pages[workspace].Desk!;
@@ -41,13 +42,11 @@ export function ProductDemo() {
   }
 
   useEffect(() => {
-    if (initialView.current) {
-      initialView.current = false;
-      return;
-    }
+    if (previousFocusRoute.current === focusRoute) return;
+    previousFocusRoute.current = focusRoute;
     titleRef.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }, [workspace, destination]);
+  }, [focusRoute]);
 
   return <main className="product-demo" aria-labelledby="product-demo-title">
     <header className="product-demo__header">
