@@ -4,6 +4,7 @@
 
 ## Latest verification
 
+- On 2026-09-29, GitHub Actions run `36540475080` for commit `8cfee51` failed before any steps in the database, iOS, or web jobs; GitHub provided no failed-step log. This matches the previously observed account-level Actions spending/payment gate and does not indicate a test failure. Local web, database, and iOS verification remains available; hosted CI still needs the GitHub account limit cleared.
 - On 2026-09-29, the Release-configured `NativeProductionAuthEntryUITests.testValidatedProductionBackendOpensSignInWithoutAccountlessSignup` passed on iPhone 18 Pro / iOS 27 (1 passed, 0 failed or skipped) with synthetic Supabase settings. Sign-in remained available, the accountless `Explore the app` path stayed hidden, and the test created no account or hosted Auth changes.
 - On 2026-09-29, commit `75a2469` passed the full web `npm test` suite and `npm run typecheck`. The rendered public home includes direct Sign in and Create account links, and both auth routes returned HTTP 200. The local `/demo` route also returned HTTP 200. This verification made no hosted backend changes.
 - On 2026-09-29, the iOS Staff workspace section switch moved into the app header beside the Cosign wordmark and received an accessible label, hint, and identifier. The unsigned generic iOS Simulator build passed. This changes navigation presentation only; it grants no private-record or operation permissions. No Staff account is provisioned, so live Staff acceptance remains open.
