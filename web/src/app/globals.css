@@ -22,7 +22,7 @@ a:focus-visible { outline: 3px solid var(--lilac); outline-offset: 4px; }
 .skip-link:focus { transform: translateY(0); }
 body:has(.site-header) .skip-link:focus { position: relative; top: auto; left: auto; margin: 8px; transform: none; background: #17151c; color: #fff; }
 .site-nav, .site-footer nav { display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px; font-weight: 600; }
-.site-nav a, .site-footer nav a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.site-nav a, .site-footer nav a { text-decoration: none; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; }
 .site-nav a:hover, .site-nav a:focus-visible, .site-footer nav a:hover, .site-footer nav a:focus-visible { color: var(--lilac-ink); }
 .site-nav .site-nav__auth { padding: 0 14px; border: 1px solid var(--editor-border); border-radius: 999px; color: var(--ink); }
 .site-nav .site-nav__auth--primary { border-color: var(--lilac); background: var(--lilac); color: #fff; }

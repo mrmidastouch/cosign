@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+const publicNavigationRule = css.match(/\.site-nav a, \.site-footer nav a\s*\{([^}]*)\}/)?.[1] ?? "";
 
 function luminance(hex) {
   const channels = hex.slice(1).match(/../g).map((part) => parseInt(part, 16) / 255);
@@ -19,6 +20,9 @@ test("public skip link stays readable and does not cover the wordmark when focus
   )?.[1] ?? "";
 
   assert.match(baseRule, /min-height:\s*44px/);
+  assert.match(publicNavigationRule, /min-height:\s*44px/);
+  assert.match(publicNavigationRule, /min-width:\s*44px/,
+    "public navigation links have a 44px minimum target width");
   assert.match(baseRule, /background:\s*#17151c/i,
     "the shared skip link uses a fixed dark surface instead of a theme-dependent ink color");
   assert.match(baseRule, /color:\s*#fff/i);
