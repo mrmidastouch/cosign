@@ -2,16 +2,45 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   requestCurrentUserPasswordRecovery, requestPasswordRecovery, resendSignupConfirmation, signInWithEmail, signUpWithEmail,
-  resolveEmailAuthReturnTo, signOut, updateRecoveredPassword,
+  emailAuthSignInHref, isAuthenticatedReturnPath, resolveEmailAuthReturnTo,
+  signOut, updateRecoveredPassword,
 } from "../src/lib/supabase/email-auth.ts";
 
 test("auth return targets allow only approved same-site destinations", () => {
   assert.equal(resolveEmailAuthReturnTo("/app"), "/app");
   assert.equal(resolveEmailAuthReturnTo("/app/support"), "/app/support");
   assert.equal(resolveEmailAuthReturnTo("/app/support?mode=bug"), "/app/support?mode=bug");
+  assert.equal(resolveEmailAuthReturnTo("/app/creator/community/friends/123/messages?tab=recent"),
+    "/app/creator/community/friends/123/messages?tab=recent");
+  assert.equal(resolveEmailAuthReturnTo("/brand/campaigns/123/edit?workspace=456"),
+    "/brand/campaigns/123/edit?workspace=456");
+  assert.equal(resolveEmailAuthReturnTo("/onboarding"), "/onboarding");
   assert.equal(resolveEmailAuthReturnTo("https://evil.example"), "/onboarding");
   assert.equal(resolveEmailAuthReturnTo("https://evil.example", "/app"), "/app");
+  assert.equal(resolveEmailAuthReturnTo("//evil.example/app", "/app"), "/app");
+  assert.equal(resolveEmailAuthReturnTo("/app/%2e%2e/auth", "/app"), "/app");
+  assert.equal(resolveEmailAuthReturnTo("/app/creator/desk?next=https://evil.example", "/app"), "/app");
+  assert.equal(resolveEmailAuthReturnTo("/settings/appearance?returnTo=//evil.example", "/app"), "/app");
+  assert.equal(resolveEmailAuthReturnTo("/app/creator/desk?redirect_url=https://evil.example", "/app"), "/app");
   assert.equal(resolveEmailAuthReturnTo("/app/support?mode=bug&next=https://evil.example"), "/onboarding");
+});
+
+test("only authenticated product routes are eligible for deep-link resumption", () => {
+  assert.equal(isAuthenticatedReturnPath("/app"), true);
+  assert.equal(isAuthenticatedReturnPath("/app/creator/desk"), true);
+  assert.equal(isAuthenticatedReturnPath("/brand/contracts"), true);
+  assert.equal(isAuthenticatedReturnPath("/creator/profile"), true);
+  assert.equal(isAuthenticatedReturnPath("/staff/reports"), true);
+  assert.equal(isAuthenticatedReturnPath("/auth/callback"), false);
+  assert.equal(isAuthenticatedReturnPath("/account-deletion"), false);
+  assert.equal(isAuthenticatedReturnPath("/brands"), false);
+});
+
+test("protected-route sign-in links preserve only the safe internal return destination", () => {
+  assert.equal(emailAuthSignInHref("/app/creator/community/friends/123/messages?tab=recent"),
+    "/auth?mode=signin&next=%2Fapp%2Fcreator%2Fcommunity%2Ffriends%2F123%2Fmessages%3Ftab%3Drecent");
+  assert.equal(emailAuthSignInHref("https://evil.example/path"),
+    "/auth?mode=signin&next=%2Fapp");
 });
 
 test("email signup preserves callback and waits for required confirmation", async () => {

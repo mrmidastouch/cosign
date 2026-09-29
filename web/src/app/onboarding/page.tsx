@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ConnectedOnboardingStart } from "@/components/onboarding/onboarding-start";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
@@ -7,6 +7,7 @@ import {
   emailAuthPreviewReady, onboardingPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { SignOutControl } from "@/components/auth/sign-out-control";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -18,7 +19,7 @@ export default async function OnboardingPage() {
 
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) await redirectToSignIn();
 
   return <>
     <SignOutControl destination={emailAuthPreviewReady() ? "/auth" : "/"} />

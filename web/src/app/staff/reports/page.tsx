@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CreatorSafetyReportsQueue } from "@/components/staff/creator-safety-reports-queue";
 import { listCreatorSafetyReports } from "@/lib/supabase/creator-safety-reports";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -11,7 +12,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function CreatorSafetyReportsPage() {
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/auth");
+  if (error || !data.user) await redirectToSignIn();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
 
   try {

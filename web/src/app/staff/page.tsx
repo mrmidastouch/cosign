@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { StaffOperatorConsole } from "@/components/staff/staff-operator-console";
 import { supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadAccountSignupIdentities } from "@/lib/supabase/onboarding";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default async function StaffOperatorConsolePage() {
 
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/auth?mode=signin&next=%2Fstaff");
+  if (error || !data.user) await redirectToSignIn();
 
   let identities: Awaited<ReturnType<typeof loadAccountSignupIdentities>>;
   try {

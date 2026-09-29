@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-export { resolveEmailAuthReturnTo } from "./email-auth-routing.mjs";
+export {
+  emailAuthSignInHref, isAuthenticatedReturnPath, resolveEmailAuthReturnTo,
+} from "./email-auth-routing.mjs";
 
 const signupConfirmationCallbackPaths = new Set([
   "/app/support",

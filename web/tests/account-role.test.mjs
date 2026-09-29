@@ -39,4 +39,30 @@ test("every private Creator and Brand route tree uses the server-side account-ro
     const source = readFileSync(fileURLToPath(new URL(route, import.meta.url)), "utf8");
     assert.ok(source.includes(guard), `${route} must call ${guard}`);
   }
+
+  const guard = readFileSync(fileURLToPath(new URL(
+    "../src/lib/supabase/require-account-section.ts", import.meta.url,
+  )), "utf8");
+  const signInRedirect = readFileSync(fileURLToPath(new URL(
+    "../src/lib/supabase/redirect-to-sign-in.ts", import.meta.url,
+  )), "utf8");
+  const proxy = readFileSync(fileURLToPath(new URL("../src/proxy.ts", import.meta.url)), "utf8");
+  assert.match(guard, /redirectToSignIn\(\)/);
+  assert.match(signInRedirect, /x-cosign-auth-return-to/);
+  assert.match(signInRedirect, /emailAuthSignInHref/);
+  assert.match(proxy, /isAuthenticatedReturnPath\(request\.nextUrl\.pathname\)/);
+  assert.match(proxy, /request\.headers\.set\([\s\S]*?x-cosign-auth-return-to/);
+  for (const route of ["/app/:path*", "/board/:path*", "/brand/:path*", "/deals/:path*", "/notifications/:path*"]) {
+    assert.ok(proxy.includes(route), `Supabase session proxy must cover ${route}`);
+  }
+  for (const route of [
+    "../src/app/onboarding/page.tsx",
+    "../src/app/settings/appearance/page.tsx",
+    "../src/app/staff/reports/page.tsx",
+    "../src/app/staff/support/page.tsx",
+  ]) {
+    const page = readFileSync(fileURLToPath(new URL(route, import.meta.url)), "utf8");
+    assert.match(page, /redirectToSignIn/,
+      `${route} must preserve its safe return destination when signed out`);
+  }
 });

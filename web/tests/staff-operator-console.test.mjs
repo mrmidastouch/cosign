@@ -37,7 +37,7 @@ function requiredRule(selector) {
 test("Staff console is private, default-off, and fails closed for other roles", () => {
   assert.match(route, /robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/);
   assert.match(route, /NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH !== "true"\) notFound\(\)/);
-  assert.match(route, /if \(error \|\| !data\.user\) redirect\("\/auth\?mode=signin&next=%2Fstaff"\)/);
+  assert.match(route, /if \(error \|\| !data\.user\) await redirectToSignIn\(\)/);
   assert.match(route, /if \(identities\.role !== "staff"\) notFound\(\)/);
   assert.match(route, /loadAccountSignupIdentities\(client\)/);
 });

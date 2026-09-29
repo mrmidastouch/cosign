@@ -9,6 +9,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadAccountSignupIdentities } from "@/lib/supabase/onboarding";
 import { loadBrandOnboardingResume, loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -39,7 +40,7 @@ function AccountAccessStatus({ title, detail, support = false, appearance }: {
 export default async function WorkspaceEntryPage() {
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/auth?mode=signin");
+  if (error || !data.user) await redirectToSignIn();
 
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const identities = await loadAccountSignupIdentities(client);
