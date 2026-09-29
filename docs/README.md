@@ -20,12 +20,12 @@ Initial pack generated 2026-09-23 from the founder handoff, build decisions, pro
 | `00_GOAL.md` | 51 | 371 |
 | `01_AGENTS.md` | 70 | 614 |
 | `02_BUILD_DECISIONS.md` | 525 | 3,857 |
-| `03_CURRENT_STATE.md` | 240 | 15,956 |
+| `03_CURRENT_STATE.md` | 268 | 18,140 |
 | `04_PRODUCT_SCOPE.md` | 40 | 234 |
-| `05_DESIGN_PARITY.md` | 1,801 | 9,845 |
+| `05_DESIGN_PARITY.md` | 1802 | 9,883 |
 | `06_IOS_APP_SPEC.md` | 913 | 5,744 |
 | `07_WEBSITE_SPEC.md` | 49 | 369 |
-| `08_ONBOARDING_AUTH_ROLES.md` | 79 | 711 |
+| `08_ONBOARDING_AUTH_ROLES.md` | 79 | 741 |
 | `09_CAMPAIGNS_APPLICATIONS_DEALS.md` | 70 | 574 |
 | `10_PAYMENTS_WALLET_CONTRACTS.md` | 77 | 582 |
 | `11_ANALYTICS_SOCIAL_INTEGRATIONS.md` | 54 | 337 |
@@ -34,17 +34,17 @@ Initial pack generated 2026-09-23 from the founder handoff, build decisions, pro
 | `14_NOTIFICATIONS_DEEPLINKS.md` | 74 | 983 |
 | `15_SECURITY_PRIVACY_STORAGE_BUCKETS.md` | 78 | 1,127 |
 | `16_DATABASE_STATE_MACHINES.md` | 322 | 1,358 |
-| `17_FAILURE_MATRIX.md` | 11,040 | 112,824 |
+| `17_FAILURE_MATRIX.md` | 11040 | 112,824 |
 | `18_TEST_RELEASE_OBSERVABILITY.md` | 29 | 249 |
 | `19_SUPPORT_MODERATION_ADMIN.md` | 46 | 749 |
 | `20_CONTENT_MEDIA_COPY.md` | 28 | 177 |
 | `21_ACCESSIBILITY_IOS_QUALITY.md` | 21 | 195 |
 | `22_INTEGRATIONS_STOP_GATES.md` | 44 | 282 |
-| `23_REVIEW_PROMPTS_RETENTION.md` | 31 | 214 |
+| `23_REVIEW_PROMPTS_RETENTION.md` | 33 | 263 |
 | `24_ROUTE_SCREEN_REGISTER.md` | 83 | 1,243 |
-| `25_SCREEN_STATE_CONTRACTS.md` | 23,247 | 289,795 |
+| `25_SCREEN_STATE_CONTRACTS.md` | 23247 | 289,795 |
 | `26_WEB_LEGAL_SUPPORT_PAGES.md` | 23 | 282 |
-| `27_API_CONTRACTS.md` | 1,184 | 11,528 |
+| `27_API_CONTRACTS.md` | 1184 | 11,528 |
 | `27_ASSET_MANIFEST.md` | 40 | 180 |
 | `28_MIGRATIONS_RLS_POLICY_PLAN.md` | 27 | 185 |
 | `29_WEB_IA_ROUTE_MAP.md` | 42 | 356 |
@@ -54,7 +54,7 @@ Initial pack generated 2026-09-23 from the founder handoff, build decisions, pro
 | `32_OPEN_DECISIONS.md` | 25 | 218 |
 | `33_SOURCE_EVIDENCE_MAP.md` | 19 | 204 |
 | `34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md` | 42 | 480 |
-| `COSIGN_MASTER_BIBLE.md` | 50,146 | 531,600 |
+| `COSIGN_MASTER_BIBLE.md` | 50146 | 531,600 |
 
 ## Repository placement
 
