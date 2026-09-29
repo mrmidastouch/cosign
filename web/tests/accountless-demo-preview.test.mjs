@@ -45,6 +45,10 @@ test("the route, public navigation, and sign-in screen all honor the demo opt-in
 
   assert.match(demoPage, /if \(!accountlessDemoPreviewReady\(\)\) notFound\(\)/);
   assert.match(publicShell, /accountlessDemoPreviewReady\(\)[\s\S]*?\/demo/);
+  assert.match(publicShell, /<Link className="site-nav__auth" href="\/auth\?mode=signin">Sign in<\/Link>/,
+    "the public header keeps a direct sign-in path");
+  assert.match(publicShell, /<Link className="site-nav__auth site-nav__auth--primary" href="\/auth\?mode=signup">Create account<\/Link>/,
+    "the public header keeps a direct account-creation path even while signup is gated");
   assert.match(authPage, /const accountlessPreviewReady = accountlessDemoPreviewReady\(\)/);
   assert.match(authPage, /accountlessPreviewReady=\{accountlessPreviewReady\}/);
   assert.equal(
