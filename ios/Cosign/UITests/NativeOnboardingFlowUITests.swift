@@ -57,6 +57,22 @@ final class NativeOnboardingFlowUITests: XCTestCase {
             app.frame.maxY - 20,
             "The complete legal footer should stay within the initial iPhone viewport."
         )
+        app.buttons["Continue with email"].tap()
+        let signInTitle = app.staticTexts["Welcome back."]
+        XCTAssertTrue(signInTitle.waitForExistence(timeout: 5))
+        assertCentered(signInTitle, in: app)
+        let signInScreenshot = XCTAttachment(screenshot: app.screenshot())
+        signInScreenshot.name = "Centered Welcome back sign-in · \(appearanceName)"
+        signInScreenshot.lifetime = .keepAlways
+        add(signInScreenshot)
+        try app.performAccessibilityAudit()
+        XCTAssertGreaterThanOrEqual(app.buttons["Create an account"].frame.height, 44)
+        XCTAssertTrue(app.textFields["Email address"].exists)
+        XCTAssertTrue(app.secureTextFields["Password"].exists)
+        XCTAssertTrue(app.buttons["Sign in"].exists)
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
+
         // The welcome note differs when email sign-in is configured locally;
         // the signup screen below is the stable check for the disabled signup gate.
         app.buttons["Create an account"].tap()

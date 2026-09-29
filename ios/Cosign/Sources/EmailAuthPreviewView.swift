@@ -90,6 +90,52 @@ struct EmailAuthPreviewView: View {
         .disabled(busy)
     }
 
+    private var emailEntryField: some View {
+        TextField("", text: $email)
+            .textContentType(.emailAddress)
+            .keyboardType(.emailAddress)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .disabled(busy)
+            .authField(isDark: isDark)
+            .accessibilityLabel("Email address")
+            .overlay(alignment: .leading) {
+                if email.isEmpty {
+                    Text(verbatim: "name@example.com")
+                        .font(.body)
+                        .foregroundStyle(muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 16)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+
+    private func secureEntryField(
+        _ label: String,
+        placeholder: String,
+        text: Binding<String>,
+        contentType: UITextContentType
+    ) -> some View {
+        SecureField("", text: text)
+            .textContentType(contentType)
+            .disabled(busy)
+            .authField(isDark: isDark)
+            .accessibilityLabel(label)
+            .overlay(alignment: .leading) {
+                if text.wrappedValue.isEmpty {
+                    Text(verbatim: placeholder)
+                        .font(.body)
+                        .foregroundStyle(muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 16)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+
     var body: some View {
         Group {
             ZStack {
@@ -263,19 +309,10 @@ struct EmailAuthPreviewView: View {
     private var emailForm: some View {
         VStack(alignment: .leading, spacing: 11) {
             Text("Email address").font(.subheadline.weight(.semibold))
-            TextField("name@example.com", text: $email)
-                .textContentType(.emailAddress)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .disabled(busy)
-                .authField(isDark: isDark)
+            emailEntryField
 
             Text("Password").font(.subheadline.weight(.semibold)).padding(.top, 7)
-            SecureField("Password", text: $password)
-                .textContentType(.password)
-                .disabled(busy)
-                .authField(isDark: isDark)
+            secureEntryField("Password", placeholder: "Password", text: $password, contentType: .password)
 
             if let errorMessage {
                 Text(errorMessage)
@@ -302,17 +339,21 @@ struct EmailAuthPreviewView: View {
                 .disabled(busy)
             }
 
-            Button("Create an account") {
+            Button {
                 showingSignupForm = true
                 signupConfirmationSent = false
                 signupConfirmationResendRequested = false
                 password = ""
                 passwordConfirmation = ""
                 errorMessage = nil
+            } label: {
+                Text("Create an account")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .buttonStyle(.plain)
             .disabled(busy)
         }
         .onChange(of: email) { _, _ in errorMessage = nil }
@@ -323,13 +364,7 @@ struct EmailAuthPreviewView: View {
         VStack(alignment: .leading, spacing: 11) {
             if !recoveryEmailSent {
                 Text("Email address").font(.subheadline.weight(.semibold))
-                TextField("name@example.com", text: $email)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .disabled(busy)
-                    .authField(isDark: isDark)
+                emailEntryField
 
                 if let errorMessage {
                     Text(errorMessage)
@@ -384,25 +419,15 @@ struct EmailAuthPreviewView: View {
                 .padding(.vertical, 8)
             } else if !signupConfirmationSent {
                 Text("Email address").font(.subheadline.weight(.semibold))
-                TextField("name@example.com", text: $email)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .disabled(busy)
-                    .authField(isDark: isDark)
+                emailEntryField
 
                 Text("Password").font(.subheadline.weight(.semibold)).padding(.top, 7)
-                SecureField("At least 8 characters", text: $password)
-                    .textContentType(.newPassword)
-                    .disabled(busy)
-                    .authField(isDark: isDark)
+                secureEntryField("Password", placeholder: "At least 8 characters", text: $password,
+                                 contentType: .newPassword)
 
                 Text("Confirm password").font(.subheadline.weight(.semibold)).padding(.top, 7)
-                SecureField("Confirm password", text: $passwordConfirmation)
-                    .textContentType(.newPassword)
-                    .disabled(busy)
-                    .authField(isDark: isDark)
+                secureEntryField("Confirm password", placeholder: "Confirm password", text: $passwordConfirmation,
+                                 contentType: .newPassword)
 
                 if let errorMessage {
                     Text(errorMessage)
@@ -683,13 +708,17 @@ private enum SignInConfirmationError: Error { case mismatch }
 struct AuthFieldStyle: ViewModifier {
     let isDark: Bool
 
+    @ScaledMetric(relativeTo: .body) private var horizontalPadding: CGFloat = 16
+    @ScaledMetric(relativeTo: .body) private var minimumHeight: CGFloat = 54
+
     func body(content: Content) -> some View {
         content
             .font(.body)
             .foregroundStyle(isDark ? CosignTheme.darkInk : CosignTheme.ink)
             .tint(CosignTheme.purple)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 54)
+            .padding(.horizontal, horizontalPadding)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: minimumHeight)
             .background(isDark ? CosignTheme.darkSurface : .white, in: RoundedRectangle(cornerRadius: 15))
             .overlay(RoundedRectangle(cornerRadius: 15).stroke(isDark ? CosignTheme.darkBorder : CosignTheme.lavenderWash, lineWidth: 1))
     }
