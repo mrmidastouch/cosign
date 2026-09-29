@@ -66,4 +66,10 @@ test("every private Creator and Brand route tree uses the server-side account-ro
     assert.match(page, /redirectToSignIn/,
       `${route} must preserve its safe return destination when signed out`);
   }
+
+  const passwordRecovery = readFileSync(fileURLToPath(new URL(
+    "../src/app/auth/recovery/new-password/page.tsx", import.meta.url,
+  )), "utf8");
+  assert.match(passwordRecovery, /redirect\("\/auth\?mode=signin"\)/,
+    "an expired recovery session must return to sign-in instead of replaying the introduction");
 });

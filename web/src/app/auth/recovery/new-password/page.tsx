@@ -12,7 +12,7 @@ export default async function NewPasswordPage() {
   if (!passwordRecoveryPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/auth");
+  if (error || !data.user) redirect("/auth?mode=signin");
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   return <NewPasswordScreen appearance={appearance} />;
 }
