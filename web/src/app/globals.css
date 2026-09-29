@@ -2413,6 +2413,7 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .product-demo__tabs--brand { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (prefers-color-scheme: dark) {
   .product-demo { --demo-canvas: #0e0d12; --demo-surface: #24212b; --demo-ink: #f6f3fc; --demo-muted: #c1b9ca; --demo-border: #675b79; --demo-control-border: #81758f; --demo-accent: #c8b9ff; --demo-tint: #302a3a; color-scheme: dark; background: radial-gradient(circle at 82% 8%, #28203e 0, transparent 35%), var(--demo-canvas); }
+  body:has(.product-demo) { background-color: #0e0d12; }
   .product-demo__wordmark img { filter: brightness(0) invert(1); }
 }
 @media (max-width: 560px) {

@@ -49,6 +49,12 @@ test("product demo text and workspace controls meet contrast targets in light an
   }
 });
 
+test("dark product demo colors the full viewport safe area", () => {
+  assert.match(css,
+    /@media \(prefers-color-scheme: dark\)\s*\{\s*\.product-demo\s*\{[^}]*\}\s*body:has\(\.product-demo\)\s*\{\s*background-color:\s*#0e0d12;/,
+    "the browser safe area around the dark workspace does not expose the light page background");
+});
+
 test("workspace navigation focuses its new heading without announcing the entire preview twice", () => {
   assert.match(demo, /titleRef\.current\?\.focus\(\{\s*preventScroll:\s*true\s*\}\)/,
     "destination changes move keyboard and screen-reader focus to the new page heading");
