@@ -4,6 +4,7 @@
 
 ## Latest verification
 
+- On 2026-09-29, declared the web package's existing ESM format and marked the isolated public-profile test output as CommonJS. The full web suite passes all 354 checks without Node module-format warnings, `npm run typecheck` passes, and the optimized Next.js production build succeeds. No hosted Supabase settings or data changed.
 - On 2026-09-29, reran the Release auth-gate UI regression on a newly created iPhone 18 Pro / iOS 27 simulator so first-run onboarding was exercised. It passed (1 passed, 0 failed or skipped) and explicitly confirmed the role-selection slide has no `Explore the app` action before the user continues to account entry. Sign-in remained available, and no account or hosted Auth state was changed. The temporary simulator was removed afterward.
 - On 2026-09-29, the Light/Dark onboarding UI regression passed after adding retained screenshots for both intro slides. Visual review confirmed the logo and slide content are centered, the Creator/Brand role choices remain legible, and the contrast is consistent between appearances. These checks leave the final home-screen icon polish deferred.
 - On 2026-09-29, GitHub Actions run `36540475080` for commit `8cfee51` failed before any steps in the database, iOS, or web jobs; GitHub provided no failed-step log. This matches the previously observed account-level Actions spending/payment gate and does not indicate a test failure. Local web, database, and iOS verification remains available; hosted CI still needs the GitHub account limit cleared.
