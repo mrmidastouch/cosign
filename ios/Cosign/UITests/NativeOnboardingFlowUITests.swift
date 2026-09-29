@@ -21,11 +21,19 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(introTitle.waitForExistence(timeout: 10))
+        let introScreenshot = XCTAttachment(screenshot: app.screenshot())
+        introScreenshot.name = "Creator and brand introduction · \(appearanceName)"
+        introScreenshot.lifetime = .keepAlways
+        add(introScreenshot)
         try app.performAccessibilityAudit()
         XCTAssertTrue(app.buttons["Continue"].exists)
         app.buttons["Continue"].tap()
 
         XCTAssertTrue(app.staticTexts["Start with your role."].waitForExistence(timeout: 5))
+        let roleScreenshot = XCTAttachment(screenshot: app.screenshot())
+        roleScreenshot.name = "Creator or Brand role introduction · \(appearanceName)"
+        roleScreenshot.lifetime = .keepAlways
+        add(roleScreenshot)
         try app.performAccessibilityAudit()
         app.buttons["Back"].tap()
         XCTAssertTrue(introTitle.waitForExistence(timeout: 5))

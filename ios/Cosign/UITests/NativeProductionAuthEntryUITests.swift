@@ -13,6 +13,7 @@ final class NativeProductionAuthEntryUITests: XCTestCase {
         if introTitle.waitForExistence(timeout: 3) {
             app.buttons["Continue"].tap()
             XCTAssertTrue(app.staticTexts["Start with your role."].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["Explore the app"].exists)
             app.buttons["Get started"].tap()
         }
 
