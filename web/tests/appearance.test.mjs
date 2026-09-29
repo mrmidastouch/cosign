@@ -903,3 +903,29 @@ test("native Creator and Brand onboarding form controls share the accessible dar
     assert.match(source(path), /CosignTheme\.controlBorder\(isDark:/, `${path} uses the shared dark control outline`);
   }
 });
+
+test("native support forms and staff replies retain dark-mode contrast", () => {
+  const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
+  const support = source("../../ios/Cosign/Sources/SupportTicketsView.swift");
+  assert.match(support,
+    /TextField\("A short description", text: \$subject\)[\s\S]{0,260}foregroundStyle\(ink\)[\s\S]{0,220}controlBorder\(isDark: dark\)/);
+  assert.match(support,
+    /TextEditor\(text: \$bodyText\)[\s\S]{0,420}controlBorder\(isDark: dark\)/);
+  assert.match(support,
+    /message\.author_role == \.staff \? CosignTheme\.selectionSurface\(isDark: dark\) : canvas/);
+  assert.match(support,
+    /TextEditor\(text: \$replyText\)[\s\S]{0,420}controlBorder\(isDark: dark\)/);
+
+  const darkCanvas = swiftColor(theme, "darkCanvas");
+  const darkSurface = swiftColor(theme, "darkSurface");
+  const darkInk = swiftColor(theme, "darkInk");
+  const darkAccent = swiftColor(theme, "darkAppearanceAccent");
+  const darkOpacity = Number(theme.match(/static let darkBorder = Color\.white\.opacity\(([\d.]+)\)/)?.[1]);
+  assert.ok(darkCanvas && darkSurface && darkInk && darkAccent && Number.isFinite(darkOpacity));
+  const inputOutline = blend("#ffffff", darkCanvas, darkOpacity);
+  const staffReplySurface = blend(darkAccent, darkSurface, 0.16);
+  assert.ok(contrastRatio(inputOutline, darkCanvas) >= 3,
+    "dark support input boundaries meet non-text contrast");
+  assert.ok(contrastRatio(darkInk, staffReplySurface) >= 4.5,
+    "dark staff reply text remains readable on the tinted bubble");
+});

@@ -122,15 +122,18 @@ struct SupportTicketsView: View {
                 Text("Subject").font(.subheadline.weight(.semibold)).foregroundStyle(ink)
                 TextField("A short description", text: $subject)
                     .textFieldStyle(.plain).padding(13)
+                    .foregroundStyle(ink)
                     .background(canvas, in: RoundedRectangle(cornerRadius: 11))
+                    .overlay(RoundedRectangle(cornerRadius: 11)
+                        .strokeBorder(CosignTheme.controlBorder(isDark: dark), lineWidth: 1))
                     .disabled(isBusy || pending != nil)
                     .accessibilityLabel("Support case subject")
             }
             TextEditor(text: $bodyText)
-                .frame(minHeight: 155).scrollContentBackground(.hidden)
+                .frame(minHeight: 155).scrollContentBackground(.hidden).foregroundStyle(ink)
                 .padding(8).background(canvas, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1))
+                    .strokeBorder(CosignTheme.controlBorder(isDark: dark), lineWidth: 1))
                 .disabled(isBusy || pending != nil)
                 .accessibilityLabel(mode == .bugReport ? "Bug report details" : "Support message")
                 .accessibilityHint("Up to 4,000 characters")
@@ -478,7 +481,7 @@ struct SupportTicketConversationView: View {
                 .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
         }
         .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-        .background(message.author_role == .staff ? CosignTheme.lavenderWash : canvas,
+        .background(message.author_role == .staff ? CosignTheme.selectionSurface(isDark: dark) : canvas,
                     in: RoundedRectangle(cornerRadius: 13))
         .accessibilityElement(children: .combine)
     }
@@ -488,10 +491,10 @@ struct SupportTicketConversationView: View {
             Text(ticket.status == .resolved ? "Reply to reopen this case" : "Add a reply")
                 .font(.headline).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
             TextEditor(text: $replyText)
-                .frame(minHeight: 125).scrollContentBackground(.hidden)
+                .frame(minHeight: 125).scrollContentBackground(.hidden).foregroundStyle(ink)
                 .padding(8).background(canvas, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1))
+                    .strokeBorder(CosignTheme.controlBorder(isDark: dark), lineWidth: 1))
                 .disabled(busy || pending != nil)
                 .accessibilityLabel("Your reply")
                 .accessibilityHint("Up to 4,000 characters")
