@@ -5,6 +5,7 @@ import test from "node:test";
 const desks = readFileSync(new URL("../src/components/desks/desk-views.tsx", import.meta.url), "utf8");
 const creatorOffice = readFileSync(new URL("../src/components/desks/creator-office.tsx", import.meta.url), "utf8");
 const nativeDesks = readFileSync(new URL("../../ios/Cosign/Sources/RoleDeskViews.swift", import.meta.url), "utf8");
+const nativePreview = readFileSync(new URL("../../ios/Cosign/Sources/CosignProductPreviewView.swift", import.meta.url), "utf8");
 const supportAction = desks.match(/function DiscordSupportAction\(\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
 
 test("Creator and Brand web desks show public Discord support while keeping private tickets gated", () => {
@@ -28,8 +29,9 @@ test("Creator Office links to Discord support even when private support tickets 
 });
 
 test("native Creator and Brand desks share an always-visible, privacy-conscious Discord support card", () => {
-  const card = nativeDesks.match(/private struct DeskDiscordSupportCard: View \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  const card = nativeDesks.match(/struct DeskDiscordSupportCard: View \{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.match(card, /Link\(destination: CosignSupportLinks\.discordInviteURL\)/);
+  assert.match(card, /\.frame\(maxWidth: \.infinity, minHeight: 44/);
   assert.match(card, /Do not post passwords, payment details, private messages, or confidential campaign information/);
   assert.match(card, /\.accessibilityHint\("Opens the public Cosign Discord invite"\)/);
 
@@ -40,4 +42,5 @@ test("native Creator and Brand desks share an always-visible, privacy-conscious 
   assert.match(brandDesk, /DeskDiscordSupportCard\(dark: dark, ink: ink, muted: muted, surface: surface\)/);
   assert.match(creatorOffice, /Link\(destination: CosignSupportLinks\.discordInviteURL\)[\s\S]*?actionRow\("Discord support"/);
   assert.match(creatorOffice, /if supportReady\s*\{[\s\S]*?SupportTicketsView/);
+  assert.match(nativePreview, /case \.desk:[\s\S]*?if workspace == \.brand \{\s*discordSupportCard\.padding\(\.top, 12\)/);
 });

@@ -365,6 +365,9 @@ struct CosignProductPreviewView: View {
             sectionHeading(workspace == .creator ? "Explore the Board" : "Find creators")
                 .padding(.top, 24)
             entryCard
+            if workspace == .brand {
+                discordSupportCard.padding(.top, 12)
+            }
         case .board:
             exampleBriefCard
             detailCard(
@@ -597,27 +600,7 @@ struct CosignProductPreviewView: View {
     }
 
     private var discordSupportCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Need help?")
-                .font(.headline)
-                .foregroundStyle(ink)
-            Text("Join Cosign on Discord for support. Keep passwords, payment details, and private account or campaign information out of public channels.")
-                .font(.subheadline)
-                .foregroundStyle(muted)
-                .fixedSize(horizontal: false, vertical: true)
-            Link(destination: CosignSupportLinks.discordInviteURL) {
-                Label("Join Cosign on Discord", systemImage: "bubble.left.and.bubble.right")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(accent)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityHint("Opens the public Cosign Discord invite")
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(surface, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(border, lineWidth: 1))
+        DeskDiscordSupportCard(dark: dark, ink: ink, muted: muted, surface: surface)
     }
 
     private func emptyStateCard(symbol: String, title: String, detail: String) -> some View {

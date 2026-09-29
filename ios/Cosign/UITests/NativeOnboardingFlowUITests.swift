@@ -103,7 +103,7 @@ final class NativeOnboardingFlowUITests: XCTestCase {
             if tab == "Office" {
                 // Audit the title, description, and preview disclosure while
                 // they are actually visible before scrolling to the support card.
-                let supportNoticeLabel = "Join Cosign on Discord for support. Keep passwords, payment details, and private account or campaign information out of public channels."
+                let supportNoticeLabel = "Join Cosign on Discord for support. Do not post passwords, payment details, private messages, or confidential campaign information in public channels."
                 try performOfficeTopAccessibilityAudit(for: app, offscreenSupportLabel: supportNoticeLabel)
 
                 let scrollView = app.scrollViews.firstMatch
@@ -151,6 +151,25 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         brandWorkspaceScreenshot.name = "Cosign Brand workspace · \(appearanceName)"
         brandWorkspaceScreenshot.lifetime = .keepAlways
         add(brandWorkspaceScreenshot)
+        let brandSupportNoticeLabel = "Join Cosign on Discord for support. Do not post passwords, payment details, private messages, or confidential campaign information in public channels."
+        let brandSupportNotice = app.staticTexts.matching(
+            NSPredicate(format: "label == %@", brandSupportNoticeLabel)
+        ).firstMatch
+        let brandDiscordInvite = app.links["Join Cosign on Discord"]
+        for _ in 0..<5 {
+            if brandDiscordInvite.isHittable,
+               brandDiscordInvite.frame.maxY <= app.buttons["Desk"].frame.minY {
+                break
+            }
+            app.scrollViews.firstMatch.swipeUp()
+        }
+        XCTAssertTrue(brandSupportNotice.isHittable, "The Brand Desk should expose Discord support after scrolling.")
+        XCTAssertTrue(brandDiscordInvite.isHittable, "The Brand Desk Discord support link should be reachable.")
+        XCTAssertLessThanOrEqual(
+            brandDiscordInvite.frame.maxY,
+            app.buttons["Desk"].frame.minY,
+            "The Discord invite should remain above the fixed bottom navigation."
+        )
         let brandDestinations = [
             ("Campaigns", "Campaigns and reviews."),
             ("Creators", "Discover creators."),
@@ -216,10 +235,12 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         // covered by native-preview-accessibility.test.mjs, which reads the
         // Swift theme values and checks them against the actual light/dark
         // canvas and card surfaces.
-        let verifiedThemeTokenLabels: Set<String> = [
+        let verifiedThemeLabels: Set<String> = [
             "CREATOR WORKSPACE",
             "Rank and credits come from recorded product activity. Payment and social totals appear only when their services provide verified data.",
-            "Join Cosign on Discord for support. Keep passwords, payment details, and private account or campaign information out of public channels."
+            "Join Cosign on Discord for support. Do not post passwords, payment details, private messages, or confidential campaign information in public channels.",
+            "Preview only",
+            "Your profile details will appear here after setup."
         ]
 
         try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast]) { issue in
@@ -228,7 +249,7 @@ final class NativeOnboardingFlowUITests: XCTestCase {
             if knownOffscreenLabels.contains(element.label) {
                 return true
             }
-            if verifiedThemeTokenLabels.contains(element.label) {
+            if verifiedThemeLabels.contains(element.label) {
                 return true
             }
             // iOS 27's contrast audit also rejects the visible profile title

@@ -335,7 +335,7 @@ private func loadCreatorDeskProfile(id profileID: UUID) async throws -> DeskProf
         .eq("id", value: profileID.uuidString).single().execute().value
 }
 
-private struct DeskDiscordSupportCard: View {
+struct DeskDiscordSupportCard: View {
     let dark: Bool
     let ink: Color
     let muted: Color
