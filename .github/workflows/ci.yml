@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   database:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17
@@ -39,7 +39,7 @@ jobs:
           COSIGN_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cosign_test
 
   web:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: web
