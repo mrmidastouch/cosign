@@ -126,6 +126,10 @@ struct CreatorExperienceStepView: View {
                         .frame(minHeight: 110).font(.body).foregroundStyle(ink)
                         .padding(.horizontal, 14)
                         .background(surface, in: RoundedRectangle(cornerRadius: 15))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 15)
+                                .stroke(CosignTheme.controlBorder(isDark: dark), lineWidth: 1)
+                        }
                         .disabled(busy)
 
                     if let errorMessage {
@@ -186,18 +190,20 @@ struct CreatorExperienceStepView: View {
                 Image(systemName: checkbox
                       ? (selected ? "checkmark.square.fill" : "square")
                       : (selected ? "largecircle.fill.circle" : "circle"))
-                    .foregroundStyle(selected ? CosignTheme.purple : muted)
+                    .foregroundStyle(selected ? CosignTheme.selectionAccent(isDark: dark) : muted)
                 Text(title).foregroundStyle(ink)
                 Spacer(minLength: 0)
             }
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .background(selected ? CosignTheme.lavenderWash : surface,
+            .background(selected ? CosignTheme.selectionSurface(isDark: dark) : surface,
                         in: RoundedRectangle(cornerRadius: 13))
             .overlay {
                 RoundedRectangle(cornerRadius: 13)
-                    .stroke(selected ? CosignTheme.purple : muted.opacity(0.2), lineWidth: 1)
+                    .stroke(selected
+                            ? CosignTheme.selectionAccent(isDark: dark)
+                            : CosignTheme.controlBorder(isDark: dark, light: muted.opacity(0.2)), lineWidth: 1)
             }
         }
         .buttonStyle(.plain).disabled(busy)

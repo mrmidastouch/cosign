@@ -188,7 +188,7 @@ private struct IdentityFieldStyle: ViewModifier {
             .background(isDark ? CosignTheme.darkSurface : .white, in: RoundedRectangle(cornerRadius: 15))
             .overlay {
                 RoundedRectangle(cornerRadius: 15)
-                    .stroke(hasError ? Color.red : (isDark ? CosignTheme.darkBorder : CosignTheme.lavenderWash), lineWidth: 1)
+                    .stroke(hasError ? Color.red : CosignTheme.controlBorder(isDark: isDark), lineWidth: 1)
             }
     }
 }

@@ -844,7 +844,7 @@ test("native onboarding identity fields keep readable text and visible dark boun
   assert.match(identity, /private var ink: Color \{ isDark \? CosignTheme\.darkInk : CosignTheme\.ink \}/);
   assert.match(identity, /private var muted: Color \{ isDark \? CosignTheme\.darkMuted : CosignTheme\.muted \}/);
   assert.match(identity,
-    /stroke\(hasError \? Color\.red : \(isDark \? CosignTheme\.darkBorder : CosignTheme\.lavenderWash\)/);
+    /stroke\(hasError \? Color\.red : CosignTheme\.controlBorder\(isDark: isDark\)/);
 
   const darkSurface = swiftColor(theme, "darkSurface");
   const darkInk = swiftColor(theme, "darkInk");
@@ -858,4 +858,48 @@ test("native onboarding identity fields keep readable text and visible dark boun
     "dark identity field placeholder text meets WCAG AA");
   assert.ok(contrastRatio(darkBorder, darkSurface) >= 3,
     "dark identity field outline meets the non-text contrast target");
+});
+
+test("native onboarding selected Creator and Brand options stay legible in dark mode", () => {
+  const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
+  assert.match(theme, /static func selectionSurface\(isDark: Bool\) -> Color \{\s*isDark \? darkAppearanceAccent\.opacity\(0\.16\) : lavenderWash/);
+  assert.match(theme, /static func selectionAccent\(isDark: Bool\) -> Color \{\s*isDark \? darkAppearanceAccent : purple/);
+
+  const views = [
+    "../../ios/Cosign/Sources/CreatorExperienceStepView.swift",
+    "../../ios/Cosign/Sources/CreatorNichesStepView.swift",
+    "../../ios/Cosign/Sources/BrandIntentStepView.swift",
+    "../../ios/Cosign/Sources/BrandBusinessStepView.swift",
+  ];
+  for (const path of views) {
+    const view = source(path);
+    assert.match(view, /CosignTheme\.selectionSurface\(isDark: dark\)/, `${path} selects a theme-matched fill`);
+    assert.match(view, /CosignTheme\.selectionAccent\(isDark: dark\)/, `${path} selects a theme-matched icon and outline`);
+    assert.match(view, /Text\([^\n]+\)\.foregroundStyle\(ink\)/, `${path} keeps selected option labels on the ink token`);
+  }
+
+  const darkSurface = swiftColor(theme, "darkSurface");
+  const darkInk = swiftColor(theme, "darkInk");
+  const darkAccent = swiftColor(theme, "darkAppearanceAccent");
+  const selectedSurface = blend(darkAccent, darkSurface, 0.16);
+  assert.ok(contrastRatio(darkInk, selectedSurface) >= 4.5,
+    "selected dark-mode option labels meet WCAG AA");
+  assert.ok(contrastRatio(darkAccent, selectedSurface) >= 3,
+    "selected dark-mode option icon and outline meet non-text contrast");
+});
+
+test("native Creator and Brand onboarding form controls share the accessible dark outline", () => {
+  const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
+  assert.match(theme, /static func controlBorder\(isDark: Bool, light: Color = lavenderWash\) -> Color \{\s*isDark \? darkBorder : light/);
+  const paths = [
+    "../../ios/Cosign/Sources/OnboardingIdentityStepView.swift",
+    "../../ios/Cosign/Sources/CreatorAccountsStepView.swift",
+    "../../ios/Cosign/Sources/CreatorExperienceStepView.swift",
+    "../../ios/Cosign/Sources/CreatorWorkStepView.swift",
+    "../../ios/Cosign/Sources/BrandIntentStepView.swift",
+    "../../ios/Cosign/Sources/BrandBusinessStepView.swift",
+  ];
+  for (const path of paths) {
+    assert.match(source(path), /CosignTheme\.controlBorder\(isDark:/, `${path} uses the shared dark control outline`);
+  }
 });

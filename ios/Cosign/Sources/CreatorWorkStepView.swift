@@ -161,10 +161,12 @@ struct CreatorWorkStepView: View {
             .autocorrectionDisabled().font(.subheadline)
             .padding(.horizontal, 12).frame(minHeight: 46)
             .background(surface, in: RoundedRectangle(cornerRadius: 10))
+            .foregroundStyle(ink)
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
                     .stroke(issues["work_example_urls.\(index)"] == nil
-                            ? muted.opacity(0.2) : Color.red, lineWidth: 1)
+                            ? CosignTheme.controlBorder(isDark: dark, light: muted.opacity(0.2))
+                            : Color.red, lineWidth: 1)
             }
             .disabled(busy)
             issue("work_example_urls.\(index)")
@@ -174,7 +176,7 @@ struct CreatorWorkStepView: View {
         .background(surface, in: RoundedRectangle(cornerRadius: 16))
         .overlay {
             RoundedRectangle(cornerRadius: 16)
-                .stroke(muted.opacity(0.18), lineWidth: 1)
+                .stroke(CosignTheme.controlBorder(isDark: dark, light: muted.opacity(0.18)), lineWidth: 1)
         }
     }
 

@@ -168,15 +168,17 @@ struct CreatorNichesStepView: View {
                 Text(title).foregroundStyle(ink).lineLimit(2)
                 Spacer(minLength: 0)
                 Image(systemName: selected ? "checkmark.circle.fill" : "plus.circle")
-                    .foregroundStyle(selected ? CosignTheme.purple : muted)
+                    .foregroundStyle(selected ? CosignTheme.selectionAccent(isDark: dark) : muted)
             }
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 13).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .background(selected ? CosignTheme.lavenderWash : surface,
+            .background(selected ? CosignTheme.selectionSurface(isDark: dark) : surface,
                         in: RoundedRectangle(cornerRadius: 14))
             .overlay {
                 RoundedRectangle(cornerRadius: 14)
-                    .stroke(selected ? CosignTheme.purple : muted.opacity(0.2), lineWidth: 1)
+                    .stroke(selected
+                            ? CosignTheme.selectionAccent(isDark: dark)
+                            : CosignTheme.controlBorder(isDark: dark, light: muted.opacity(0.2)), lineWidth: 1)
             }
         }
         .buttonStyle(.plain).disabled(busy)

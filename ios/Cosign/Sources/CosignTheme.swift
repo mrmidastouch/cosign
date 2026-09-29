@@ -22,6 +22,18 @@ enum CosignTheme {
     static let darkBorder = Color.white.opacity(0.36)
     static let wordmarkOpticalCenterOffset: CGFloat = 0.08167
 
+    static func selectionSurface(isDark: Bool) -> Color {
+        isDark ? darkAppearanceAccent.opacity(0.16) : lavenderWash
+    }
+
+    static func selectionAccent(isDark: Bool) -> Color {
+        isDark ? darkAppearanceAccent : purple
+    }
+
+    static func controlBorder(isDark: Bool, light: Color = lavenderWash) -> Color {
+        isDark ? darkBorder : light
+    }
+
     static func primaryActionForeground(isEnabled: Bool, isDark: Bool) -> Color {
         guard isEnabled else { return isDark ? darkInk : ink }
         return .white

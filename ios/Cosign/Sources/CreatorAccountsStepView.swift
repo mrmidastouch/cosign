@@ -330,7 +330,7 @@ private struct CreatorFieldStyle: ViewModifier {
                         in: RoundedRectangle(cornerRadius: 15))
             .overlay {
                 RoundedRectangle(cornerRadius: 15)
-                    .stroke(dark ? Color.white.opacity(0.16) : CosignTheme.lavenderWash, lineWidth: 1)
+                    .stroke(CosignTheme.controlBorder(isDark: dark), lineWidth: 1)
             }
     }
 }
