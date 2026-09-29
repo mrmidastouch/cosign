@@ -1,4 +1,4 @@
--- Run after migrations through 20260926180000 in an empty local database.
+-- Run after migrations through 20260929061658 in an empty local database.
 do $$
 begin
   if has_table_privilege('authenticated','public.creator_friend_analytics_share_state','select')

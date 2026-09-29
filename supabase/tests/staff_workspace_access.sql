@@ -1,4 +1,4 @@
--- Run after migration 20260928185852_staff_workspace_access.sql.
+-- Run after migration 20260929061716_staff_workspace_access.sql.
 insert into auth.users (id) values
   ('fa000000-0000-0000-0000-000000000001'),
   ('fa000000-0000-0000-0000-000000000002');

@@ -1,4 +1,4 @@
--- Run only after migration 20260928022503_prevent_cross_role_signup.sql.
+-- Run only after migration 20260929061710_prevent_cross_role_signup.sql.
 
 select set_config(
   'cosign.test.signup_event_count',

@@ -1,4 +1,4 @@
--- Run after 20260928190000_require_active_staff_account.sql in the disposable
+-- Run after 20260929061721_require_active_staff_account.sql in the disposable
 -- database migration suite. A capability alone must never confer Staff access.
 insert into auth.users (id) values
   ('fa000000-0000-0000-0000-000000000003'),

@@ -1,4 +1,4 @@
--- Run after migrations through 20260926160000 in the shared disposable test DB.
+-- Run after migrations through 20260929061640 in the shared disposable test DB.
 insert into auth.users (id) values
   ('f0000000-0000-4000-8000-000000000062');
 insert into public.profiles (id, kind, handle, display_name, owner_user_id) values

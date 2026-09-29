@@ -80,46 +80,46 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/tests/campaign_deliverable_definitions.sql \
   -f supabase/migrations/20260926040000_deal_deliverable_submissions.sql \
   -f supabase/tests/deal_deliverable_submissions.sql \
-  -f supabase/migrations/20260926050000_creator_friend_connections.sql \
+  -f supabase/migrations/20260929061529_creator_friend_connections.sql \
   -f supabase/tests/creator_friend_connections.sql \
-  -f supabase/migrations/20260926060000_creator_friend_private_messages.sql \
+  -f supabase/migrations/20260929061535_creator_friend_private_messages.sql \
   -f supabase/tests/creator_friend_private_messages.sql \
-  -f supabase/migrations/20260926070000_profile_editing.sql \
+  -f supabase/migrations/20260929061541_profile_editing.sql \
   -f supabase/tests/profile_editing.sql \
-  -f supabase/migrations/20260926080000_creator_featured_accounts.sql \
+  -f supabase/migrations/20260929061545_creator_featured_accounts.sql \
   -f supabase/tests/creator_featured_accounts.sql \
-  -f supabase/migrations/20260926090000_creator_safety_report_review.sql \
+  -f supabase/migrations/20260929061551_creator_safety_report_review.sql \
   -f supabase/tests/creator_safety_report_review.sql \
-  -f supabase/migrations/20260926100000_support_tickets.sql \
+  -f supabase/migrations/20260929061555_support_tickets.sql \
   -f supabase/tests/support_tickets.sql \
-  -f supabase/migrations/20260926110000_public_brand_campaign_cards.sql \
+  -f supabase/migrations/20260929061608_public_brand_campaign_cards.sql \
   -f supabase/tests/public_brand_campaign_cards.sql \
-  -f supabase/migrations/20260926120000_brand_contract_draft_terms.sql \
+  -f supabase/migrations/20260929061616_brand_contract_draft_terms.sql \
   -f supabase/tests/brand_contract_draft_terms.sql \
-  -f supabase/migrations/20260926130000_creator_progression_ledger.sql \
+  -f supabase/migrations/20260929061622_creator_progression_ledger.sql \
   -f supabase/tests/creator_progression_ledger.sql \
-  -f supabase/migrations/20260926140000_notification_delivery_preferences.sql \
+  -f supabase/migrations/20260929061627_notification_delivery_preferences.sql \
   -f supabase/tests/notification_delivery_preferences.sql \
-  -f supabase/migrations/20260926150000_creator_circles.sql \
+  -f supabase/migrations/20260929061635_creator_circles.sql \
   -f supabase/tests/creator_circles.sql \
-  -f supabase/migrations/20260926160000_creator_circle_invite_notifications.sql \
+  -f supabase/migrations/20260929061640_creator_circle_invite_notifications.sql \
   -f supabase/tests/creator_circle_invite_notifications.sql \
-  -f supabase/migrations/20260926170000_creator_rank_path.sql \
+  -f supabase/migrations/20260929061654_creator_rank_path.sql \
   -f supabase/tests/creator_rank_path.sql \
-  -f supabase/migrations/20260926180000_creator_friend_analytics_sharing.sql \
+  -f supabase/migrations/20260929061658_creator_friend_analytics_sharing.sql \
   -f supabase/tests/creator_friend_analytics_sharing.sql \
-  -f supabase/migrations/20260926190000_brand_contract_templates.sql \
+  -f supabase/migrations/20260929061704_brand_contract_templates.sql \
   -f supabase/tests/brand_contract_templates.sql \
   -f supabase/tests/security_definer_configuration.sql
 
 # Migrations 57–59 are timestamped after migrations 1–56. Apply them only
 # after the full preceding schema chain so CI exercises the same order as Supabase.
 psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
-  -f supabase/migrations/20260928022503_prevent_cross_role_signup.sql \
+  -f supabase/migrations/20260929061710_prevent_cross_role_signup.sql \
   -f supabase/tests/begin_signup_role_guard.sql \
-  -f supabase/migrations/20260928185852_staff_workspace_access.sql \
+  -f supabase/migrations/20260929061716_staff_workspace_access.sql \
   -f supabase/tests/staff_workspace_access.sql \
-  -f supabase/migrations/20260928190000_require_active_staff_account.sql \
+  -f supabase/migrations/20260929061721_require_active_staff_account.sql \
   -f supabase/tests/staff_capability_requires_account.sql \
   -f supabase/tests/security_definer_configuration.sql
 

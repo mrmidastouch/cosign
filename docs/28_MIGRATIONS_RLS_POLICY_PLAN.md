@@ -3,6 +3,8 @@
 ## Migration discipline
 All schema changes are versioned migrations. Avoid one-off dashboard edits that cannot be reproduced. Every migration has forward intent, data/backfill note, RLS impact, index/performance note, rollback/repair strategy, and test coverage.
 
+After applying a migration with Supabase MCP, verify the hosted history and reconcile the local filename to the exact hosted version before pushing. Supabase CLI compares migration timestamps, so matching names and SQL with different timestamps can cause a future `db push` to replay an already-applied change. Compare the hosted SQL payload with the local migration before renaming; do not mutate hosted migration history just to align local filenames.
+
 ## RLS test matrix
 For each table/object, test at minimum:
 - unauthenticated user

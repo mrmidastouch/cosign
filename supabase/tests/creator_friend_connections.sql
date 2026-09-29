@@ -1,4 +1,4 @@
--- Run after migrations through 20260926050000 in an empty local database.
+-- Run after migrations through 20260929061529 in an empty local database.
 insert into auth.users (id) values
  ('c0000000-0000-0000-0000-000000000041'),
  ('c0000000-0000-0000-0000-000000000042'),

@@ -1,4 +1,4 @@
--- Run after migrations through 20260926100000 in an empty local database.
+-- Run after migrations through 20260929061555 in an empty local database.
 do $$
 begin
   if has_table_privilege('authenticated', 'cosign_private.support_tickets', 'select,insert,update,delete')

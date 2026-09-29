@@ -1,4 +1,4 @@
--- Run after migrations through 20260926090000 in an empty local database.
+-- Run after migrations through 20260929061551 in an empty local database.
 do $$
 begin
   if has_function_privilege('anon',
