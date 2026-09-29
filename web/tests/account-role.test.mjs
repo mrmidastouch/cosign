@@ -60,6 +60,7 @@ test("every private Creator and Brand route tree uses the server-side account-ro
     "../src/app/settings/appearance/page.tsx",
     "../src/app/staff/reports/page.tsx",
     "../src/app/staff/support/page.tsx",
+    "../src/app/app/support/page.tsx",
   ]) {
     const page = readFileSync(fileURLToPath(new URL(route, import.meta.url)), "utf8");
     assert.match(page, /redirectToSignIn/,

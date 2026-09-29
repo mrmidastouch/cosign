@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { SupportCenter } from "@/components/support/support-center";
 import { supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { SupportTicketError, listMySupportTickets } from "@/lib/supabase/support-tickets";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -16,8 +17,7 @@ export default async function SupportPage({ searchParams }: PageProps) {
   const mode = (await searchParams).mode === "bug" ? "bugReport" : "contact";
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect(mode === "bugReport"
-    ? "/auth?next=%2Fapp%2Fsupport%3Fmode%3Dbug" : "/auth?next=%2Fapp%2Fsupport");
+  if (error || !data.user) return redirectToSignIn();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const configuredVersion = process.env.NEXT_PUBLIC_COSIGN_BUILD_VERSION?.trim() ?? "";
   const clientVersion = configuredVersion.slice(0, 64) || "web preview";

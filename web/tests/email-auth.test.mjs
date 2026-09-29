@@ -39,6 +39,8 @@ test("only authenticated product routes are eligible for deep-link resumption", 
 test("protected-route sign-in links preserve only the safe internal return destination", () => {
   assert.equal(emailAuthSignInHref("/app/creator/community/friends/123/messages?tab=recent"),
     "/auth?mode=signin&next=%2Fapp%2Fcreator%2Fcommunity%2Ffriends%2F123%2Fmessages%3Ftab%3Drecent");
+  assert.equal(emailAuthSignInHref("/app/support?mode=bug"),
+    "/auth?mode=signin&next=%2Fapp%2Fsupport%3Fmode%3Dbug");
   assert.equal(emailAuthSignInHref("https://evil.example/path"),
     "/auth?mode=signin&next=%2Fapp");
 });
