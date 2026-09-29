@@ -31,16 +31,18 @@ struct StaffWorkspaceSwitchView: View {
                         .resizable().scaledToFit().frame(width: 126).foregroundStyle(ink)
                         .accessibilityLabel("Cosign")
                     Spacer()
-                    Text("Staff").font(.caption.weight(.semibold)).foregroundStyle(muted)
-                }
-
-                Picker("Workspace section", selection: $section) {
-                    ForEach(StaffWorkspaceSection.allCases) { option in
-                        Text(option.rawValue).tag(option)
+                    Picker("Workspace section", selection: $section) {
+                        ForEach(StaffWorkspaceSection.allCases) { option in
+                            Text(option.rawValue).tag(option)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 150)
+                    .accessibilityLabel("Workspace section")
+                    .accessibilityHint("Switch between Creator and Brand sections")
+                    .accessibilityIdentifier("staffWorkspaceSectionPicker")
                 }
-                .pickerStyle(.segmented)
-                .accessibilityHint("Switch between Creator and Brand sections")
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Staff workspace").font(.caption.weight(.bold))
