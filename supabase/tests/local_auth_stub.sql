@@ -25,7 +25,8 @@ language sql stable
 as $$
   select pg_catalog.jsonb_build_object(
     'sub', nullif(current_setting('request.jwt.claim.sub', true), ''),
-    'aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal1')
+    'aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal1'),
+    'role', nullif(current_setting('request.jwt.claim.role', true), '')
   );
 $$;
 grant usage on schema auth to authenticated;

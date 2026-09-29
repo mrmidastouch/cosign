@@ -28,6 +28,28 @@ begin
 end;
 $$;
 
+-- The service-role JWT must authorize reconciliation from an ordinary
+-- database session; the postgres session-user bypass must not mask this path.
+create role cosign_progression_operator_probe nologin;
+grant service_role to cosign_progression_operator_probe;
+set session authorization cosign_progression_operator_probe;
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+do $$
+begin
+  if session_user <> 'cosign_progression_operator_probe'
+      or current_user <> 'service_role'
+      or cosign_private.award_configured_creator_progress_events() <> 0 then
+    raise exception 'service-role reconciliation did not run under its intended identity';
+  end if;
+end;
+$$;
+reset role;
+reset session authorization;
+select set_config('request.jwt.claim.role','',false);
+revoke service_role from cosign_progression_operator_probe;
+drop role cosign_progression_operator_probe;
+
 select set_config('request.jwt.claim.sub','c0000000-0000-0000-0000-000000000063',false);
 set role authenticated;
 do $$
@@ -91,6 +113,8 @@ insert into cosign_private.creator_verified_progress_events (
 insert into cosign_private.creator_credit_award_rules (
   source_type, amount, reason_code, active
 ) values ('campaign_application_submitted',100,'application_submitted',true);
+select set_config('request.jwt.claim.role','service_role',false);
+set role service_role;
 do $$
 declare
   v_first integer;
@@ -103,6 +127,8 @@ begin
   end if;
 end;
 $$;
+reset role;
+select set_config('request.jwt.claim.role','',false);
 
 -- Pending awards can be voided, and posted awards can only be corrected with
 -- a separate negative ledger entry. Neither path edits the original award.
@@ -123,23 +149,27 @@ select set_config('cosign.test.pending_credit_entry', (
   select entry_id::text from cosign_private.creator_credit_ledger_entries
     where source_event_id = 'd0000000-0000-0000-0000-000000000062'
 ), false);
-insert into cosign_private.creator_credit_ledger_events (entry_id, state, reason_code)
-  values (current_setting('cosign.test.pending_credit_entry')::uuid,'pending','pending_test');
-select cosign_private.transition_creator_credit_entry(
-  current_setting('cosign.test.pending_credit_entry')::uuid,'voided','void_test'
-);
 select set_config('cosign.test.award_entry', (
   select entry_id::text from cosign_private.creator_credit_ledger_entries
     where source_type = 'creator_profile_completed'
 ), false);
-select cosign_private.reverse_creator_credit_entry(
-  current_setting('cosign.test.award_entry')::uuid,
-  'e0000000-0000-0000-0000-000000000061','verified_correction'
+insert into cosign_private.creator_credit_ledger_events (entry_id, state, reason_code)
+  values (current_setting('cosign.test.pending_credit_entry')::uuid,'pending','pending_test');
+select set_config('request.jwt.claim.role','service_role',false);
+set role service_role;
+select cosign_private.transition_creator_credit_entry(
+  current_setting('cosign.test.pending_credit_entry')::uuid,'voided','void_test'
 );
 select cosign_private.reverse_creator_credit_entry(
   current_setting('cosign.test.award_entry')::uuid,
   'e0000000-0000-0000-0000-000000000061','verified_correction'
 );
+select cosign_private.reverse_creator_credit_entry(
+  current_setting('cosign.test.award_entry')::uuid,
+  'e0000000-0000-0000-0000-000000000061','verified_correction'
+);
+reset role;
+select set_config('request.jwt.claim.role','',false);
 
 set role authenticated;
 do $$
@@ -213,10 +243,6 @@ select set_config('request.jwt.claim.sub','c0000000-0000-0000-0000-000000000063'
 update public.profiles set published_at = now()
   where id = 'c1000000-0000-0000-0000-000000000063';
 do $$
-declare
-  v_first integer;
-  v_second integer;
-  v_third integer;
 begin
   if (select count(*) from cosign_private.creator_credit_ledger_entries
       where creator_user_id = 'c0000000-0000-0000-0000-000000000063'
@@ -226,6 +252,16 @@ begin
         and source_type = 'campaign_application_submitted') <> 0 then
     raise exception 'ordinary profile publication reconciled an unrelated backlog';
   end if;
+end;
+$$;
+select set_config('request.jwt.claim.role','service_role',false);
+set role service_role;
+do $$
+declare
+  v_first integer;
+  v_second integer;
+  v_third integer;
+begin
   v_first := cosign_private.award_configured_creator_progress_events();
   v_second := cosign_private.award_configured_creator_progress_events();
   v_third := cosign_private.award_configured_creator_progress_events();
@@ -234,6 +270,8 @@ begin
   end if;
 end;
 $$;
+reset role;
+select set_config('request.jwt.claim.role','',false);
 do $$
 begin
   if (select count(*) from cosign_private.creator_credit_ledger_entries
