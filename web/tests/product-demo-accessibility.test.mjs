@@ -55,6 +55,15 @@ test("dark product demo colors the full viewport safe area", () => {
     "the browser safe area around the dark workspace does not expose the light page background");
 });
 
+test("Creator and Brand demo Desks both link to privacy-conscious Discord support", () => {
+  assert.match(demo, /\{destination === "Desk" && <DiscordSupportCard \/>\}/,
+    "both workspace variants render the same support card on Desk");
+  assert.match(demo, /href="https:\/\/discord\.gg\/GXcPAjk84h"/,
+    "the preview uses the founder-provided Discord destination");
+  assert.match(demo, /Keep passwords, payment details, and private campaign information out of public channels\./,
+    "the card warns users against posting private information in public channels");
+});
+
 test("workspace navigation focuses its new heading without announcing the entire preview twice", () => {
   assert.match(demo, /titleRef\.current\?\.focus\(\{\s*preventScroll:\s*true\s*\}\)/,
     "destination changes move keyboard and screen-reader focus to the new page heading");

@@ -156,6 +156,7 @@ export function ProductDemo() {
           <EmptyCard title="Your inbox is ready when you are"
             body="Messages appear after a real campaign or collaboration connects people. No sample conversations are shown here." />
         </>}
+        {destination === "Desk" && <DiscordSupportCard />}
       </div>
     </section>
 
