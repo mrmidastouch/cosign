@@ -368,6 +368,12 @@ test("Creator and Brand identity keyboard focus rings meet contrast across light
   }
 });
 
+test("web keyboard focus outlines do not use translucent colors", () => {
+  assert.doesNotMatch(appearanceCss,
+    /outline(?:-color)?:[^;]*(?:rgba?\(|#[0-9a-f]{8}|transparent)/i,
+    "focus indicators must remain visible against both light and dark surfaces");
+});
+
 test("dark workspace action and category colors keep readable foreground contrast", () => {
   const darkTokens = cssRule(".role-desk--dark");
   const card = declaredToken(darkTokens, "--desk-card-surface");
