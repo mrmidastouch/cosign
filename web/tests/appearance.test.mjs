@@ -325,6 +325,30 @@ test("saved dark appearance gives workspace cards, controls, and categories dark
   assert.match(cssRule(".brand-contracts__category"), /var\(--desk-shop-(?:bg|ink)/);
 });
 
+test("Creator Board search focus ring meets non-text contrast in light and dark themes", () => {
+  const focusRule = cssRule(".creator-board__search:focus-within");
+  assert.match(focusRule, /outline:\s*3px solid var\(--lilac\)/,
+    "the search control uses the explicit theme focus color without transparency");
+
+  const themes = [
+    ["light", cssRule(":root"), cssRule(".role-desk")],
+    ["dark", cssRule(".role-desk--dark"), cssRule(".role-desk--dark")],
+    ["system dark", cssRule(".role-desk--system"), cssRule(".role-desk--system")],
+  ];
+  for (const [name, palette, surfaces] of themes) {
+    const accent = declaredToken(palette, "--lilac");
+    const card = declaredToken(surfaces, "--desk-card-surface");
+    const canvas = name === "light"
+      ? declaredToken(palette, "--surface")
+      : declaredToken(surfaces, "--surface");
+    assert.ok(accent && card && canvas, `${name} focus and surface colors are defined`);
+    assert.ok(contrastRatio(accent, card) >= 3,
+      `${name} search focus ring meets non-text contrast against its card`);
+    assert.ok(contrastRatio(accent, canvas) >= 3,
+      `${name} search focus ring meets non-text contrast against the page canvas`);
+  }
+});
+
 test("dark workspace action and category colors keep readable foreground contrast", () => {
   const darkTokens = cssRule(".role-desk--dark");
   const card = declaredToken(darkTokens, "--desk-card-surface");
