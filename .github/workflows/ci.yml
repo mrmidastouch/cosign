@@ -104,6 +104,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/CosignUITestsDerivedData" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/CosignUITestPackages" \
             -parallel-testing-enabled NO \
+            -only-testing:CosignUITests/NativeOnboardingFlowUITests/testAccessibilityTextKeepsIntroductionActionsVisible \
             -only-testing:CosignUITests/NativeOnboardingFlowUITests/testAccessibilityTextKeepsSelectedDemoDestinationVisible \
             CODE_SIGNING_ALLOWED=NO \
             test

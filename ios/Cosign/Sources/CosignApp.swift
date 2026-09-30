@@ -363,77 +363,86 @@ private struct OnboardingIntroView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: contentHeight, alignment: .center)
-
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Page \(slideIndex + 1) of \(slides.count)")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(muted)
-
-                            ProgressView(value: Double(slideIndex + 1), total: Double(slides.count))
-                                .tint(accent)
-                                .accessibilityHidden(true)
-                                .padding(.top, 8)
-
-                            HStack {
-                                if slideIndex > 0 {
-                                    Button {
-                                        advance(to: slideIndex - 1)
-                                    } label: {
-                                        Label("Back", systemImage: "arrow.left")
-                                            .font(.subheadline.weight(.semibold))
-                                            .frame(minWidth: 90, minHeight: 48)
-                                            .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(.plain)
-                                    .foregroundStyle(ink)
-                                } else {
-                                    Spacer(minLength: 0)
-                                }
-
-                                Spacer()
-
-                                if slideIndex < slides.count - 1 {
-                                    Button(action: onContinue) {
-                                        Text("Skip introduction")
-                                            .font(.subheadline.weight(.semibold))
-                                            .foregroundStyle(muted)
-                                            .frame(minWidth: 156, minHeight: 48)
-                                            .contentShape(Rectangle())
-                                    }
-                                } else if accountlessDemoPreviewAvailable {
-                                    Button(action: onShowProductPreview) {
-                                        Text("Explore the app")
-                                            .font(.subheadline.weight(.semibold))
-                                            .foregroundStyle(accent)
-                                            .frame(minWidth: 148, minHeight: 48)
-                                            .contentShape(Rectangle())
-                                    }
-                                        .accessibilityHint("Opens a read-only Creator and Brand tour.")
-                                }
-                            }
-                            .padding(.top, 14)
-
-                            Button(action: continueToNext) {
-                                Text(slideIndex == slides.count - 1 ? "Get started" : "Continue")
-                                    .font(.headline.weight(.semibold))
-                                    .foregroundStyle(dark ? CosignTheme.darkCanvas : .white)
-                                    .frame(maxWidth: .infinity, minHeight: 54)
-                                    .background(accent, in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .padding(.top, 6)
-                            .padding(.bottom, 24)
-                        }
-                        .frame(maxWidth: .infinity)
                     }
                     .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .topLeading)
                     .padding(.horizontal, 28)
                     .frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    onboardingControls
+                        .frame(maxWidth: 420)
+                        .padding(.horizontal, 28)
+                        .padding(.top, 8)
+                        .background(canvas)
+                        .frame(maxWidth: .infinity)
+                }
             }
         }
         .onAppear { logoVisible = true }
+    }
+
+    private var onboardingControls: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Page \(slideIndex + 1) of \(slides.count)")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(muted)
+
+            ProgressView(value: Double(slideIndex + 1), total: Double(slides.count))
+                .tint(accent)
+                .accessibilityHidden(true)
+                .padding(.top, 8)
+
+            HStack {
+                if slideIndex > 0 {
+                    Button {
+                        advance(to: slideIndex - 1)
+                    } label: {
+                        Label("Back", systemImage: "arrow.left")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(minWidth: 90, minHeight: 48)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(ink)
+                } else {
+                    Spacer(minLength: 0)
+                }
+
+                Spacer()
+
+                if slideIndex < slides.count - 1 {
+                    Button(action: onContinue) {
+                        Text("Skip introduction")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(muted)
+                            .frame(minWidth: 156, minHeight: 48)
+                            .contentShape(Rectangle())
+                    }
+                } else if accountlessDemoPreviewAvailable {
+                    Button(action: onShowProductPreview) {
+                        Text("Explore the app")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(accent)
+                            .frame(minWidth: 148, minHeight: 48)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityHint("Opens a read-only Creator and Brand tour.")
+                }
+            }
+            .padding(.top, 14)
+
+            Button(action: continueToNext) {
+                Text(slideIndex == slides.count - 1 ? "Get started" : "Continue")
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(dark ? CosignTheme.darkCanvas : .white)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(accent, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 6)
+            .padding(.bottom, 24)
+        }
     }
 
     @ViewBuilder

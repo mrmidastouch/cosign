@@ -2,6 +2,29 @@ import XCTest
 
 final class NativeOnboardingFlowUITests: XCTestCase {
     @MainActor
+    func testAccessibilityTextKeepsIntroductionActionsVisible() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-cosign.resetIntroForUITests"]
+        app.launch()
+
+        let introTitle = app.staticTexts["Creator and brand work, together."]
+        XCTAssertTrue(introTitle.waitForExistence(timeout: 10))
+        guard introTitle.frame.height > 100 else {
+            throw XCTSkip("Run this regression with Simulator content size accessibility-extra-extra-extra-large.")
+        }
+
+        let continueButton = app.buttons["Continue"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(continueButton.isHittable, "The onboarding action should stay visible while the slide content scrolls.")
+        continueButton.tap()
+
+        XCTAssertTrue(app.staticTexts["Start with your role."].waitForExistence(timeout: 5))
+        let getStartedButton = app.buttons["Get started"]
+        XCTAssertTrue(getStartedButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(getStartedButton.isHittable, "The role-selection action should stay visible at accessibility text sizes.")
+    }
+
+    @MainActor
     func testAccessibilityTextKeepsSelectedDemoDestinationVisible() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-cosign.startInProductPreview"]
