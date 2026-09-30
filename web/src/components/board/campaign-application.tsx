@@ -2,7 +2,10 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { CampaignApplicationSession } from "@/lib/campaign-application-session";
-import { eligibleApplicationAccounts } from "@/lib/campaign-application-eligibility";
+import {
+  eligibleApplicationAccounts, hasDuplicateApplicationPlatforms,
+  wouldDuplicateApplicationPlatform,
+} from "@/lib/campaign-application-eligibility";
 import { applicationsOpen } from "@/lib/campaign-intake";
 import {
   getApplicationReceipt, submitCampaignApplication,
@@ -19,7 +22,7 @@ const platformLabels: Record<CreatorSocialConnection["platform"], string> = {
 function rejectionMessage(cause: unknown): string {
   if (typeof cause === "object" && cause !== null && "code" in cause) {
     switch (cause.code) {
-      case "22023": return "The selected accounts or application details were rejected. Check the brief and try again.";
+      case "22023": return "The selection does not match the campaign requirements. Select at most one verified account per platform and check the brief.";
       case "42501": return "Your Creator profile or selected account is not eligible for this campaign.";
       case "55000": return "Applications are closed for this campaign.";
       case "P0001": return "This campaign changed. Return to Board and open the latest version.";
@@ -52,10 +55,17 @@ export function CampaignApplication({ detail, connections, existingReceipt }: {
     );
   }, [detail.campaign_id, detail.published_version]);
   const open = applicationsOpen(detail.application_intake, detail.applications_close_at);
+  const duplicatePlatforms = hasDuplicateApplicationPlatforms(selected, eligibility.accounts);
   const canSubmit = open && eligibility.ruleAvailable &&
-    (!eligibility.accountRequired || selected.length > 0) && !busy && !uncertain;
+    (!eligibility.accountRequired || selected.length > 0) && !duplicatePlatforms
+    && !busy && !uncertain;
 
   function toggleAccount(id: string) {
+    if (!selected.includes(id)
+        && wouldDuplicateApplicationPlatform(selected, id, eligibility.accounts)) {
+      setError("Select at most one verified account per platform.");
+      return;
+    }
     if (!selected.includes(id) && selected.length >= 10) {
       setError("Choose up to ten accounts.");
       return;
@@ -115,6 +125,8 @@ export function CampaignApplication({ detail, connections, existingReceipt }: {
         <legend>{eligibility.accountRequired ? "Select a verified account" : "Select relevant verified accounts (optional)"}</legend>
         {eligibility.accounts.map((connection) => <label key={connection.id} className="campaign-application__account">
           <input type="checkbox" checked={selected.includes(connection.id)}
+            disabled={!selected.includes(connection.id)
+              && wouldDuplicateApplicationPlatform(selected, connection.id, eligibility.accounts)}
             onChange={() => toggleAccount(connection.id)} />
           <span>{platformLabels[connection.platform]}{connection.display_handle
             ? ` · ${connection.display_handle}` : ""}</span>
@@ -129,7 +141,7 @@ export function CampaignApplication({ detail, connections, existingReceipt }: {
           onChange={(event) => setPitch(event.target.value)} />
       </label>
       {detail.account_requirements && <p>Check the Brand’s account requirements above before applying.</p>}
-      <p>Only provider-verified accounts can be selected. The Brand may have additional requirements in the brief.</p>
+      <p>Only provider-verified accounts can be selected. Select at most one account per platform.</p>
       {error && <p role="alert">{error}</p>}
       {uncertain ? <button type="button" disabled={busy} onClick={() => void send(true)}>
         {busy ? "Checking application…" : "Confirm original application"}

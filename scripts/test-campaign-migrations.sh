@@ -125,5 +125,12 @@ psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f supabase/migrations/20260930000556_merge_permissive_read_policies.sql \
   -f supabase/tests/merged_permissive_read_policies.sql
 
+# Same-platform multi-account applications remain disabled until campaign
+# briefs have a structured way to require them. Test the guard against the
+# fully migrated schema and roll back all temporary fixture writes.
+psql "$COSIGN_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+  -f supabase/migrations/20260930091307_campaign_application_one_account_per_platform.sql \
+  -f supabase/tests/application_account_platforms.sql
+
 bash scripts/test-accept-capacity-race.sh
 bash scripts/test-signup-role-race.sh

@@ -70,7 +70,8 @@ struct CampaignApplicationView: View {
 
     private var canSubmit: Bool {
         !loading && !loadError && !sending && pending == nil && receipt == nil
-            && ruleAvailable && (!accountRequired || !selectedIDs.isEmpty)
+            && ruleAvailable && !hasDuplicateSelectedPlatforms
+            && (!accountRequired || !selectedIDs.isEmpty)
             && CampaignIntakePresentation.isOpen(
                 detail.application_intake, closesAt: detail.applications_close_at
             )
@@ -147,6 +148,8 @@ struct CampaignApplicationView: View {
                             .frame(minHeight: 45)
                         }
                         .disabled(sending || pending != nil)
+                        .disabled(!selectedIDs.contains(connection.id)
+                            && isPlatformAlreadySelected(connection.platform))
                         .foregroundStyle(CosignTheme.purple)
                     }
                     if eligibleConnections.isEmpty {
@@ -170,7 +173,7 @@ struct CampaignApplicationView: View {
                     ))
                     .disabled(sending || pending != nil)
             }
-            Text("Only provider-verified accounts can be selected. The Brand may have additional requirements in the brief.")
+            Text("Only provider-verified accounts can be selected. Select at most one account per platform.")
                 .font(.footnote).foregroundStyle(muted)
             if let errorMessage {
                 Text(errorMessage).font(.footnote).foregroundStyle(.red)
@@ -198,6 +201,10 @@ struct CampaignApplicationView: View {
     private func toggle(_ id: UUID) {
         if selectedIDs.contains(id) {
             selectedIDs.removeAll { $0 == id }
+        } else if let connection = connections.first(where: { $0.id == id }),
+                  isPlatformAlreadySelected(connection.platform) {
+            errorMessage = "Select at most one verified account per platform."
+            return
         } else if selectedIDs.count < 10 {
             selectedIDs.append(id)
         } else {
@@ -205,6 +212,19 @@ struct CampaignApplicationView: View {
             return
         }
         errorMessage = nil
+    }
+
+    private var hasDuplicateSelectedPlatforms: Bool {
+        let platforms = selectedIDs.compactMap { id in
+            connections.first(where: { $0.id == id })?.platform
+        }
+        return Set(platforms).count != platforms.count
+    }
+
+    private func isPlatformAlreadySelected(_ platform: CosignSocialPlatform) -> Bool {
+        selectedIDs.contains { id in
+            connections.first(where: { $0.id == id })?.platform == platform
+        }
     }
 
     private func platformLabel(_ platform: CosignSocialPlatform) -> String {
@@ -290,9 +310,9 @@ struct CampaignApplicationView: View {
                 case "42501": "Your Creator profile or selected account is not eligible for this campaign."
                 case "55000": "Applications are closed for this campaign."
                 case "P0001": "This campaign changed. Return to Board and open the latest version."
-                case "23505": "An application already exists for this version. Reload to check your receipt."
+                case "23505": "The application conflicts with an existing application or account selection. Reload the campaign and review your selections."
                 case "28000": "Your session expired. Sign in again before applying."
-                default: "Check the selected accounts and application details before trying again."
+                default: "Check the selected accounts. Select at most one verified account per platform."
                 }
             } else {
                 errorMessage = "The submission result is uncertain. Confirm the original application."

@@ -7,6 +7,32 @@ export type AccountEligibility = {
   ruleAvailable: boolean;
 };
 
+export function hasDuplicateApplicationPlatforms(
+  selectedIds: string[],
+  accounts: CreatorSocialConnection[],
+): boolean {
+  const platforms = new Set<SocialPlatform>();
+  const accountsById = new Map(accounts.map((account) => [account.id, account]));
+  for (const id of selectedIds) {
+    const platform = accountsById.get(id)?.platform;
+    if (!platform) continue;
+    if (platforms.has(platform)) return true;
+    platforms.add(platform);
+  }
+  return false;
+}
+
+export function wouldDuplicateApplicationPlatform(
+  selectedIds: string[],
+  candidateId: string,
+  accounts: CreatorSocialConnection[],
+): boolean {
+  const candidate = accounts.find((account) => account.id === candidateId);
+  return candidate !== undefined && selectedIds.some((id) =>
+    id !== candidateId
+      && accounts.find((account) => account.id === id)?.platform === candidate.platform);
+}
+
 export function eligibleApplicationAccounts(
   detail: Pick<PublicCampaignDetail, "campaign_type" | "ugc">,
   connections: CreatorSocialConnection[],

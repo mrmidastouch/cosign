@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CampaignApplicationSession } from "../src/lib/campaign-application-session.ts";
-import { eligibleApplicationAccounts } from "../src/lib/campaign-application-eligibility.ts";
+import {
+  eligibleApplicationAccounts, hasDuplicateApplicationPlatforms,
+  wouldDuplicateApplicationPlatform,
+} from "../src/lib/campaign-application-eligibility.ts";
 import {
   getApplicationReceipt, submitCampaignApplication,
 } from "../src/lib/supabase/applications.ts";
@@ -98,6 +101,22 @@ test("eligibility uses only provider verified accounts of the required type", ()
     ugc: { required_platform: "unknown provider" } }, connections).ruleAvailable, false);
   assert.equal(eligibleApplicationAccounts({ campaign_type: "ugc",
     ugc: { required_platform: null } }, connections).accountRequired, false);
+});
+
+test("applications allow different platforms but never duplicate a platform", () => {
+  const accounts = [
+    { id: "instagram-one", platform: "instagram" },
+    { id: "instagram-two", platform: "instagram" },
+    { id: "tiktok-one", platform: "tiktok" },
+  ];
+  assert.equal(hasDuplicateApplicationPlatforms(
+    ["instagram-one", "tiktok-one"], accounts), false);
+  assert.equal(hasDuplicateApplicationPlatforms(
+    ["instagram-one", "instagram-two"], accounts), true);
+  assert.equal(wouldDuplicateApplicationPlatform(
+    ["instagram-one"], "instagram-two", accounts), true);
+  assert.equal(wouldDuplicateApplicationPlatform(
+    ["instagram-one"], "tiktok-one", accounts), false);
 });
 
 test("submission and own receipt call only the narrow authenticated RPCs", async () => {
