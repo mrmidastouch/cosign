@@ -2,6 +2,39 @@ import XCTest
 
 final class NativeOnboardingFlowUITests: XCTestCase {
     @MainActor
+    func testAccessibilityTextKeepsSelectedDemoDestinationVisible() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-cosign.startInProductPreview"]
+        app.launch()
+
+        let creatorDeskTitle = app.staticTexts["Your work, in one place."]
+        XCTAssertTrue(creatorDeskTitle.waitForExistence(timeout: 10))
+        guard creatorDeskTitle.frame.height > 100 else {
+            throw XCTSkip("Run this regression with Simulator content size accessibility-extra-extra-extra-large.")
+        }
+
+        let navigation = app.buttons["workspaceNavigationMenu"]
+        XCTAssertTrue(navigation.waitForExistence(timeout: 5))
+        XCTAssertTrue(navigation.isHittable, "The selected destination control stays visible at large text sizes.")
+        navigation.tap()
+        let officeOption = app.buttons["Office"]
+        XCTAssertTrue(officeOption.waitForExistence(timeout: 5))
+        officeOption.tap()
+        XCTAssertTrue(app.staticTexts["Your Creator Office."].waitForExistence(timeout: 5))
+        XCTAssertTrue(navigation.isHittable, "The selected destination stays visible after navigation.")
+        XCTAssertTrue(navigation.label.contains("Office"))
+
+        app.buttons["Brand"].tap()
+        navigation.tap()
+        let inboxOption = app.buttons["Inbox"]
+        XCTAssertTrue(inboxOption.waitForExistence(timeout: 5))
+        inboxOption.tap()
+        XCTAssertTrue(app.staticTexts["Conversations with context."].waitForExistence(timeout: 5))
+        XCTAssertTrue(navigation.isHittable, "The selected destination stays visible after navigation.")
+        XCTAssertTrue(navigation.label.contains("Inbox"))
+    }
+
+    @MainActor
     func testIntroOpensBothWorkspacesAndDoesNotReplay() throws {
         let previousAppearance = XCUIDevice.shared.appearance
         defer { XCUIDevice.shared.appearance = previousAppearance }

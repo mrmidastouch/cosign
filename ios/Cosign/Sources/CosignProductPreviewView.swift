@@ -664,15 +664,43 @@ struct CosignProductPreviewView: View {
     private var tabBar: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(Destination.navigation(for: workspace)) { item in
-                            destinationTab(item, scrollable: true)
+                Menu {
+                    ForEach(Destination.navigation(for: workspace)) { item in
+                        Button {
+                            destination = item
+                        } label: {
+                            Label(item.rawValue, systemImage: item.symbol)
                         }
                     }
-                    .padding(.horizontal, 8)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: destination.symbol)
+                            .font(.headline.weight(.semibold))
+                            .foregroundStyle(accent)
+                            .frame(width: 36, height: 36)
+                            .background(dark ? CosignTheme.darkCanvas : CosignTheme.lavenderWash,
+                                        in: RoundedRectangle(cornerRadius: 11))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Navigate")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(muted)
+                            Text(destination.rawValue)
+                                .font(.headline.weight(.semibold))
+                                .foregroundStyle(ink)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(muted)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .scrollIndicators(.hidden)
+                .accessibilityLabel("Workspace navigation, \(destination.rawValue)")
+                .accessibilityHint("Choose a different workspace destination.")
+                .accessibilityIdentifier("workspaceNavigationMenu")
+                .padding(.horizontal, 8)
             } else {
                 HStack(spacing: 0) {
                     ForEach(Destination.navigation(for: workspace)) { item in
