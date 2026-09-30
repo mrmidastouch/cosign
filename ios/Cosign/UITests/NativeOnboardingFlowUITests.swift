@@ -16,12 +16,59 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         let continueButton = app.buttons["Continue"]
         XCTAssertTrue(continueButton.waitForExistence(timeout: 5))
         XCTAssertTrue(continueButton.isHittable, "The onboarding action should stay visible while the slide content scrolls.")
+        XCTAssertTrue(app.buttons["Skip introduction"].isHittable,
+                      "The optional skip action should remain visible beside the primary action.")
         continueButton.tap()
 
         XCTAssertTrue(app.staticTexts["Start with your role."].waitForExistence(timeout: 5))
         let getStartedButton = app.buttons["Get started"]
         XCTAssertTrue(getStartedButton.waitForExistence(timeout: 5))
         XCTAssertTrue(getStartedButton.isHittable, "The role-selection action should stay visible at accessibility text sizes.")
+        XCTAssertTrue(app.buttons["Back"].isHittable, "The previous-step action should remain visible at accessibility text sizes.")
+        XCTAssertTrue(app.buttons["Explore the app"].isHittable,
+                      "The optional preview action should remain visible at accessibility text sizes.")
+    }
+
+    @MainActor
+    func testAccessibilityTextKeepsEmailAuthControlsReachable() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-cosign.resetIntroForUITests"]
+        app.launch()
+
+        let introTitle = app.staticTexts["Creator and brand work, together."]
+        XCTAssertTrue(introTitle.waitForExistence(timeout: 10))
+        guard introTitle.frame.height > 100 else {
+            throw XCTSkip("Run this regression with Simulator content size accessibility-extra-extra-extra-large.")
+        }
+
+        app.buttons["Continue"].tap()
+        XCTAssertTrue(app.staticTexts["Start with your role."].waitForExistence(timeout: 5))
+        app.buttons["Get started"].tap()
+        XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
+        app.buttons["Continue with email"].tap()
+        XCTAssertTrue(app.staticTexts["Welcome back."].waitForExistence(timeout: 5))
+
+        let scrollView = app.scrollViews.firstMatch
+        let emailField = app.textFields["Email address"]
+        let passwordField = app.secureTextFields["Password"]
+        let signInButton = app.buttons["Sign in"]
+        let createAccountButton = app.buttons["Create an account"]
+        XCTAssertTrue(emailField.waitForExistence(timeout: 5))
+        XCTAssertTrue(passwordField.exists)
+        XCTAssertTrue(signInButton.exists)
+        XCTAssertTrue(createAccountButton.exists)
+
+        func scrollUntilHittable(_ element: XCUIElement, description: String) {
+            for _ in 0..<6 where !element.isHittable {
+                scrollView.swipeUp()
+            }
+            XCTAssertTrue(element.isHittable, "\(description) should be reachable by scrolling at accessibility text sizes.")
+        }
+
+        scrollUntilHittable(emailField, description: "Email address")
+        scrollUntilHittable(passwordField, description: "Password")
+        scrollUntilHittable(signInButton, description: "Sign in")
+        scrollUntilHittable(createAccountButton, description: "Create an account")
     }
 
     @MainActor
