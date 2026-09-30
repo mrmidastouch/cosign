@@ -4,6 +4,7 @@ import test from "node:test";
 
 const theme = readFileSync(new URL("../../ios/Cosign/Sources/CosignTheme.swift", import.meta.url), "utf8");
 const preview = readFileSync(new URL("../../ios/Cosign/Sources/CosignProductPreviewView.swift", import.meta.url), "utf8");
+const nativeAuth = readFileSync(new URL("../../ios/Cosign/Sources/EmailAuthPreviewView.swift", import.meta.url), "utf8");
 const roleDeskViews = readFileSync(new URL("../../ios/Cosign/Sources/RoleDeskViews.swift", import.meta.url), "utf8");
 const campaignApplication = readFileSync(new URL("../../ios/Cosign/Sources/CampaignApplicationView.swift", import.meta.url), "utf8");
 const publicCampaignDetail = readFileSync(new URL("../../ios/Cosign/Sources/PublicCampaignDetailView.swift", import.meta.url), "utf8");
@@ -37,6 +38,8 @@ function blend(foreground, background, opacity) {
 test("native preview audit exceptions remain tied to explicit WCAG AA theme tokens", () => {
   assert.match(preview, /private var muted: Color \{ dark \? CosignTheme\.darkMuted : CosignTheme\.muted \}/);
   assert.match(preview, /private var accent: Color \{ dark \? CosignTheme\.darkAppearanceAccent : CosignTheme\.appearanceAccent \}/);
+  assert.match(preview, /Text\(pageDescription\)[\s\S]{0,100}\.foregroundStyle\(muted\)/);
+  assert.match(nativeAuth, /Text\(recoveryIntro\)[\s\S]{0,100}\.foregroundStyle\(muted\)/);
   assert.match(preview, /Text\("Preview only"\)[\s\S]{0,100}\.foregroundStyle\(ink\)/);
   assert.match(preview, /Text\("Your profile details will appear here after setup\."\)[\s\S]{0,100}\.foregroundStyle\(muted\)/);
   assert.match(preview, /Text\(workspace == \.creator \? "CREATOR WORKSPACE" : "BRAND WORKSPACE"\)[\s\S]{0,200}\.foregroundStyle\(accent\)/);
