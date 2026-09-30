@@ -87,6 +87,13 @@ const statusPresentations = {
   },
 } as const satisfies Record<PaymentStatus, PaymentStatusPresentation>;
 
+export function parsePaymentStatus(value: unknown): PaymentStatus | null {
+  return typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(statusPresentations, value)
+    ? value as PaymentStatus
+    : null;
+}
+
 export function presentPaymentStatus(status: PaymentStatus): PaymentStatusPresentation {
   return statusPresentations[status];
 }

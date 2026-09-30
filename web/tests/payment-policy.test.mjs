@@ -4,7 +4,7 @@ import {
   assessWithdrawalRequest,
   creatorPaymentStageFromEvidence,
 } from "../src/lib/payments/policy.ts";
-import { presentPaymentStatus } from "../src/lib/payments/presentation.ts";
+import { parsePaymentStatus, presentPaymentStatus } from "../src/lib/payments/presentation.ts";
 
 const usd = (amountMinor) => ({ amountMinor, currencyCode: "USD" });
 const evidence = (brandSubmittedAt, processorFundsReceivedAt = null, processorClearedAt = null) => ({
@@ -120,4 +120,12 @@ test("each founder-specified payment state has distinct, truthful display copy",
   assert.match(presentPaymentStatus("pending").detail, /not available to withdraw yet/);
   assert.match(presentPaymentStatus("available").detail, /Funds have cleared/);
   assert.match(presentPaymentStatus("withdrawn").detail, /confirmed/);
+});
+
+test("unknown server payment states fail closed before display", () => {
+  for (const value of [undefined, null, 3, "paid", "__proto__", "toString"]) {
+    assert.equal(parsePaymentStatus(value), null);
+  }
+  assert.equal(parsePaymentStatus("awaiting_funding"), "awaiting_funding");
+  assert.equal(parsePaymentStatus("available"), "available");
 });
