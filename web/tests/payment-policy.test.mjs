@@ -45,6 +45,31 @@ test("inconsistent provider evidence fails closed", () => {
   /cannot clear before processor receipt/);
 });
 
+test("processor timestamps reject impossible dates, clock values, offsets, and precision", () => {
+  for (const timestamp of [
+    "2026-02-30T12:00:00Z",
+    "2026-09-01T24:00:00Z",
+    "2026-09-01T12:00:00+24:00",
+    "2026-09-01T12:00:00+02:60",
+    "2026-09-01T12:00:00.1234567890Z",
+  ]) {
+    assert.throws(() => creatorPaymentStageFromEvidence(evidence(timestamp)), /invalid timestamp/);
+  }
+  assert.equal(creatorPaymentStageFromEvidence(evidence("2024-02-29T12:00:00Z")), "awaiting_funding");
+});
+
+test("event order honors timezone offsets and sub-millisecond precision", () => {
+  assert.throws(() => creatorPaymentStageFromEvidence(evidence(
+    "2026-09-01T12:00:00.123456789+02:00",
+    "2026-09-01T10:00:00.123456788Z",
+  )), /cannot precede Brand submission/);
+  assert.equal(creatorPaymentStageFromEvidence(evidence(
+    "2026-09-01T12:00:00+02:00",
+    "2026-09-01T10:00:00Z",
+    "2026-09-01T10:00:00.000000001Z",
+  )), "available");
+});
+
 test("withdrawals stay unavailable without a configured provider", () => {
   assert.deepEqual(assessWithdrawalRequest({
     amount: usd(2_000), availableBalance: usd(10_000), minimumWithdrawal: usd(1_500),

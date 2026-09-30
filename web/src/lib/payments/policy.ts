@@ -37,32 +37,32 @@ export function creatorPaymentStageFromEvidence(
   if (typeof evidence !== "object" || evidence === null) {
     throw new TypeError("Payment evidence is unavailable.");
   }
-  const submitted = isTimestampOrNull(evidence.brandSubmittedAt);
-  const funded = isTimestampOrNull(evidence.processorFundsReceivedAt);
-  const cleared = isTimestampOrNull(evidence.processorClearedAt);
-  if (!submitted || !funded || !cleared) {
+  const { brandSubmittedAt, processorFundsReceivedAt, processorClearedAt } = evidence;
+  const submitted = parseTimestampOrNull(brandSubmittedAt);
+  const funded = parseTimestampOrNull(processorFundsReceivedAt);
+  const cleared = parseTimestampOrNull(processorClearedAt);
+  if (submitted === undefined || funded === undefined || cleared === undefined) {
     throw new TypeError("Payment evidence contains an invalid timestamp.");
   }
-  if (!evidence.brandSubmittedAt) {
-    if (evidence.processorFundsReceivedAt || evidence.processorClearedAt) {
+  if (submitted === null) {
+    if (funded !== null || cleared !== null) {
       throw new TypeError("Processor evidence cannot precede Brand submission.");
     }
     return "not_submitted";
   }
-  if (!evidence.processorFundsReceivedAt) {
-    if (evidence.processorClearedAt) {
+  if (funded === null) {
+    if (cleared !== null) {
       throw new TypeError("Funds cannot clear before the processor confirms receipt.");
     }
     return "awaiting_funding";
   }
-  if (Date.parse(evidence.processorFundsReceivedAt) < Date.parse(evidence.brandSubmittedAt)) {
+  if (isEarlierTimestamp(funded, submitted)) {
     throw new TypeError("Processor receipt cannot precede Brand submission.");
   }
-  if (evidence.processorClearedAt &&
-      Date.parse(evidence.processorClearedAt) < Date.parse(evidence.processorFundsReceivedAt)) {
+  if (cleared !== null && isEarlierTimestamp(cleared, funded)) {
     throw new TypeError("Funds cannot clear before processor receipt.");
   }
-  return evidence.processorClearedAt ? "available" : "pending";
+  return cleared !== null ? "available" : "pending";
 }
 
 export type WithdrawalEligibility =
@@ -134,10 +134,58 @@ export function assessWithdrawalRequest(input: {
   };
 }
 
-function isTimestampOrNull(value: string | null): boolean {
-  return value === null || (typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value) &&
-    Number.isFinite(Date.parse(value)));
+type ParsedTimestamp = Readonly<{
+  epochSeconds: number;
+  fractionalNanoseconds: string;
+}>;
+
+/** Return undefined for malformed input and null only for an explicit null. */
+function parseTimestampOrNull(value: unknown): ParsedTimestamp | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "string") return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|([+-])(\d{2}):(\d{2}))$/i.exec(value);
+  if (!match) return undefined;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  const fraction = match[7] ?? "";
+  const zone = match[8];
+  const offsetHour = match[10] ? Number(match[10]) : 0;
+  const offsetMinute = match[11] ? Number(match[11]) : 0;
+
+  if (month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59 || second > 59 ||
+      offsetHour > 23 || offsetMinute > 59) {
+    return undefined;
+  }
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  if (day > daysInMonth) return undefined;
+
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(hour, minute, second, 0);
+  const milliseconds = date.getTime();
+  if (!Number.isFinite(milliseconds)) return undefined;
+
+  const offsetDirection = zone.toUpperCase() === "Z" ? 0 : match[9] === "+" ? 1 : -1;
+  const offsetSeconds = offsetDirection * (offsetHour * 60 + offsetMinute) * 60;
+  const epochSeconds = milliseconds / 1_000 - offsetSeconds;
+  if (!Number.isSafeInteger(epochSeconds)) return undefined;
+
+  return {
+    epochSeconds,
+    fractionalNanoseconds: fraction.padEnd(9, "0"),
+  };
+}
+
+function isEarlierTimestamp(first: ParsedTimestamp, second: ParsedTimestamp): boolean {
+  return first.epochSeconds < second.epochSeconds ||
+    (first.epochSeconds === second.epochSeconds &&
+      first.fractionalNanoseconds < second.fractionalNanoseconds);
 }
 
 function isValidMoney(value: unknown): value is PaymentMoney {
