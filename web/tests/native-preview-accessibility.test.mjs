@@ -38,8 +38,10 @@ function blend(foreground, background, opacity) {
 test("native preview audit exceptions remain tied to explicit WCAG AA theme tokens", () => {
   assert.match(preview, /private var muted: Color \{ dark \? CosignTheme\.darkMuted : CosignTheme\.muted \}/);
   assert.match(preview, /private var accent: Color \{ dark \? CosignTheme\.darkAppearanceAccent : CosignTheme\.appearanceAccent \}/);
+  assert.match(nativeAuth, /private var muted: Color \{ isDark \? CosignTheme\.darkMuted : CosignTheme\.muted \}/);
   assert.match(preview, /Text\(pageDescription\)[\s\S]{0,100}\.foregroundStyle\(muted\)/);
   assert.match(nativeAuth, /Text\(recoveryIntro\)[\s\S]{0,100}\.foregroundStyle\(muted\)/);
+  assert.match(nativeAuth, /Text\(signupUnavailableDescription\)[\s\S]{0,100}\.foregroundStyle\(muted\)/);
   assert.match(preview, /Text\("Preview only"\)[\s\S]{0,100}\.foregroundStyle\(ink\)/);
   assert.match(preview, /Text\("Your profile details will appear here after setup\."\)[\s\S]{0,100}\.foregroundStyle\(muted\)/);
   assert.match(preview, /Text\(workspace == \.creator \? "CREATOR WORKSPACE" : "BRAND WORKSPACE"\)[\s\S]{0,200}\.foregroundStyle\(accent\)/);

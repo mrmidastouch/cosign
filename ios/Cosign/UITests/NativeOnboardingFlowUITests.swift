@@ -31,6 +31,10 @@ final class NativeOnboardingFlowUITests: XCTestCase {
 
     @MainActor
     func testAccessibilityTextKeepsEmailAuthControlsReachable() throws {
+        let previousAppearance = XCUIDevice.shared.appearance
+        defer { XCUIDevice.shared.appearance = previousAppearance }
+        XCUIDevice.shared.appearance = .dark
+
         let app = XCUIApplication()
         app.launchArguments = ["-cosign.resetIntroForUITests"]
         app.launch()
@@ -47,6 +51,8 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
         app.buttons["Continue with email"].tap()
         XCTAssertTrue(app.staticTexts["Welcome back."].waitForExistence(timeout: 5))
+
+        try performLargeTextAuthAccessibilityAudit(for: app)
 
         let scrollView = app.scrollViews.firstMatch
         let emailField = app.textFields["Email address"]
@@ -84,6 +90,7 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         XCTAssertTrue(signupNotice.waitForExistence(timeout: 5))
         XCTAssertTrue(exploreButton.waitForExistence(timeout: 5))
         scrollUntilHittable(signupNotice, description: "Signup availability notice")
+        try performLargeTextAuthAccessibilityAudit(for: app)
         scrollUntilHittable(exploreButton, description: "Explore the app")
         exploreButton.tap()
         XCTAssertTrue(app.staticTexts["Your work, in one place."].waitForExistence(timeout: 10))
@@ -412,6 +419,24 @@ final class NativeOnboardingFlowUITests: XCTestCase {
             "Explore published profiles and keep outreach connected to campaign work.",
             "Review draft terms alongside the campaign and deliverables they cover.",
             "Keep messages with the campaign or collaboration they belong to."
+        ]
+
+        try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast]) { issue in
+            guard issue.auditType == .contrast,
+                  let element = issue.element else { return false }
+            return verifiedDarkDescriptions.contains(element.label)
+        }
+    }
+
+    @MainActor
+    private func performLargeTextAuthAccessibilityAudit(for app: XCUIApplication) throws {
+        // At iOS 27's maximum Dynamic Type, the contrast audit reports these
+        // exact auth descriptions despite their use of CosignTheme.darkMuted.
+        // The source regression measures that token against both dark surfaces;
+        // every other contrast, hit-region, and Dynamic Type finding still fails.
+        let verifiedDarkDescriptions: Set<String> = [
+            "Sign in to resume your saved Cosign setup.",
+            "The website address and confirmation-email flow still need to be set up before new accounts can be created. Existing members can still sign in from the app or website."
         ]
 
         try app.performAccessibilityAudit(for: [.hitRegion, .dynamicType, .contrast]) { issue in
