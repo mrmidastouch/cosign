@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  assessWithdrawalRequest,
+  creatorPaymentStageFromEvidence,
+} from "../src/lib/payments/policy.ts";
+
+const usd = (amountMinor) => ({ amountMinor, currencyCode: "USD" });
+const evidence = (brandSubmittedAt, processorFundsReceivedAt = null, processorClearedAt = null) => ({
+  brandSubmittedAt,
+  processorFundsReceivedAt,
+  processorClearedAt,
+});
+
+test("Creator payment status does not imply funding when the Brand submits", () => {
+  assert.equal(creatorPaymentStageFromEvidence(evidence(null)), "not_submitted");
+  assert.equal(creatorPaymentStageFromEvidence(evidence("2026-09-01T12:00:00Z")), "awaiting_funding");
+});
+
+test("pending requires processor-confirmed receipt and available requires clearing", () => {
+  const submittedAt = "2026-09-01T12:00:00Z";
+  const receivedAt = "2026-09-01T12:05:00Z";
+  assert.equal(creatorPaymentStageFromEvidence(evidence(submittedAt, receivedAt)), "pending");
+  assert.equal(creatorPaymentStageFromEvidence(
+    evidence(submittedAt, receivedAt, "2026-09-03T09:00:00Z")), "available");
+});
+
+test("inconsistent provider evidence fails closed", () => {
+  assert.throws(() => creatorPaymentStageFromEvidence(null), /evidence is unavailable/);
+  assert.throws(() => creatorPaymentStageFromEvidence(
+    evidence(null, "2026-09-01T12:05:00Z")), /cannot precede Brand submission/);
+  assert.throws(() => creatorPaymentStageFromEvidence(
+    evidence("2026-09-01T12:00:00Z", null, "2026-09-03T09:00:00Z")),
+  /cannot clear before the processor confirms receipt/);
+  assert.throws(() => creatorPaymentStageFromEvidence(
+    evidence("not-a-timestamp")), /invalid timestamp/);
+  assert.throws(() => creatorPaymentStageFromEvidence(
+    evidence("5")), /invalid timestamp/);
+  assert.throws(() => creatorPaymentStageFromEvidence(
+    evidence("2026-09-01T12:00:00Z", "2026-09-01T11:59:00Z")),
+  /cannot precede Brand submission/);
+  assert.throws(() => creatorPaymentStageFromEvidence(
+    evidence("2026-09-01T12:00:00Z", "2026-09-01T12:05:00Z", "2026-09-01T12:04:00Z")),
+  /cannot clear before processor receipt/);
+});
+
+test("withdrawals stay unavailable without a configured provider", () => {
+  assert.deepEqual(assessWithdrawalRequest({
+    amount: usd(2_000), availableBalance: usd(10_000), minimumWithdrawal: usd(1_500),
+    processorFee: null, providerConfigured: false,
+  }), { allowed: false, reason: "provider_unavailable" });
+});
+
+test("withdrawal amount uses injected minimum, permits partial withdrawal, and keeps unknown fee unknown", () => {
+  const result = assessWithdrawalRequest({
+    amount: usd(2_000), availableBalance: usd(10_000), minimumWithdrawal: usd(1_500),
+    processorFee: null, providerConfigured: true,
+  });
+  assert.deepEqual(result, { allowed: true, amount: usd(2_000), processorFee: null });
+});
+
+test("withdrawal accepts the configured minimum exactly and does not subtract a provider fee twice", () => {
+  assert.deepEqual(assessWithdrawalRequest({
+    amount: usd(1_500), availableBalance: usd(1_500), minimumWithdrawal: usd(1_500),
+    processorFee: usd(50), providerConfigured: true,
+  }), { allowed: true, amount: usd(1_500), processorFee: usd(50) });
+});
+
+test("withdrawal policy enforces minimum, available balance, and matching currency", () => {
+  const assess = (amount, availableBalance = usd(10_000), minimumWithdrawal = usd(1_500)) =>
+    assessWithdrawalRequest({ amount, availableBalance, minimumWithdrawal,
+      processorFee: null, providerConfigured: true });
+  assert.deepEqual(assess(usd(1_499)), { allowed: false, reason: "below_minimum" });
+  assert.deepEqual(assess(usd(10_001)), { allowed: false, reason: "exceeds_available" });
+  assert.deepEqual(assess({ amountMinor: 2_000, currencyCode: "CAD" }),
+    { allowed: false, reason: "currency_mismatch" });
+  assert.deepEqual(assess(usd(2_000), usd(10_000), usd(1_500)),
+    { allowed: true, amount: usd(2_000), processorFee: null });
+});
+
+test("withdrawal preflight rejects a fee quoted in a different currency", () => {
+  assert.deepEqual(assessWithdrawalRequest({
+    amount: usd(2_000), availableBalance: usd(10_000), minimumWithdrawal: usd(1_500),
+    processorFee: { amountMinor: 50, currencyCode: "CAD" }, providerConfigured: true,
+  }), { allowed: false, reason: "currency_mismatch" });
+});
+
+test("withdrawal inputs reject floats, negative amounts, malformed currency, and missing policy", () => {
+  const assess = (amount, minimumWithdrawal = usd(1_500)) => assessWithdrawalRequest({
+    amount, availableBalance: usd(10_000), minimumWithdrawal,
+    processorFee: null, providerConfigured: true,
+  });
+  assert.deepEqual(assess({ amountMinor: 15.5, currencyCode: "USD" }),
+    { allowed: false, reason: "invalid_amount" });
+  assert.deepEqual(assess({ amountMinor: -1, currencyCode: "USD" }),
+    { allowed: false, reason: "invalid_amount" });
+  assert.deepEqual(assess({ amountMinor: 2_000, currencyCode: "usd" }),
+    { allowed: false, reason: "invalid_amount" });
+  assert.deepEqual(assess(usd(2_000), null),
+    { allowed: false, reason: "minimum_not_configured" });
+  assert.deepEqual(assessWithdrawalRequest(null),
+    { allowed: false, reason: "invalid_amount" });
+});
