@@ -53,10 +53,14 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         let passwordField = app.secureTextFields["Password"]
         let signInButton = app.buttons["Sign in"]
         let createAccountButton = app.buttons["Create an account"]
+        let legalFooter = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@", "Final Terms and Privacy policies are not published.")
+        ).firstMatch
         XCTAssertTrue(emailField.waitForExistence(timeout: 5))
         XCTAssertTrue(passwordField.exists)
         XCTAssertTrue(signInButton.exists)
         XCTAssertTrue(createAccountButton.exists)
+        XCTAssertTrue(legalFooter.exists)
 
         func scrollUntilHittable(_ element: XCUIElement, description: String) {
             for _ in 0..<6 where !element.isHittable {
@@ -69,6 +73,20 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         scrollUntilHittable(passwordField, description: "Password")
         scrollUntilHittable(signInButton, description: "Sign in")
         scrollUntilHittable(createAccountButton, description: "Create an account")
+        scrollUntilHittable(legalFooter, description: "Terms and privacy status")
+        scrollUntilHittable(createAccountButton, description: "Create an account")
+
+        createAccountButton.tap()
+        let signupTitle = app.descendants(matching: .any)["signupScreenTitle"]
+        let signupNotice = app.descendants(matching: .any)["emailSignupUnavailableNotice"]
+        let exploreButton = app.buttons["Explore the app"]
+        XCTAssertTrue(signupTitle.waitForExistence(timeout: 5))
+        XCTAssertTrue(signupNotice.waitForExistence(timeout: 5))
+        XCTAssertTrue(exploreButton.waitForExistence(timeout: 5))
+        scrollUntilHittable(signupNotice, description: "Signup availability notice")
+        scrollUntilHittable(exploreButton, description: "Explore the app")
+        exploreButton.tap()
+        XCTAssertTrue(app.staticTexts["Your work, in one place."].waitForExistence(timeout: 10))
     }
 
     @MainActor
