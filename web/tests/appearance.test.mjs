@@ -994,6 +994,21 @@ test("native compact Back control keeps a visible outline and 44-point target", 
     "dark Back label meets WCAG AA");
 });
 
+test("native dark Auth title keeps high contrast on the dark canvas", () => {
+  const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
+  const auth = source("../../ios/Cosign/Sources/EmailAuthPreviewView.swift");
+  const title = auth.match(/Text\(screenTitle\)([\s\S]*?)\.accessibilityIdentifier\(showingSignupForm/)?.[1] ?? "";
+  const darkInk = swiftColor(theme, "darkInk");
+  const darkCanvas = swiftColor(theme, "darkCanvas");
+
+  assert.ok(title, "the native Auth title remains available to the audit");
+  assert.match(title, /\.foregroundStyle\(ink\)/);
+  assert.match(auth, /private var ink: Color \{ isDark \? CosignTheme\.darkInk : CosignTheme\.ink \}/);
+  assert.ok(darkInk && darkCanvas);
+  assert.ok(contrastRatio(darkInk, darkCanvas) >= 7,
+    "the dark Auth title stays comfortably above WCAG AA at 17.65:1");
+});
+
 test("native onboarding identity fields keep readable text and visible dark boundaries", () => {
   const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
   const identity = source("../../ios/Cosign/Sources/OnboardingIdentityStepView.swift");

@@ -39,6 +39,7 @@ test("native preview audit exceptions remain tied to explicit WCAG AA theme toke
   assert.match(preview, /private var muted: Color \{ dark \? CosignTheme\.darkMuted : CosignTheme\.muted \}/);
   assert.match(preview, /private var accent: Color \{ dark \? CosignTheme\.darkAppearanceAccent : CosignTheme\.appearanceAccent \}/);
   assert.match(nativeAuth, /private var muted: Color \{ isDark \? CosignTheme\.darkMuted : CosignTheme\.muted \}/);
+  assert.match(nativeAuth, /return "Create an account to start your Creator or Brand setup\."/);
   assert.match(preview, /Text\(pageDescription\)[\s\S]{0,100}\.foregroundStyle\(muted\)/);
   assert.match(nativeAuth, /Text\(recoveryIntro\)[\s\S]{0,100}\.foregroundStyle\(muted\)/);
   assert.match(nativeAuth, /Text\(signupUnavailableDescription\)[\s\S]{0,100}\.foregroundStyle\(muted\)/);
