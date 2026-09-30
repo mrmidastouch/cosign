@@ -4,6 +4,7 @@ import {
   assessWithdrawalRequest,
   creatorPaymentStageFromEvidence,
 } from "../src/lib/payments/policy.ts";
+import { presentPaymentStatus } from "../src/lib/payments/presentation.ts";
 
 const usd = (amountMinor) => ({ amountMinor, currencyCode: "USD" });
 const evidence = (brandSubmittedAt, processorFundsReceivedAt = null, processorClearedAt = null) => ({
@@ -100,4 +101,23 @@ test("withdrawal inputs reject floats, negative amounts, malformed currency, and
     { allowed: false, reason: "minimum_not_configured" });
   assert.deepEqual(assessWithdrawalRequest(null),
     { allowed: false, reason: "invalid_amount" });
+});
+
+test("each founder-specified payment state has distinct, truthful display copy", () => {
+  const statuses = [
+    "scheduled", "payment_due", "awaiting_funding", "pending", "available",
+    "withdrawal_requested", "withdrawal_processing", "withdrawn",
+    "failed_returned_to_brand", "canceled_before_withdrawal", "adjusted", "disputed",
+  ];
+  for (const status of statuses) {
+    const presentation = presentPaymentStatus(status);
+    assert.ok(presentation.title);
+    assert.ok(presentation.detail);
+    assert.ok(["neutral", "positive", "attention"].includes(presentation.tone));
+    assert.doesNotMatch(`${presentation.title} ${presentation.detail}`, /\bpaid\b/i);
+  }
+  assert.match(presentPaymentStatus("awaiting_funding").detail, /not been confirmed/);
+  assert.match(presentPaymentStatus("pending").detail, /not available to withdraw yet/);
+  assert.match(presentPaymentStatus("available").detail, /Funds have cleared/);
+  assert.match(presentPaymentStatus("withdrawn").detail, /confirmed/);
 });
