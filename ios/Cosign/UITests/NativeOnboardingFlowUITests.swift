@@ -104,22 +104,45 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         let navigation = app.buttons["workspaceNavigationMenu"]
         XCTAssertTrue(navigation.waitForExistence(timeout: 5))
         XCTAssertTrue(navigation.isHittable, "The selected destination control stays visible at large text sizes.")
-        navigation.tap()
-        let officeOption = app.buttons["Office"]
-        XCTAssertTrue(officeOption.waitForExistence(timeout: 5))
-        officeOption.tap()
-        XCTAssertTrue(app.staticTexts["Your Creator Office."].waitForExistence(timeout: 5))
-        XCTAssertTrue(navigation.isHittable, "The selected destination stays visible after navigation.")
-        XCTAssertTrue(navigation.label.contains("Office"))
+
+        func selectDestination(_ destination: String, heading: String) {
+            navigation.tap()
+            let option = app.buttons[destination]
+            let menuList = app.collectionViews.firstMatch
+            for _ in 0..<3 where !option.isHittable {
+                if menuList.exists {
+                    menuList.swipeDown()
+                }
+            }
+            XCTAssertTrue(option.waitForExistence(timeout: 5), "The \(destination) menu option should be available.")
+            XCTAssertTrue(option.isHittable, "The \(destination) menu option should be reachable at large text sizes.")
+            option.tap()
+            XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
+            XCTAssertTrue(navigation.isHittable, "The selected destination stays visible after navigation.")
+            XCTAssertTrue(navigation.label.contains(destination))
+        }
+
+        let creatorDestinations = [
+            ("Board", "Find your next opportunity."),
+            ("Community", "Your creator community."),
+            ("Deals", "Your collaborations."),
+            ("Training", "Learn at your own pace."),
+            ("Office", "Your Creator Office.")
+        ]
+        for (destination, heading) in creatorDestinations {
+            selectDestination(destination, heading: heading)
+        }
 
         app.buttons["Brand"].tap()
-        navigation.tap()
-        let inboxOption = app.buttons["Inbox"]
-        XCTAssertTrue(inboxOption.waitForExistence(timeout: 5))
-        inboxOption.tap()
-        XCTAssertTrue(app.staticTexts["Conversations with context."].waitForExistence(timeout: 5))
-        XCTAssertTrue(navigation.isHittable, "The selected destination stays visible after navigation.")
-        XCTAssertTrue(navigation.label.contains("Inbox"))
+        let brandDestinations = [
+            ("Campaigns", "Campaigns and reviews."),
+            ("Creators", "Discover creators."),
+            ("Contracts", "Contracts, kept in context."),
+            ("Inbox", "Conversations with context.")
+        ]
+        for (destination, heading) in brandDestinations {
+            selectDestination(destination, heading: heading)
+        }
     }
 
     @MainActor
