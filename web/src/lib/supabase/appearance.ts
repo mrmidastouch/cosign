@@ -36,11 +36,37 @@ export async function saveAppearance(
     throw new Error("Invalid appearance choice.");
   }
   const userId = await currentUserId(client);
+
+  const updateOwnedPreference = async () => {
+    const { data, error } = await client
+      .from("user_preferences")
+      .update({ appearance })
+      .eq("user_id", userId)
+      .select("appearance")
+      .maybeSingle();
+    if (error) throw error;
+    if (data && data.appearance !== appearance) {
+      throw new Error("Appearance preference was not confirmed by the server.");
+    }
+    return (data?.appearance as Appearance | null | undefined) ?? null;
+  };
+
+  const updated = await updateOwnedPreference();
+  if (updated) return updated;
+
   const { data, error } = await client
     .from("user_preferences")
-    .upsert({ user_id: userId, appearance }, { onConflict: "user_id" })
+    .insert({ user_id: userId, appearance })
     .select("appearance")
     .single();
+
+  if (error?.code === "23505") {
+    // Another device may have created the first preference after our update
+    // returned no row. Reapply this owner's selection without rewriting the
+    // owner key; the table intentionally grants UPDATE only on appearance.
+    const racedUpdate = await updateOwnedPreference();
+    if (racedUpdate) return racedUpdate;
+  }
   if (error) throw error;
   if (!data || data.appearance !== appearance) {
     throw new Error("Appearance preference was not confirmed by the server.");

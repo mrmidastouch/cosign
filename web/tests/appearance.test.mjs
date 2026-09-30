@@ -89,27 +89,127 @@ test("appearance reads only the signed-in owner's preference", async () => {
   });
 });
 
-test("appearance save requires a confirmed matching server value", async () => {
+test("appearance update changes only the owner's preference value", async () => {
   let write;
-  let returned = "light";
   const client = {
     auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) },
-    from: (table) => ({ upsert: (payload, options) => {
-      write = { table, payload, options };
-      return { select: () => ({ single: async () => ({
-        data: { appearance: returned }, error: null,
-      }) }) };
-    } }),
+    from: (table) => ({
+      update: (payload) => ({
+        eq: (key, value) => ({
+          select: (columns) => ({ maybeSingle: async () => {
+            write = { table, payload, key, value, columns };
+            return { data: { appearance: "light" }, error: null };
+          } }),
+        }),
+      }),
+      insert: () => { throw new Error("existing preference must not be inserted"); },
+    }),
   };
   assert.equal(await saveAppearance(client, "light"), "light");
   assert.deepEqual(write, {
     table: "user_preferences",
-    payload: { user_id: userId, appearance: "light" },
-    options: { onConflict: "user_id" },
+    payload: { appearance: "light" },
+    key: "user_id",
+    value: userId,
+    columns: "appearance",
   });
-  returned = "dark";
-  await assert.rejects(saveAppearance(client, "light"), /not confirmed/);
   await assert.rejects(saveAppearance(client, "unknown"), /Invalid/);
+});
+
+test("first appearance save inserts the owner row when no preference exists", async () => {
+  const operations = [];
+  let storedAppearance;
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) },
+    from: (table) => ({
+      update: (payload) => ({
+        eq: () => ({
+          select: () => ({ maybeSingle: async () => {
+            operations.push(["update", table, payload]);
+            return { data: null, error: null };
+          } }),
+        }),
+      }),
+      insert: (payload) => ({
+        select: () => ({ single: async () => {
+          operations.push(["insert", table, payload]);
+          storedAppearance = payload.appearance;
+          return { data: { appearance: storedAppearance }, error: null };
+        } }),
+      }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({
+        data: { appearance: storedAppearance }, error: null,
+      }) }) }),
+    }),
+  };
+  assert.equal(await saveAppearance(client, "system"), "system");
+  assert.deepEqual(operations, [
+    ["update", "user_preferences", { appearance: "system" }],
+    ["insert", "user_preferences", { user_id: userId, appearance: "system" }],
+  ]);
+  assert.equal(await loadAppearance(client), "system");
+});
+
+test("first appearance save retries an owner update when another device wins the insert race", async () => {
+  let updateCount = 0;
+  let insertPayload;
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) },
+    from: (table) => ({
+      update: (payload) => ({
+        eq: (key, value) => ({
+          select: (columns) => ({ maybeSingle: async () => {
+            assert.equal(table, "user_preferences");
+            assert.deepEqual(payload, { appearance: "dark" });
+            assert.equal(key, "user_id");
+            assert.equal(value, userId);
+            assert.equal(columns, "appearance");
+            updateCount += 1;
+            return updateCount === 1
+              ? { data: null, error: null }
+              : { data: { appearance: "dark" }, error: null };
+          } }),
+        }),
+      }),
+      insert: (payload) => ({
+        select: () => ({ single: async () => {
+          insertPayload = payload;
+          return { data: null, error: { code: "23505", message: "duplicate key" } };
+        } }),
+      }),
+    }),
+  };
+  assert.equal(await saveAppearance(client, "dark"), "dark");
+  assert.equal(updateCount, 2);
+  assert.deepEqual(insertPayload, { user_id: userId, appearance: "dark" });
+});
+
+test("appearance save rejects a different server-confirmed value", async () => {
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) },
+    from: () => ({
+      update: () => ({
+        eq: () => ({
+          select: () => ({ maybeSingle: async () => ({
+            data: { appearance: "dark" }, error: null,
+          }) }),
+        }),
+      }),
+    }),
+  };
+  await assert.rejects(saveAppearance(client, "light"), /not confirmed/);
+});
+
+test("native appearance writes respect the user_preferences least-privilege grants", () => {
+  const nativeService = source("../../ios/Cosign/Sources/AppearancePreferenceService.swift");
+  const identityMigration = source("../../supabase/migrations/20260924141354_identity_foundation.sql");
+  assert.match(nativeService, /\.update\(AppearanceUpdate\(appearance: appearance\)\)/);
+  assert.match(nativeService, /\.eq\("user_id", value: userID\.uuidString\)/);
+  assert.match(nativeService, /\.insert\(AppearancePayload\(user_id: user\.id, appearance: appearance\)\)/);
+  assert.doesNotMatch(nativeService, /\.upsert\(/,
+    "the native client must not update the user_id conflict key");
+  assert.match(identityMigration, /grant insert \(user_id, appearance\), update \(appearance\)/,
+    "the preference update stays limited to the appearance column");
 });
 
 test("device appearance can be saved and restored as the account preference", async () => {
@@ -117,12 +217,19 @@ test("device appearance can be saved and restored as the account preference", as
   const client = {
     auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) },
     from: () => ({
-      upsert: (payload) => {
-        storedAppearance = payload.appearance;
-        return { select: () => ({ single: async () => ({
-          data: { appearance: storedAppearance }, error: null,
-        }) }) };
-      },
+      update: (payload) => ({
+        eq: () => ({
+          select: () => ({ maybeSingle: async () => ({
+            data: storedAppearance == null ? null : { appearance: payload.appearance }, error: null,
+          }) }),
+        }),
+      }),
+      insert: (payload) => ({
+        select: () => ({ single: async () => {
+          storedAppearance = payload.appearance;
+          return { data: { appearance: storedAppearance }, error: null };
+        } }),
+      }),
       select: () => ({ eq: () => ({ maybeSingle: async () => ({
         data: { appearance: storedAppearance }, error: null,
       }) }) }),

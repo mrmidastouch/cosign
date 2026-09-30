@@ -13,6 +13,7 @@
     "test:signup": "bash scripts/test-signup-identity.sh",
     "test:local-email-auth": "node scripts/test-local-email-auth.mjs",
     "test:local-profile-media": "node --experimental-strip-types scripts/test-local-profile-media.mjs",
+    "test:local-appearance": "node --experimental-strip-types scripts/test-local-appearance-preferences.mjs",
     "test:drafts": "bash scripts/test-onboarding-drafts.sh",
     "test:autosave": "node --experimental-strip-types --test tests/draft-autosave.test.mjs",
     "test:email-auth": "node --experimental-strip-types --test tests/email-auth.test.mjs",
