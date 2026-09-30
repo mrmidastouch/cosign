@@ -214,6 +214,41 @@ end;
 $$;
 reset role;
 
+-- The submission transaction must fail if a Creator provides only one of a
+-- required pair. A second Creator keeps this negative case independent from
+-- the successful two-account submission below.
+select set_config('request.jwt.claim.sub',
+  '00000000-0000-0000-0000-000000000001', false);
+set role authenticated;
+do $$
+declare
+  v_campaign uuid := current_setting('cosign.test.required_accounts_campaign')::uuid;
+  v_version integer := current_setting('cosign.test.required_accounts_version')::integer;
+begin
+  begin
+    perform public.submit_campaign_application(
+      v_campaign, v_version,
+      array['30000000-0000-0000-0000-000000000001'::uuid],
+      'One Shop account', 'd2000000-0000-0000-0000-000000000002'
+    );
+    set constraints campaign_application_account_requirements_check immediate;
+    raise exception 'application missing its required second account was accepted'
+      using errcode = 'PT000';
+  exception when sqlstate '22023' then null;
+  end;
+  set constraints campaign_application_account_requirements_check deferred;
+  if exists (
+    select 1 from public.campaign_applications application
+    where application.campaign_id = v_campaign
+      and application.campaign_version = v_version
+      and application.creator_user_id = '00000000-0000-0000-0000-000000000001'
+  ) then
+    raise exception 'incomplete account-pair application persisted after rejection';
+  end if;
+end;
+$$;
+reset role;
+
 select set_config('request.jwt.claim.sub',
   '00000000-0000-0000-0000-000000000005', false);
 set role authenticated;
