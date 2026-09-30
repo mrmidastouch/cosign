@@ -349,6 +349,25 @@ test("Creator Board search focus ring meets non-text contrast in light and dark 
   }
 });
 
+test("Creator and Brand identity keyboard focus rings meet contrast across light and dark surfaces", () => {
+  const focusRule = cssRule(".identity-step__field input:focus-visible");
+  assert.match(focusRule, /outline:\s*3px solid var\(--identity-focus\)/);
+  assert.match(focusRule, /outline-offset:\s*2px/);
+
+  const themes = [
+    ["light", cssRule(".identity-step"), ["#ffffff", "#f7f6fb", "#e9e2fa"]],
+    ["dark", cssRule(".identity-step--dark"), ["#24212b", "#0e0d12", "#28203e"]],
+  ];
+  for (const [name, rule, backgrounds] of themes) {
+    const focus = declaredToken(rule, "--identity-focus");
+    assert.ok(focus, `${name} identity focus color is defined`);
+    for (const background of backgrounds) {
+      assert.ok(contrastRatio(focus, background) >= 3,
+        `${name} identity focus ring meets non-text contrast against ${background}`);
+    }
+  }
+});
+
 test("dark workspace action and category colors keep readable foreground contrast", () => {
   const darkTokens = cssRule(".role-desk--dark");
   const card = declaredToken(darkTokens, "--desk-card-surface");
