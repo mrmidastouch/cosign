@@ -66,6 +66,11 @@ test("native preview audit exceptions remain tied to explicit WCAG AA theme toke
       }
     }
   }
+
+  assert.ok(contrastRatio(color("darkMuted"), color("darkCanvas")) >= 9.7,
+    "dark auth helper copy remains at least 9.7:1 on the dark canvas");
+  assert.ok(contrastRatio(color("darkMuted"), color("darkSurface")) >= 7.9,
+    "dark auth helper copy remains at least 7.9:1 on dark cards");
 });
 
 test("native campaign action labels remain readable when disabled in both appearances", () => {
