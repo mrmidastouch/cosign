@@ -44,6 +44,7 @@ struct CampaignDraftContent {
     var dueAt: String? = nil
     var examples: [CampaignDraftExample] = []
     var deliverableItems: [CampaignDeliverableDefinition] = []
+    var requiredTwoAccountPlatforms: [CosignSocialPlatform] = []
 
     fileprivate var payload: JSONObject {
         [
@@ -67,7 +68,10 @@ struct CampaignDraftContent {
                     "title": .string(item.title),
                     "instructions": item.instructions.map(AnyJSON.string) ?? .null
                 ])
-            })
+            }),
+            "p_required_two_account_platforms": .array(
+                requiredTwoAccountPlatforms.map { .string($0.rawValue) }
+            )
         ]
     }
 }
@@ -161,7 +165,7 @@ enum CampaignDraftService {
         fields: ShopCampaignDraftFields
     ) async throws -> Int {
         try await save(
-            operation: "save_shop_campaign_draft_with_deliverables",
+            operation: "save_shop_campaign_draft_with_account_requirements",
             campaignID: campaignID,
             expectedVersion: expectedVersion,
             requestID: requestID,
@@ -178,7 +182,7 @@ enum CampaignDraftService {
         fields: UGCCampaignDraftFields
     ) async throws -> Int {
         try await save(
-            operation: "save_ugc_campaign_draft_with_deliverables",
+            operation: "save_ugc_campaign_draft_with_account_requirements",
             campaignID: campaignID,
             expectedVersion: expectedVersion,
             requestID: requestID,
@@ -195,7 +199,7 @@ enum CampaignDraftService {
         fields: MetaAdsCampaignDraftFields
     ) async throws -> Int {
         try await save(
-            operation: "save_meta_ads_campaign_draft_with_deliverables",
+            operation: "save_meta_ads_campaign_draft_with_account_requirements",
             campaignID: campaignID,
             expectedVersion: expectedVersion,
             requestID: requestID,

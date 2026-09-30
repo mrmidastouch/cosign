@@ -141,6 +141,13 @@ export function CreatorDealWorkspaceView({ dealId, userId, chatReady, roomReady,
           {workspace.account_requirements && <div className="creator-workspace__field">
             <h3>Account requirements</h3><p>{workspace.account_requirements}</p>
           </div>}
+          {workspace.required_two_account_platforms.length > 0 && <div className="creator-workspace__field">
+            <h3>Required verified accounts</h3>
+            <p>Two accounts each on {workspace.required_two_account_platforms.map((platform) => ({
+              tiktok: "TikTok", tiktok_shop: "TikTok Shop", instagram: "Instagram",
+              facebook: "Facebook", youtube: "YouTube",
+            })[platform]).join(", ")}.</p>
+          </div>}
           {workspace.due_at && <div className="creator-workspace__field">
             <h3>Campaign due date</h3>
             <p>{new Date(workspace.due_at).toLocaleDateString(undefined,

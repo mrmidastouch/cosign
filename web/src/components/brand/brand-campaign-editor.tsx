@@ -11,12 +11,27 @@ import {
 } from "@/lib/supabase/publish-public-campaign";
 import { ShopProductGallery } from "./shop-product-gallery";
 import { BrandCampaignIntakeControl } from "./brand-campaign-intake-control";
+import type { SocialPlatform } from "@/lib/supabase/applications";
 
 const kinds: { kind: CampaignType; label: string }[] = [
   { kind: "tiktok_shop", label: "TikTok Shop" },
   { kind: "ugc", label: "UGC" },
   { kind: "meta_ads", label: "Meta Ads" },
 ];
+
+const platformLabels: Record<SocialPlatform, string> = {
+  tiktok: "TikTok", tiktok_shop: "TikTok Shop", instagram: "Instagram",
+  facebook: "Facebook", youtube: "YouTube",
+};
+
+function multiAccountPlatformOptions(form: CampaignDraftForm): SocialPlatform[] {
+  if (form.kind === "tiktok_shop") return ["tiktok_shop"];
+  if (form.kind === "meta_ads") return ["instagram", "facebook"];
+  const required = form.requiredPlatform.trim().toLowerCase()
+    .replace(/^tiktok shop$/, "tiktok_shop") as SocialPlatform;
+  const all: SocialPlatform[] = ["tiktok", "tiktok_shop", "instagram", "facebook", "youtube"];
+  return all.includes(required) ? [required] : all;
+}
 
 function errorMessage(cause: unknown): string {
   if (typeof cause === "object" && cause !== null && "code" in cause) {
@@ -289,6 +304,20 @@ export function BrandCampaignEditor({ snapshot, workspaceId, brandName, appearan
             </button>
           </section>
           {text("accountRequirements", "Required account or platform")}
+          <section className="campaign-editor__account-rule" aria-labelledby="account-rule-heading">
+            <h3 id="account-rule-heading">Require two accounts from a platform</h3>
+            <p>Choose a platform only when this brief requires two distinct, verified accounts. Creators must select both to apply.</p>
+            <div role="group" aria-label="Platforms requiring two accounts">
+              {multiAccountPlatformOptions(form).map((platform) => <label key={platform}>
+                <input type="checkbox"
+                  checked={form.requiredTwoAccountPlatforms.includes(platform)}
+                  onChange={(event) => set("requiredTwoAccountPlatforms", event.target.checked
+                    ? [...form.requiredTwoAccountPlatforms, platform]
+                    : form.requiredTwoAccountPlatforms.filter((item) => item !== platform))} />
+                <span>{platformLabels[platform]}</span>
+              </label>)}
+            </div>
+          </section>
           <Field label="Campaign due date">
             <input type="datetime-local" value={form.dueAt}
               onChange={(event) => set("dueAt", event.target.value)} />

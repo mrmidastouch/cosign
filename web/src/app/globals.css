@@ -1262,6 +1262,12 @@ h2 { margin: 12px 0 34px; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.0
 .campaign-editor__media-retry button { min-height: 44px; padding: 7px 12px; border: 1px solid var(--editor-control-border); border-radius: 9px; background: var(--editor-subtle); color: var(--editor-accent); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .campaign-editor__example { margin: 0 0 13px; padding: 17px 17px 2px; border: 1px solid var(--editor-border); border-radius: 14px; background: var(--editor-surface); }
 .campaign-editor__deliverables { margin: 18px 0; padding: 16px; border: 1px solid var(--editor-border); border-radius: 15px; background: var(--editor-subtle); }
+.campaign-editor__account-rule { margin: 18px 0; padding: 16px; border: 1px solid var(--editor-border); border-radius: 15px; background: var(--editor-subtle); }
+.campaign-editor__account-rule h3 { margin: 0 0 6px; font-size: 15px; }
+.campaign-editor__account-rule p { margin: 0 0 12px; color: var(--editor-muted); font-size: 12px; line-height: 1.5; }
+.campaign-editor__account-rule [role="group"] { display: flex; flex-wrap: wrap; gap: 8px; }
+.campaign-editor__account-rule label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--editor-border); border-radius: 999px; background: var(--editor-surface); font-size: 13px; }
+.campaign-editor__account-rule input { accent-color: #7455ee; }
 .campaign-editor__deliverables > h3 { margin: 0 0 6px; font-size: 15px; }
 .campaign-editor__deliverables > p { margin: 0 0 14px; color: var(--editor-muted); font-size: 12px; line-height: 1.5; }
 .campaign-editor__deliverables h4 { margin: 0 0 10px; font-size: 13px; }

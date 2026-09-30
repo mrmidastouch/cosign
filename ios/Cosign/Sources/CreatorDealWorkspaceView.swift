@@ -155,6 +155,11 @@ struct CreatorDealWorkspaceView: View {
             if let accounts = nonempty(workspace.account_requirements) {
                 labeled("Account requirements", value: accounts)
             }
+            if let platforms = workspace.required_two_account_platforms,
+               !platforms.isEmpty {
+                labeled("Required verified accounts", value:
+                    "Two accounts each on " + platforms.map(socialPlatformLabel).joined(separator: ", ") + ".")
+            }
             if let dueAt = workspace.due_at,
                let date = CreatorDealWorkspaceService.dateLabel(dueAt) {
                 labeled("Campaign due date", value: date)
@@ -284,6 +289,16 @@ struct CreatorDealWorkspaceView: View {
         case .tiktokShop: "TikTok Shop"
         case .ugc: "UGC"
         case .metaAds: "Meta Ads"
+        }
+    }
+
+    private func socialPlatformLabel(_ platform: CosignSocialPlatform) -> String {
+        switch platform {
+        case .tiktok: "TikTok"
+        case .tiktokShop: "TikTok Shop"
+        case .instagram: "Instagram"
+        case .facebook: "Facebook"
+        case .youtube: "YouTube"
         }
     }
 

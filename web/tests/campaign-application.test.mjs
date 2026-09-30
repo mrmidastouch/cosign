@@ -3,7 +3,7 @@ import test from "node:test";
 import { CampaignApplicationSession } from "../src/lib/campaign-application-session.ts";
 import {
   eligibleApplicationAccounts, hasDuplicateApplicationPlatforms,
-  wouldDuplicateApplicationPlatform,
+  missingRequiredAccountPairs, wouldDuplicateApplicationPlatform,
 } from "../src/lib/campaign-application-eligibility.ts";
 import {
   getApplicationReceipt, submitCampaignApplication,
@@ -103,10 +103,11 @@ test("eligibility uses only provider verified accounts of the required type", ()
     ugc: { required_platform: null } }, connections).accountRequired, false);
 });
 
-test("applications allow different platforms but never duplicate a platform", () => {
+test("applications allow different platforms and only the required platform pair", () => {
   const accounts = [
     { id: "instagram-one", platform: "instagram" },
     { id: "instagram-two", platform: "instagram" },
+    { id: "instagram-three", platform: "instagram" },
     { id: "tiktok-one", platform: "tiktok" },
   ];
   assert.equal(hasDuplicateApplicationPlatforms(
@@ -117,6 +118,18 @@ test("applications allow different platforms but never duplicate a platform", ()
     ["instagram-one"], "instagram-two", accounts), true);
   assert.equal(wouldDuplicateApplicationPlatform(
     ["instagram-one"], "tiktok-one", accounts), false);
+  assert.equal(hasDuplicateApplicationPlatforms(
+    ["instagram-one", "instagram-two"], accounts, ["instagram"]), false);
+  assert.equal(wouldDuplicateApplicationPlatform(
+    ["instagram-one"], "instagram-two", accounts, ["instagram"]), false);
+  assert.equal(wouldDuplicateApplicationPlatform(
+    ["instagram-one", "instagram-two"], "instagram-three", accounts, ["instagram"]), true);
+  assert.deepEqual(missingRequiredAccountPairs(
+    ["instagram-one"], accounts, ["instagram"]), ["instagram"]);
+  assert.deepEqual(missingRequiredAccountPairs(
+    ["instagram-one", "instagram-two"], accounts, ["instagram"]), []);
+  assert.equal(hasDuplicateApplicationPlatforms(
+    ["instagram-one", "instagram-two", "instagram-three"], accounts, ["instagram"]), true);
 });
 
 test("submission and own receipt call only the narrow authenticated RPCs", async () => {

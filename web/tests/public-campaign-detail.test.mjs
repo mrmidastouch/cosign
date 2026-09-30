@@ -25,7 +25,8 @@ test("public detail requests only the selected campaign and checks the response"
     request = { name, args };
     return { data: detail, error: null };
   } };
-  assert.equal(await getPublicCampaignDetail(client, id.toUpperCase()), detail);
+  const loaded = await getPublicCampaignDetail(client, id.toUpperCase());
+  assert.deepEqual(loaded, { ...detail, required_two_account_platforms: [] });
   assert.deepEqual(request, { name: "get_public_campaign_detail", args: { p_campaign_id: id } });
   assert.equal(await getPublicCampaignDetail(client, "not-a-uuid"), null);
   const missing = { rpc: async () => ({ data: null, error: null }) };
@@ -36,6 +37,15 @@ test("public detail requests only the selected campaign and checks the response"
     data: { ...detail, deliverable_items: [{ id: "bad", title: "Broken" }] }, error: null,
   }) };
   await assert.rejects(getPublicCampaignDetail(malformedChecklist, id), /not confirmed/);
+  const malformedRequirement = { rpc: async () => ({
+    data: { ...detail, required_two_account_platforms: ["instagram", "instagram"] }, error: null,
+  }) };
+  await assert.rejects(getPublicCampaignDetail(malformedRequirement, id), /not confirmed/);
+  const pinnedPair = { rpc: async () => ({
+    data: { ...detail, required_two_account_platforms: ["instagram"] }, error: null,
+  }) };
+  assert.deepEqual((await getPublicCampaignDetail(pinnedPair, id)).required_two_account_platforms,
+    ["instagram"]);
 });
 
 test("public detail signs only matching Brand and registered Shop paths", async () => {

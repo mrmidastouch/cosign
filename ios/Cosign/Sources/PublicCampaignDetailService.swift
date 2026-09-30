@@ -55,6 +55,7 @@ struct PublicCampaignDetail: Decodable {
     let requirements: String?
     let deliverables_summary: String?
     let deliverable_items: [PublicCampaignDeliverable]
+    let required_two_account_platforms: [CosignSocialPlatform]?
     let rights_summary: String?
     let account_requirements: String?
     let flat_pay_minor: Int?

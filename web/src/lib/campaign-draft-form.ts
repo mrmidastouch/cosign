@@ -1,6 +1,7 @@
 import type {
   CampaignDraftExample, CampaignSnapshot, CampaignType, SaveCampaignDraftInput,
 } from "./supabase/campaigns";
+import type { SocialPlatform } from "./supabase/applications";
 import { currencyFractionDigits, minorCurrencyToInput } from "./money-format.mjs";
 
 export type CampaignDraftForm = {
@@ -10,6 +11,7 @@ export type CampaignDraftForm = {
   requirements: string;
   deliverablesSummary: string;
   deliverableItems: { id: string; title: string; instructions: string }[];
+  requiredTwoAccountPlatforms: SocialPlatform[];
   rightsSummary: string;
   accountRequirements: string;
   flatPay: string;
@@ -51,6 +53,7 @@ export function formFromSnapshot(snapshot: CampaignSnapshot): CampaignDraftForm 
     deliverableItems: (version.deliverable_items ?? []).map((item) => ({
       id: item.id, title: item.title, instructions: item.instructions ?? "",
     })),
+    requiredTwoAccountPlatforms: version.required_two_account_platforms ?? [],
     rightsSummary: version.rights_summary ?? "",
     accountRequirements: version.account_requirements ?? "",
     flatPay: minorCurrencyToInput(version.flat_pay_minor, version.currency_code ?? "USD"),
@@ -119,6 +122,10 @@ function optionalHttp(value: string, label: string): void {
 export function saveInputFromForm(
   campaignId: string, expectedVersion: number, requestId: string, form: CampaignDraftForm,
 ): SaveCampaignDraftInput {
+  if (form.requiredTwoAccountPlatforms.length > 5 ||
+      new Set(form.requiredTwoAccountPlatforms).size !== form.requiredTwoAccountPlatforms.length) {
+    throw new Error("Choose each platform requiring two accounts once.");
+  }
   const examples: CampaignDraftExample[] = form.examples.map((example) => ({
     url: example.url.trim(), note: example.note.trim(),
   }));
@@ -161,16 +168,27 @@ export function saveInputFromForm(
       commissionTerms: form.commissionTerms, productTerms: form.productTerms,
       reimbursementTerms: form.reimbursementTerms,
       dueAt: dueAt?.toISOString() ?? null, examples, deliverableItems,
+      requiredTwoAccountPlatforms: [...form.requiredTwoAccountPlatforms],
     },
   };
   switch (form.kind) {
     case "tiktok_shop":
+      if (form.requiredTwoAccountPlatforms.some((platform) => platform !== "tiktok_shop")) {
+        throw new Error("TikTok Shop briefs can require two TikTok Shop accounts only.");
+      }
       optionalHttp(form.shopProductUrl, "Shop product URL");
       optionalHttp(form.productVideoUrl, "Product video URL");
       return { ...base, kind: form.kind, productName: form.productName,
         shopProductUrl: form.shopProductUrl, productVideoUrl: form.productVideoUrl,
         productImagePaths: [...form.productImagePaths] };
     case "ugc": {
+      const knownPlatforms: SocialPlatform[] = ["tiktok", "tiktok_shop", "instagram", "facebook", "youtube"];
+      const required = form.requiredPlatform.trim().toLowerCase()
+        .replace(/^tiktok shop$/, "tiktok_shop");
+      if (form.requiredTwoAccountPlatforms.some((platform) =>
+        !knownPlatforms.includes(platform) || (required && required !== platform))) {
+        throw new Error("The two-account requirement must match the UGC required platform.");
+      }
       const revisionRounds = form.revisionRounds.trim();
       if (revisionRounds && !/^\d+$/.test(revisionRounds)) {
         throw new Error("Revision rounds must be a whole number.");
@@ -180,6 +198,10 @@ export function saveInputFromForm(
         revisionRounds: revisionRounds ? Number(revisionRounds) : null };
     }
     case "meta_ads": {
+      if (form.requiredTwoAccountPlatforms.some((platform) =>
+        platform !== "instagram" && platform !== "facebook")) {
+        throw new Error("Meta Ads briefs can require two Instagram or Facebook accounts.");
+      }
       const adCurrency = form.adBudgetCurrencyCode.trim().toUpperCase();
       if (!/^[A-Z]{3}$/.test(adCurrency)) {
         throw new Error("Ad budget currency needs a three-letter code.");

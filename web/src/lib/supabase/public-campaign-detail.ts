@@ -3,6 +3,7 @@ import type { Database } from "./database.types";
 import type {
   CampaignApplicationIntake, CampaignDeliverableItem, CampaignType,
 } from "./campaigns";
+import type { SocialPlatform } from "./applications";
 
 export type PublicCampaignDetail = {
   campaign_id: string;
@@ -20,6 +21,7 @@ export type PublicCampaignDetail = {
   requirements: string | null;
   deliverables_summary: string | null;
   deliverable_items: CampaignDeliverableItem[];
+  required_two_account_platforms: SocialPlatform[];
   rights_summary: string | null;
   account_requirements: string | null;
   flat_pay_minor: number | null;
@@ -87,10 +89,16 @@ export async function getPublicCampaignDetail(
       || !Number.isInteger(data.published_version)
       || !["tiktok_shop", "ugc", "meta_ads"].includes(data.campaign_type)
       || !Array.isArray(data.deliverable_items) || data.deliverable_items.length > 50
-      || !data.deliverable_items.every(isDeliverableItem)) {
+      || !data.deliverable_items.every(isDeliverableItem)
+      || !Array.isArray(data.required_two_account_platforms ?? [])
+      || (data.required_two_account_platforms ?? []).length > 5
+      || new Set(data.required_two_account_platforms ?? []).size !==
+        (data.required_two_account_platforms ?? []).length
+      || !(data.required_two_account_platforms ?? []).every((platform) =>
+        ["tiktok", "tiktok_shop", "instagram", "facebook", "youtube"].includes(platform))) {
     throw new Error("Published campaign detail was not confirmed by the server.");
   }
-  return data;
+  return { ...data, required_two_account_platforms: data.required_two_account_platforms ?? [] };
 }
 
 export async function getPublicCampaignDetailMedia(

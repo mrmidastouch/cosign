@@ -22,6 +22,7 @@ private struct CampaignEditorForm: Equatable {
     var productTerms = ""
     var reimbursementTerms = ""
     var deliverableItems: [CampaignDeliverableDefinition] = []
+    var requiredTwoAccountPlatforms: [CosignSocialPlatform] = []
     var hasDueDate = false
     var dueDate = Date()
     var examples = Array(repeating: CampaignEditorExample(), count: 3)
@@ -47,6 +48,7 @@ private struct CampaignEditorForm: Equatable {
         requirements = version.requirements ?? ""
         deliverablesSummary = version.deliverables_summary ?? ""
         deliverableItems = version.deliverable_items
+        requiredTwoAccountPlatforms = version.required_two_account_platforms ?? []
         rightsSummary = version.rights_summary ?? ""
         accountRequirements = version.account_requirements ?? ""
         currencyCode = version.currency_code ?? "USD"
@@ -455,6 +457,7 @@ struct BrandCampaignDraftEditorView: View {
             area("Deliverables overview", text: $form.deliverablesSummary)
             deliverableItemsEditor
             field("Required account or platform", text: $form.accountRequirements)
+            multiAccountRequirementEditor
             Toggle("Set campaign due date", isOn: $form.hasDueDate)
                 .tint(CosignTheme.purple)
             if form.hasDueDate {
@@ -464,6 +467,59 @@ struct BrandCampaignDraftEditorView: View {
             area("Rights summary", text: $form.rightsSummary)
             area("Other requirements", text: $form.requirements)
             area("Campaign brief", text: $form.brief)
+        }
+    }
+
+    private var multiAccountRequirementEditor: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Require two accounts from a platform")
+                .font(.headline).foregroundStyle(ink)
+            Text("Choose a platform only when this brief requires two distinct, verified accounts. Creators must select both to apply.")
+                .font(.footnote).foregroundStyle(muted)
+            ForEach(multiAccountPlatformOptions, id: \.self) { platform in
+                Toggle(isOn: Binding(
+                    get: { form.requiredTwoAccountPlatforms.contains(platform) },
+                    set: { enabled in
+                        if enabled && !form.requiredTwoAccountPlatforms.contains(platform) {
+                            form.requiredTwoAccountPlatforms.append(platform)
+                        } else if !enabled {
+                            form.requiredTwoAccountPlatforms.removeAll { $0 == platform }
+                        }
+                    }
+                )) {
+                    Text(platformLabel(platform))
+                }
+                .tint(CosignTheme.purple)
+            }
+        }
+        .padding(14)
+        .background(CosignTheme.selectionSurface(isDark: dark),
+                    in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var multiAccountPlatformOptions: [CosignSocialPlatform] {
+        switch kind {
+        case .tiktokShop:
+            return [.tiktokShop]
+        case .metaAds:
+            return [.instagram, .facebook]
+        case .ugc:
+            let raw = form.requiredPlatform.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalized = raw.lowercased() == "tiktok shop" ? "tiktok_shop" : raw.lowercased()
+            if let required = CosignSocialPlatform(rawValue: normalized) {
+                return [required]
+            }
+            return [.tiktok, .tiktokShop, .instagram, .facebook, .youtube]
+        }
+    }
+
+    private func platformLabel(_ platform: CosignSocialPlatform) -> String {
+        switch platform {
+        case .tiktok: "TikTok"
+        case .tiktokShop: "TikTok Shop"
+        case .instagram: "Instagram"
+        case .facebook: "Facebook"
+        case .youtube: "YouTube"
         }
     }
 
@@ -989,6 +1045,28 @@ struct BrandCampaignDraftEditorView: View {
         guard value.examples.count == 3 else {
             throw CampaignEditorError.invalid("Three video example fields are required.")
         }
+        guard value.requiredTwoAccountPlatforms.count <= 5,
+              Set(value.requiredTwoAccountPlatforms).count == value.requiredTwoAccountPlatforms.count else {
+            throw CampaignEditorError.invalid("Choose each platform requiring two accounts once.")
+        }
+        let supportedPlatforms: Set<CosignSocialPlatform>
+        switch kind {
+        case .tiktokShop:
+            supportedPlatforms = [.tiktokShop]
+        case .metaAds:
+            supportedPlatforms = [.instagram, .facebook]
+        case .ugc:
+            let raw = value.requiredPlatform.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalized = raw.lowercased() == "tiktok shop" ? "tiktok_shop" : raw.lowercased()
+            if let required = CosignSocialPlatform(rawValue: normalized) {
+                supportedPlatforms = [required]
+            } else {
+                supportedPlatforms = [.tiktok, .tiktokShop, .instagram, .facebook, .youtube]
+            }
+        }
+        guard Set(value.requiredTwoAccountPlatforms).isSubset(of: supportedPlatforms) else {
+            throw CampaignEditorError.invalid("The two-account requirement must match this campaign's eligible platforms.")
+        }
         for (index, example) in value.examples.enumerated() {
             try optionalHTTP(example.url, label: "Video example \(index + 1)")
         }
@@ -1029,6 +1107,8 @@ struct BrandCampaignDraftEditorView: View {
                 instructions: instructions.isEmpty ? nil : instructions
             )
         }
+        content.requiredTwoAccountPlatforms = value.requiredTwoAccountPlatforms
+            .sorted { $0.rawValue < $1.rawValue }
         switch kind {
         case .tiktokShop:
             try optionalHTTP(value.shopProductURL, label: "Shop product URL")

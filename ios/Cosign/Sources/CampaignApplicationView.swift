@@ -50,7 +50,12 @@ struct CampaignApplicationView: View {
     }
 
     private var accountRequired: Bool {
-        detail.campaign_type != .ugc || requiredPlatform != nil
+        detail.campaign_type != .ugc || requiredPlatform != nil ||
+            !(detail.required_two_account_platforms ?? []).isEmpty
+    }
+
+    private var requiredTwoAccountPlatforms: [CosignSocialPlatform] {
+        detail.required_two_account_platforms ?? []
     }
 
     private var eligibleConnections: [CreatorSocialConnection] {
@@ -70,7 +75,8 @@ struct CampaignApplicationView: View {
 
     private var canSubmit: Bool {
         !loading && !loadError && !sending && pending == nil && receipt == nil
-            && ruleAvailable && !hasDuplicateSelectedPlatforms
+            && ruleAvailable && !hasExceededPlatformLimit
+            && missingRequiredPlatforms.isEmpty
             && (!accountRequired || !selectedIDs.isEmpty)
             && CampaignIntakePresentation.isOpen(
                 detail.application_intake, closesAt: detail.applications_close_at
@@ -147,15 +153,19 @@ struct CampaignApplicationView: View {
                             }
                             .frame(minHeight: 45)
                         }
-                        .disabled(sending || pending != nil)
-                        .disabled(!selectedIDs.contains(connection.id)
-                            && isPlatformAlreadySelected(connection.platform))
+                        .disabled(sending || pending != nil ||
+                            (!selectedIDs.contains(connection.id)
+                             && isPlatformAtLimit(connection.platform)))
                         .foregroundStyle(CosignTheme.purple)
                     }
                     if eligibleConnections.isEmpty {
                         Text(accountRequired
                              ? "No eligible verified accounts are connected. Connect the required provider before applying."
-                             : "No verified accounts are connected. You can apply without one when the campaign does not require an account.")
+                            : "No verified accounts are connected. You can apply without one when the campaign does not require an account.")
+                            .font(.footnote).foregroundStyle(muted)
+                    }
+                    ForEach(requiredTwoAccountPlatforms, id: \.self) { platform in
+                        Text("\(platformLabel(platform)): select exactly two verified accounts (\(selectedAccountCount(for: platform))/2).")
                             .font(.footnote).foregroundStyle(muted)
                     }
                 }
@@ -173,7 +183,7 @@ struct CampaignApplicationView: View {
                     ))
                     .disabled(sending || pending != nil)
             }
-            Text("Only provider-verified accounts can be selected. Select at most one account per platform.")
+            Text("Only provider-verified accounts can be selected. A second account is available only when the Brand explicitly requires it in this brief.")
                 .font(.footnote).foregroundStyle(muted)
             if let errorMessage {
                 Text(errorMessage).font(.footnote).foregroundStyle(.red)
@@ -201,30 +211,39 @@ struct CampaignApplicationView: View {
     private func toggle(_ id: UUID) {
         if selectedIDs.contains(id) {
             selectedIDs.removeAll { $0 == id }
-        } else if let connection = connections.first(where: { $0.id == id }),
-                  isPlatformAlreadySelected(connection.platform) {
-            errorMessage = "Select at most one verified account per platform."
-            return
-        } else if selectedIDs.count < 10 {
-            selectedIDs.append(id)
-        } else {
+        } else if selectedIDs.count >= 10 {
             errorMessage = "Choose up to ten accounts."
             return
+        } else if let connection = connections.first(where: { $0.id == id }),
+                  isPlatformAtLimit(connection.platform) {
+            errorMessage = "This brief allows only the required number of accounts for that platform."
+            return
+        } else {
+            selectedIDs.append(id)
         }
         errorMessage = nil
     }
 
-    private var hasDuplicateSelectedPlatforms: Bool {
-        let platforms = selectedIDs.compactMap { id in
-            connections.first(where: { $0.id == id })?.platform
+    private var hasExceededPlatformLimit: Bool {
+        Set(connections.map(\.platform)).contains { platform in
+            selectedAccountCount(for: platform) >
+                (requiredTwoAccountPlatforms.contains(platform) ? 2 : 1)
         }
-        return Set(platforms).count != platforms.count
     }
 
-    private func isPlatformAlreadySelected(_ platform: CosignSocialPlatform) -> Bool {
-        selectedIDs.contains { id in
+    private var missingRequiredPlatforms: [CosignSocialPlatform] {
+        requiredTwoAccountPlatforms.filter { selectedAccountCount(for: $0) != 2 }
+    }
+
+    private func selectedAccountCount(for platform: CosignSocialPlatform) -> Int {
+        selectedIDs.filter { id in
             connections.first(where: { $0.id == id })?.platform == platform
-        }
+        }.count
+    }
+
+    private func isPlatformAtLimit(_ platform: CosignSocialPlatform) -> Bool {
+        selectedAccountCount(for: platform) >=
+            (requiredTwoAccountPlatforms.contains(platform) ? 2 : 1)
     }
 
     private func platformLabel(_ platform: CosignSocialPlatform) -> String {
@@ -312,7 +331,7 @@ struct CampaignApplicationView: View {
                 case "P0001": "This campaign changed. Return to Board and open the latest version."
                 case "23505": "The application conflicts with an existing application or account selection. Reload the campaign and review your selections."
                 case "28000": "Your session expired. Sign in again before applying."
-                default: "Check the selected accounts. Select at most one verified account per platform."
+                default: "Check the selected accounts. Select two verified accounts wherever the brief requires a pair."
                 }
             } else {
                 errorMessage = "The submission result is uncertain. Confirm the original application."

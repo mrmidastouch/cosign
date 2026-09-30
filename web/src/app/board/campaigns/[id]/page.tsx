@@ -130,6 +130,12 @@ export default async function CampaignDetailPage({ params }: PageProps) {
       {detail.brief && <DetailSection title="The brief"><p>{detail.brief}</p></DetailSection>}
       {detail.requirements && <DetailSection title="Requirements"><p>{detail.requirements}</p></DetailSection>}
       {detail.account_requirements && <DetailSection title="Accounts"><p>{detail.account_requirements}</p></DetailSection>}
+      {detail.required_two_account_platforms.length > 0 && <DetailSection title="Required verified accounts">
+        <p>Two distinct verified accounts on {detail.required_two_account_platforms.map((platform) => ({
+          tiktok: "TikTok", tiktok_shop: "TikTok Shop", instagram: "Instagram",
+          facebook: "Facebook", youtube: "YouTube",
+        })[platform]).join(", ")}.</p>
+      </DetailSection>}
       {detail.rights_summary && <DetailSection title="Rights & usage"><p>{detail.rights_summary}</p></DetailSection>}
       {detail.ugc && <DetailSection title="UGC details">
         {detail.ugc.posting_model && <p>Posting model: {detail.ugc.posting_model}</p>}

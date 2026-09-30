@@ -38,6 +38,7 @@ test("Shop draft round trip keeps existing media and three example slots", () =>
     "campaign-shop-media/campaign-id/one.jpg", "campaign-shop-media/campaign-id/two.jpg",
   ]);
   assert.equal(input.productName, "Serum");
+  assert.deepEqual(input.content.requiredTwoAccountPlatforms, []);
 });
 
 test("UGC and Meta fields remain category-specific", () => {
@@ -48,6 +49,11 @@ test("UGC and Meta fields remain category-specific", () => {
   assert.equal(ugcInput.kind, "ugc");
   assert.equal(ugcInput.revisionRounds, 2);
   assert.equal("productImagePaths" in ugcInput, false);
+  ugc.requiredTwoAccountPlatforms = ["tiktok"];
+  assert.deepEqual(saveInputFromForm("campaign-id", 4, "request-id", ugc)
+    .content.requiredTwoAccountPlatforms, ["tiktok"]);
+  ugc.requiredTwoAccountPlatforms = ["instagram"];
+  assert.throws(() => saveInputFromForm("campaign-id", 4, "request-id", ugc), /match the UGC/);
 
   const meta = formFromSnapshot({ ...common, kind: "meta_ads",
     details: { creative_scope: "Three concepts", planned_ad_budget_minor: 99999,
@@ -98,12 +104,14 @@ test("campaign save uses the checklist RPC with the full structured payload", as
       deliverablesSummary: "One video, due with the campaign.",
       deliverableItems: [{ id: "33333333-3333-4333-8333-333333333333",
         title: "Final video", instructions: "Post the approved edit." }],
+      requiredTwoAccountPlatforms: ["instagram"],
     },
     postingModel: "creator_posts",
   };
   assert.equal(await saveCampaignDraft(client, input), 5);
-  assert.equal(calls[0].name, "save_ugc_campaign_draft_with_deliverables");
+  assert.equal(calls[0].name, "save_ugc_campaign_draft_with_account_requirements");
   assert.deepEqual(calls[0].args.p_deliverable_items, input.content.deliverableItems);
+  assert.deepEqual(calls[0].args.p_required_two_account_platforms, ["instagram"]);
   assert.equal(calls[0].args.p_deliverables_summary, input.content.deliverablesSummary);
 });
 

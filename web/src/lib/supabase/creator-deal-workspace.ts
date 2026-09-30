@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import type { CampaignDeliverableItem, CampaignType } from "./campaigns";
 import type { CreatorDealStage } from "./creator-deals";
+import type { SocialPlatform } from "./applications";
 
 export type CreatorDealWorkspaceExample = {
   position: number;
@@ -31,6 +32,7 @@ export type CreatorDealWorkspace = {
   requirements: string | null;
   deliverables_summary: string | null;
   deliverable_items: CampaignDeliverableItem[];
+  required_two_account_platforms: SocialPlatform[];
   rights_summary: string | null;
   account_requirements: string | null;
   due_at: string | null;
@@ -62,6 +64,9 @@ const stages = new Set<CreatorDealStage>([
 ]);
 const campaignTypes = new Set<CampaignType>(["tiktok_shop", "ugc", "meta_ads"]);
 const dealOrigins = new Set(["campaign_application", "brand_outreach"]);
+const socialPlatforms = new Set<SocialPlatform>([
+  "tiktok", "tiktok_shop", "instagram", "facebook", "youtube",
+]);
 
 function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === "string";
@@ -89,6 +94,12 @@ function isDeliverableItem(value: unknown): value is CampaignDeliverableItem {
       (typeof value.instructions === "string" && value.instructions.length <= 2000));
 }
 
+function isRequiredAccountPlatformArray(value: unknown): value is SocialPlatform[] {
+  return Array.isArray(value) && value.length <= 5 &&
+    new Set(value).size === value.length && value.every((platform: unknown) =>
+      typeof platform === "string" && socialPlatforms.has(platform as SocialPlatform));
+}
+
 function isWorkspace(value: unknown, dealId: string): value is CreatorDealWorkspace {
   return isRecord(value) && value.deal_id === dealId &&
     uuid.test(String(value.campaign_id)) &&
@@ -105,6 +116,7 @@ function isWorkspace(value: unknown, dealId: string): value is CreatorDealWorksp
     isNullableString(value.deliverables_summary) &&
     Array.isArray(value.deliverable_items) && value.deliverable_items.length <= 50 &&
     value.deliverable_items.every(isDeliverableItem) &&
+    isRequiredAccountPlatformArray(value.required_two_account_platforms ?? []) &&
     isNullableString(value.rights_summary) &&
     isNullableString(value.account_requirements) &&
     isNullableString(value.due_at) &&
@@ -130,7 +142,8 @@ export async function getCreatorDealWorkspace(
   if (!isWorkspace(data[0], normalizedId)) {
     throw new Error("Deal workspace was not confirmed by the server.");
   }
-  return data[0];
+  return { ...data[0], required_two_account_platforms:
+    data[0].required_two_account_platforms ?? [] };
 }
 
 function storageName(path: string | null, bucket: string, ownerId: string): string | null {

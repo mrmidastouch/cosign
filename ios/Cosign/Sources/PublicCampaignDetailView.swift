@@ -95,6 +95,10 @@ struct PublicCampaignDetailView: View {
             textSection("The brief", detail.brief)
             textSection("Requirements", detail.requirements)
             textSection("Accounts", detail.account_requirements)
+            if let required = detail.required_two_account_platforms, !required.isEmpty {
+                textSection("Required verified accounts",
+                    "Two distinct accounts on " + required.map(socialPlatformLabel).joined(separator: ", ") + ".")
+            }
             textSection("Rights & usage", detail.rights_summary)
             if let ugc = detail.ugc { ugcSection(ugc) }
             if let meta = detail.meta_ads { metaSection(meta) }
@@ -389,6 +393,16 @@ struct PublicCampaignDetailView: View {
         case .tiktokShop: "TikTok Shop"
         case .ugc: "UGC"
         case .metaAds: "Meta Ads"
+        }
+    }
+
+    private func socialPlatformLabel(_ platform: CosignSocialPlatform) -> String {
+        switch platform {
+        case .tiktok: "TikTok"
+        case .tiktokShop: "TikTok Shop"
+        case .instagram: "Instagram"
+        case .facebook: "Facebook"
+        case .youtube: "YouTube"
         }
     }
 

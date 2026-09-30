@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { CampaignApplicationSession } from "@/lib/campaign-application-session";
 import {
   eligibleApplicationAccounts, hasDuplicateApplicationPlatforms,
-  wouldDuplicateApplicationPlatform,
+  missingRequiredAccountPairs, wouldDuplicateApplicationPlatform,
 } from "@/lib/campaign-application-eligibility";
 import { applicationsOpen } from "@/lib/campaign-intake";
 import {
@@ -22,7 +22,7 @@ const platformLabels: Record<CreatorSocialConnection["platform"], string> = {
 function rejectionMessage(cause: unknown): string {
   if (typeof cause === "object" && cause !== null && "code" in cause) {
     switch (cause.code) {
-      case "22023": return "The selection does not match the campaign requirements. Select at most one verified account per platform and check the brief.";
+      case "22023": return "The selection does not match the campaign requirements. Check which platforms require two verified accounts in the brief.";
       case "42501": return "Your Creator profile or selected account is not eligible for this campaign.";
       case "55000": return "Applications are closed for this campaign.";
       case "P0001": return "This campaign changed. Return to Board and open the latest version.";
@@ -55,15 +55,20 @@ export function CampaignApplication({ detail, connections, existingReceipt }: {
     );
   }, [detail.campaign_id, detail.published_version]);
   const open = applicationsOpen(detail.application_intake, detail.applications_close_at);
-  const duplicatePlatforms = hasDuplicateApplicationPlatforms(selected, eligibility.accounts);
+  const duplicatePlatforms = hasDuplicateApplicationPlatforms(selected, eligibility.accounts,
+    eligibility.requiredTwoAccountPlatforms);
+  const missingPairs = missingRequiredAccountPairs(selected, eligibility.accounts,
+    eligibility.requiredTwoAccountPlatforms);
   const canSubmit = open && eligibility.ruleAvailable &&
     (!eligibility.accountRequired || selected.length > 0) && !duplicatePlatforms
+    && missingPairs.length === 0
     && !busy && !uncertain;
 
   function toggleAccount(id: string) {
     if (!selected.includes(id)
-        && wouldDuplicateApplicationPlatform(selected, id, eligibility.accounts)) {
-      setError("Select at most one verified account per platform.");
+        && wouldDuplicateApplicationPlatform(selected, id, eligibility.accounts,
+          eligibility.requiredTwoAccountPlatforms)) {
+      setError("This brief allows only the required number of accounts for that platform.");
       return;
     }
     if (!selected.includes(id) && selected.length >= 10) {
@@ -126,7 +131,8 @@ export function CampaignApplication({ detail, connections, existingReceipt }: {
         {eligibility.accounts.map((connection) => <label key={connection.id} className="campaign-application__account">
           <input type="checkbox" checked={selected.includes(connection.id)}
             disabled={!selected.includes(connection.id)
-              && wouldDuplicateApplicationPlatform(selected, connection.id, eligibility.accounts)}
+              && wouldDuplicateApplicationPlatform(selected, connection.id, eligibility.accounts,
+                eligibility.requiredTwoAccountPlatforms)}
             onChange={() => toggleAccount(connection.id)} />
           <span>{platformLabels[connection.platform]}{connection.display_handle
             ? ` · ${connection.display_handle}` : ""}</span>
@@ -141,7 +147,14 @@ export function CampaignApplication({ detail, connections, existingReceipt }: {
           onChange={(event) => setPitch(event.target.value)} />
       </label>
       {detail.account_requirements && <p>Check the Brand’s account requirements above before applying.</p>}
-      <p>Only provider-verified accounts can be selected. Select at most one account per platform.</p>
+      <p>Only provider-verified accounts can be selected. A second account is available only for platforms the Brand explicitly requires in this brief.</p>
+      {eligibility.requiredTwoAccountPlatforms.map((platform) => <p key={platform}>
+        {platformLabels[platform]}: select exactly two verified accounts
+        {selected.filter((id) => eligibility.accounts.find((account) => account.id === id)?.platform === platform).length > 0
+          ? ` (${selected.filter((id) => eligibility.accounts.find((account) => account.id === id)?.platform === platform).length}/2 selected)`
+          : ""}.
+      </p>)}
+      {missingPairs.length > 0 && <p role="status">Select two verified accounts for each required platform before submitting.</p>}
       {error && <p role="alert">{error}</p>}
       {uncertain ? <button type="button" disabled={busy} onClick={() => void send(true)}>
         {busy ? "Checking application…" : "Confirm original application"}

@@ -37,6 +37,7 @@ struct CreatorDealWorkspace: Decodable, Identifiable {
     let requirements: String?
     let deliverables_summary: String?
     let deliverable_items: [CreatorDealDeliverable]
+    let required_two_account_platforms: [CosignSocialPlatform]?
     let rights_summary: String?
     let account_requirements: String?
     let due_at: String?

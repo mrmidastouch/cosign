@@ -62,17 +62,46 @@ type CampaignDeliverableFunctions = {
   };
 };
 
+type CampaignAccountRequirementFunctions = {
+  save_shop_campaign_draft_with_account_requirements: {
+    Args: CampaignDeliverableFunctions["save_shop_campaign_draft_with_deliverables"]["Args"] &
+      { p_required_two_account_platforms?: string[] };
+    Returns: number;
+  };
+  save_ugc_campaign_draft_with_account_requirements: {
+    Args: CampaignDeliverableFunctions["save_ugc_campaign_draft_with_deliverables"]["Args"] &
+      { p_required_two_account_platforms?: string[] };
+    Returns: number;
+  };
+  save_meta_ads_campaign_draft_with_account_requirements: {
+    Args: CampaignDeliverableFunctions["save_meta_ads_campaign_draft_with_deliverables"]["Args"] &
+      { p_required_two_account_platforms?: string[] };
+    Returns: number;
+  };
+};
+
 type CampaignVersionTable = Database["public"]["Tables"]["campaign_versions"];
 type CampaignDeliverablesDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables" | "Functions"> & {
     Tables: Omit<Database["public"]["Tables"], "campaign_versions"> & {
       campaign_versions: Omit<CampaignVersionTable, "Row" | "Insert" | "Update"> & {
-        Row: CampaignVersionTable["Row"] & { deliverable_items: Json };
-        Insert: CampaignVersionTable["Insert"] & { deliverable_items?: Json };
-        Update: CampaignVersionTable["Update"] & { deliverable_items?: Json };
+        Row: CampaignVersionTable["Row"] & {
+          deliverable_items: Json;
+          required_two_account_platforms: string[];
+        };
+        Insert: CampaignVersionTable["Insert"] & {
+          deliverable_items?: Json;
+          required_two_account_platforms?: string[];
+        };
+        Update: CampaignVersionTable["Update"] & {
+          deliverable_items?: Json;
+          required_two_account_platforms?: string[];
+        };
       };
     };
-    Functions: Omit<Database["public"]["Functions"], keyof CampaignDeliverableFunctions> & CampaignDeliverableFunctions;
+    Functions: Omit<Database["public"]["Functions"],
+      keyof CampaignDeliverableFunctions | keyof CampaignAccountRequirementFunctions> &
+      CampaignDeliverableFunctions & CampaignAccountRequirementFunctions;
   };
 };
 
@@ -91,6 +120,7 @@ export type CampaignDraftContent = {
   dueAt?: string | null;
   examples?: CampaignDraftExample[];
   deliverableItems?: CampaignDeliverableItem[];
+  requiredTwoAccountPlatforms?: string[];
 };
 
 type CampaignDraftSaveBase = {
@@ -158,33 +188,36 @@ export async function saveCampaignDraft(
   let result;
   switch (input.kind) {
     case "tiktok_shop":
-      result = await deliverableClient.rpc("save_shop_campaign_draft_with_deliverables", {
+      result = await deliverableClient.rpc("save_shop_campaign_draft_with_account_requirements", {
         ...common,
         p_product_name: optionalRpcArg(input.productName),
         p_shop_product_url: optionalRpcArg(input.shopProductUrl),
         p_product_video_url: optionalRpcArg(input.productVideoUrl),
         p_product_image_paths: input.productImagePaths ?? [],
         p_deliverable_items: input.content.deliverableItems ?? [],
+        p_required_two_account_platforms: input.content.requiredTwoAccountPlatforms ?? [],
       });
       break;
     case "ugc":
-      result = await deliverableClient.rpc("save_ugc_campaign_draft_with_deliverables", {
+      result = await deliverableClient.rpc("save_ugc_campaign_draft_with_account_requirements", {
         ...common,
         p_posting_model: optionalRpcArg(input.postingModel),
         p_required_platform: optionalRpcArg(input.requiredPlatform),
         p_usage_terms: optionalRpcArg(input.usageTerms),
         p_revision_rounds: optionalRpcArg(input.revisionRounds),
         p_deliverable_items: input.content.deliverableItems ?? [],
+        p_required_two_account_platforms: input.content.requiredTwoAccountPlatforms ?? [],
       });
       break;
     case "meta_ads":
-      result = await deliverableClient.rpc("save_meta_ads_campaign_draft_with_deliverables", {
+      result = await deliverableClient.rpc("save_meta_ads_campaign_draft_with_account_requirements", {
         ...common,
         p_creative_scope: optionalRpcArg(input.creativeScope),
         p_planned_ad_budget_minor: optionalRpcArg(input.plannedAdBudgetMinor),
         p_ad_budget_currency_code: optionalRpcArg(input.adBudgetCurrencyCode),
         p_usage_terms: optionalRpcArg(input.usageTerms),
         p_deliverable_items: input.content.deliverableItems ?? [],
+        p_required_two_account_platforms: input.content.requiredTwoAccountPlatforms ?? [],
       });
       break;
   }
@@ -215,6 +248,7 @@ export type CampaignVersionRecord = {
   requirements: string | null;
   deliverables_summary: string | null;
   deliverable_items: CampaignDeliverableItem[];
+  required_two_account_platforms?: import("./applications").SocialPlatform[];
   rights_summary: string | null;
   account_requirements: string | null;
   flat_pay_minor: number | null;
@@ -309,7 +343,7 @@ export async function loadCampaignSnapshot(
   const versionClient = client as unknown as SupabaseClient<CampaignDeliverablesDatabase>;
   const versionResult = await versionClient
     .from("campaign_versions")
-    .select("campaign_id,version,kind,title,brief,requirements,deliverables_summary,deliverable_items,rights_summary,account_requirements,flat_pay_minor,currency_code,commission_terms,product_terms,reimbursement_terms,due_at")
+    .select("campaign_id,version,kind,title,brief,requirements,deliverables_summary,deliverable_items,required_two_account_platforms,rights_summary,account_requirements,flat_pay_minor,currency_code,commission_terms,product_terms,reimbursement_terms,due_at")
     .eq("campaign_id", campaignId)
     .eq("version", versionNumber)
     .maybeSingle();
