@@ -25,6 +25,7 @@ jobs:
   database:
     if: inputs.run_ci
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -49,6 +50,7 @@ jobs:
   web:
     if: inputs.run_ci
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: web
@@ -72,6 +74,7 @@ jobs:
     # Keep the costly macOS simulator suite available on demand.
     if: inputs.run_ios
     runs-on: macos-15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Verify native Auth callback URLs
