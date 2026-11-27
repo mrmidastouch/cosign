@@ -348,6 +348,12 @@
   background: transparent;
 }
 .platformSection .accountCard + .accountCard { border-top: 1px solid var(--performance-line); }
+.platformSection .accountCard > .secondary {
+  margin: 14px 0 16px;
+  padding-block: 9px;
+  line-height: 1.35;
+  text-align: center;
+}
 .platformSection .stateCard button { margin: 4px 8px 4px 0; max-width: 100%; }
 .accountHeading { align-items: flex-start; }
 .platformSection .updated { margin-bottom: 0; }
