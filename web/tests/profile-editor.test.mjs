@@ -62,7 +62,7 @@ test("Creator profile save sends the same request id and expected revision to th
 
   assert.equal(revision, 4);
   assert.deepEqual(client.calls, [{
-    name: "update_my_creator_profile",
+    name: "update_my_creator_profile_web",
     args: {
       p_profile_id: creatorId,
       p_expected_revision: 3,
@@ -125,8 +125,7 @@ test("Creator profile load returns a single valid owner row", async () => {
 });
 
 test("stale revision errors are exposed as a profile conflict", async () => {
-  const client = fakeClient({ data: null, error: { code: "40001" } });
-  await assert.rejects(saveMyBrandProfile(client, {
+  const attempt = {
     profile_id: creatorId,
     expectedRevision: 2,
     requestId,
@@ -139,7 +138,26 @@ test("stale revision errors are exposed as a profile conflict", async () => {
     about: null,
     campaign_types: ["ugc"],
     partnership_goal: null,
-  }), (error) => error instanceof ProfileEditorError && error.operation === "conflict");
+  };
+  for (const error of [{ code: "40001" }, { code: "P0001", message: "profile_changed" }]) {
+    await assert.rejects(saveMyBrandProfile(fakeClient({ data: null, error }), attempt),
+      (cause) => cause instanceof ProfileEditorError && cause.operation === "conflict");
+  }
+  await assert.rejects(saveMyBrandProfile(fakeClient({ data: null, error: { code: "P0001", message: "other" } }), attempt),
+    (cause) => cause instanceof ProfileEditorError && cause.operation === "retryable");
+});
+
+test("older backends receive the same Brand save when the web wrapper is absent", async () => {
+  const calls = [];
+  const client = { rpc: async (name, args) => {
+    calls.push({ name, args });
+    return name.endsWith("_web") ? { data: null, error: { code: "PGRST202" } } : { data: 3, error: null };
+  } };
+  const attempt = { profile_id: brandId, expectedRevision: 2, requestId, handle: "brand", display_name: "Brand",
+    avatar_path: "", website: null, years_in_business: 0, industry: "Beauty", about: null, campaign_types: ["ugc"], partnership_goal: null };
+  assert.equal(await saveMyBrandProfile(client, attempt), 3);
+  assert.deepEqual(calls.map(({ name }) => name), ["update_my_brand_profile_web", "update_my_brand_profile"]);
+  assert.deepEqual(calls[0].args, calls[1].args);
 });
 
 test("a database handle collision is exposed as an unavailable handle", async () => {
