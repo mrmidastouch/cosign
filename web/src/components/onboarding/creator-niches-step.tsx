@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState, type FormEvent } from "react";
-import { CREATOR_NICHES, CREATIVE_SIGNATURE_TRAITS } from "@/lib/creator-profile-options";
+import { CREATOR_NICHES, CREATIVE_SIGNATURE_TRAITS, creatorChoiceOptions, sameCreatorChoice } from "@/lib/creator-profile-options";
 import { toggleCreativeSignatureTrait, validateCreatorStep } from "@/lib/onboarding-validation";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { CreatorDraft, CreatorDraftFields } from "@/lib/supabase/onboarding-drafts";
@@ -43,17 +43,20 @@ export function CreatorNichesStep({ appearance, draft, onSave, onReload, onSaved
 
   function toggleNiche(value: string) {
     const current = fieldsRef.current.niches;
-    if (!current.includes(value) && current.length >= 5) {
+    if (!current.some((item) => sameCreatorChoice(item, value)) && current.length >= 5) {
       setLimitMessage("Select up to 5 niches.");
       return;
     }
     setLimitMessage(null);
-    const niches = current.includes(value) ? current.filter((item) => item !== value) : [...current, value];
+    const niches = current.some((item) => sameCreatorChoice(item, value)) ? current.filter((item) => !sameCreatorChoice(item, value)) : [...current, value];
     update({ ...fieldsRef.current, niches }, "niches");
   }
 
   function toggleTrait(value: string) {
-    const result = toggleCreativeSignatureTrait(fieldsRef.current.creative_signature, value);
+    const current = fieldsRef.current.creative_signature;
+    const matching = current.some((item) => sameCreatorChoice(item, value));
+    const result = matching ? { values: current.filter((item) => !sameCreatorChoice(item, value)), limitReached: false }
+      : toggleCreativeSignatureTrait(current, value);
     if (result.limitReached) {
       setLimitMessage("Remove a trait before selecting another.");
       return;
@@ -108,10 +111,8 @@ export function CreatorNichesStep({ appearance, draft, onSave, onReload, onSaved
   }
 
   // A saved selection remains editable if the provisional preview list changes.
-  const nicheOptions = [...CREATOR_NICHES, ...fields.niches.filter((value) =>
-    !(CREATOR_NICHES as readonly string[]).includes(value))];
-  const traitOptions = [...CREATIVE_SIGNATURE_TRAITS, ...fields.creative_signature.filter((value) =>
-    !(CREATIVE_SIGNATURE_TRAITS as readonly string[]).includes(value))];
+  const nicheOptions = creatorChoiceOptions(CREATOR_NICHES, fields.niches);
+  const traitOptions = creatorChoiceOptions(CREATIVE_SIGNATURE_TRAITS, fields.creative_signature);
 
   return <main className={`brand-business brand-business--${appearance} ${styles.shell}`} data-setup-step="creator-3" aria-labelledby="creator-niches-title">
     <div className="brand-business__inner">
@@ -124,11 +125,11 @@ export function CreatorNichesStep({ appearance, draft, onSave, onReload, onSaved
           <legend>Your niches</legend>
           <p className="creator-choices__count">{fields.niches.length} selected · 1–5</p>
           <div className="creator-choices__grid">
-            {nicheOptions.map((value) => <button key={value} className={fields.niches.includes(value)
+            {nicheOptions.map((value) => <button key={value} className={fields.niches.some((item) => sameCreatorChoice(item, value))
               ? "creator-choices__card creator-choices__card--selected" : "creator-choices__card"}
-              type="button" aria-pressed={fields.niches.includes(value)} disabled={busy}
+              type="button" aria-pressed={fields.niches.some((item) => sameCreatorChoice(item, value))} disabled={busy}
               onClick={() => toggleNiche(value)}>
-              <span>{value}</span><span aria-hidden="true">{fields.niches.includes(value) ? "✓" : "+"}</span>
+              <span>{value}</span><span aria-hidden="true">{fields.niches.some((item) => sameCreatorChoice(item, value)) ? "✓" : "+"}</span>
             </button>)}
           </div>
           {issues.niches && <p id="creator-niches-error" className="brand-business__field-error">{issues.niches}</p>}
@@ -137,11 +138,11 @@ export function CreatorNichesStep({ appearance, draft, onSave, onReload, onSaved
           <legend>Creative style</legend>
           <p className="creator-choices__count">{fields.creative_signature.length} selected · 3–5</p>
           <div className="creator-choices__grid">
-            {traitOptions.map((value) => <button key={value} className={fields.creative_signature.includes(value)
+            {traitOptions.map((value) => <button key={value} className={fields.creative_signature.some((item) => sameCreatorChoice(item, value))
               ? "creator-choices__card creator-choices__card--selected" : "creator-choices__card"}
-              type="button" aria-pressed={fields.creative_signature.includes(value)} disabled={busy}
+              type="button" aria-pressed={fields.creative_signature.some((item) => sameCreatorChoice(item, value))} disabled={busy}
               onClick={() => toggleTrait(value)}>
-              <span>{value}</span><span aria-hidden="true">{fields.creative_signature.includes(value) ? "✓" : "+"}</span>
+              <span>{value}</span><span aria-hidden="true">{fields.creative_signature.some((item) => sameCreatorChoice(item, value)) ? "✓" : "+"}</span>
             </button>)}
           </div>
           {issues.creative_signature && <p id="creator-signature-error" className="brand-business__field-error">{issues.creative_signature}</p>}

@@ -14,7 +14,7 @@ import {
   readCreatorProfileSaveAttempt, storeProfileSaveAttempt, type ProfileSaveAttempt,
 } from "@/lib/profile-save-attempt";
 import { captureOwnerAccessToken, createOwnerAccessClient } from "@/lib/supabase/owner-access";
-import { CREATOR_NICHES, CREATIVE_SIGNATURE_TRAITS } from "@/lib/creator-profile-options";
+import { CREATOR_NICHES, CREATIVE_SIGNATURE_TRAITS, creatorChoiceOptions, sameCreatorChoice } from "@/lib/creator-profile-options";
 import { validateCreatorStep, validateIdentity } from "@/lib/onboarding-validation";
 import {
   PROFILE_CAMPAIGN_TYPES,
@@ -564,8 +564,8 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
     await performSave(attempt);
   }
 
-  const nicheOptions = [...CREATOR_NICHES, ...fields.niches.filter((item) => !(CREATOR_NICHES as readonly string[]).includes(item))];
-  const traitOptions = [...CREATIVE_SIGNATURE_TRAITS, ...fields.creative_signature.filter((item) => !(CREATIVE_SIGNATURE_TRAITS as readonly string[]).includes(item))];
+  const nicheOptions = creatorChoiceOptions(CREATOR_NICHES, fields.niches);
+  const traitOptions = creatorChoiceOptions(CREATIVE_SIGNATURE_TRAITS, fields.creative_signature);
 
   return <ProfileShell role="creator" title="Creator profile" backHref="/app/creator/desk"
     appearance={appearance} appearanceHref={appearanceHref} recoveryReady={recoveryReady}
@@ -663,12 +663,12 @@ function ChoicePicker({ title, options, selected, minimum, max, disabled, issue,
     <legend>{title}</legend><p className="profile-editor__hint">{selected.length}/{max} selected · at least {minimum}</p>
     <div className="profile-editor__chips">
       {options.map((item) => {
-        const active = selected.includes(item);
+        const active = selected.some((value) => sameCreatorChoice(value, item));
         const blocked = !active && selected.length >= max;
         return <button key={item} type="button" aria-pressed={active} disabled={disabled || blocked}
           className={active ? "profile-editor__chip is-selected" : "profile-editor__chip"}
           onClick={() => {
-            if (active) onChange(selected.filter((value) => value !== item));
+            if (active) onChange(selected.filter((value) => !sameCreatorChoice(value, item)));
             else if (!blocked) onChange([...selected, item]);
           }}><span className="profile-editor__chip-label">{item}</span>
           <span aria-hidden="true">{active ? "✓" : "+"}</span></button>;
