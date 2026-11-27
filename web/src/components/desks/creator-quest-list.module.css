@@ -295,3 +295,8 @@
 @supports not (backdrop-filter: blur(1px)) {
   .topbar { background: var(--quest-surface); }
 }
+
+@media (max-width: 420px) {
+  .topbar :global(.role-desk__role) { display: none; }
+  .back { margin-left: auto; white-space: nowrap; }
+}

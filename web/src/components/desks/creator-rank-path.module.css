@@ -826,3 +826,23 @@
 .officeBalanceHeading, .officeRankCopy > span, .balanceHeading { color: #e5f4e6; }
 .officeBalanceValueRow :global(.creator-office__credit-caption), .officeRankDetails > p, .balanceCaption { color: #c1dbc6; }
 .progressPanel .progressRing::before { background: #315d42; }
+
+@media (max-width: 420px) {
+  .topbar :global(.role-desk__role) { display: none; }
+  .back { margin-left: auto; white-space: nowrap; }
+}
+
+/* Keep the check-in and progression details consistent with the Creator workspace. */
+:global(.creator-streak-card).streakCard {
+  --office-accent-ink: var(--desk-accent-ink);
+  border-color: var(--desk-line);
+  border-radius: 8px;
+  background: var(--desk-card-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:global(.creator-streak-card__reward).streakReward { color: var(--desk-accent-ink); }
+.progressPanel .nextRankCopy .nextRankEyebrow,
+.progressPanel .nextRankCopy > small,
+.progressPanel .progressRingCenter small { color: #c1dbc6; }

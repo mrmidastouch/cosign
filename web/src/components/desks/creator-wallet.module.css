@@ -192,3 +192,25 @@
   .main { width: min(100% - 28px, 620px); }
   .balance { padding: 21px 19px; }
 }
+
+/* Match the wallet to the workspace theme, including system dark mode. */
+.shell:global(.creator-wallet) {
+  --wallet-canvas: var(--surface);
+  --wallet-surface: var(--desk-card-surface);
+  --wallet-ink: var(--ink);
+  --wallet-muted: var(--desk-muted-ink);
+  --wallet-border: var(--desk-line);
+  background-image: none;
+}
+.shell .creditsLink, .shell .recordLink, .shell .errorState button { color: var(--desk-accent-ink); }
+.shell .inlineError, .shell .errorState p { color: #9c3d50; }
+.shell:global(.role-desk--dark) .inlineError,
+.shell:global(.role-desk--dark) .errorState p { color: #ffabb9; }
+@media (prefers-color-scheme: dark) {
+  .shell:global(.role-desk--system) .inlineError,
+  .shell:global(.role-desk--system) .errorState p { color: #ffabb9; }
+}
+@media (max-width: 420px) {
+  .shell :global(.role-desk__header .role-desk__role) { display: none; }
+  .back { margin-left: auto; white-space: nowrap; }
+}
