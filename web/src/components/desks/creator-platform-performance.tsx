@@ -407,9 +407,7 @@ export function CreatorInstagramPerformanceSection({
   }
 
   async function reload() {
-    await currentOwner();
-    const next = await loadMyCreatorInstagramPerformance(client);
-    await currentOwner();
+    const next = await runWithOwnerAccess(client, userId, loadMyCreatorInstagramPerformance);
     setAccounts(next);
     setLoadFailed(false);
   }
@@ -420,7 +418,8 @@ export function CreatorInstagramPerformanceSection({
     setFeedback(null);
     try {
       await currentOwner();
-      await refreshCreatorPerformance(client, "instagram", connectionID);
+      await runWithOwnerAccess(client, userId, (ownerClient) =>
+        refreshCreatorPerformance(ownerClient, "instagram", connectionID));
       await reload();
       setFeedback({ kind: "status", text: "Instagram profile counts were updated." });
     } catch (error) {

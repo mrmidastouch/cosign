@@ -11,6 +11,7 @@ import {
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
 import {
   type CreatorInstagramPerformanceAccount,
   loadMyCreatorPerformance,
@@ -131,9 +132,7 @@ export function CreatorPerformance({
   }
 
   async function reloadAccounts() {
-    await currentOwner();
-    const next = await loadMyCreatorPerformance(client);
-    await currentOwner();
+    const next = await runWithOwnerAccess(client, userId, loadMyCreatorPerformance);
     setAccounts(next);
     setLoadFailed(false);
   }
@@ -144,9 +143,10 @@ export function CreatorPerformance({
     setFeedback(null);
     try {
       await currentOwner();
-      const { data, error } = await client.functions.invoke("tiktok-connection", {
-        body: { action: "start_performance", surface: "web" },
-      });
+      const { data, error } = await runWithOwnerAccess(client, userId, (ownerClient) =>
+        ownerClient.functions.invoke("tiktok-connection", {
+          body: { action: "start_performance", surface: "web" },
+        }));
       if (error) throw error;
       const { url } = getSupabaseConfig();
       const start = parseTikTokWebAuthorizationURL(
@@ -168,9 +168,10 @@ export function CreatorPerformance({
     setFeedback(null);
     try {
       await currentOwner();
-      const { data, error } = await client.functions.invoke("creator-performance", {
-        body: { action: "refresh", connection_id: connectionID },
-      });
+      const { data, error } = await runWithOwnerAccess(client, userId, (ownerClient) =>
+        ownerClient.functions.invoke("creator-performance", {
+          body: { action: "refresh", connection_id: connectionID },
+        }));
       if (error) throw error;
       if (!data || typeof data !== "object" || data.ok !== true || data.platform !== "tiktok"
           || data.reporting_period !== "lifetime_snapshot"
