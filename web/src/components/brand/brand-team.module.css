@@ -124,8 +124,8 @@
 .textButton:disabled,
 .dangerButton:disabled { cursor: wait; opacity: .58; }
 .secondary { border-color: var(--team-border); background: var(--team-soft); color: var(--team-ink); }
-.textButton { min-height: 36px; padding: 7px 11px; background: transparent; color: var(--team-accent); }
-.dangerButton { min-height: 36px; padding: 7px 11px; border-color: color-mix(in srgb, #b44252 22%, var(--team-border)); background: transparent; color: #b44252; }
+.textButton { min-height: 44px; padding: 7px 11px; background: transparent; color: var(--team-accent); }
+.dangerButton { min-height: 44px; padding: 7px 11px; border-color: color-mix(in srgb, #b44252 22%, var(--team-border)); background: transparent; color: #b44252; }
 .page:global(.role-desk--dark) .dangerButton { color: #ffb8bf; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
@@ -186,7 +186,7 @@
   flex: none;
   accent-color: var(--team-accent);
 }
-.permissionRow span { display: grid; gap: 3px; }
+.permissionRow span { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
 .permissionRow strong { font-size: 13px; font-weight: 650; }
 .permissionRow small { color: var(--team-muted); font-size: 11px; text-transform: capitalize; }
 .campaignAssignments { display: grid; gap: 2px; max-height: 250px; overflow: auto; }

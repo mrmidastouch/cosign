@@ -920,7 +920,7 @@
   .theme :global(.campaign-editor__rail) { position: static; top: auto; display: block; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
   .theme :global(.campaign-editor__section-nav) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 11px; }
   .theme :global(.campaign-editor__section-nav > p) { grid-column: 1 / -1; margin: 0 0 5px 8px; }
-  .theme :global(.campaign-editor__section-nav a) { min-width: 0; }
+  .theme :global(.campaign-editor__section-nav a) { min-width: 0; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
 }
 
 @media (max-width: 680px) {
