@@ -92,11 +92,9 @@
   top: 0;
   min-height: 72px;
   padding: 12px max(clamp(18px, 4vw, 46px), calc((100% - 1320px) / 2 + clamp(18px, 4vw, 46px)));
-  border-bottom: 1px solid color-mix(in srgb, var(--workspace-border) 78%, transparent);
-  background: color-mix(in srgb, var(--workspace-surface) 86%, transparent);
-  box-shadow: 0 8px 26px rgb(42 30 67 / 5%);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border-bottom: 1px solid var(--workspace-border);
+  background: var(--workspace-surface);
+  box-shadow: none;
 }
 
 .header { padding-inline: clamp(18px, 3vw, 44px); box-shadow: none; }
