@@ -94,9 +94,14 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
   const [expiredEnd, setExpiredEnd] = useState<string | null>(null);
   const redirecting = useRef(false);
   const refreshedExpiredEnd = useRef<string | null>(null);
+  const ownerGeneration = useRef(0);
+  const snapshotGeneration = useRef(0);
   const themeClass = appearance === "dark" ? styles.dark : appearance === "system" ? styles.system : styles.light;
 
-  useEffect(() => { setDailyQuests(initialDailyQuests ?? null); }, [initialDailyQuests]);
+  useEffect(() => {
+    snapshotGeneration.current += 1;
+    setDailyQuests(initialDailyQuests ?? null);
+  }, [initialDailyQuests]);
 
   useEffect(() => {
     let active = true;
@@ -111,6 +116,7 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
         setSessionChecked(true);
         return;
       }
+      ownerGeneration.current += 1;
       setSessionOwner(null);
       setSessionChecked(true);
       if (redirecting.current) return;
@@ -118,7 +124,7 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
       const next = `${window.location.pathname}${window.location.search}`;
       router.replace(`/auth?mode=signin&next=${encodeURIComponent(next)}`);
     });
-    return () => { active = false; subscription.unsubscribe(); };
+    return () => { active = false; ownerGeneration.current += 1; subscription.unsubscribe(); };
   }, [client, router, userId]);
 
   const dailyEndsAt = dailyQuests?.ends_at ?? null;
@@ -160,9 +166,12 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
     const refresh = async () => {
       if (!active || inFlight || document.visibilityState !== "visible" || navigator.onLine === false) return;
       inFlight = true;
+      const requestOwnerGeneration = ownerGeneration.current;
+      const requestSnapshotGeneration = snapshotGeneration.current;
       try {
         const result = await runWithOwnerAccess(client, userId, refreshMyDailyCreatorQuests);
-        if (!active || result.kind === "failed") return;
+        if (!active || ownerGeneration.current !== requestOwnerGeneration
+            || snapshotGeneration.current !== requestSnapshotGeneration || result.kind === "failed") return;
         if (result.kind === "unavailable") { setDailyQuests(null); return; }
         setDailyQuests((previous) => previous && Date.parse(result.quests.ends_at) < Date.parse(previous.ends_at)
           ? previous : result.quests);
