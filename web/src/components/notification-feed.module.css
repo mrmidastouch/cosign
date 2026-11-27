@@ -154,8 +154,8 @@
 .theme:global(.notification-feed--workspace) :global([data-workspace-page-heading] [data-workspace-page-title]) {
   font-size: clamp(29px, 3.2vw, 36px);
   font-weight: 680;
-  letter-spacing: -.045em;
-  line-height: 1.12;
+  letter-spacing: -.015em;
+  line-height: 1.18;
 }
 
 .theme:global(.notification-feed--workspace) :global([data-workspace-page-heading] p:last-child) {
@@ -378,6 +378,7 @@
 
 @media (max-width: 560px) {
   .theme :global(.notification-feed__item) { grid-template-columns: minmax(0, 1fr); }
+  .theme :global(.notification-feed__item.has-unread .notification-feed__row) { padding-bottom: 4px; }
   .theme :global(.notification-feed__item > .notification-feed__mark-read) {
     justify-self: end;
     margin: 0 8px 6px;
@@ -408,6 +409,10 @@
   .theme:global(.notification-feed--workspace) :global(.notification-feed__main) {
     padding: 0 18px 82px;
   }
+}
+
+@media (max-width: 380px) {
+  .theme:global(.notification-feed--workspace) :global(.role-desk__role) { display: none; }
 }
 
 @media (max-width: 1023px) {
