@@ -1,8 +1,13 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import type { DailyCreatorQuests } from "@/lib/daily-creator-quests";
 import type { CreatorQuest } from "@/lib/creator-quests";
+import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import styles from "./creator-quest-list.module.css";
 
 const number = new Intl.NumberFormat("en-US");
@@ -70,14 +75,51 @@ function QuestCard({ quest, actionsReady }: { quest: CreatorQuest; actionsReady:
   </li>;
 }
 
-export function CreatorQuestList({ quests, dailyQuests, appearance, actionsReady, identityName }: {
+export function CreatorQuestList({ userId, quests, dailyQuests, appearance, actionsReady, identityName }: {
+  userId: string;
   dailyQuests?: DailyCreatorQuests | null;
   quests: CreatorQuest[] | null;
   appearance: "light" | "dark" | "system";
   actionsReady: QuestActionReadiness;
   identityName: string;
 }) {
+  const client = useMemo(() => createBrowserSupabaseClient(), []);
+  const router = useRouter();
+  const [sessionOwner, setSessionOwner] = useState<string | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const redirecting = useRef(false);
   const themeClass = appearance === "dark" ? styles.dark : appearance === "system" ? styles.system : styles.light;
+
+  useEffect(() => {
+    let active = true;
+    setSessionChecked(false);
+    redirecting.current = false;
+    const expectedOwner = userId.toLowerCase();
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (session?.user.id.toLowerCase() === expectedOwner) {
+        redirecting.current = false;
+        setSessionOwner(session.user.id);
+        setSessionChecked(true);
+        return;
+      }
+      setSessionOwner(null);
+      setSessionChecked(true);
+      if (redirecting.current) return;
+      redirecting.current = true;
+      const next = `${window.location.pathname}${window.location.search}`;
+      router.replace(`/auth?mode=signin&next=${encodeURIComponent(next)}`);
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, [client, router, userId]);
+
+  if (!sessionChecked || sessionOwner?.toLowerCase() !== userId.toLowerCase()) {
+    return <div className={`${styles.shell} ${themeClass} role-desk role-desk--creator role-desk--${appearance}`}>
+      <main className={styles.main} role={sessionChecked ? "alert" : "status"}>
+        <p>{sessionChecked ? "Your sign-in changed. Sign in again to view your tasks." : "Checking your sign-in…"}</p>
+      </main>
+    </div>;
+  }
 
   return <div className={`${styles.shell} ${themeClass} role-desk role-desk--creator role-desk--${appearance}`}>
     <header className={`${styles.topbar} role-desk__header`}>

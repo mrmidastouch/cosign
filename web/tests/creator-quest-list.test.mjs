@@ -39,8 +39,13 @@ test("Creator quest status is private, gated, and owner-role checked", () => {
   assert.match(route, /export const dynamic = "force-dynamic"/);
   assert.match(route, /robots: \{ index: false, follow: false \}/);
   assert.match(route, /if \(!creatorDeskPreviewReady\(\)\) notFound\(\);/);
-  assert.match(route, /if \(authError \|\| !auth\.user\) await redirectToSignIn\(\)/);
+  assert.match(route, /if \(authError \|\| !auth\.user\) return redirectToSignIn\(\)/);
   assert.match(route, /resume\.kind !== "creator_ready"\) notFound\(\);/);
+  assert.match(route, /<CreatorQuestList userId=\{auth\.user\.id\}/);
+  assert.match(component, /client\.auth\.onAuthStateChange\(/);
+  assert.match(component, /if \(!sessionChecked \|\| sessionOwner\?\.toLowerCase\(\) !== userId\.toLowerCase\(\)\)/);
+  assert.match(component, /setSessionOwner\(null\)/);
+  assert.match(component, /router\.replace\(`\/auth\?mode=signin&next=/);
 });
 
 test("quest screens use account-owned verified activity and handle unavailable data", () => {

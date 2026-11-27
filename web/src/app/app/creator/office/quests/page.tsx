@@ -20,7 +20,7 @@ export default async function CreatorQuestListPage() {
   if (!creatorDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await getRequestAuthResponse(client);
-  if (authError || !auth.user) await redirectToSignIn();
+  if (authError || !auth.user) return redirectToSignIn();
 
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();
@@ -29,7 +29,7 @@ export default async function CreatorQuestListPage() {
     loadMyCreatorQuests(client),
     process.env.COSIGN_DAILY_QUESTS_ENABLED === "true" ? loadMyDailyCreatorQuests(client) : Promise.resolve(null),
   ]);
-  return <CreatorQuestList quests={quests} dailyQuests={dailyQuests} appearance={appearance ?? "system"} identityName={resume.displayName} actionsReady={{
+  return <CreatorQuestList userId={auth.user.id} quests={quests} dailyQuests={dailyQuests} appearance={appearance ?? "system"} identityName={resume.displayName} actionsReady={{
     board: boardPreviewReady(),
     community: creatorCommunityPreviewReady(),
     deals: creatorDealsPreviewReady(),
