@@ -304,3 +304,15 @@
   .videoMetrics { grid-column: 1; grid-row: 2; text-align: left; }
   .videoRow > span:last-child { grid-column: 2; grid-row: 1 / span 2; }
 }
+
+/* A disconnected account should not consume a chart-sized empty panel. */
+.disconnected {
+  min-height: 0;
+  align-items: flex-start;
+  padding: clamp(20px, 3vw, 28px);
+  border-radius: 8px;
+  background: var(--performance-surface);
+  text-align: left;
+}
+.disconnected h2 { margin: 0; }
+.disconnected:has(p) h2 { margin-bottom: 8px; }
