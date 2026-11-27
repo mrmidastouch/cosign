@@ -21,6 +21,24 @@
   color: var(--workspace-ink);
 }
 
+/* This main contains its own full-width header and centered content body. */
+:global(.role-desk.role-desk--creator) main.workspace.workspace {
+  --workspace-canvas: var(--surface);
+  --workspace-surface: var(--desk-card-surface);
+  --workspace-subtle: var(--desk-subtle-surface);
+  --workspace-ink: var(--ink);
+  --workspace-muted: var(--muted);
+  --workspace-copy: var(--muted);
+  --workspace-border: var(--desk-line);
+  --workspace-control: var(--desk-line);
+  --workspace-accent: var(--desk-accent-ink);
+  --workspace-accent-soft: var(--desk-active-surface);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--workspace-canvas);
+}
+
 .workspace:global(.creator-workspace--dark) {
   --workspace-canvas: #0e0d12;
   --workspace-surface: #24212c;
@@ -73,7 +91,7 @@
   z-index: 8;
   top: 0;
   min-height: 72px;
-  padding: 12px max(20px, calc((100vw - 1240px) / 2));
+  padding: 12px max(clamp(18px, 4vw, 46px), calc((100% - 1320px) / 2 + clamp(18px, 4vw, 46px)));
   border-bottom: 1px solid color-mix(in srgb, var(--workspace-border) 78%, transparent);
   background: color-mix(in srgb, var(--workspace-surface) 86%, transparent);
   box-shadow: 0 8px 26px rgb(42 30 67 / 5%);
@@ -116,14 +134,6 @@
   object-fit: contain;
 }
 
-.workspace :global(.creator-workspace__header span) {
-  color: var(--workspace-muted);
-  font-size: 12px;
-  letter-spacing: 0.02em;
-  padding-left: 12px;
-  border-left: 1px solid var(--workspace-border);
-}
-
 .workspace .body {
   width: min(100%, 1320px);
   padding: clamp(25px, 4vw, 48px) clamp(18px, 4vw, 46px) max(56px, env(safe-area-inset-bottom));
@@ -140,6 +150,11 @@
     radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--workspace-accent) 13%, transparent), transparent 42rem),
     var(--workspace-surface);
   box-shadow: 0 18px 48px rgb(42 30 67 / 7%), inset 0 1px 0 rgb(255 255 255 / 52%);
+}
+
+.workspace.workspace .hero {
+  background: var(--workspace-surface);
+  box-shadow: none;
 }
 
 .workspace:global(.creator-workspace--dark) .hero {
@@ -159,6 +174,7 @@
 .workspace :global(.creator-workspace__avatar) {
   width: 48px;
   height: 48px;
+  flex: 0 0 48px;
   border: 1px solid color-mix(in srgb, var(--workspace-accent) 25%, var(--workspace-border));
   background: var(--workspace-accent-soft);
   color: var(--workspace-accent);
@@ -183,6 +199,11 @@
 }
 
 .heroHeading { margin: 16px 0 14px; --workspace-page-title-size: clamp(28px, 3vw, 35px); }
+.workspace .heroHeading :global([data-workspace-page-title]) {
+  font-weight: 650;
+  letter-spacing: -.015em;
+  line-height: 1.18;
+}
 
 .heroMeta {
   display: flex;
@@ -850,7 +871,6 @@
 @media (max-width: 620px) {
   .workspace :global(.creator-workspace__header) { min-height: 64px; padding-inline: 15px; }
   .workspace :global(.creator-workspace__header img) { width: 92px; }
-  .workspace :global(.creator-workspace__header span) { padding-left: 10px; }
   .workspace .body { padding: 22px 14px max(40px, env(safe-area-inset-bottom)); }
   .hero { padding: 19px 16px; border-radius: 20px; }
   .heroMeta { align-items: flex-start; flex-direction: column; }
@@ -858,7 +878,7 @@
   .workflowSummary,
   .workflowSummaryArchived { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .workspace .progressTrack { min-height: auto; padding: 5px 0; border-radius: 0; }
-  .workspace .nextStep { min-height: auto; padding: 5px 0 5px 15px; border-radius: 0; }
+  .workspace .nextStep { min-height: auto; padding: 13px 15px; border-radius: 14px; }
   .guidanceActions { gap: 4px 12px; }
   .progressTrack ol { gap: 0; }
   .progressStep > a { gap: 5px; }
