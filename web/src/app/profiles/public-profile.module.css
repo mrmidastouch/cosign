@@ -167,11 +167,11 @@
 .profile :global(.public-profile__links a:hover) { transform: translateY(-1px); border-color: var(--profile-accent); background: var(--profile-lavender); }
 .profile :global(.public-profile__links small) { color: var(--profile-muted); font-size: 11px; }
 .profile :global(.public-profile__muted),
-.profile :global(.public-profile__body) { color: var(--profile-muted); font-size: 14px; line-height: 1.65; }
+.profile :global(.public-profile__body) { color: var(--profile-muted); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
 .profile :global(.public-profile__facts) { gap: 0; margin: 22px 0 17px; }
 .profile :global(.public-profile__facts div) { padding: 13px 0; border-top-color: var(--profile-border); }
 .profile :global(.public-profile__facts dt) { color: var(--profile-muted); font-size: 12px; }
-.profile :global(.public-profile__facts dd) { color: var(--profile-ink); font-size: 13px; }
+.profile :global(.public-profile__facts dd) { min-width: 0; color: var(--profile-ink); font-size: 13px; overflow-wrap: anywhere; }
 .profile :global(.public-profile__website) { min-height: 44px; color: var(--profile-accent); font-size: 13px; font-weight: 750; text-underline-offset: 3px; }
 .profile :global(.public-profile__website:focus-visible),
 .profile :global(.public-profile__campaign h3 a:focus-visible),
@@ -204,7 +204,7 @@
   font-weight: 700;
 }
 .profile :global(.public-profile__campaign-image) { aspect-ratio: 16 / 9; max-height: 200px; margin-top: 12px; border-radius: 12px; background: var(--profile-lavender); }
-.profile :global(.public-profile__campaign h3) { margin: 13px 0 8px; font-size: clamp(16px, 1.6vw, 19px); letter-spacing: -.03em; }
+.profile :global(.public-profile__campaign h3) { margin: 13px 0 8px; font-size: clamp(16px, 1.6vw, 19px); letter-spacing: -.03em; overflow-wrap: anywhere; }
 .profile :global(.public-profile__campaign h3 a) { color: var(--profile-ink); text-underline-offset: 3px; }
 .profile :global(.public-profile__campaign h3 a:hover) { color: var(--profile-accent); }
 .profile :global(.public-profile__campaign-pay) {
