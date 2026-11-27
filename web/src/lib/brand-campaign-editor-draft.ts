@@ -261,11 +261,17 @@ export function rebaseBrandCampaignEditorDraft(
 ) {
   const form = { ...latest };
   const conflicts = [];
+  const automaticEdits = [];
   const { base, form: local } = draft;
   for (const { label, fields } of fieldGroups) {
     const changed = fields.filter((field) => !sameField(local[field], latest[field]));
     if (!changed.length || (base && fields.every((field) => sameField(local[field], base[field])))) continue;
     const keepLocal = base && fields.every((field) => sameField(latest[field], base[field]));
+    if (keepLocal) {
+      automaticEdits.push({ label, fields: changed.map((field) => ({
+        label: fieldLabels[field], mine: fieldValue(field, local[field]), saved: fieldValue(field, latest[field]),
+      })) });
+    }
     if (!keepLocal) {
       conflicts.push({ label, fields: changed.map((field) => ({
         label: fieldLabels[field], mine: fieldValue(field, local[field]), saved: fieldValue(field, latest[field]),
@@ -275,5 +281,5 @@ export function rebaseBrandCampaignEditorDraft(
       Object.assign(form, Object.fromEntries(fields.map((field) => [field, local[field]])));
     }
   }
-  return { form, conflicts };
+  return { form, conflicts, automaticEdits };
 }

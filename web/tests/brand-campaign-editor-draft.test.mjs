@@ -72,11 +72,15 @@ test("recovery keeps non-overlapping changes and does not duplicate a confirmed 
   const latest = form({ brief: "Teammate's updated brief" });
   const recovered = rebaseBrandCampaignEditorDraft({ version: 3, form: local, base }, latest);
   assert.deepEqual(recovered.conflicts, []);
+  assert.deepEqual(recovered.automaticEdits, [{ label: "Campaign name", fields: [
+    { label: "Campaign name", mine: "My campaign name", saved: "Spring campaign" },
+  ] }]);
   assert.equal(recovered.form.title, local.title);
   assert.equal(recovered.form.brief, latest.brief);
   assert.notEqual(recovered.form, latest);
   const alreadySaved = rebaseBrandCampaignEditorDraft({ version: 3, form: local, base }, local);
   assert.deepEqual(alreadySaved.conflicts, []);
+  assert.deepEqual(alreadySaved.automaticEdits, []);
   assert.equal(sameCampaignDraftForm(alreadySaved.form, local), true);
 });
 

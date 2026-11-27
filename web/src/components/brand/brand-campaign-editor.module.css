@@ -984,6 +984,12 @@
 
 .recoveryReview h2 { margin: 0 0 8px; font-size: 20px; }
 .recoveryReview p { margin: 0 0 16px; }
+.recoveryAutomatic { display: grid; gap: 12px; margin: 0 0 20px; }
+.recoveryAutomatic h3, .recoveryAutomatic h4, .recoveryAutomatic p { margin: 0; }
+.recoveryAutomatic h3 { font-size: 15px; }
+.recoveryAutomatic section { padding: 12px 14px; border: 1px solid var(--editor-border, currentColor); border-radius: 8px; }
+.recoveryAutomatic h4 { margin-bottom: 5px; font-size: 13px; }
+.recoveryAutomatic p { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .recoveryReview fieldset {
   display: grid;

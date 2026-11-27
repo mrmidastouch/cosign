@@ -750,7 +750,17 @@ function BrandCampaignEditorSession({ snapshot, workspaceId, userId, brandName, 
         <h2 id="campaign-recovery-heading">Review unsaved edits</h2>
         {recoveryReview ? <>
           <p>Your edits started on version {versionRecovery.version}. The campaign is now on version {version}.
-            {recoveryReview.conflicts.length ? " Choose which details to keep where the drafts differ." : ""}</p>
+            {recoveryReview.conflicts.length ? " Choose which details to keep where the drafts differ."
+              : " No fields conflict; your changes can be applied to the latest version."}</p>
+          {recoveryReview.automaticEdits.length > 0 && <div className={styles.recoveryAutomatic}>
+            <h3>Your changes to apply</h3>
+            {recoveryReview.automaticEdits.map(({ label, fields }) => <section key={label}>
+              <h4>{label}</h4>
+              {fields.map((field) => <p key={field.label}>
+                {fields.length > 1 && <strong>{field.label}: </strong>}{field.mine}
+              </p>)}
+            </section>)}
+          </div>}
           {recoveryReview.conflicts.map(({ label, fields }, index) => <fieldset key={label}>
             <legend>{label}</legend>
             {(["saved", "mine"] as const).map((choice) => <label key={choice}>
