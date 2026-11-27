@@ -121,11 +121,13 @@ function CampaignApplicationInstance({
   const [draftSaveState, setDraftSaveState] = useState<"idle" | "saved" | "unavailable">("idle");
   const [unavailableDraftSelections, setUnavailableDraftSelections] = useState(0);
   const [busy, setBusy] = useState(false);
+  const submissionInFlight = useRef(false);
   const [uncertain, setUncertain] = useState(false);
   const [versionChanged, setVersionChanged] = useState(false);
   const [withdrawalPending, setWithdrawalPending] = useState(false);
   const [confirmWithdrawal, setConfirmWithdrawal] = useState(false);
   const [withdrawalBusy, setWithdrawalBusy] = useState(false);
+  const withdrawalInFlight = useRef(false);
   const [withdrawalError, setWithdrawalError] = useState<string | null>(null);
   const [withdrawalNeedsRefresh, setWithdrawalNeedsRefresh] = useState(false);
   const [refreshingStatus, setRefreshingStatus] = useState(false);
@@ -520,11 +522,12 @@ function CampaignApplicationInstance({
   }
 
   async function send(retry: boolean) {
-    if (busy || (!retry && !canSubmit)) return;
+    if (busy || submissionInFlight.current || (!retry && !canSubmit)) return;
     if (!retry && !applicationsOpen(detail.application_intake, detail.applications_close_at)) {
       setError("Applications have closed. Return to Board for current opportunities.");
       return;
     }
+    submissionInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -568,7 +571,10 @@ function CampaignApplicationInstance({
       setError(pending
         ? "The submission result is uncertain. Retry the original application to confirm it."
         : rejectionMessage(cause));
-    } finally { setBusy(false); }
+    } finally {
+      submissionInFlight.current = false;
+      setBusy(false);
+    }
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -577,13 +583,14 @@ function CampaignApplicationInstance({
   }
 
   async function startWithdrawal() {
-    if (!receipt || withdrawalBusy || withdrawalNeedsRefresh) return;
+    if (!receipt || withdrawalBusy || withdrawalInFlight.current || withdrawalNeedsRefresh) return;
     if (!withdrawalPending && !confirmWithdrawal) {
       setConfirmWithdrawal(true);
       setWithdrawalError(null);
       return;
     }
     if (!withdrawalPending && receiptState !== "submitted" && receiptState !== "under_review") return;
+    withdrawalInFlight.current = true;
     statusReadGeneration.current++;
     statusReadInFlight.current = false;
     setRefreshingStatus(false);
@@ -633,7 +640,10 @@ function CampaignApplicationInstance({
       } else {
         setWithdrawalError("The withdrawal could not be confirmed. Refresh the application status and try again.");
       }
-    } finally { setWithdrawalBusy(false); }
+    } finally {
+      withdrawalInFlight.current = false;
+      setWithdrawalBusy(false);
+    }
   }
 
   if (receipt) return <footer className={`campaign-detail__footer ${styles.receipt}`}>
