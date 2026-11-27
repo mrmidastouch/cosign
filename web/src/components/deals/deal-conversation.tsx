@@ -122,6 +122,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
   const messagesRouteKey = useRef(routeKey);
   const messagesRef = useRef<DealMessage[]>([]);
   const cursorRef = useRef<DealMessageCursor | null>(null);
+  const messageListRef = useRef<HTMLElement>(null);
   const messageEndRef = useRef<HTMLDivElement>(null);
   const pendingScrollRef = useRef<ScrollBehavior | null>(null);
   const sendLockRef = useRef<{ routeKey: string; token: symbol } | null>(null);
@@ -236,8 +237,8 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
       ? messagesRef.current : [];
     const existingIds = new Set(existingMessages.map((message) => message.message_id));
     const hasNewMessages = page.messages.some((message) => !existingIds.has(message.message_id));
-    const isNearLatest = window.scrollY + window.innerHeight
-      >= document.documentElement.scrollHeight - 180;
+    const list = messageListRef.current;
+    const isNearLatest = !list || list.scrollTop + list.clientHeight >= list.scrollHeight - 180;
     if (existingMessages.length === 0 && page.messages.length > 0) {
       pendingScrollRef.current = "auto";
     } else if (hasNewMessages && isNearLatest) {
@@ -648,7 +649,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
         Agreement <span aria-hidden="true">↗</span>
       </Link>}
     </header>
-    <main className="deal-chat__main" aria-busy={authSessionOwnerId === undefined || (conversationAvailable && loadState === "loading")}>
+    <main ref={messageListRef} className="deal-chat__main" aria-busy={authSessionOwnerId === undefined || (conversationAvailable && loadState === "loading")}>
       {conversationAvailable && conversationTitle && <h2 className="deal-chat__title">{conversationTitle}</h2>}
       {!accessLost && authMatchesOwner !== true && <p className="deal-chat__status" role="status" aria-live="polite">
         {authSessionOwnerId === undefined ? "Checking conversation access…"
