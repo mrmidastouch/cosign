@@ -75,3 +75,10 @@ test("initial and paged status reads apply only while they remain latest per cam
   assert.equal((board.match(/const statusRequest = canReadStatuses \? statusReads\.current\.begin\(page\.cards\.map/g) ?? []).length, 2,
     "pagination reads use the same owner and per-campaign freshness fences");
 });
+
+
+test("status reads do not wait for campaign media", () => {
+  assert.equal((board.match(/void Promise\.all\(page\.cards\.map\(\(card\) => services\.media/g) ?? []).length, 2);
+  assert.equal((board.match(/if \(canReadStatuses && statusRequest !== null\) \{\s*void services\.statuses/g) ?? []).length, 2);
+  assert.doesNotMatch(board, /const \[media, statuses\] = await Promise\.all/);
+});

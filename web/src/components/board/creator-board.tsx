@@ -356,34 +356,40 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
       const statusRequest = canReadStatuses ? statusReads.current.begin(page.cards.map((card) => ({
         campaign_id: card.campaign_id, published_version: card.published_version,
       }))) : null;
-      const [media, statuses] = await Promise.all([
-        Promise.all(page.cards.map((card) => services.media(card).catch(() => emptyMedia))),
-        canReadStatuses ? services.statuses(page.cards, ownerUserId).catch(() => null) : Promise.resolve(null),
-      ]);
-      if (active && current === generation.current) {
-        if (canReadStatuses && statuses === null && statusRequest !== null && page.cards.some((card) =>
-          statusReads.current.isLatest(statusRequest, {campaign_id: card.campaign_id, published_version: card.published_version}))) {
-          setApplicationStatusError(true);
-        }
-        const statusByCampaign = new Map((statuses ?? []).map((status) => [
-          `${status.campaign_id}:${status.campaign_version}`, status.application_state,
-        ]));
-        setCards((previous) => previous.map((card) => {
-          const index = page.cards.findIndex((loaded) => loaded.campaign_id === card.campaign_id
-            && loaded.published_version === card.published_version);
-          if (index < 0) return card;
-          const key = `${card.campaign_id}:${card.published_version}`;
-          return {
-            ...card,
-            ...media[index],
-            ...(statuses && statusRequest !== null && statusReads.current.isLatest(statusRequest, {
+      // Resolve status independently so slow campaign media cannot hold it up.
+      void Promise.all(page.cards.map((card) => services.media(card).catch(() => emptyMedia)))
+        .then((media) => {
+          if (!(active && current === generation.current)) return;
+          setCards((previous) => previous.map((card) => {
+            const index = page.cards.findIndex((loaded) => loaded.campaign_id === card.campaign_id
+              && loaded.published_version === card.published_version);
+            return index < 0 ? card : { ...card, ...media[index] };
+          }));
+        });
+      if (canReadStatuses && statusRequest !== null) {
+        void services.statuses(page.cards, ownerUserId).catch(() => null).then((statuses) => {
+          if (!(active && current === generation.current)) return;
+          if (statuses === null && statusRequest !== null && page.cards.some((card) =>
+            statusReads.current.isLatest(statusRequest, {campaign_id: card.campaign_id, published_version: card.published_version}))) {
+            setApplicationStatusError(true);
+          }
+          const statusByCampaign = new Map((statuses ?? []).map((status) => [
+            `${status.campaign_id}:${status.campaign_version}`, status.application_state,
+          ]));
+          setCards((previous) => previous.map((card) => {
+            const index = page.cards.findIndex((loaded) => loaded.campaign_id === card.campaign_id
+              && loaded.published_version === card.published_version);
+            if (index < 0) return card;
+            const key = `${card.campaign_id}:${card.published_version}`;
+            return statuses && statusRequest !== null && statusReads.current.isLatest(statusRequest, {
               campaign_id: card.campaign_id, published_version: card.published_version,
             }) ? {
+              ...card,
               creatorApplicationState: statusByCampaign.get(key) ?? null,
               applicationStatusConfirmed: true,
-            } : {}),
-          };
-        }));
+            } : card;
+          }));
+        });
       }
     }, () => {
       if (active && current === generation.current) setState("error");
@@ -406,34 +412,40 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
       const statusRequest = canReadStatuses ? statusReads.current.begin(page.cards.map((card) => ({
         campaign_id: card.campaign_id, published_version: card.published_version,
       }))) : null;
-      const [media, statuses] = await Promise.all([
-        Promise.all(page.cards.map((card) => services.media(card).catch(() => emptyMedia))),
-        canReadStatuses ? services.statuses(page.cards, ownerUserId).catch(() => null) : Promise.resolve(null),
-      ]);
-      if (current === generation.current) {
-        if (canReadStatuses && statuses === null && statusRequest !== null && page.cards.some((card) =>
-          statusReads.current.isLatest(statusRequest, {campaign_id: card.campaign_id, published_version: card.published_version}))) {
-          setApplicationStatusError(true);
-        }
-        const statusByCampaign = new Map((statuses ?? []).map((status) => [
-          `${status.campaign_id}:${status.campaign_version}`, status.application_state,
-        ]));
-        setCards((previous) => previous.map((card) => {
-          const index = page.cards.findIndex((newCard) => newCard.campaign_id === card.campaign_id
-            && newCard.published_version === card.published_version);
-          if (index < 0) return card;
-          const key = `${card.campaign_id}:${card.published_version}`;
-          return {
-            ...card,
-            ...media[index],
-            ...(statuses && statusRequest !== null && statusReads.current.isLatest(statusRequest, {
+      // Resolve status independently so slow campaign media cannot hold it up.
+      void Promise.all(page.cards.map((card) => services.media(card).catch(() => emptyMedia)))
+        .then((media) => {
+          if (!(current === generation.current)) return;
+          setCards((previous) => previous.map((card) => {
+            const index = page.cards.findIndex((newCard) => newCard.campaign_id === card.campaign_id
+              && newCard.published_version === card.published_version);
+            return index < 0 ? card : { ...card, ...media[index] };
+          }));
+        });
+      if (canReadStatuses && statusRequest !== null) {
+        void services.statuses(page.cards, ownerUserId).catch(() => null).then((statuses) => {
+          if (!(current === generation.current)) return;
+          if (statuses === null && statusRequest !== null && page.cards.some((card) =>
+            statusReads.current.isLatest(statusRequest, {campaign_id: card.campaign_id, published_version: card.published_version}))) {
+            setApplicationStatusError(true);
+          }
+          const statusByCampaign = new Map((statuses ?? []).map((status) => [
+            `${status.campaign_id}:${status.campaign_version}`, status.application_state,
+          ]));
+          setCards((previous) => previous.map((card) => {
+            const index = page.cards.findIndex((newCard) => newCard.campaign_id === card.campaign_id
+              && newCard.published_version === card.published_version);
+            if (index < 0) return card;
+            const key = `${card.campaign_id}:${card.published_version}`;
+            return statuses && statusRequest !== null && statusReads.current.isLatest(statusRequest, {
               campaign_id: card.campaign_id, published_version: card.published_version,
             }) ? {
+              ...card,
               creatorApplicationState: statusByCampaign.get(key) ?? null,
               applicationStatusConfirmed: true,
-            } : {}),
-          };
-        }));
+            } : card;
+          }));
+        });
       }
     } catch {
       if (current === generation.current) setState("more_error");

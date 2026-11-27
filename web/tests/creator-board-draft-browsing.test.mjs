@@ -35,7 +35,7 @@ test("draft Creators browse public campaign details without private application 
 
 test("draft Board browsing uses public briefs and skips the authenticated application-status RPC", () => {
   assert.match(board, /const canReadStatuses = !browseOnly && !publicBrowse && ownerMatches && typeof ownerUserId === "string"/);
-  assert.equal((board.match(/canReadStatuses \? services\.statuses\(page\.cards, ownerUserId\)/g) ?? []).length, 2,
+  assert.equal((board.match(/if \(canReadStatuses && statusRequest !== null\) \{\s*void services\.statuses\(page\.cards, ownerUserId\)/g) ?? []).length, 2,
     "initial and paginated private status reads require the verified route owner");
   assert.match(board, /Your profile is incomplete\.[\s\S]*?href="\/onboarding\?role=creator">Continue setup/);
   assert.match(board, /Deals: browseOnly \? false : dealsReady/);
