@@ -43,21 +43,26 @@ test("reconciliation can target only the exact HTTPS Staging project", () => {
 });
 
 test("authorized Staging request calls reconciliation and aggregate health without returning account data", async () => {
-  let call;
+  const calls = [];
   const response = await handleDailyQuestReconciliationRequest(
     authorizedRequest(), configured, async (url, options) => {
       if (url.endsWith("get_daily_quest_reconciliation_health")) return Response.json({due: 0, deferred: 0, review: 0});
-      call = { url, options };
+      calls.push({ url, options });
       return new Response("123", { status: 200 });
     },
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true });
-  assert.equal(call.url, `${stagingURL}/rest/v1/rpc/reconcile_daily_quest_awards`);
-  assert.equal(call.options.method, "POST");
-  assert.equal(call.options.headers.apikey, serviceKey);
-  assert.equal("Authorization" in call.options.headers, false);
-  assert.equal(call.options.body, "{}");
+  assert.deepEqual(calls.map((call) => call.url), [
+    `${stagingURL}/rest/v1/rpc/reconcile_daily_quest_awards`,
+    `${stagingURL}/rest/v1/rpc/reconcile_daily_quest_uncaptured`,
+  ]);
+  for (const call of calls) {
+    assert.equal(call.options.method, "POST");
+    assert.equal(call.options.headers.apikey, serviceKey);
+    assert.equal("Authorization" in call.options.headers, false);
+    assert.equal(call.options.body, "{}");
+  }
 });
 
 test("worker rejects browser origins, missing auth, and disabled or misconfigured targets", async () => {

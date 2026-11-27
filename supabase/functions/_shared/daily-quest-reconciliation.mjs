@@ -37,7 +37,7 @@ export function isDailyQuestReconciliationTargetAllowed({ backendEnvironment, su
   }
 }
 
-/** Execute only the existing bounded, service-role daily quest reconciliation RPC. */
+/** Execute bounded, service-role daily quest recovery and report aggregate health. */
 export async function handleDailyQuestReconciliationRequest(
   request,
   {
@@ -82,8 +82,14 @@ export async function handleDailyQuestReconciliationRequest(
       },
     );
     if (!response.ok) return jsonResponse(503, { error: "reconciliation_unavailable" });
-    // The first RPC returns only a count. Health reports aggregate queue counts.
+    // Both recovery RPCs return only counts. Health reports aggregate queue counts.
     await response.arrayBuffer();
+    const uncaptured = await fetcher(
+      `${new URL(supabaseURL).origin}/rest/v1/rpc/reconcile_daily_quest_uncaptured`,
+      { method: "POST", headers, body: "{}", signal: AbortSignal.timeout(10_000) },
+    );
+    if (!uncaptured.ok) return jsonResponse(503, { error: "reconciliation_unavailable" });
+    await uncaptured.arrayBuffer();
     const health = await fetcher(`${new URL(supabaseURL).origin}/rest/v1/rpc/get_daily_quest_reconciliation_health`, {
       method: "POST", headers, body: "{}", signal: AbortSignal.timeout(10_000),
     });
