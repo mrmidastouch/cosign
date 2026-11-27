@@ -369,10 +369,8 @@ export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, 
   const pendingCheckCampaigns = campaigns.filter((campaign) =>
     campaign.pending_review_count === 0 && campaign.campaign_state === "pending_checks");
   const actionCampaigns = [...reviewCampaigns, ...setupCampaigns];
-  const actionCampaignIds = new Set(actionCampaigns.map((campaign) => campaign.campaign_id));
   const activeCampaigns = campaigns.filter((campaign) =>
-    (campaign.campaign_state === "published" || campaign.campaign_state === "paused")
-      && !actionCampaignIds.has(campaign.campaign_id));
+    campaign.campaign_state === "published" || campaign.campaign_state === "paused");
   const workspaceQuery = `workspace=${encodeURIComponent(workspaceId)}`;
   const campaignsHref = `/brand/campaigns?${workspaceQuery}`;
   const createCampaignHref = `${campaignsHref}#brand-campaign-create-title`;
