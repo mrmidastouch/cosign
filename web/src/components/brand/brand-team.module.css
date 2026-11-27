@@ -210,3 +210,18 @@
   .actions > * { flex: 1 1 100%; }
   .panelHeading { align-items: flex-start; }
 }
+
+/* Team management follows the Brand workspace palette and readable action rails. */
+.page:global(.role-desk--brand) {
+  --team-canvas: var(--surface);
+  --team-surface: var(--desk-card-surface);
+  --team-soft: var(--surface-soft);
+  --team-ink: var(--ink);
+  --team-muted: var(--muted);
+  --team-border: var(--desk-line);
+  --team-accent: var(--desk-accent-ink);
+  background: var(--team-canvas);
+}
+.panel { border-radius: 8px; background: var(--team-surface); box-shadow: none; }
+.panelHeading { flex-wrap: wrap; }
+.rowActions { min-width: 0; max-width: 100%; }

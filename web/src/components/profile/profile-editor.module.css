@@ -978,3 +978,9 @@
 .shell:global(.role-desk) .accountToggle input { accent-color: #467d57; }
 .shell:global(.role-desk) .accountToggle input:focus-visible,
 .shell:global(.role-desk) .accountsMain :global(.creator-accounts__connectors button:focus-visible) { outline-color: var(--desk-accent-ink); }
+.shell:global(.role-desk) .account :global(.brand-billing__trigger) {
+  border-color: var(--editor-border);
+  border-radius: 13px;
+  background: var(--editor-surface);
+  color: var(--editor-ink);
+}
