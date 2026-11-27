@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
+import type { DailyCreatorQuests } from "@/lib/daily-creator-quests";
 import type { CreatorQuest } from "@/lib/creator-quests";
 import styles from "./creator-quest-list.module.css";
 
@@ -10,8 +11,8 @@ type QuestActionReadiness = { board: boolean; deals: boolean };
 
 function nextAction(taskKey: string, ready: QuestActionReadiness): { href: string; label: string } | null {
   if (taskKey === "profile_publish") return { href: "/app/creator/profile/edit", label: "Edit profile" };
-  if (taskKey === "campaign_application" && ready.board) return { href: "/board", label: "Browse campaigns" };
-  if (taskKey === "approved_deliverable" && ready.deals) return { href: "/deals", label: "View deals" };
+  if ((taskKey === "campaign_application" || taskKey === "campaign_applications") && ready.board) return { href: "/board", label: "Browse campaigns" };
+  if ((taskKey === "approved_deliverable" || taskKey === "approved_deliverables" || taskKey === "distinct_brand_replies") && ready.deals) return { href: "/deals", label: "View deals" };
   return null;
 }
 
@@ -64,7 +65,8 @@ function QuestCard({ quest, actionsReady }: { quest: CreatorQuest; actionsReady:
   </li>;
 }
 
-export function CreatorQuestList({ quests, appearance, actionsReady, identityName }: {
+export function CreatorQuestList({ quests, dailyQuests, appearance, actionsReady, identityName }: {
+  dailyQuests?: DailyCreatorQuests | null;
   quests: CreatorQuest[] | null;
   appearance: "light" | "dark" | "system";
   actionsReady: QuestActionReadiness;
@@ -81,11 +83,23 @@ export function CreatorQuestList({ quests, appearance, actionsReady, identityNam
     <main className={styles.main} aria-labelledby="creator-quests-title">
       <section className={styles.hero} aria-labelledby="creator-quests-title">
         <WorkspacePageHeading id="creator-quests-title" className={styles.heroHeading}
-          title={<>Tasks &amp; rewards</>}
-          description="Complete Creator actions to earn Credits. Only verified work counts toward rewards."/>
+          title={dailyQuests ? <>Daily quests</> : <>Tasks &amp; rewards</>}
+          description={dailyQuests ? `Your quests reset each day in ${dailyQuests.time_zone}. Only verified work counts.` : "Complete Creator actions to earn Credits. Only verified work counts toward rewards."}/>
       </section>
 
-      {quests === null ? <section className={styles.state} role="alert" aria-labelledby="creator-quests-state-title">
+      {dailyQuests ? <ol className={styles.list} aria-label="Today’s quests">
+        {dailyQuests.quests.map((quest) => {
+          const action = nextAction(quest.task_key, actionsReady);
+          return <li className={styles.quest} key={quest.task_key}>
+          <div className={styles.questIdentity}><span className={styles.questGlyph} aria-hidden="true"><TaskGlyph taskKey={quest.task_key}/></span>
+            <div className={styles.questCopy}><h2>{quest.title}</h2><p>{quest.category === "side" ? "Today’s side quest" : "Daily quest"}</p></div></div>
+          <div className={styles.questProgress}><span className={`${styles.tag} ${quest.completed ? styles.complete : styles.pending}`}>{quest.completed ? "Complete" : "In progress"}</span>
+            <span className={styles.completions}><strong>{number.format(quest.progress)} / {number.format(quest.target)}</strong><small>verified progress</small></span></div>
+          <span className={styles.reward}><span className={styles.rewardMark} aria-hidden="true"><CreditsGlyph/></span>
+            <span><strong>{number.format(quest.reward_credits)}</strong><small>Credits for target</small></span></span>
+          {action && <Link className={styles.actionLink} href={action.href}>{action.label}<span aria-hidden="true">→</span></Link>}
+        </li>;})}
+      </ol> : quests === null ? <section className={styles.state} role="alert" aria-labelledby="creator-quests-state-title">
         <div className={styles.stateCopy}>
           <span className={`${styles.badge} ${styles.badgeUnavailable}`}><span aria-hidden="true"/>Unavailable</span>
           <h2 id="creator-quests-state-title">Quests couldn’t load</h2>

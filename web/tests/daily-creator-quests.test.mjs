@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseDailyCreatorQuests, loadMyDailyCreatorQuests } from '../src/lib/daily-creator-quests.ts';
+const quest = (key, category = 'recurring') => ({task_key: key, title: 'Verified task', category, target: 2, progress: 1, reward_credits: 5, completed: false, verification_available: true});
+const snapshot = () => ({state: 'ready', awards_enabled: true, local_date: '2026-11-27', time_zone: 'UTC', ends_at: '2026-11-28T00:00:00Z', quests: [quest('one'), quest('two'), quest('three', 'side')]});
+test('accepts bounded, verified target progress', () => { assert.equal(parseDailyCreatorQuests(snapshot())?.quests[0].progress, 1); });
+test('falls back for disabled or unverified rewards and malformed progress', () => {
+  for (const change of [x => x.awards_enabled = false, x => x.quests[0].verification_available = false,
+    x => x.quests[0].progress = null, x => x.quests[0].progress = 3, x => x.quests[0].completed = true,
+    x => x.quests[2].task_key = x.quests[0].task_key, x => x.quests[2].category = 'recurring']) {
+    const x = snapshot(); change(x); assert.equal(parseDailyCreatorQuests(x), null);
+  }
+});
+test('missing or failed RPC safely uses the existing task list', async () => {
+  assert.equal(await loadMyDailyCreatorQuests({rpc: async () => ({data: null, error: {code: 'PGRST202'}})}), null);
+  assert.equal(await loadMyDailyCreatorQuests({rpc: async () => {throw new Error('offline');}}), null);
+});
