@@ -40,7 +40,7 @@ export function parseYouTubeWebAuthorization(value, supabaseURL, now = Date.now(
       || !challengePattern.test(authorize.searchParams.get("code_challenge") ?? "")
       || authorize.searchParams.get("access_type") !== "offline"
       || !["consent", "consent select_account"].includes(authorize.searchParams.get("prompt"))
-      || authorize.searchParams.get("include_granted_scopes") !== "true") return null;
+      || authorize.searchParams.get("include_granted_scopes") !== "false") return null;
   return { authorizationURL: authorize.href, state: value.state, expiresAt };
 }
 
