@@ -400,6 +400,20 @@
   border-top-color: var(--community-divider);
   background: var(--community-chat-surface);
 }
+.theme:global(.community-page) :global(.friend-chat__new-messages) {
+  display: block;
+  min-height: 44px;
+  margin: 0 auto 10px;
+  padding: 0 16px;
+  border: 1px solid var(--community-control-border);
+  border-radius: 999px;
+  background: var(--community-control);
+  color: var(--community-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
 .theme:global(.community-page) :global(.friend-chat__bottom textarea) {
   min-height: 58px;
   border-color: var(--community-control-border);

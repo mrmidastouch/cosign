@@ -92,6 +92,7 @@ export function CreatorFriendConversation({
   const [pending, setPending] = useState(false);
   const [stale, setStale] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [unseenMessages, setUnseenMessages] = useState(0);
   const mainRef = useRef<HTMLElement>(null);
   const nearLatestRef = useRef(true);
   const positionedHistoryRef = useRef(false);
@@ -129,6 +130,7 @@ export function CreatorFriendConversation({
     setMessagePreview(null);
     setPending(false);
     setAnnouncement("");
+    setUnseenMessages(0);
   }, [updateLoadState]);
 
   useEffect(() => {
@@ -153,6 +155,7 @@ export function CreatorFriendConversation({
       setLoadingMore(false);
       setRefreshing(false);
       setAnnouncement("");
+      setUnseenMessages(0);
       setLinkedNoticeMessage(null);
       setLinkedNoticeState("idle");
       requestedNoticeKeyRef.current = null;
@@ -185,6 +188,7 @@ export function CreatorFriendConversation({
       !message.sent_by_me && !known.has(message.message_id));
     if (loadStateRef.current === "ready" && incoming.length > 0) {
       receivedDuringVisitRef.current += incoming.length;
+      if (!nearLatestRef.current) setUnseenMessages((count) => count + incoming.length);
       setAnnouncement(
         `${incoming.length} new message${incoming.length === 1 ? "" : "s"} from ${friend.displayName}. ` +
         `${receivedDuringVisitRef.current} received since opening this chat.`,
@@ -224,6 +228,7 @@ export function CreatorFriendConversation({
     setLoadingMore(false);
     setRefreshing(false);
     setAnnouncement("");
+    setUnseenMessages(0);
     try {
       const saved = window.sessionStorage.getItem(storageKey);
       if (saved) {
@@ -520,6 +525,7 @@ export function CreatorFriendConversation({
     <main ref={mainRef} className="friend-chat__main" onScroll={(event) => {
       const transcript = event.currentTarget;
       nearLatestRef.current = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 72;
+      if (nearLatestRef.current) setUnseenMessages(0);
     }}>
       {authMatchesOwner ? <p className="friend-chat__privacy">Private between you and {friend.displayName}. Deal information and analytics are not shared here.</p>
         : <p className="friend-chat__status" role="status">
@@ -608,6 +614,12 @@ export function CreatorFriendConversation({
       </>}
     </main>
     {authMatchesOwner && <div className="friend-chat__bottom">
+      {unseenMessages > 0 && <button type="button" className="friend-chat__new-messages"
+        onClick={() => {
+          mainRef.current?.scrollTo({ top: mainRef.current.scrollHeight, behavior: "auto" });
+          nearLatestRef.current = true;
+          setUnseenMessages(0);
+        }}>{unseenMessages} new message{unseenMessages === 1 ? "" : "s"} ↓</button>}
       {notice && <p className="friend-chat__notice" role="status">{notice}</p>}
       <form aria-busy={busy || loadState === "loading"}
         onSubmit={(event) => { event.preventDefault(); void send(pending); }}>
