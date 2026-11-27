@@ -48,11 +48,13 @@ export function CreatorYouTubePerformanceSection({
   const [accounts, setAccounts] = useState(initialAccounts);
   const [loadFailed, setLoadFailed] = useState(initialLoadFailed);
   const [busyConnectionID, setBusyConnectionID] = useState<string | "connect" | null>(null);
+  const [busyRefreshKind, setBusyRefreshKind] = useState<"report" | "posts" | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [channelOptions, setChannelOptions] = useState<{ id: string; name: string }[] | null>(null);
   const [pendingChannel, setPendingChannel] = useState<string | null>(null);
   const handledOAuthState = useRef<string | null>(null);
   const selectionInFlight = useRef(false);
+  const refreshInFlight = useRef(false);
 
   async function currentOwner() {
     const { data, error } = await client.auth.getUser();
@@ -122,8 +124,10 @@ export function CreatorYouTubePerformanceSection({
   }
 
   async function refresh(connectionID: string) {
-    if (!available || busyConnectionID || !uuidPattern.test(connectionID)) return;
+    if (!available || busyConnectionID || refreshInFlight.current || !uuidPattern.test(connectionID)) return;
+    refreshInFlight.current = true;
     setBusyConnectionID(connectionID);
+    setBusyRefreshKind("report");
     setFeedback(null);
     try {
       const receipt = await runWithOwnerAccess(client, userId,
@@ -135,13 +139,17 @@ export function CreatorYouTubePerformanceSection({
         ? "Sign in again before refreshing YouTube analytics."
         : "YouTube analytics couldn’t refresh. Check access and try again." });
     } finally {
+      refreshInFlight.current = false;
+      setBusyRefreshKind(null);
       setBusyConnectionID(null);
     }
   }
 
   async function refreshDailyPosts(connectionID: string) {
-    if (!available || !dailyPostsAvailable || busyConnectionID || !uuidPattern.test(connectionID)) return;
+    if (!available || !dailyPostsAvailable || busyConnectionID || refreshInFlight.current || !uuidPattern.test(connectionID)) return;
+    refreshInFlight.current = true;
     setBusyConnectionID(connectionID);
+    setBusyRefreshKind("posts");
     setFeedback(null);
     try {
       const result = await runWithOwnerAccess(client, userId, (ownerClient) =>
@@ -161,6 +169,8 @@ export function CreatorYouTubePerformanceSection({
     } catch {
       setFeedback({ kind: "error", text: "Public uploads couldn’t refresh. Check channel access and try again." });
     } finally {
+      refreshInFlight.current = false;
+      setBusyRefreshKind(null);
       setBusyConnectionID(null);
     }
   }
@@ -387,11 +397,12 @@ export function CreatorYouTubePerformanceSection({
         <p className={styles.updated}>Last updated {formatDate(account.last_success_at)}</p></div>
         {available && <button className={styles.secondary} type="button" disabled={busyConnectionID !== null}
           onClick={() => void refresh(account.connection_id)}>
-          {busyConnectionID === account.connection_id ? "Refreshing…" : "Refresh report"}
+          {busyConnectionID === account.connection_id && busyRefreshKind === "report" ? "Refreshing report…" : "Refresh report"}
         </button>}</div>
       {available && dailyPostsAvailable && <button className={styles.secondary} type="button"
         disabled={busyConnectionID !== null} onClick={() => void refreshDailyPosts(account.connection_id)}>
-        Refresh public uploads for quests
+        {busyConnectionID === account.connection_id && busyRefreshKind === "posts"
+          ? "Refreshing public uploads…" : "Refresh public uploads for quests"}
       </button>}
       {account.videos.length === 0 ? <p className={styles.empty}>
         {account.failure_code === "token_expired"
