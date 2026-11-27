@@ -34,13 +34,14 @@ function cleanOAuthQuery() {
 }
 
 export function CreatorYouTubePerformanceSection({
-  userId, initialAccounts, initialLoadFailed, completion, available,
+  userId, initialAccounts, initialLoadFailed, completion, available, dailyPostsAvailable = false,
 }: {
   userId: string;
   initialAccounts: CreatorYouTubePerformanceAccount[];
   initialLoadFailed: boolean;
   completion: OAuthCompletion;
   available: boolean;
+  dailyPostsAvailable?: boolean;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const router = useRouter();
@@ -133,6 +134,32 @@ export function CreatorYouTubePerformanceSection({
       setFeedback({ kind: "error", text: error instanceof Error && error.message === "auth_required"
         ? "Sign in again before refreshing YouTube analytics."
         : "YouTube analytics couldn’t refresh. Check access and try again." });
+    } finally {
+      setBusyConnectionID(null);
+    }
+  }
+
+  async function refreshDailyPosts(connectionID: string) {
+    if (!available || !dailyPostsAvailable || busyConnectionID || !uuidPattern.test(connectionID)) return;
+    setBusyConnectionID(connectionID);
+    setFeedback(null);
+    try {
+      const result = await runWithOwnerAccess(client, userId, (ownerClient) =>
+        ownerClient.functions.invoke("youtube-campaign-post-sync", {
+          body: { action: "refresh_daily_posts", connection_id: connectionID },
+        }));
+      const data = result.data;
+      if (result.error || !data || data.ok !== true || data.platform !== "youtube"
+          || !Number.isSafeInteger(data.post_count) || data.post_count < 0 || data.post_count > 200
+          || (data.coverage !== "ready" && data.coverage !== "partial")
+          || typeof data.refreshed_at !== "string" || !Number.isFinite(Date.parse(data.refreshed_at))) {
+        throw new Error("public_posts_refresh_failed");
+      }
+      setFeedback({ kind: "status", text: data.coverage === "partial"
+        ? "Public uploads refreshed. Older videos may be outside the available feed."
+        : "Public uploads refreshed. Return to your daily quests to see verified progress." });
+    } catch {
+      setFeedback({ kind: "error", text: "Public uploads couldn’t refresh. Check channel access and try again." });
     } finally {
       setBusyConnectionID(null);
     }
@@ -362,6 +389,10 @@ export function CreatorYouTubePerformanceSection({
           onClick={() => void refresh(account.connection_id)}>
           {busyConnectionID === account.connection_id ? "Refreshing…" : "Refresh report"}
         </button>}</div>
+      {available && dailyPostsAvailable && <button className={styles.secondary} type="button"
+        disabled={busyConnectionID !== null} onClick={() => void refreshDailyPosts(account.connection_id)}>
+        Refresh public uploads for quests
+      </button>}
       {account.videos.length === 0 ? <p className={styles.empty}>
         {account.failure_code === "token_expired"
           ? "Google access expired. Reconnect this channel, then refresh the report."

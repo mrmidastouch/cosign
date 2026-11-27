@@ -62,6 +62,7 @@ export function CreatorPerformance({
   initialInstagramLoadFailed,
   completion,
   youtubeCompletion,
+  youtubeDailyPostsAvailable,
   available,
   appearance,
 }: {
@@ -75,6 +76,7 @@ export function CreatorPerformance({
   initialInstagramLoadFailed: boolean;
   completion: PerformanceCompletion;
   youtubeCompletion: { state: string; result: "connected" | "multiple_channels" | "cancelled" | "failed" } | null;
+  youtubeDailyPostsAvailable: boolean;
   available: { tiktok: boolean; youtube: boolean; instagram: boolean };
   appearance: "light" | "dark" | "system";
 }) {
@@ -261,6 +263,7 @@ export function CreatorPerformance({
       <div className={styles.platformSections}>
         <CreatorYouTubePerformanceSection userId={userId}
           available={available.youtube}
+          dailyPostsAvailable={youtubeDailyPostsAvailable}
           initialAccounts={initialYouTubeAccounts}
           initialLoadFailed={initialYouTubeLoadFailed}
           completion={youtubeCompletion}/>

@@ -34,5 +34,8 @@ export default async function CreatorQuestListPage() {
     community: creatorCommunityPreviewReady(),
     deals: creatorDealsPreviewReady(),
     tiktokPerformance: creatorPerformanceAvailability().tiktok,
+    youtubeDailyPosts: creatorPerformanceAvailability().youtube
+      && process.env.COSIGN_DAILY_QUESTS_ENABLED === "true"
+      && process.env.COSIGN_DAILY_QUEST_YOUTUBE_SYNC_ENABLED === "true",
   }}/>;
 }

@@ -77,5 +77,7 @@ export default async function CreatorPerformancePage({ searchParams }: CreatorPe
     initialInstagramAccounts={instagramPerformance.accounts}
     initialInstagramLoadFailed={instagramPerformance.failed}
     youtubeCompletion={youtubeCompletion} available={available}
+    youtubeDailyPostsAvailable={process.env.COSIGN_DAILY_QUESTS_ENABLED === "true"
+      && process.env.COSIGN_DAILY_QUEST_YOUTUBE_SYNC_ENABLED === "true"}
     appearance={appearanceValue ?? "system"}/>;
 }
