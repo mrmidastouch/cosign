@@ -405,6 +405,10 @@
   .roomPage :global(.deal-chat__main) { padding-inline: clamp(14px, 4vw, 28px); }
 }
 
+@media (max-width: 600px) {
+  .roomPage :global(.deal-chat) { min-height: min(520px, 72svh); }
+}
+
 @media (max-width: 420px) {
   .conversationPage :global(.deal-chat__header a.deal-chat__campaign-room) {
     min-height: 44px;

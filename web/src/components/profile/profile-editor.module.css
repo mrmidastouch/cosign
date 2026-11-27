@@ -482,6 +482,15 @@
   gap: 7px;
 }
 
+.form :global(.profile-editor__handle input),
+.form :global(.profile-editor__avatar-actions) {
+  min-width: 0;
+}
+
+.form :global(.profile-editor__avatar-actions) {
+  overflow-wrap: anywhere;
+}
+
 .form :global(.profile-editor__field > label),
 .form :global(.profile-editor__label),
 .form :global(.profile-editor__fieldset legend) {
@@ -835,6 +844,8 @@
 }
 
 @media (max-width: 600px) {
+  .sectionHeading { align-items: start; flex-direction: column; }
+  .sectionHeading > :global(.profile-editor__hint) { text-align: left; }
   .main > .visibilitySummary { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .visibilityItem + .visibilityItem { padding: 12px 0 0; border-top: 1px solid var(--editor-border); border-left: 0; }
   .accountGrid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
