@@ -522,7 +522,7 @@ export function CreatorFriendConversation({
       <div><h1>Friend conversation</h1><span>Private to the signed-in Creator</span></div>
     </header>}
     {authMatchesOwner && <p className="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</p>}
-    <main ref={mainRef} className="friend-chat__main" onScroll={(event) => {
+    <main ref={mainRef} className="friend-chat__main" tabIndex={-1} aria-label="Conversation messages" onScroll={(event) => {
       const transcript = event.currentTarget;
       nearLatestRef.current = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 72;
       if (nearLatestRef.current) setUnseenMessages(0);
@@ -617,6 +617,7 @@ export function CreatorFriendConversation({
       {unseenMessages > 0 && <button type="button" className="friend-chat__new-messages"
         onClick={() => {
           mainRef.current?.scrollTo({ top: mainRef.current.scrollHeight, behavior: "auto" });
+          mainRef.current?.focus({ preventScroll: true });
           nearLatestRef.current = true;
           setUnseenMessages(0);
         }}>{unseenMessages} new message{unseenMessages === 1 ? "" : "s"} ↓</button>}
