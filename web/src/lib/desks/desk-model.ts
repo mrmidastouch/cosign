@@ -3,6 +3,11 @@ import type { CreatorCampaignApplicationStatus } from "../supabase/applications"
 import type { PublicCampaignCard } from "../supabase/public-campaign-cards";
 import type { BrandCampaignSummary } from "../supabase/brand-campaign-summaries";
 
+/** Review work includes applications to superseded brief versions. */
+export function brandDeskPendingReviews(campaign: Pick<BrandCampaignSummary, "pending_review_count" | "all_pending_review_count">): number {
+  return campaign.all_pending_review_count ?? campaign.pending_review_count;
+}
+
 /** Keep a Creator's Desk focused on briefs they can still apply to. */
 export function eligibleCreatorDeskCampaigns(
   campaigns: PublicCampaignCard[],

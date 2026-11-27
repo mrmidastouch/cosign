@@ -6,7 +6,7 @@ import type { CreatorDealCard } from "@/lib/supabase/creator-deals";
 import type { PublicCampaignCard } from "@/lib/supabase/public-campaign-cards";
 import type { CreatorDraft } from "@/lib/supabase/onboarding-drafts";
 import type { BrandDraft } from "@/lib/supabase/onboarding-drafts";
-import { creatorDeskNextStep, deskRetryTarget } from "@/lib/desks/desk-model";
+import { brandDeskPendingReviews, creatorDeskNextStep, deskRetryTarget } from "@/lib/desks/desk-model";
 import { presentDealPaymentStage } from "@/lib/payments/deal-stage";
 import { CreatorDeskTitle } from "./creator-desk-title";
 import { DeskLiveRefresh } from "./desk-live-refresh";
@@ -361,14 +361,14 @@ export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, 
   avatarUrl?: string | null;
   ready: { campaigns: boolean; creators: boolean; inbox: boolean; contracts: boolean; notifications: boolean; applicantLinks: boolean; support: boolean };
 }) {
-  const reviewCampaigns = campaigns.filter((campaign) => campaign.pending_review_count > 0 &&
+  const reviewCampaigns = campaigns.filter((campaign) => brandDeskPendingReviews(campaign) > 0 &&
     (workspaceOwner || campaign.review_applications_visible === true));
   const setupCampaigns = campaigns.filter((campaign) =>
-    campaign.pending_review_count === 0
+    brandDeskPendingReviews(campaign) === 0
       && campaign.campaign_state === "draft"
       && brandCampaignEditorMode(workspaceOwner, campaign.campaign_type, campaign.campaign_state, campaign) !== null);
   const pendingCheckCampaigns = campaigns.filter((campaign) =>
-    campaign.pending_review_count === 0 && campaign.campaign_state === "pending_checks");
+    brandDeskPendingReviews(campaign) === 0 && campaign.campaign_state === "pending_checks");
   const actionCampaigns = [...reviewCampaigns, ...setupCampaigns];
   const activeCampaigns = campaigns.filter((campaign) =>
     campaign.campaign_state === "published" || campaign.campaign_state === "paused");
@@ -413,7 +413,7 @@ export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, 
               </div>
             : <ul className={brandDeskStyles.actionList}>
                 {actionCampaigns.slice(0, 3).map((campaign) => {
-                  const needsReview = campaign.pending_review_count > 0;
+                  const needsReview = brandDeskPendingReviews(campaign) > 0;
                   const href = needsReview
                     ? ready.applicantLinks
                       ? `/brand/campaigns/${campaign.campaign_id}/applicants?${workspaceQuery}`
@@ -427,7 +427,7 @@ export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, 
                   return <li className={brandDeskStyles.actionRow} key={campaign.campaign_id}>
                     <div><h3>{campaign.title || campaign.latest_draft_title || "Untitled campaign"}</h3>
                       <p>{needsReview
-                        ? `${campaign.pending_review_count} application${campaign.pending_review_count === 1 ? "" : "s"} to review · ${brandCampaignKind[campaign.campaign_type]}`
+                        ? `${brandDeskPendingReviews(campaign)} application${brandDeskPendingReviews(campaign) === 1 ? "" : "s"} to review · ${brandCampaignKind[campaign.campaign_type]}`
                         : `Finish campaign setup · ${brandCampaignKind[campaign.campaign_type]}`}</p></div>
                     {href && <Link href={href}>{action}<span aria-hidden="true">→</span></Link>}
                   </li>;
@@ -491,7 +491,7 @@ export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, 
               <span className={brandDeskStyles.activeCopy}><strong>{campaign.title || "Untitled campaign"}</strong>
                 <small>{brandCampaignKind[campaign.campaign_type]} · {brandCampaignState[campaign.campaign_state]}
                   {(workspaceOwner || campaign.review_applications_visible === true) &&
-                    ` · ${campaign.applicant_count} ${campaign.applicant_count === 1 ? "application" : "applications"}`}</small></span>
+                    ` · ${campaign.applicant_count} ${campaign.applicant_count === 1 ? "application" : "applications"} on current brief`}</small></span>
               {ready.campaigns && <Link href={`/brand/campaigns/${campaign.campaign_id}?${workspaceQuery}`} aria-label={`Open ${campaign.title || "untitled campaign"}`}>Open<span aria-hidden="true">→</span></Link>}
             </li>)}</ul>}
       </section>

@@ -28,6 +28,7 @@ export type BrandCampaignSummary = {
   reimbursement_terms: string | null;
   applicant_count: number;
   pending_review_count: number;
+  all_pending_review_count?: number;
   // Optional for compatibility while older Staging schemas are rolled forward.
   edit_campaigns_visible?: boolean;
   edit_ugc_creator_requirements_visible?: boolean;
@@ -88,6 +89,8 @@ export async function listBrandCampaignSummaries(
     || !Number.isSafeInteger(row.applicant_count) || row.applicant_count < 0
     || !Number.isSafeInteger(row.pending_review_count) || row.pending_review_count < 0
     || row.pending_review_count > row.applicant_count
+    || (row.all_pending_review_count !== undefined && (!Number.isSafeInteger(row.all_pending_review_count)
+      || row.all_pending_review_count < row.pending_review_count))
     || !Number.isFinite(Date.parse(row.updated_at)))) {
     throw new Error("Brand campaign summaries were not confirmed by the server.");
   }
