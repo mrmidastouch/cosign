@@ -124,6 +124,7 @@
   gap: 11px;
   color: var(--detail-ink);
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .detailBackdrop :global(.campaign-detail__avatar) {
@@ -145,6 +146,7 @@
   line-height: 1.04;
   letter-spacing: -0.045em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .detailBackdrop :global(.campaign-detail__status) {
