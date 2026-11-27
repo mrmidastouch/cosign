@@ -948,3 +948,33 @@
   background: var(--desk-active-surface);
   color: var(--desk-accent-ink);
 }
+
+/* Connected-account controls use the same quiet surfaces as the profile editor. */
+.shell:global(.role-desk) .accountsMain > :global(.creator-accounts__section) {
+  border-color: var(--editor-border);
+  background: var(--editor-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.shell:global(.role-desk) .accountRow { background: var(--desk-subtle-surface); }
+.shell:global(.role-desk) .accountToggle { background: var(--desk-card-surface); }
+.shell:global(.role-desk) .publicVisibility > :global(.profile-editor__save) {
+  border: 1px solid #285b3c;
+  background: #285b3c;
+  color: #fff;
+  box-shadow: none;
+}
+.shell:global(.role-desk) .publicVisibility > :global(.profile-editor__save:disabled) {
+  border-color: var(--editor-border);
+  background: var(--desk-subtle-surface);
+  color: var(--editor-muted);
+  opacity: 1;
+}
+@media (max-width: 380px) {
+  .shell:global(.role-desk) :global(.role-desk__role) { display: none; }
+  .shell:global(.role-desk) :global(.profile-editor__back) { margin-left: auto; }
+}
+.shell:global(.role-desk) .accountToggle input { accent-color: #467d57; }
+.shell:global(.role-desk) .accountToggle input:focus-visible,
+.shell:global(.role-desk) .accountsMain :global(.creator-accounts__connectors button:focus-visible) { outline-color: var(--desk-accent-ink); }
