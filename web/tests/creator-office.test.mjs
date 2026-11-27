@@ -55,9 +55,9 @@ test("progress links stay compact under the verified Credits and check-in summar
   assert.match(styles, /\.officeShortcuts \.officeProgressLink:hover,[\s\S]*?text-decoration: underline/);
 });
 
-test("Creator Office shares the workspace title rail and keeps profile context beside the title", () => {
+test("Creator Office shares the workspace title rail and places profile context below the title", () => {
   assert.match(component, /<WorkspacePageHeading id="creator-office-title" className=\{styles\.officePageHeading\}[\s\S]*?actions=\{<section [^\n]*officeIdentityAction[^\n]*aria-label="Creator profile"/);
   assert.doesNotMatch(component, /officeHero/);
-  assert.match(styles, /\.officePageHeading\s*\{[^}]*grid-column:\s*1\s*\/\s*-1;[^}]*align-items:\s*center;[^}]*margin-bottom:\s*0;/s);
+  assert.match(styles, /\.officePageHeading\.officePageHeading\s*\{[^}]*grid-column:\s*1\s*\/\s*-1;[^}]*flex-direction:\s*column;[^}]*align-items:\s*stretch;[^}]*margin-bottom:\s*0;/s);
   assert.match(styles, /@media \(max-width:\s*640px\)[\s\S]*?\.officePageHeading \{ align-items: flex-start; \}[\s\S]*?\.officePageHeading > div:last-child \{ align-self: stretch; flex: 0 1 auto; \}/);
 });

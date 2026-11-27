@@ -4,18 +4,23 @@
   gap: clamp(20px, 2.5vw, 30px);
 }
 
-.officePageHeading {
+.officePageHeading.officePageHeading {
   grid-column: 1 / -1;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
   margin-bottom: 0;
 }
 .officePageHeading > div:last-child {
-  width: min(100%, 410px);
-  flex: 0 1 410px;
+  width: 100%;
+  flex: none;
 }
 :global(.creator-office.role-desk--creator) .officePageHeading :global([data-workspace-page-title]) {
   font-size: clamp(28px, 2.6vw, 32px);
-  letter-spacing: -.04em;
+  letter-spacing: -.015em;
+}
+:global(.creator-office.role-desk--creator) :global(.role-desk__header) {
+  padding-inline: max(var(--workspace-page-gutter), calc((100% - var(--workspace-page-width)) / 2 + var(--workspace-page-gutter)));
 }
 .officeIdentityAction { width: 100%; }
 .officeIdentityNoAvatar {
@@ -34,8 +39,8 @@
 :global(.creator-office.role-desk--creator) .officeIdentityAction {
   position: relative;
   gap: 13px;
-  min-height: 102px;
-  padding: 18px;
+  min-height: 0;
+  padding: 16px 18px;
   border-color: color-mix(in srgb, var(--desk-accent-ink) 18%, var(--desk-line));
   border-radius: 21px;
   background: color-mix(in srgb, var(--desk-card-surface) 79%, transparent);
@@ -415,13 +420,18 @@
   border-radius: 0;
   background: transparent;
 }
-:global(.creator-office.role-desk--creator) .officeLinks > a,
-:global(.creator-office.role-desk--creator) .officeLinks > .creator-office__training-locked {
+:global(.creator-office.role-desk--creator) .officeLinks.officeLinks > a {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
   min-height: 68px;
   padding: 10px 4px;
   border: 0;
   border-bottom: 1px solid var(--desk-line);
+  border-radius: 0;
   background: transparent;
+  box-shadow: none;
   transition: color 140ms ease, border-color 140ms ease;
 }
 :global(.creator-office.role-desk--creator) .officeLinks > a:last-child,
@@ -484,8 +494,8 @@
   :global(.creator-office.role-desk--creator) .officeIdentity { padding: 15px; border-radius: 19px; }
   :global(.creator-office.role-desk--creator) .officeIdentityNoAvatar { grid-template-columns: minmax(0, 1fr) auto; }
   :global(.creator-office.role-desk--creator) .officeProgressionWrap { grid-template-columns: minmax(0, 1fr); }
-  .officeProgressionWrap :global(.creator-office__progression),
-  .officeProgressionWrap :global(.creator-streak-card) { min-height: 0; }
+  :global(.creator-office.role-desk--creator) .officeProgressionWrap :global(.creator-office__progression),
+  :global(.creator-office.role-desk--creator) .officeProgressionWrap :global(.creator-streak-card) { min-height: 0; }
 }
 
 @media (max-width: 520px) {
@@ -505,7 +515,7 @@
   :global(.creator-office.role-desk--creator) .officeIdentity.officeIdentityNoAvatar { grid-template-columns: minmax(0, 1fr) auto; }
   :global(.creator-office.role-desk--creator) .officeIdentity :global(.creator-office__avatar) { width: 54px; height: 54px; grid-row: 1 / 3; border-radius: 17px; }
   .officeIdentityCopy { align-self: end; }
-  .officeTextLink { justify-self: start; grid-column: 2; min-height: 40px; }
+  :global(.creator-office.role-desk--creator) .officeIdentity .officeTextLink { justify-self: start; grid-column: 2; min-height: 40px; margin-left: 0; }
   .officeShortcuts { align-items: flex-start; gap: 0 18px; }
   :global(.creator-office.role-desk--creator) .officeLinks { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: 0; }
   .featuredPreference { grid-template-columns: minmax(0, 1fr); padding: 16px; }
