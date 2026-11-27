@@ -3,6 +3,12 @@ export type CreatorBoardCampaignVersion = {
   published_version: number;
 };
 
+/** Do not imply a Creator has no application before the owner-scoped read. */
+export function creatorBoardPendingStatus(check: boolean, confirmed: boolean, failed: boolean): string | null {
+  if (!check || confirmed) return null;
+  return failed ? "Application status unavailable" : "Checking application status…";
+}
+
 /** Private application states belong only to the Creator authenticated by the route. */
 export function creatorBoardStatusOwnerMatches(
   expectedOwnerId: string | null | undefined,

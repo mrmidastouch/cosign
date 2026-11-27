@@ -23,6 +23,7 @@ import { applicationsOpen, campaignIntakeLabel, futureApplicationDeadline } from
 import { creatorAcceptedApplicationAction } from "@/lib/creator-accepted-application-action";
 import {
   CreatorBoardApplicationStatusReads,
+  creatorBoardPendingStatus,
   creatorBoardStatusOwnerMatches,
 } from "@/lib/creator-board-application-status-reads";
 import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
@@ -83,8 +84,8 @@ function payTerms(card: PublicCampaignCard): { label: string; value: string }[] 
   ].filter((term): term is { label: string; value: string } => term !== null);
 }
 
-function CampaignCard({ card, dealsReady, campaignBasePath = "/board/campaigns" }: {
-  card: CardWithMedia; dealsReady: boolean; campaignBasePath?: string;
+function CampaignCard({ card, dealsReady, checkApplicationStatus, statusError, campaignBasePath = "/board/campaigns" }: {
+  card: CardWithMedia; dealsReady: boolean; checkApplicationStatus: boolean; statusError: boolean; campaignBasePath?: string;
 }) {
   const deadline = futureApplicationDeadline(card.applications_close_at);
   const hasApplication = card.applicationStatusConfirmed && card.creatorApplicationState !== null;
@@ -95,7 +96,9 @@ function CampaignCard({ card, dealsReady, campaignBasePath = "/board/campaigns" 
       ? creatorAcceptedApplicationAction
       : { href: campaignHref, label: "View application" }
     : { href: campaignHref, label: "View brief" };
-  const openForApplications = !hasApplication
+  const pendingStatus = creatorBoardPendingStatus(checkApplicationStatus, card.applicationStatusConfirmed, statusError);
+  const awaitingApplicationStatus = pendingStatus !== null;
+  const openForApplications = !awaitingApplicationStatus && !hasApplication
     && applicationsOpen(card.application_intake, card.applications_close_at);
   return <article className={`creator-board__card ${styles.campaign} ${card.shopImageUrl ? styles.hasProduct : ""}`}>
     <header className={`creator-board__brand-row ${styles.campaignHeader}`}>
@@ -139,10 +142,12 @@ function CampaignCard({ card, dealsReady, campaignBasePath = "/board/campaigns" 
       </div>
       <div className={`creator-board__card-footer ${styles.timing}`}>
         <div className={styles.timingStatus}>
-          <span className={`${styles.intakeStatus} ${openForApplications ? styles.isOpen : ""}`}>{card.applicationStatusConfirmed && card.creatorApplicationState
+          <span className={`${styles.intakeStatus} ${openForApplications ? styles.isOpen : ""}`}>{pendingStatus
+            ? pendingStatus
+            : card.applicationStatusConfirmed && card.creatorApplicationState
             ? applicationStatusLabels[card.creatorApplicationState]
             : campaignIntakeLabel(card.application_intake, card.applications_close_at)}</span>
-          {deadline && !hasApplication && <span className={styles.deadline}>Apply by {deadline.toLocaleDateString()}</span>}
+          {deadline && !awaitingApplicationStatus && !hasApplication && <span className={styles.deadline}>Apply by {deadline.toLocaleDateString()}</span>}
         </div>
         <Link className={styles.nextStep} href={applicationAction.href}>{applicationAction.label}<span aria-hidden="true">→</span></Link>
       </div>
@@ -356,6 +361,10 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
         canReadStatuses ? services.statuses(page.cards, ownerUserId).catch(() => null) : Promise.resolve(null),
       ]);
       if (active && current === generation.current) {
+        if (canReadStatuses && statuses === null && statusRequest !== null && page.cards.some((card) =>
+          statusReads.current.isLatest(statusRequest, {campaign_id: card.campaign_id, published_version: card.published_version}))) {
+          setApplicationStatusError(true);
+        }
         const statusByCampaign = new Map((statuses ?? []).map((status) => [
           `${status.campaign_id}:${status.campaign_version}`, status.application_state,
         ]));
@@ -402,6 +411,10 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
         canReadStatuses ? services.statuses(page.cards, ownerUserId).catch(() => null) : Promise.resolve(null),
       ]);
       if (current === generation.current) {
+        if (canReadStatuses && statuses === null && statusRequest !== null && page.cards.some((card) =>
+          statusReads.current.isLatest(statusRequest, {campaign_id: card.campaign_id, published_version: card.published_version}))) {
+          setApplicationStatusError(true);
+        }
         const statusByCampaign = new Map((statuses ?? []).map((status) => [
           `${status.campaign_id}:${status.campaign_version}`, status.application_state,
         ]));
@@ -435,6 +448,7 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
     setKind(nextKind);
     setCards([]);
     setCursor(null);
+    setApplicationStatusError(false);
     setState("loading");
   }
 
@@ -521,7 +535,7 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
           <button type="button" onClick={() => { setState("loading"); setRetry((value) => value + 1); }}>Try again</button>
         </div>}
         {applicationStatusError && <p className={styles.statusRefreshError} role="alert">
-          Your application status could not refresh. Showing the last confirmed status.
+          Your application status could not refresh. Any confirmed statuses remain visible.
           <button type="button" onClick={() => refreshApplicationStatuses.current()}>
             Retry status update
           </button>
@@ -541,6 +555,7 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
           </div>}
         </div>}
         {cards.map((card) => <CampaignCard key={card.campaign_id} card={card} dealsReady={dealsReady}
+          checkApplicationStatus={!browseOnly && !publicBrowse && Boolean(ownerUserId)} statusError={applicationStatusError}
           campaignBasePath={publicBrowse ? "/campaigns" : "/board/campaigns"} />)}
         {state === "more_error" && <p className={styles.moreError} role="alert">Couldn’t load more campaigns.</p>}
         {cursor && <button className="creator-board__more" type="button"

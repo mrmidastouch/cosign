@@ -607,6 +607,7 @@
   }
 
   .board :global(.creator-board__header-label) { justify-self: end; }
+  .board .headerActions { justify-self: end; }
 
   .board :global(.creator-board__main) {
     width: min(100%, 1240px);
@@ -665,6 +666,26 @@
     border-radius: 16px;
     background: var(--desk-card-surface);
     box-shadow: 0 12px 32px rgb(37 28 54 / 5%);
+  }
+
+  .board:not(.publicDirectory) .brief h2 { font-size: 20px; line-height: 1.25; }
+  .board:not(.publicDirectory) .campaignBody { padding-block: 12px; }
+  .board:not(.publicDirectory) :global(.creator-board__summary) { margin-top: 4px; }
+  .board:not(.publicDirectory) :global(.creator-board__card).campaign:not(.hasProduct) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, .55fr);
+    gap: 8px 20px;
+    align-items: start;
+  }
+  .board:not(.publicDirectory) .campaign:not(.hasProduct) .campaignHeader { grid-column: 1 / -1; }
+  .board:not(.publicDirectory) .campaign:not(.hasProduct) .campaignBody { grid-column: 1; padding: 4px 0 0; }
+  .board:not(.publicDirectory) .campaign:not(.hasProduct) .campaignDetails {
+    grid-column: 2;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 4px 0 0 20px;
+    border-top: 0;
+    border-left: 1px solid var(--desk-soft-line);
   }
 
   .board:not(.publicDirectory) .resultsHeading + .campaign { border-top: 1px solid var(--desk-line); }

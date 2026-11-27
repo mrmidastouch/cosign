@@ -1,11 +1,20 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { CreatorBoardApplicationStatusReads } from "../src/lib/creator-board-application-status-reads.ts";
+import { CreatorBoardApplicationStatusReads, creatorBoardPendingStatus } from "../src/lib/creator-board-application-status-reads.ts";
 
 const board = await readFile(new URL(
   "../src/components/board/creator-board.tsx", import.meta.url,
 ), "utf8");
+
+test("unconfirmed owner-scoped application states remain explicit through loading and failure", () => {
+  assert.equal(creatorBoardPendingStatus(true, false, false), "Checking application status…");
+  assert.equal(creatorBoardPendingStatus(true, false, true), "Application status unavailable");
+  assert.equal(creatorBoardPendingStatus(true, true, true), null, "confirmed status remains visible after a failed refresh");
+  assert.equal(creatorBoardPendingStatus(false, false, false), null, "anonymous and browse-only pages show public intake");
+  assert.match(board, /deadline && !awaitingApplicationStatus && !hasApplication/);
+  assert.match(board, /statuses === null && statusRequest !== null/);
+});
 
 test("Creator Board refreshes pinned application states from owner notifications", () => {
   assert.match(board, /subscribeToMyNotificationChanges\(/,
