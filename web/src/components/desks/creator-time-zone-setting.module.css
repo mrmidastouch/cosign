@@ -119,3 +119,7 @@
 @media (max-width: 600px) {
   .panel { border-radius: 19px; }
 }
+
+@media (max-width: 1023px) {
+  .shell { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
