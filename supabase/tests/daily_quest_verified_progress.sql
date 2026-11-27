@@ -26,9 +26,14 @@ from public.campaign_applications where creator_user_id = '71000000-0000-4000-80
 insert into public.campaign_applications (id, campaign_id, campaign_version, creator_user_id, creator_profile_id, state)
 select '74000000-0000-4000-8000-000000000003', version.campaign_id, version.version,
   '71000000-0000-4000-8000-000000000201', '72000000-0000-4000-8000-000000000201', 'under_review'
-from public.campaign_versions version
+from public.campaign_versions version join public.campaigns campaign on campaign.id = version.campaign_id
 where version.campaign_id not in (
   select campaign_id from public.campaign_applications where creator_user_id = '71000000-0000-4000-8000-000000000201'
+)
+and campaign.brand_workspace_id <> (
+  select original.brand_workspace_id from public.campaign_applications first_app
+  join public.campaigns original on original.id = first_app.campaign_id
+  where first_app.id = '74000000-0000-4000-8000-000000000001'
 )
 order by version.campaign_id, version.version limit 1;
 do $$ begin
@@ -93,26 +98,32 @@ begin
   end if;
 end $$;
 
--- The ordered fixture contains two distinct Brand workspaces for this Creator.
+-- Create a second deal for the same Creator in a distinct Brand workspace.
+insert into public.deals (id, application_id, campaign_id, campaign_version, brand_workspace_id,
+  creator_user_id, creator_profile_id, accepted_by_user_id)
+select '75000000-0000-4000-8000-000000000202', app.id, app.campaign_id, app.campaign_version,
+  campaign.brand_workspace_id, app.creator_user_id, app.creator_profile_id, campaign.created_by_user_id
+from public.campaign_applications app join public.campaigns campaign on campaign.id = app.campaign_id
+where app.id = '74000000-0000-4000-8000-000000000003';
 insert into public.deal_private_messages (id, deal_id, thread_id, sender_user_id, body, sent_at)
-select ('71000000-0000-4000-8000-' || lpad((row_number() over (order by deal.id))::text, 12, '0'))::uuid,
-  deal.id, thread.id, deal.accepted_by_user_id, 'Synthetic brand message', '2040-01-01 12:00:00+00'
+select '77000000-0000-4000-8000-000000000201', deal.id, thread.id, deal.accepted_by_user_id,
+  'Second Brand message', '2040-01-01 12:00+00'
 from public.deals deal join public.deal_private_threads thread on thread.deal_id = deal.id
-where deal.creator_user_id = '00000000-0000-0000-0000-000000000007';
+where deal.id = '75000000-0000-4000-8000-000000000202';
 insert into public.deal_private_messages (id, deal_id, thread_id, sender_user_id, body, sent_at)
-select ('72000000-0000-4000-8000-' || lpad((row_number() over (order by deal.id))::text, 12, '0'))::uuid,
-  deal.id, thread.id, deal.creator_user_id, 'Synthetic creator reply', '2040-01-01 12:01:00+00'
+select '77000000-0000-4000-8000-000000000202', deal.id, thread.id, deal.creator_user_id,
+  'Second Brand reply', '2040-01-01 12:01+00'
 from public.deals deal join public.deal_private_threads thread on thread.deal_id = deal.id
-where deal.creator_user_id = '00000000-0000-0000-0000-000000000007';
+where deal.id = '75000000-0000-4000-8000-000000000202';
 insert into public.deal_private_messages (id, deal_id, thread_id, sender_user_id, body, sent_at)
-select '73000000-0000-4000-8000-000000000001', deal.id, thread.id, deal.creator_user_id,
-  'Another reply to the same brand', '2040-01-01 12:02:00+00'
+select '77000000-0000-4000-8000-000000000203', deal.id, thread.id, deal.creator_user_id,
+  'Another reply to the same Brand', '2040-01-01 12:02+00'
 from public.deals deal join public.deal_private_threads thread on thread.deal_id = deal.id
-where deal.creator_user_id = '00000000-0000-0000-0000-000000000007' order by deal.id limit 1;
+where deal.id = '75000000-0000-4000-8000-000000000202';
 do $$ begin
-  if cosign_private.daily_quest_verified_progress('00000000-0000-0000-0000-000000000007',
-      'distinct_brand_replies', '2040-01-01 12:00+00', '2040-01-01 12:03+00') <> 2
-     or cosign_private.daily_quest_verified_progress('00000000-0000-0000-0000-000000000007',
+  if cosign_private.daily_quest_verified_progress('71000000-0000-4000-8000-000000000201',
+      'distinct_brand_replies', '2040-01-01 10:00+00', '2040-01-01 12:03+00') <> 2
+     or cosign_private.daily_quest_verified_progress('71000000-0000-4000-8000-000000000201',
       'distinct_brand_replies', '2040-01-01 12:02+00', '2040-01-01 12:03+00') <> 1
      or cosign_private.daily_quest_verified_progress('00000000-0000-0000-0000-000000000001',
       'distinct_brand_replies', '2040-01-01 12:00+00', '2040-01-01 12:03+00') <> 0 then
