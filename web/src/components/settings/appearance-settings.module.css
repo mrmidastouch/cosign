@@ -91,11 +91,12 @@
 }
 
 .theme :global(form) {
-  padding: clamp(21px, 4vw, 34px);
-  border: 1px solid var(--settings-line);
-  border-radius: 25px;
-  background: var(--settings-surface);
-  box-shadow: 0 16px 44px rgb(53 36 83 / 7%);
+  padding: 24px 0 0;
+  border: 0;
+  border-top: 1px solid var(--settings-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .theme :global(legend) {
@@ -155,15 +156,17 @@
 
 .theme :global(.appearance-settings__save) {
   min-height: 52px;
-  border: 1px solid #624dc7;
-  background: linear-gradient(135deg, #806aec, #624dc7);
-  box-shadow: 0 9px 24px rgb(94 73 194 / 20%);
+  border: 1px solid var(--settings-accent);
+  border-radius: 6px;
+  background: var(--settings-accent);
+  color: var(--settings-canvas);
+  box-shadow: none;
   transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
 .theme :global(.appearance-settings__save:not(:disabled):hover) {
   transform: translateY(-1px);
-  box-shadow: 0 12px 28px rgb(94 73 194 / 28%);
+  box-shadow: 0 6px 16px rgb(30 55 38 / 16%);
 }
 
 .theme :global(.appearance-settings__save:disabled) {
