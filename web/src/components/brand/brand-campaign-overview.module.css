@@ -64,8 +64,8 @@
   color: var(--ink);
   font-size: clamp(28px, 3.4vw, 42px);
   font-weight: 720;
-  letter-spacing: -.055em;
-  line-height: 1.08;
+  letter-spacing: -.015em;
+  line-height: 1.16;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
@@ -306,6 +306,7 @@
   .tabs { column-gap: 19px; }
   .tabs a { min-height: 44px; font-size: 13px; }
   .overview { padding-top: 20px; }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .contentGrid { grid-template-columns: minmax(0, 1fr); gap: 25px; margin-top: 25px; padding-top: 20px; }
   .details h2,
   .sectionHeading h2 { font-size: 18px; }
