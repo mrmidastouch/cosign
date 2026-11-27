@@ -519,7 +519,7 @@ export function BrandCampaigns({ appearance = "system", workspaceId, userId, bra
             onClick={() => setKindFilter(key)}>{label}</button>)}
         </div>
         <p className="brand-campaigns__filter-count" role="status" aria-live="polite">
-          {visibleCampaigns.length} of {visibleLoadedCampaigns.length} loaded
+          {visibleCampaigns.length} shown of {visibleLoadedCampaigns.length} loaded
         </p>
       </section>}
       {state !== "loading" && state !== "error" && currentWorkspace && visibleLoadedCampaigns.length > 0 && visibleCampaigns.length === 0 &&
