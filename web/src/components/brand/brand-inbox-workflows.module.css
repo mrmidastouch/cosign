@@ -127,7 +127,57 @@
 
 .withdrawalActions button:disabled { opacity: .65; cursor: wait; }
 
-.conversationPage :global(.deal-deliverables) { padding: clamp(17px, 2.2vw, 22px); }
+.conversationPage :global(.deal-deliverables) {
+  --deliverable-surface: #fbfcf9;
+  --deliverable-subtle: #edf3ed;
+  --deliverable-ink: #1b2920;
+  --deliverable-muted: #596b5f;
+  --deliverable-copy: #26382b;
+  --deliverable-border: #d6e0d8;
+  --deliverable-control-border: #a8bcad;
+  --deliverable-accent: #276342;
+  --deliverable-primary: #285c3e;
+  --deliverable-disabled-bg: #e0e9e1;
+  --deliverable-notice-surface: #f5f0df;
+  --deliverable-notice-ink: #66552b;
+  --deliverable-feedback-surface: #edf3ed;
+  --deliverable-feedback-border: #759b80;
+  padding: clamp(17px, 2.2vw, 22px);
+}
+.conversationPage[data-appearance="dark"] :global(.deal-deliverables) {
+  --deliverable-surface: #1d2b22;
+  --deliverable-subtle: #18251c;
+  --deliverable-ink: #edf4ee;
+  --deliverable-muted: #bbcabf;
+  --deliverable-copy: #d3dfd6;
+  --deliverable-border: #405348;
+  --deliverable-control-border: #718b79;
+  --deliverable-accent: #b9e3c7;
+  --deliverable-primary: #3c7651;
+  --deliverable-disabled-bg: #34483a;
+  --deliverable-notice-surface: #393527;
+  --deliverable-notice-ink: #f0dfa9;
+  --deliverable-feedback-surface: #293b2f;
+  --deliverable-feedback-border: #81ae8d;
+}
+@media (prefers-color-scheme: dark) {
+  .conversationPage[data-appearance="system"] :global(.deal-deliverables) {
+    --deliverable-surface: #1d2b22;
+    --deliverable-subtle: #18251c;
+    --deliverable-ink: #edf4ee;
+    --deliverable-muted: #bbcabf;
+    --deliverable-copy: #d3dfd6;
+    --deliverable-border: #405348;
+    --deliverable-control-border: #718b79;
+    --deliverable-accent: #b9e3c7;
+    --deliverable-primary: #3c7651;
+    --deliverable-disabled-bg: #34483a;
+    --deliverable-notice-surface: #393527;
+    --deliverable-notice-ink: #f0dfa9;
+    --deliverable-feedback-surface: #293b2f;
+    --deliverable-feedback-border: #81ae8d;
+  }
+}
 .conversationPage :global(.deal-deliverables__eyebrow) { display: none; }
 .conversationPage :global(.deal-deliverables__heading h2) { letter-spacing: -.035em; }
 .conversationPage :global(.deal-deliverables__list) { gap: 10px; margin-top: 13px; }
