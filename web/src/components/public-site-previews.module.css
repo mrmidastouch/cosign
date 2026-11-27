@@ -284,11 +284,3 @@
   .journeyScreen { display: grid; grid-template-columns: minmax(0, 1fr) 128px; align-items: center; gap: 12px; }
   .journeyScreen figcaption { padding: 0; }
 }
-
-.journeyOverview { padding: clamp(24px, 4vw, 48px); border: 1px solid #73817b; background: #303a38; color: #f8f6f0; }
-.journeyOverview > p { margin: 0 0 22px; color: #ffbca5; font-size: 11px; font-weight: 800; letter-spacing: .13em; }
-.journeyOverview ol { margin: 0; padding: 0; list-style: none; }
-.journeyOverview li { display: grid; grid-template-columns: 34px 1fr; gap: 4px 15px; padding: 15px 0; border-top: 1px solid #60706a; }
-.journeyOverview li span { grid-row: span 2; color: #ffbca5; font-size: 12px; font-weight: 700; }
-.journeyOverview li strong { font-family: Georgia, serif; font-size: 22px; font-weight: 400; }
-.journeyOverview li small { color: #cbd5cf; font-size: 12px; }

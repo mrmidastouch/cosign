@@ -53,15 +53,3 @@ export function BrandCampaignPreview() {
     </figure>
   );
 }
-
-export function CampaignProductJourneyPreview() {
-  return <div className={styles.journeyOverview} aria-label="Campaign stages">
-    <p>THE CAMPAIGN JOURNEY</p>
-    <ol>
-      <li><span>01</span><strong>Brief</strong><small>Review the scope</small></li>
-      <li><span>02</span><strong>Selection</strong><small>Apply or accept an invitation</small></li>
-      <li><span>03</span><strong>Terms</strong><small>Confirm the details</small></li>
-      <li><span>04</span><strong>Delivery</strong><small>Submit work for review</small></li>
-    </ol>
-  </div>;
-}

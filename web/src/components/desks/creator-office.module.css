@@ -547,3 +547,12 @@
   .officeQuestLink,
   .officeLinks > a { transition: none; }
 }
+
+:global(.creator-office.role-desk--creator) .officeProgressionWrap :global(.creator-office__progression) {
+  border-color: #648c70;
+  border-radius: 8px;
+  background: linear-gradient(140deg, #1d3d2d, #315d42);
+  box-shadow: none;
+}
+.officeBalanceHeading, .officeRankCopy > span { color: #e5f4e6; }
+.officeBalanceValueRow :global(.creator-office__credit-caption), .officeRankDetails > p { color: #c1dbc6; }

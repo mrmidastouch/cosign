@@ -8,17 +8,15 @@ const page = await readFile(new URL(
 const styles = await readFile(new URL(
   "../src/app/home.module.css", import.meta.url,
 ), "utf8");
-const previews = await readFile(new URL(
-  "../src/components/public-site-previews.tsx", import.meta.url,
+const preview = await readFile(new URL(
+  "../src/components/home-workspace-preview.tsx", import.meta.url,
 ), "utf8");
 
-test("How It Works uses an accessible campaign journey and a clear public workflow", () => {
+test("How It Works uses a described campaign workspace and a clear public workflow", () => {
   assert.match(page, /id="how-title">How creator campaigns work<\/h1>/);
-  assert.match(page, /CampaignProductJourneyPreview/);
-  assert.match(previews, /aria-label="Campaign stages"/);
-  assert.match(previews, /<ol>[\s\S]*?Brief[\s\S]*?Selection[\s\S]*?Terms[\s\S]*?Delivery[\s\S]*?<\/ol>/);
-  assert.doesNotMatch(previews, /home-campaign-workspace-angled\.webp/);
-  assert.doesNotMatch(previews, /product-tour\//);
+  assert.match(page, /<HomeWorkspacePreview \/>/);
+  assert.match(preview, /campaign-workspace-presentation-v3\.png/);
+  assert.match(preview, /alt="An angled presentation of a Cosign skincare campaign workspace/);
   assert.match(page, /styles\.heroInner/);
   assert.match(page, /styles\.campaignStages/);
   assert.doesNotMatch(page, /CampaignStepRail|CampaignWorkflowDiagram|<svg/);

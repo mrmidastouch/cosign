@@ -286,6 +286,11 @@
 .page[data-preview="true"] { padding: 28px 24px; background: #141119; }
 .page[data-preview="true"] .workspace { width: min(100%, 1280px); padding: 20px 0 36px; }
 
+/* The details share a column with the gallery; two columns keep longer labels legible. */
+.overviewWithMedia .details dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.overviewWithMedia .stat:nth-child(3) { padding-left: 0; border-left: 0; }
+.overviewWithMedia .stat:nth-child(n + 3) { border-top: 1px solid var(--desk-line); }
+
 @media (max-width: 900px) {
   .overviewWithMedia { grid-template-columns: minmax(0, 1fr); }
   .details dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -315,9 +320,11 @@
   .heading h1 { font-size: 27px; }
   .headingActions { align-items: start; flex-direction: column; }
   .reviewLink { min-height: 40px; }
-  .details dl { grid-template-columns: minmax(0, 1fr); }
+  .details dl, .overviewWithMedia .details dl { grid-template-columns: minmax(0, 1fr); }
   .stat,
   .stat + .stat,
   .stat:nth-child(3) { padding: 10px 0; border: 0; }
-  .stat + .stat { border-top: 1px solid var(--desk-line); }
+  .stat + .stat, .overviewWithMedia .stat + .stat { padding-left: 0; border-left: 0; border-top: 1px solid var(--desk-line); }
 }
+/* The local synthetic preview uses the same canvas as the real workspace. */
+.page[data-preview="true"] { background: var(--surface); }

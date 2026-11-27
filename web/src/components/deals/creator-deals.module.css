@@ -456,3 +456,12 @@
 @supports not (backdrop-filter: blur(1px)) {
   .theme .header { background: var(--desk-card-surface); }
 }
+
+.theme:global(.role-desk--creator) {
+  --deal-stage-outreach: var(--desk-accent-ink);
+  --deal-stage-outreach-bg: var(--desk-active-surface);
+  background: var(--surface);
+}
+.theme .header { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.theme .dealCard, .theme :global(.creator-deals__empty) { border-radius: 5px; box-shadow: none; }
+.theme .dealCard:hover { box-shadow: none; transform: none; }

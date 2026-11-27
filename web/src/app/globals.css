@@ -4196,3 +4196,10 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
 .email-auth--light .email-auth__form .email-auth__pill:hover:not(:disabled) { background: #1d4a30; }
 .identity-step .identity-step__continue:not(:disabled) { border-radius: 6px; background: #285b3c; color: #fff; }
 .identity-step--dark .identity-step__continue:not(:disabled) { background: #c9ed91; color: #17231a; }
+.role-desk.role-desk--creator.role-desk--dark,
+.role-desk.role-desk--brand.role-desk--dark { --desk-header-surface: #1d2721; }
+@media (prefers-color-scheme: dark) {
+  .role-desk.role-desk--creator.role-desk--system,
+  .role-desk.role-desk--brand.role-desk--system { --desk-header-surface: #1d2721; }
+}
+.creator-office__rank-ring::before { background: #315d42; }

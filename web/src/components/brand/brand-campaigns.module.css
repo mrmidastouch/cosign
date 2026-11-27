@@ -2120,3 +2120,12 @@
 }
 
 
+
+.theme:global(.role-desk--brand) {
+  --campaign-shop-ink: var(--desk-accent-ink); --campaign-shop-wash: var(--desk-active-surface);
+  --brand-shadow: 0 3px 14px rgb(24 45 58 / 5%);
+  background: var(--surface);
+}
+.theme :global(.brand-campaigns__card),
+.theme :global(.brand-campaigns__message) { border-radius: 5px; box-shadow: none; }
+.theme :global(.brand-campaigns__header) { backdrop-filter: none; -webkit-backdrop-filter: none; }

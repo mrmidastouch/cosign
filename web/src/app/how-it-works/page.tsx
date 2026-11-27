@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PublicPrimaryAction, SiteFooter, SiteHeader } from "@/components/public-shell";
-import { CampaignProductJourneyPreview } from "@/components/public-site-previews";
+import { HomeWorkspacePreview } from "@/components/home-workspace-preview";
 import { createPublicMetadata } from "@/lib/public-seo";
 import styles from "../home.module.css";
 
@@ -51,7 +51,7 @@ export default function HowItWorksPage() {
                 <Link className={styles.browseLink} href="/brands">For brands</Link>
               </div>
             </div>
-            <div className={styles.heroProduct}><CampaignProductJourneyPreview /></div>
+            <div className={styles.heroProduct}><HomeWorkspacePreview /></div>
           </div>
         </section>
         <section className={styles.campaignStages} aria-labelledby="workflow-title">

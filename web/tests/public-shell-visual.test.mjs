@@ -68,8 +68,8 @@ test("marketing previews describe imagery and label the illustrative workflow", 
     assert.match(image[2], description);
   }
   assert.match(homePage, /<HomeWorkspacePreview \/>/);
-  assert.match(workspacePreview, /aria-label="Illustration of the Cosign campaign workspace"/);
-  assert.match(previews, /aria-label="Campaign stages"/);
+  assert.match(workspacePreview, /alt="An angled presentation of a Cosign skincare campaign workspace/);
+  assert.match(workspacePreview, /campaign-workspace-presentation-v3\.png/);
   assert.doesNotMatch(previews + workspacePreview, /home-campaign-workspace-angled\.webp/);
 });
 

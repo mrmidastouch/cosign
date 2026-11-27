@@ -820,3 +820,9 @@
   .rankRow,
   .progressVisual { transition: none; }
 }
+
+:global(.creator-office.role-desk--creator) .officeBalance,
+.progressPanel { border-color: #648c70; border-radius: 8px; background: linear-gradient(140deg, #1d3d2d, #315d42); box-shadow: none; }
+.officeBalanceHeading, .officeRankCopy > span, .balanceHeading { color: #e5f4e6; }
+.officeBalanceValueRow :global(.creator-office__credit-caption), .officeRankDetails > p, .balanceCaption { color: #c1dbc6; }
+.progressPanel .progressRing::before { background: #315d42; }
