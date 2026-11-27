@@ -196,8 +196,8 @@
   margin-bottom: 24px;
   font-size: clamp(48px, 5.6vw, 78px);
   font-weight: 680;
-  letter-spacing: -.055em;
-  line-height: 1.01;
+  letter-spacing: -.025em;
+  line-height: 1.08;
 }
 .heroTitle span:last-child { color: #cbf36d; }
 .heroLede { max-width: 515px; color: var(--home-muted); font-size: 17px; line-height: 1.6; }
