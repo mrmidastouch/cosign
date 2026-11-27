@@ -1737,6 +1737,8 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .account-deletio
 .desk-nav__label { min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
 .desk-nav__item svg { width: 22px; height: 22px; }
 .desk-nav__item .desk-nav__lock { width: 10px; height: 10px; flex: none; stroke: currentColor; stroke-width: 1.4; }
+.role-desk--creator .desk-nav__item .desk-nav__lock,
+.role-desk--brand .desk-nav__item .desk-nav__lock { width: 10px; height: 10px; }
 .desk-nav__item.is-current { background: var(--desk-active-surface, var(--surface-soft)); color: var(--desk-active-ink, var(--lilac-ink)); }
 .desk-nav__identity--brand { display: none; }
 .creator-training-shell { min-height: 100svh; padding-bottom: 90px; background: var(--surface); }
