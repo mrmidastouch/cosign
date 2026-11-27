@@ -89,3 +89,42 @@
     transition: none;
   }
 }
+
+/* Settings use the same surfaces and content rail as the Creator workspace. */
+.page:global(.notification-preferences-page) {
+  --prefs-canvas: #f1f4ef;
+  --prefs-surface: #fff;
+  --prefs-ink: #202723;
+  --prefs-muted: #56645b;
+  --prefs-line: #cad8ce;
+  --prefs-accent: #285842;
+  --prefs-toggle-track: #dce6de;
+  --prefs-toggle-border: #829487;
+  --prefs-toggle-on: #315f4b;
+  background: var(--prefs-canvas);
+}
+.page:global(.notification-preferences-page--dark) {
+  --prefs-canvas: #171e1b;
+  --prefs-surface: #242f28;
+  --prefs-ink: #f1f5f1;
+  --prefs-muted: #bac9bd;
+  --prefs-line: #405047;
+  --prefs-accent: #b7e5c6;
+  --prefs-toggle-track: #30473a;
+  --prefs-toggle-border: #819587;
+  --prefs-toggle-on: #7bb58a;
+}
+@media (prefers-color-scheme: dark) {
+  .page:global(.notification-preferences-page--system) {
+    --prefs-canvas: #171e1b;
+    --prefs-surface: #242f28;
+    --prefs-ink: #f1f5f1;
+    --prefs-muted: #bac9bd;
+    --prefs-line: #405047;
+    --prefs-accent: #b7e5c6;
+    --prefs-toggle-track: #30473a;
+    --prefs-toggle-border: #819587;
+    --prefs-toggle-on: #7bb58a;
+  }
+}
+.inner:global(.notification-preferences-page__inner) { max-width: 760px; }

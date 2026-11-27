@@ -222,3 +222,16 @@
     transition: none;
   }
 }
+
+.preferences :global(.notification-preferences__heading) {
+  border-radius: 8px;
+  background: var(--prefs-surface);
+  box-shadow: none;
+}
+.preferences :global(.notification-preferences__card),
+.preferences :global(.notification-preferences__notice) { border-radius: 8px; box-shadow: none; }
+@media (max-width: 520px) {
+  .preferences :global(.notification-preferences__notice) { display: block; }
+  .preferences :global(.notification-preferences__notice)::before { display: inline-block; margin: 0 9px 2px 0; }
+  .preferences :global(.notification-preferences__notice strong) { display: inline; }
+}
