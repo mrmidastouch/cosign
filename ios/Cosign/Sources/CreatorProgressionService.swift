@@ -38,8 +38,8 @@ struct CreatorProgressionSnapshot: Decodable {
                 && credits_to_next_rank == nil && !private_campaign_access
         }
 
-        guard milestones_total > 0,
-              !(currentRankEmpty && nextRankEmpty),
+        guard !(currentRankEmpty && nextRankEmpty),
+              milestones_total > 0 || (current_rank_credits == 0 && nextRankEmpty),
               !private_campaign_access || !currentRankEmpty else { return false }
         if let current_rank_credits, current_rank_credits > credits_balance {
             return false

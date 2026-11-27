@@ -202,3 +202,51 @@
   .records time,
   .records b { grid-column: 2; justify-self: start; text-align: left; }
 }
+
+/* Give the referral code priority and keep the activity cards easy to scan. */
+.shell:global(.role-desk--creator) .main { gap: 26px; }
+.shell:global(.role-desk--creator) .status {
+  padding: clamp(22px, 3vw, 30px);
+  border-left-width: 3px;
+  border-radius: 4px 8px 8px 4px;
+  background: var(--referral-surface);
+}
+.shell:global(.role-desk--creator) .status h2 { margin: 10px 0 6px; line-height: 1.2; }
+.shell:global(.role-desk--creator) .status > p:not(.statusLabel) {
+  max-width: 65ch;
+  margin: 0;
+  color: var(--referral-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.shell:global(.role-desk--creator) .status > button { margin-top: 16px; }
+.shell:global(.role-desk--creator) .codeRow { margin-top: 20px; padding-top: 16px; }
+.shell:global(.role-desk--creator) .codeRow > div { min-width: 0; }
+.shell:global(.role-desk--creator) .codeRow strong { overflow-wrap: anywhere; }
+.shell:global(.role-desk--creator) .linkField { width: min(100%, 620px); }
+.shell:global(.role-desk--creator) .linkField input { border-radius: 8px; }
+.shell:global(.role-desk--creator) .dashboard { gap: 14px; align-items: start; }
+.shell:global(.role-desk--creator) .card { padding: clamp(19px, 2.5vw, 26px); border-radius: 8px; }
+.shell:global(.role-desk--creator) .metrics { gap: 0; margin-top: 13px; border-block: 1px solid var(--referral-line); }
+.shell:global(.role-desk--creator) .metrics > div { min-width: 0; padding: 14px 14px 14px 0; border: 0; border-radius: 0; }
+.shell:global(.role-desk--creator) .metrics > div + div { padding-left: 16px; border-left: 1px solid var(--referral-line); }
+.shell:global(.role-desk--creator) .metrics strong { overflow-wrap: anywhere; line-height: 1.2; }
+.shell:global(.role-desk--creator) .sectionHeading { align-items: flex-start; }
+.shell:global(.role-desk--creator) .sectionHeading > div { min-width: 0; }
+.shell:global(.role-desk--creator) .action,
+.shell:global(.role-desk--creator) .claim { border-radius: 8px; color: var(--referral-surface); }
+@media (max-width: 640px) {
+  .shell:global(.role-desk--creator) .main { gap: 20px; }
+  .shell:global(.role-desk--creator) .status,
+  .shell:global(.role-desk--creator) .card { padding: 19px 17px; }
+  .shell:global(.role-desk--creator) .codeRow { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+  .shell:global(.role-desk--creator) .linkField input { font-size: 16px; }
+  .shell:global(.role-desk--creator) .dashboard { gap: 12px; }
+}
+@media (max-width: 420px) {
+  .shell:global(.role-desk--creator) .topbar :global(.role-desk__role) { display: none; }
+  .shell:global(.role-desk--creator) .back { margin-left: auto; }
+}
+@media (max-width: 1023px) {
+  .shell:global(.role-desk--creator) { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+}

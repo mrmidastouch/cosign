@@ -83,8 +83,8 @@ export function parseCreatorProgression(value: unknown): CreatorProgressionSnaps
       || (!row.rank_configured && (milestonesTotal !== 0 || milestonesCompleted !== 0
         || !currentRankEmpty || !nextRankEmpty || creditsToNextRank !== null
         || row.private_campaign_access))
-      || (row.rank_configured && (milestonesTotal === 0
-        || (currentRankEmpty && nextRankEmpty)))
+      || (row.rank_configured && ((currentRankEmpty && nextRankEmpty)
+        || (milestonesTotal === 0 && (currentRankCredits !== 0 || !nextRankEmpty))))
       || (row.private_campaign_access && currentRankEmpty)
       || (currentRankCredits !== null && currentRankCredits > creditsBalance)
       || (nextRankCredits !== null && nextRankCredits <= creditsBalance)

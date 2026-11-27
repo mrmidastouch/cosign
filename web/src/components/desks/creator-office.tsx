@@ -230,7 +230,9 @@ function CreatorProgressionCard({ progression }: { progression: CreatorProgressi
             ? <span>{new Intl.NumberFormat("en-US").format(progression.credits_to_next_rank)} to {progression.next_rank_name}</span>
             : <span>Highest configured rank reached</span>}
         </div>
-        <p>{progression.milestones_completed} of {progression.milestones_total} rank milestones completed</p>
+        <p>{progression.milestones_total > 0
+          ? `${progression.milestones_completed} of ${progression.milestones_total} rank milestones completed`
+          : "No earned rank milestones are configured yet."}</p>
         {progression.private_campaign_access
           ? <span className="creator-office__unlock">Private campaign access unlocked</span>
           : null}
