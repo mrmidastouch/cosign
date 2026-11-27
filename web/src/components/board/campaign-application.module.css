@@ -33,10 +33,11 @@
 
 .formHeader h2:focus { outline: none; }
 
-.closeButton {
+.form .formHeader .closeButton {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
   flex: none;
   place-items: center;
   margin: 0;
@@ -51,7 +52,7 @@
   cursor: pointer;
 }
 
-.closeButton:disabled { opacity: 0.58; cursor: not-allowed; }
+.form .formHeader .closeButton:disabled { opacity: 0.58; cursor: not-allowed; }
 
 .accountFieldset {
   display: grid;
@@ -232,7 +233,7 @@
 .versionNotice p { margin: 0 0 6px; }
 .versionNotice a { color: var(--detail-accent); font-weight: 700; }
 
-.submit {
+.form .submit {
   width: 100%;
   min-height: 49px;
   margin: 0;
@@ -247,7 +248,7 @@
   cursor: pointer;
 }
 
-.submit:disabled { background: var(--detail-disabled-bg); color: var(--detail-disabled-ink); cursor: not-allowed; }
+.form .submit:disabled { background: var(--detail-disabled-bg); color: var(--detail-disabled-ink); cursor: not-allowed; }
 
 .receiptTitle {
   outline: none;
