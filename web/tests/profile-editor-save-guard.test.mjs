@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createProfileEditorSaveGuard, isRetryableOwnerCheckError, withProfileSaveTimeout } from "../src/lib/profile-editor-save-guard.mjs";
+import { createProfileEditorSaveGuard, isRetryableOwnerCheckError, isUnsentProfileConflict, withProfileSaveTimeout } from "../src/lib/profile-editor-save-guard.mjs";
 
 const editor = readFileSync(new URL("../src/components/profile/profile-editor.tsx", import.meta.url), "utf8");
 const creatorPage = readFileSync(new URL("../src/app/app/creator/profile/edit/page.tsx", import.meta.url), "utf8");
@@ -25,6 +25,12 @@ test("a stalled save becomes retryable and a late completion cannot resume its c
   await Promise.resolve();
   assert.equal(continued, false);
   assert.equal(await withProfileSaveTimeout(Promise.resolve("confirmed"), 100), "confirmed");
+});
+
+test("only an unsent stale edit conflicts before the write", () => {
+  assert.equal(isUnsentProfileConflict("ready", 12, 11), true);
+  assert.equal(isUnsentProfileConflict("ready", 11, 11), false);
+  assert.equal(isUnsentProfileConflict("uncertain", 12, 11), false);
 });
 
 test("transient owner checks are retryable while invalid sessions still require reauthentication", () => {

@@ -20,6 +20,10 @@ export function isRetryableOwnerCheckError(error) {
     || (typeof error.status === "number" && error.status >= 500));
 }
 
+export function isUnsentProfileConflict(phase, currentRevision, expectedRevision) {
+  return phase !== "uncertain" && currentRevision > expectedRevision;
+}
+
 // A request may never settle (for example, after a connection drops). Keep the
 // exact attempt available for retry; a timed-out write may still have committed.
 export async function withProfileSaveTimeout(promise, timeoutMs = 15000) {

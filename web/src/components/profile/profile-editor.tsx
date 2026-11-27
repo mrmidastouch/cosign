@@ -8,7 +8,7 @@ import { PasswordRecoveryControl } from "@/components/profile/password-recovery-
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import { useProductAnalytics } from "@/components/analytics/product-analytics-provider";
-import { createProfileEditorSaveGuard, isRetryableOwnerCheckError, withProfileSaveTimeout } from "@/lib/profile-editor-save-guard.mjs";
+import { createProfileEditorSaveGuard, isRetryableOwnerCheckError, isUnsentProfileConflict, withProfileSaveTimeout } from "@/lib/profile-editor-save-guard.mjs";
 import {
   clearProfileSaveAttempt, profileSaveStorageKey, readBrandProfileSaveAttempt,
   readCreatorProfileSaveAttempt, storeProfileSaveAttempt, type ProfileSaveAttempt,
@@ -456,10 +456,13 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
       const scopedClient = await withProfileSaveTimeout(ownerClient());
       if (!guard.isCurrent(generation)) return;
       const readCurrent = () => loadMyCreatorProfileForEdit(scopedClient, attempt.profile_id);
-      if (phase === "uncertain") {
-        const observed = await withProfileSaveTimeout(readConfirmedProfile(readCurrent, attempt.expectedRevision));
-        if (!guard.isCurrent(generation)) return;
-        if (!observed) throw new ProfileEditorError("retryable");
+      const observed = await withProfileSaveTimeout(readConfirmedProfile(readCurrent, attempt.expectedRevision));
+      if (!guard.isCurrent(generation)) return;
+      if (!observed) throw new ProfileEditorError("retryable");
+      // A new attempt cannot have committed yet. An uncertain attempt must
+      // still replay its original ID: the newer revision may be its own save.
+      if (isUnsentProfileConflict(phase, observed.profile_revision, attempt.expectedRevision)) {
+        throw new ProfileEditorError("conflict");
       }
       const confirmedRevision = await withProfileSaveTimeout(saveMyCreatorProfile(scopedClient, attempt));
       if (!guard.isCurrent(generation)) return;
@@ -783,10 +786,11 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
       const scopedClient = await withProfileSaveTimeout(ownerClient());
       if (!guard.isCurrent(generation)) return;
       const readCurrent = () => loadMyBrandProfileForEdit(scopedClient, attempt.profile_id);
-      if (phase === "uncertain") {
-        const observed = await withProfileSaveTimeout(readConfirmedProfile(readCurrent, attempt.expectedRevision));
-        if (!guard.isCurrent(generation)) return;
-        if (!observed) throw new ProfileEditorError("retryable");
+      const observed = await withProfileSaveTimeout(readConfirmedProfile(readCurrent, attempt.expectedRevision));
+      if (!guard.isCurrent(generation)) return;
+      if (!observed) throw new ProfileEditorError("retryable");
+      if (isUnsentProfileConflict(phase, observed.profile_revision, attempt.expectedRevision)) {
+        throw new ProfileEditorError("conflict");
       }
       const confirmedRevision = await withProfileSaveTimeout(saveMyBrandProfile(scopedClient, attempt));
       if (!guard.isCurrent(generation)) return;
