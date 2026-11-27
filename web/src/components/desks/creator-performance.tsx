@@ -221,7 +221,7 @@ export function CreatorPerformance({
 
       {feedback && <p className={feedback.kind === "error" ? styles.error : styles.status}
         role={feedback.kind === "error" ? "alert" : "status"}>{feedback.text}</p>}
-      {!available.tiktok && <p className={styles.status}>TikTok performance controls are unavailable in this environment.</p>}
+      {!available.tiktok && <p className={styles.status}>TikTok performance controls are unavailable right now.</p>}
 
       {loadFailed ? <section className={styles.stateCard} role="alert">
         <p className={styles.kicker}>Performance data</p>

@@ -348,13 +348,13 @@ export function CreatorYouTubePerformanceSection({
       <button className={styles.secondary} type="button" disabled={busyConnectionID !== null}
         onClick={() => void cancelChannelSelection()}>Cancel connection</button>
     </section>}
-    {!available && <p className={styles.status}>YouTube performance controls are unavailable in this environment.</p>}
+    {!available && <p className={styles.status}>YouTube performance controls are unavailable right now.</p>}
     {loadFailed ? <section className={styles.stateCard} role="alert">
       <h3>YouTube analytics couldn’t load</h3><p>Your connection and saved report haven’t been changed.</p>
       <button className={styles.secondary} type="button" onClick={() => void reload().catch(() => setLoadFailed(true))}>Try again</button>
-    </section> : accounts.length === 0 ? (available && <p className={styles.platformEmpty}>
-      Connect your channel to request read-only YouTube Analytics access.
-    </p>) : <div className={styles.accountList}>{accounts.map((account) => <article className={styles.accountCard}
+    </section> : accounts.length === 0 ? <p className={styles.platformEmpty}>
+      {available ? "Connect your channel to request read-only YouTube Analytics access." : "No YouTube channel connected."}
+    </p> : <div className={styles.accountList}>{accounts.map((account) => <article className={styles.accountCard}
       key={account.connection_id}>
       <div className={styles.accountHeading}><div><h3>{account.display_handle || "Connected YouTube channel"}</h3>
         <p className={styles.updated}>Last updated {formatDate(account.last_success_at)}</p></div>
@@ -450,14 +450,14 @@ export function CreatorInstagramPerformanceSection({
       <p>Current, provider-verified follower and post counts.</p></div></div>
     {feedback && <p className={feedback.kind === "error" ? styles.error : styles.status}
       role={feedback.kind === "error" ? "alert" : "status"}>{feedback.text}</p>}
-    {!available && <p className={styles.status}>Instagram performance controls are unavailable in this environment.</p>}
+    {!available && <p className={styles.status}>Instagram performance controls are unavailable right now.</p>}
     {loadFailed ? <section className={styles.stateCard} role="alert">
       <h3>Instagram metrics couldn’t load</h3><p>Your connection and saved metrics haven’t been changed.</p>
       <button className={styles.secondary} type="button" onClick={() => void reload().catch(() => setLoadFailed(true))}>Try again</button>
-    </section> : accounts.length === 0 ? (available && <div className={styles.platformEmpty}>
-      <p>Connect a professional Instagram account to request its current profile counts.</p>
-      <Link className={styles.secondaryLink} href="/app/creator/profile/accounts">Open Social accounts</Link>
-    </div>) : <div className={styles.accountList}>{accounts.map((account) => <article className={styles.accountCard}
+    </section> : accounts.length === 0 ? <div className={styles.platformEmpty}>
+      <p>{available ? "Connect a professional Instagram account to request its current profile counts." : "No Instagram account connected."}</p>
+      {available && <Link className={styles.secondaryLink} href="/app/creator/profile/accounts">Open Social accounts</Link>}
+    </div> : <div className={styles.accountList}>{accounts.map((account) => <article className={styles.accountCard}
       key={account.connection_id}>
       <div className={styles.accountHeading}><div><h3>@{account.display_handle || "Connected Instagram account"}</h3>
         <p className={styles.updated}>Last updated {formatDate(account.last_success_at)}</p></div>
