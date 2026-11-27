@@ -30,8 +30,8 @@
   color: inherit;
   font-size: var(--workspace-page-title-size, clamp(32px, 4vw, 44px));
   font-weight: 740;
-  letter-spacing: -.06em;
-  line-height: 1.05;
+  letter-spacing: -.015em;
+  line-height: 1.18;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
