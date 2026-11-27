@@ -234,8 +234,10 @@
   margin: 0;
 }
 
-.pageHeading :global([data-workspace-page-title]) {
-  letter-spacing: -.045em;
+.shell:global(.role-desk) .pageHeading :global([data-workspace-page-title]) {
+  font-weight: 650;
+  letter-spacing: -.015em;
+  line-height: 1.18;
 }
 
 .main > .creatorIntro { margin-bottom: 9px; }
