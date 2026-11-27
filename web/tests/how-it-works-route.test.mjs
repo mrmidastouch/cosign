@@ -12,11 +12,12 @@ const previews = await readFile(new URL(
   "../src/components/public-site-previews.tsx", import.meta.url,
 ), "utf8");
 
-test("How It Works uses the workspace image and a clear public workflow", () => {
+test("How It Works uses an accessible campaign journey and a clear public workflow", () => {
   assert.match(page, /id="how-title">How creator campaigns work<\/h1>/);
   assert.match(page, /CampaignProductJourneyPreview/);
-  assert.match(previews, /home-campaign-workspace-angled\.webp/);
-  assert.match(previews, /Campaign workspace preview, shown at an angle/);
+  assert.match(previews, /aria-label="Campaign stages"/);
+  assert.match(previews, /<ol>[\s\S]*?Brief[\s\S]*?Selection[\s\S]*?Terms[\s\S]*?Delivery[\s\S]*?<\/ol>/);
+  assert.doesNotMatch(previews, /home-campaign-workspace-angled\.webp/);
   assert.doesNotMatch(previews, /product-tour\//);
   assert.match(page, /styles\.heroInner/);
   assert.match(page, /styles\.campaignStages/);

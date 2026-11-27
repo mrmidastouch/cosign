@@ -342,3 +342,8 @@
 @media (prefers-reduced-motion: reduce) {
   .option, .continue { transition: none; }
 }
+
+/* A clear split between the two ways to use Cosign. */
+.shell { --canvas: #f3f5ef; --surface: #fff; --selected-surface: #e8f1df; --ink: #1b2920; --muted: #5d6d60; --border: #d5ded3; --accent: #477b4e; --focus: #285b3c; background: var(--canvas); }
+.dark { --canvas: #141d18; --surface: #202b23; --selected-surface: #304632; --ink: #f1f5ed; --muted: #b9c8ba; --border: #405247; --accent: #c9ed91; --focus: #c9ed91; background: var(--canvas); }
+.options { border-radius: 4px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }

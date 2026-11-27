@@ -9,3 +9,8 @@
 .actions button { background: #cbb2ff; color: #21172e; }
 .actions a { background: transparent; color: #eee7f8; }
 .actions :is(button, a):focus-visible, .header a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.page { background: #151b19; color: #f8faf5; }
+.main p { color: #c1cec5; }
+.actions button { background: #cbf36d; color: #172018; }
+.actions a { color: #e1eae2; }

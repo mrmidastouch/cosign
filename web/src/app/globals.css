@@ -23,22 +23,19 @@
   --cosign-radius-pill: 999px;
   --cosign-shadow-soft: 0 12px 36px rgb(53 36 83 / 7%);
   --cosign-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --cosign-public-canvas: #0d0b14;
-  --cosign-public-surface: rgba(28, 23, 39, 0.86);
-  --cosign-public-surface-soft: #211e29;
-  --cosign-public-ink: #fbf9ff;
-  --cosign-public-muted: #c8c0d3;
-  --cosign-public-soft: #9d93ad;
-  --cosign-public-accent: #c8b2ff;
-  --cosign-public-accent-strong: #a783ff;
-  --cosign-public-border: rgba(218, 203, 255, 0.18);
-  --cosign-public-border-strong: rgba(218, 203, 255, 0.34);
+  --cosign-public-canvas: #151b19;
+  --cosign-public-surface: #202a26;
+  --cosign-public-surface-soft: #26312c;
+  --cosign-public-ink: #f8faf5;
+  --cosign-public-muted: #c1cec5;
+  --cosign-public-soft: #a5b4aa;
+  --cosign-public-accent: #cbf36d;
+  --cosign-public-accent-strong: #e0ff9b;
+  --cosign-public-border: rgba(224, 240, 227, 0.19);
+  --cosign-public-border-strong: rgba(224, 240, 227, 0.38);
   --cosign-public-rail-width: 1264px;
   --cosign-public-rail-gutter: 28px;
-  --cosign-public-background:
-    radial-gradient(ellipse at 82% 3%, rgba(112, 72, 182, 0.19), transparent 58rem),
-    radial-gradient(ellipse at 9% 45%, rgba(75, 45, 119, 0.11), transparent 46rem),
-    var(--cosign-public-canvas);
+  --cosign-public-background: var(--cosign-public-canvas);
   --cosign-public-grid:
     linear-gradient(rgba(218, 203, 255, 0.022) 1px, transparent 1px),
     linear-gradient(90deg, rgba(218, 203, 255, 0.022) 1px, transparent 1px);
@@ -3998,3 +3995,204 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
   .desk-nav--wordmark > .desk-nav__identity--wordmark { display: none; }
   .role-desk--creator .desk-nav__identity--creator { display: none; }
 }
+
+/* A quieter shared shell keeps the product content, rather than decoration,
+   as the focal point across public and authenticated pages. */
+body:has(.site-header--public):not(:has(.account-access-shell)) {
+  --lavender: #28352f;
+  --lilac-ink: #dcf5ba;
+  --border: var(--cosign-public-border);
+}
+body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public {
+  width: min(var(--cosign-public-rail-width), calc(100% - 64px));
+  max-width: none;
+  margin-top: 0;
+  padding: 17px 0;
+  border: 0;
+  border-bottom: 1px solid var(--cosign-public-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none;
+}
+body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav a {
+  border-radius: 4px;
+  color: var(--cosign-public-muted);
+}
+body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav a:hover,
+body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav a:focus-visible {
+  background: rgb(255 255 255 / 8%);
+  color: var(--cosign-public-ink);
+  transform: none;
+}
+body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth {
+  border: 1px solid var(--cosign-public-border-strong);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--cosign-public-ink);
+  box-shadow: none;
+}
+body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth--primary {
+  border-color: var(--cosign-public-accent);
+  background: var(--cosign-public-accent);
+  color: #172018;
+  box-shadow: none;
+}
+body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth--primary:hover,
+body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth--primary:focus-visible {
+  background: var(--cosign-public-accent-strong);
+  color: #172018;
+}
+
+.role-desk.role-desk--creator,
+.role-desk.role-desk--brand {
+  --ink: #202723;
+  --muted: #56645b;
+  --surface: #f1f4ef;
+  --surface-soft: #e8eee9;
+  --lilac: #315f4b;
+  --lilac-ink: #285842;
+  --border: #d5dfd7;
+  --desk-header-surface: #f6f8f5;
+  --desk-card-surface: #fff;
+  --desk-subtle-surface: #edf2ed;
+  --desk-muted-ink: #56645b;
+  --desk-accent-ink: #285842;
+  --desk-accent-strong: #1c4c38;
+  --desk-active-surface: #dbece0;
+  --desk-active-ink: #24533d;
+  --desk-line: #cad8ce;
+  --desk-soft-line: #e3ebe4;
+  --desk-glass-surface: #f6f8f5;
+  --desk-glass-edge: #d5dfd7;
+  --desk-page-glow: transparent;
+  --desk-card-shadow: 0 3px 14px rgb(31 56 39 / 4%);
+  --desk-float-shadow: 0 10px 28px rgb(31 56 39 / 10%);
+  background: var(--surface);
+}
+.role-desk.role-desk--brand:not(.role-desk--dark) {
+  --surface: #f1f3f6;
+  --surface-soft: #e8edf2;
+  --desk-header-surface: #f7f8fa;
+  --desk-subtle-surface: #edf1f5;
+  --desk-accent-ink: #31516b;
+  --desk-accent-strong: #203e57;
+  --desk-active-surface: #dfeaf3;
+  --desk-active-ink: #284c68;
+  --desk-line: #cbd7e1;
+  --desk-soft-line: #e2e8ed;
+  --desk-glass-surface: #f7f8fa;
+  --desk-glass-edge: #d6e0e8;
+  --lilac: #315b79;
+  --lilac-ink: #284c68;
+}
+.role-desk.role-desk--creator.role-desk--dark,
+.role-desk.role-desk--brand.role-desk--dark {
+  --ink: #f1f5f1;
+  --muted: #bac9bd;
+  --surface: #171e1b;
+  --surface-soft: #222d26;
+  --lilac: #a6daba;
+  --lilac-ink: #b7e5c6;
+  --border: #405047;
+  --desk-card-surface: #242f28;
+  --desk-subtle-surface: #202b24;
+  --desk-muted-ink: #bac9bd;
+  --desk-accent-ink: #b7e5c6;
+  --desk-accent-strong: #d5f5df;
+  --desk-active-surface: #30473a;
+  --desk-active-ink: #ddf5e4;
+  --desk-line: #405047;
+  --desk-soft-line: #35463b;
+  --desk-glass-surface: #1d2721;
+  --desk-glass-edge: #405047;
+  --desk-page-glow: transparent;
+  --desk-card-shadow: 0 3px 14px rgb(0 0 0 / 12%);
+  --desk-float-shadow: 0 10px 28px rgb(0 0 0 / 24%);
+}
+.role-desk--creator .role-desk__header,
+.role-desk--brand .role-desk__header {
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (prefers-color-scheme: dark) {
+  .role-desk.role-desk--creator.role-desk--system,
+  .role-desk.role-desk--brand.role-desk--system {
+    --ink: #f1f5f1;
+    --muted: #bac9bd;
+    --surface: #171e1b;
+    --surface-soft: #222d26;
+    --lilac: #a6daba;
+    --lilac-ink: #b7e5c6;
+    --border: #405047;
+    --desk-card-surface: #242f28;
+    --desk-subtle-surface: #202b24;
+    --desk-muted-ink: #bac9bd;
+    --desk-accent-ink: #b7e5c6;
+    --desk-accent-strong: #d5f5df;
+    --desk-active-surface: #30473a;
+    --desk-active-ink: #ddf5e4;
+    --desk-line: #405047;
+    --desk-soft-line: #35463b;
+    --desk-glass-surface: #1d2721;
+    --desk-glass-edge: #405047;
+    --desk-page-glow: transparent;
+  }
+}
+@media (max-width: 720px) {
+  body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public {
+    width: calc(100% - 40px);
+    padding: 12px 0;
+  }
+}
+
+/* Component families use their own names for the same workspace surfaces. */
+.role-desk.role-desk.role-desk--creator,
+.role-desk.role-desk.role-desk--brand {
+  --calendar-canvas: var(--surface); --calendar-surface: var(--desk-card-surface); --calendar-soft: var(--surface-soft);
+  --calendar-ink: var(--ink); --calendar-muted: var(--muted); --calendar-line: var(--border);
+  --calendar-accent: var(--desk-accent-ink); --calendar-accent-deep: var(--desk-accent-strong);
+  --quest-canvas: var(--surface); --quest-surface: var(--desk-card-surface); --quest-soft: var(--surface-soft);
+  --quest-ink: var(--ink); --quest-muted: var(--muted); --quest-line: var(--border);
+  --quest-accent: var(--desk-accent-ink); --quest-accent-deep: var(--desk-accent-strong); --quest-wash: var(--desk-active-surface);
+  --office-canvas: var(--surface); --office-surface: var(--desk-card-surface); --office-soft-surface: var(--surface-soft);
+  --office-ink: var(--ink); --office-muted: var(--muted); --office-border: var(--border);
+  --office-accent: var(--desk-accent-ink); --office-accent-deep: var(--desk-accent-strong); --office-wash: var(--desk-active-surface);
+  --office-track: var(--desk-line); --office-chart-track: var(--desk-line);
+  --office-chart-current: var(--desk-accent-ink); --office-chart-active-start: #397255;
+  --office-chart-active-mid: #659e73; --office-chart-active-end: #a6d5a6;
+  --referral-canvas: var(--surface); --referral-surface: var(--desk-card-surface);
+  --referral-ink: var(--ink); --referral-muted: var(--muted); --referral-line: var(--border); --referral-accent: var(--desk-accent-ink);
+  --performance-canvas: var(--surface); --performance-surface: var(--desk-card-surface);
+  --performance-ink: var(--ink); --performance-muted: var(--muted); --performance-line: var(--border);
+  --performance-accent: var(--desk-accent-ink); --performance-wash: var(--desk-active-surface);
+  --brand-canvas: var(--surface); --brand-surface: var(--desk-card-surface); --brand-soft: var(--surface-soft);
+  --brand-wash: var(--desk-active-surface); --brand-purple: var(--desk-accent-ink); --brand-purple-deep: var(--desk-accent-strong);
+  --brand-ink: var(--ink); --brand-muted: var(--muted); --brand-border: var(--border); --brand-shadow: var(--desk-card-shadow);
+  --feed-canvas: var(--surface); --feed-surface: var(--desk-card-surface); --feed-subtle: var(--surface-soft);
+  --feed-ink: var(--ink); --feed-muted: var(--muted); --feed-border: var(--border); --feed-control-border: var(--desk-line);
+  --feed-accent: var(--desk-accent-ink); --feed-unread: var(--desk-active-surface); --feed-unread-border: var(--desk-line); --feed-dot: var(--desk-accent-ink);
+  background: var(--surface);
+}
+.role-desk.role-desk--creator.role-desk--dark,
+.role-desk.role-desk--brand.role-desk--dark { background: var(--surface); }
+@media (prefers-color-scheme: dark) {
+  .role-desk.role-desk--creator.role-desk--system,
+  .role-desk.role-desk--brand.role-desk--system { background: var(--surface); }
+}
+
+/* Authentication belongs to the same restrained workspace family. */
+.email-auth--dark { --auth-canvas: #141d18; --auth-surface: #202b23; --auth-ink: #f1f5ed; --auth-muted: #b9c8ba; --auth-border: #405247; --auth-control-border: #728677; --auth-input-border: #728677; --auth-link: #c9ed91; --auth-placeholder: #b9c8ba; background: var(--auth-canvas); }
+.email-auth--light { --auth-canvas: #f3f5ef; --auth-surface: #fff; --auth-ink: #1b2920; --auth-muted: #5d6d60; --auth-border: #d5ded3; --auth-control-border: #829487; --auth-input-border: #829487; --auth-link: #285b3c; --auth-placeholder: #66776b; background: var(--auth-canvas); }
+.email-auth .email-auth__pill, .email-auth .email-auth__form input { border-radius: 6px; }
+.email-auth--dark .email-auth__form input:focus-visible { outline-color: #c9ed91; }
+.email-auth--light .email-auth__form .email-auth__pill:disabled,
+.email-auth--dark .email-auth__form .email-auth__pill:disabled { background: #637569; border-color: #637569; color: #fff; }
+.email-auth--dark .email-auth__form .email-auth__pill:not(:disabled) { border-color: #c9ed91; background: #c9ed91; color: #17231a; }
+.email-auth--dark .email-auth__form .email-auth__pill:hover:not(:disabled) { background: #e0ffad; }
+.email-auth--light .email-auth__form .email-auth__pill:not(:disabled) { border-color: #285b3c; background: #285b3c; color: #fff; }
+.email-auth--light .email-auth__form .email-auth__pill:hover:not(:disabled) { background: #1d4a30; }
+.identity-step .identity-step__continue:not(:disabled) { border-radius: 6px; background: #285b3c; color: #fff; }
+.identity-step--dark .identity-step__continue:not(:disabled) { background: #c9ed91; color: #17231a; }

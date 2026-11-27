@@ -390,3 +390,93 @@
   .howIntro > .introWorkflow { display: block; grid-column: 7 / -1; }
 
 }
+
+/* Creator and Brand pages share navigation, but use their own editorial
+   proportions and accent colors instead of repeating the same hero. */
+.creatorPage {
+  --cosign-public-canvas: #18241c;
+  --cosign-public-background: #18241c;
+  --cosign-public-accent: #cbf36d;
+  --cosign-public-accent-strong: #e0ff9b;
+  --page-accent: #cbf36d;
+}
+.brandPage {
+  --cosign-public-canvas: #182531;
+  --cosign-public-background: #182531;
+  --cosign-public-surface: #253845;
+  --cosign-public-surface-soft: #253845;
+  --cosign-public-accent: #acd9ed;
+  --cosign-public-accent-strong: #d1effb;
+  --cosign-public-border: rgb(218 235 244 / 20%);
+  --cosign-public-border-strong: rgb(218 235 244 / 38%);
+  --page-accent: #acd9ed;
+}
+.creatorPage .intro {
+  min-height: 480px;
+  align-items: center;
+  padding-block: clamp(58px, 7vw, 96px);
+}
+.creatorPage :global(.page-hero h1) {
+  max-width: 9ch;
+  font-size: clamp(48px, 5.4vw, 76px);
+  font-weight: 650;
+  letter-spacing: -.055em;
+  line-height: 1.01;
+}
+.creatorPage :global(.hero-lede), .brandPage :global(.hero-lede) { font-size: 17px; line-height: 1.6; }
+.creatorPage .previewSlot {
+  padding: 28px;
+  border: 1px solid #526b59;
+  background: #243a2a;
+}
+.brandPage .intro {
+  min-height: 490px;
+  align-items: center;
+  padding-block: clamp(60px, 7vw, 98px);
+}
+.brandPage .hero { grid-column: 7 / -1; grid-row: 1; }
+.brandPage .previewSlot {
+  grid-column: 1 / span 5;
+  grid-row: 1;
+  padding: 28px;
+  border: 1px solid #506778;
+  background: #233a49;
+}
+.brandPage :global(.page-hero h1) {
+  max-width: 10ch;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(47px, 5.2vw, 72px);
+  font-weight: 400;
+  letter-spacing: -.04em;
+  line-height: 1.02;
+}
+.site :global(.hero-actions .primary-link) {
+  min-height: 50px;
+  border-color: var(--cosign-public-accent);
+  border-radius: 5px;
+  background: var(--cosign-public-accent);
+  color: #18221c;
+  font-size: 14px;
+}
+.site :global(.hero-actions .primary-link)::after { content: none; }
+.site :global(.hero-actions .primary-link:hover),
+.site :global(.hero-actions .primary-link:focus-visible) { background: var(--cosign-public-accent-strong); color: #18221c; }
+.creatorPage .contentBand { background: #f3f6ef; color: #202b23; }
+.brandPage .contentBand { background: #edf3f6; color: #202d36; }
+.workflowHeading h2 { color: #243029; font-size: clamp(34px, 4vw, 52px); letter-spacing: -.045em; }
+.brandPage .workflowHeading h2 { color: #243540; font-family: Georgia, 'Times New Roman', serif; font-weight: 400; }
+.roleStep h3, .featuredCampaignDetails > h3 { color: #243029; }
+.roleStep p, .workflowHeading > p:last-child { color: #526158; font-size: 15px; }
+.featuredCampaign { border-color: #ccd8cd; }
+.featuredCampaignImage img { border-radius: 2px; }
+.featuredCampaignKind { border-color: #b8cdb6; color: #365d3c; border-radius: 3px; }
+.featuredCampaignFooter a { color: #315c42; }
+@media (max-width: 900px) {
+  .creatorPage .intro, .brandPage .intro { min-height: 0; }
+  .brandPage .hero, .brandPage .previewSlot { grid-column: auto; grid-row: auto; }
+  .creatorPage .previewSlot, .brandPage .previewSlot { padding: 20px; }
+}
+@media (max-width: 760px) {
+  .creatorPage :global(.page-hero h1), .brandPage :global(.page-hero h1) { font-size: clamp(42px, 10vw, 58px); }
+  .creatorPage :global(.hero-lede), .brandPage :global(.hero-lede) { font-size: 16px; }
+}

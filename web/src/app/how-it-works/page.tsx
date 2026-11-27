@@ -35,7 +35,7 @@ const stages = [
 
 export default function HowItWorksPage() {
   return (
-    <div className={`public-marketing-shell ${styles.site}`}>
+    <div className={`public-marketing-shell ${styles.site} ${styles.howSite}`}>
       <SiteHeader />
       <main id="main-content" className={styles.main} tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="how-title">

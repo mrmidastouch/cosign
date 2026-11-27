@@ -9,10 +9,11 @@ const home = readFileSync(new URL("../src/app/home.module.css", import.meta.url)
 const publicPages = readFileSync(new URL("../src/app/public-pages.module.css", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../src/components/home-workflow-section.module.css", import.meta.url), "utf8");
 const previews = readFileSync(new URL("../src/components/public-site-previews.tsx", import.meta.url), "utf8");
+const workspacePreview = readFileSync(new URL("../src/components/home-workspace-preview.tsx", import.meta.url), "utf8");
 const board = readFileSync(new URL("../src/components/board/creator-board.module.css", import.meta.url), "utf8");
 
 test("marketing pages keep their dark palette and the public directory has its own desktop surface", () => {
-  assert.match(globals, /--cosign-public-canvas:\s*#0d0b14;/);
+  assert.match(globals, /--cosign-public-canvas:\s*#151b19;/);
   assert.match(globals, /body:has\(\.site-header--public\):not\(:has\(\.account-access-shell\)\)\s*\{\s*color-scheme:\s*dark;/);
   assert.match(publicPages, /\.site\s*\{[^}]*background:\s*var\(--cosign-public-background\);[^}]*color-scheme:\s*dark/s);
   assert.match(home, /\.site\s*\{[^}]*background:\s*#0c0a10;[^}]*color-scheme:\s*dark/s);
@@ -56,11 +57,10 @@ test("public primary actions keep dark readable labels on a pale accent", () => 
   assert.match(publicPages, /\.site :global\(\.hero-actions \.primary-link\)\s*\{[^}]*border-radius:\s*7px;[^}]*background:\s*var\(--cosign-public-accent\);[^}]*color:\s*#21182f;/s);
 });
 
-test("marketing previews use distinct image assets with descriptions", () => {
+test("marketing previews describe imagery and label the illustrative workflow", () => {
   for (const [asset, description] of [
     ["creator-ugc-hero.webp", /creator filming/],
     ["brand-campaign-shoot-hero.webp", /campaign set/],
-    ["home-campaign-workspace-angled.webp", /Campaign workspace preview/],
   ]) {
     const image = [...previews.matchAll(/src="([^"]+)"\s+alt="([^"]+)"/g)]
       .find((match) => match[1].endsWith(`/${asset}`));
@@ -68,6 +68,9 @@ test("marketing previews use distinct image assets with descriptions", () => {
     assert.match(image[2], description);
   }
   assert.match(homePage, /<HomeWorkspacePreview \/>/);
+  assert.match(workspacePreview, /aria-label="Illustration of the Cosign campaign workspace"/);
+  assert.match(previews, /aria-label="Campaign stages"/);
+  assert.doesNotMatch(previews + workspacePreview, /home-campaign-workspace-angled\.webp/);
 });
 
 test("Creator and Brand content bands use a shared light surface and one-column phone layout", () => {

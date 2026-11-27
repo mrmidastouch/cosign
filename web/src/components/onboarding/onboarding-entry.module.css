@@ -235,3 +235,15 @@
   .identityFrame .back { background: #ffffff; }
   .identityFrameDark .back { background: #24212c; }
 }
+
+.identity:global(.identity-step) { --identity-ink: #1b2920; --identity-muted: #5d6d60; --identity-border: #d5ded3; --identity-focus: #285b3c; background: #f3f5ef; }
+.identity:global(.identity-step--dark) { --identity-ink: #f1f5ed; --identity-muted: #b9c8ba; --identity-input: #202b23; --identity-border: #405247; --identity-focus: #c9ed91; background: #141d18; }
+.identity :global(.identity-step__inner), .identity:global(.identity-step--dark) :global(.identity-step__inner) { border-radius: 4px; background: var(--identity-input); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.state:global(.onboarding-start__status) { background: #f3f5ef; color: #1b2920; }
+.state:global(.onboarding-start__status) h1 { color: #1b2920; }
+.state:global(.onboarding-start__status) p { color: #5d6d60; }
+.state:global(.onboarding-start__status) a, .state:global(.onboarding-start__status) button { border-radius: 6px; background: #285b3c; color: #fff; }
+.stateDark:global(.onboarding-start__status) { background: #141d18; color: #f1f5ed; }
+.stateDark:global(.onboarding-start__status) h1 { color: #f1f5ed; }
+.stateDark:global(.onboarding-start__status) p { color: #b9c8ba; }
+.stateDark:global(.onboarding-start__status) a, .stateDark:global(.onboarding-start__status) button { background: #c9ed91; color: #17231a; }

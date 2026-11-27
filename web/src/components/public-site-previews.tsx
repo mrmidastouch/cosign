@@ -55,16 +55,13 @@ export function BrandCampaignPreview() {
 }
 
 export function CampaignProductJourneyPreview() {
-  return (
-    <figure className={`${styles.productPreview} ${styles.journeyProductPreview}`}>
-      <Image
-        src="/images/home-campaign-workspace-angled.webp"
-        alt="Campaign workspace preview, shown at an angle, with the brief, creator options, campaign terms, and deliverables in one view."
-        width={1800}
-        height={857}
-        sizes="(max-width: 900px) 120vw, 58vw"
-        priority
-      />
-    </figure>
-  );
+  return <div className={styles.journeyOverview} aria-label="Campaign stages">
+    <p>THE CAMPAIGN JOURNEY</p>
+    <ol>
+      <li><span>01</span><strong>Brief</strong><small>Review the scope</small></li>
+      <li><span>02</span><strong>Selection</strong><small>Apply or accept an invitation</small></li>
+      <li><span>03</span><strong>Terms</strong><small>Confirm the details</small></li>
+      <li><span>04</span><strong>Delivery</strong><small>Submit work for review</small></li>
+    </ol>
+  </div>;
 }

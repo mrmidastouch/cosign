@@ -123,3 +123,20 @@
     animation-duration: .01ms !important;
   }
 }
+
+.status { background: transparent; gap: 0; }
+.status :global(.public-status__notice) {
+  border-radius: 2px;
+  box-shadow: none;
+}
+.status > section {
+  padding: 24px 24px 24px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.status > section + section { padding-left: 24px; }
+@media (max-width: 700px) {
+  .status > section + section { padding-left: 0; }
+}

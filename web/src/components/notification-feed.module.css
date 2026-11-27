@@ -413,3 +413,48 @@
 @media (prefers-reduced-motion: reduce) {
   .theme :global(*) { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* The feed uses ruled, neutral surfaces so unread states remain easy to scan. */
+.theme {
+  --feed-canvas: #f3f5ef;
+  --feed-subtle: #e9eee7;
+  --feed-ink: #1c2920;
+  --feed-muted: #5d6c60;
+  --feed-border: #d7ded4;
+  --feed-control-border: #aebcaf;
+  --feed-accent: #285b3c;
+  --feed-unread: #e4efdf;
+  --feed-unread-border: #9ab898;
+  --feed-dot: #477b4e;
+  background: var(--feed-canvas);
+}
+.theme:global(.notification-feed--dark) {
+  --feed-canvas: #141d18;
+  --feed-surface: #202b23;
+  --feed-subtle: #29372c;
+  --feed-ink: #f1f5ed;
+  --feed-muted: #b9c8ba;
+  --feed-border: #405247;
+  --feed-control-border: #728677;
+  --feed-accent: #c9ed91;
+  --feed-unread: #304332;
+  --feed-unread-border: #759473;
+  --feed-dot: #c9ed91;
+  background: var(--feed-canvas);
+}
+@media (prefers-color-scheme: dark) {
+  .theme:global(.notification-feed--system) {
+    --feed-canvas: #141d18;
+    --feed-surface: #202b23;
+    --feed-subtle: #29372c;
+    --feed-ink: #f1f5ed;
+    --feed-muted: #b9c8ba;
+    --feed-border: #405247;
+    --feed-control-border: #728677;
+    --feed-accent: #c9ed91;
+    --feed-unread: #304332;
+    --feed-unread-border: #759473;
+    --feed-dot: #c9ed91;
+    background: var(--feed-canvas);
+  }
+}

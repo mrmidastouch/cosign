@@ -168,3 +168,101 @@
 @media (prefers-reduced-motion: reduce) {
   .browseLink span, .heroActions :global(.primary-link) { transition: none; }
 }
+
+/* The home page leads with the product, while the workflow page reads as a
+   separate editorial guide. */
+.site {
+  --home-ink: #f6f8f3;
+  --home-muted: #c1cec5;
+  background: #151b19;
+}
+.hero {
+  padding: clamp(48px, 7vw, 96px) 0 clamp(58px, 7vw, 100px);
+  background: #151b19;
+}
+.heroInner {
+  min-height: 440px;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  gap: clamp(42px, 7vw, 100px);
+}
+.heroCopy :global(.eyebrow) {
+  margin-bottom: 26px;
+  color: #cbf36d;
+  font-size: 12px;
+  letter-spacing: .12em;
+}
+.heroTitle {
+  max-width: 660px;
+  margin-bottom: 24px;
+  font-size: clamp(48px, 5.6vw, 78px);
+  font-weight: 680;
+  letter-spacing: -.055em;
+  line-height: 1.01;
+}
+.heroTitle span:last-child { color: #cbf36d; }
+.heroLede { max-width: 515px; color: var(--home-muted); font-size: 17px; line-height: 1.6; }
+.heroActions { margin-top: 31px; gap: 12px 24px; }
+.heroActions :global(.primary-link) {
+  min-height: 50px;
+  padding-inline: 19px;
+  border: 1px solid #cbf36d;
+  border-radius: 5px;
+  background: #cbf36d;
+  color: #152019;
+  font-size: 14px;
+}
+.heroActions :global(.primary-link)::after { content: none; }
+.heroActions :global(.primary-link:hover),
+.heroActions :global(.primary-link:focus-visible) { background: #e0ff9b; color: #152019; transform: none; }
+.browseLink { color: #f2f7ef; font-size: 14px; }
+.browseLink span { color: #cbf36d; }
+.productPreview {
+  position: relative;
+  padding: clamp(20px, 3vw, 42px);
+  border: 1px solid #3c5144;
+  background: #223329;
+}
+.productPreview::before {
+  content: "CAMPAIGN WORKSPACE";
+  display: block;
+  margin-bottom: 15px;
+  color: #b7cabc;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+.howSite {
+  --cosign-public-canvas: #222726;
+  --cosign-public-surface: #303a38;
+  --cosign-public-surface-soft: #303a38;
+  --cosign-public-accent: #ffbca5;
+  --cosign-public-accent-strong: #ffd5c7;
+  --cosign-public-background: #222726;
+  --home-ink: #f9f8f4;
+  --home-muted: #cbd2cf;
+  background: #222726;
+}
+.howSite .hero { padding: 64px 0 72px; background: #222726; }
+.howSite .heroInner { min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); align-items: start; }
+.howSite .heroTitle { max-width: 640px; font-size: clamp(48px, 5.3vw, 74px); }
+.howSite .heroProduct { padding: 22px 0 0 28px; border-left: 1px solid #65716c; }
+.howSite .heroActions :global(.primary-link) { border-color: #ffbca5; background: #ffbca5; color: #2d2622; }
+.howSite .heroActions :global(.primary-link:hover),
+.howSite .heroActions :global(.primary-link:focus-visible) { background: #ffd5c7; color: #2d2622; }
+.howSite .campaignStages { padding-block: 72px 100px; border-top-color: #65716c; }
+.howSite .stageIntro h2 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(36px, 4.5vw, 60px); font-weight: 400; letter-spacing: -.035em; }
+.howSite .stageList li { grid-template-columns: 55px minmax(0, 1fr); padding: 23px 0; border-color: #65716c; }
+.howSite .stageNumber { color: #ffbca5; font-size: 13px; }
+.howSite .stageCopy h3 { font-size: 20px; }
+.howSite .stageCopy p { font-size: 15px; }
+@media (max-width: 720px) {
+  .hero { padding: 45px 20px 60px; }
+  .heroInner, .howSite .heroInner { grid-template-columns: 1fr; gap: 34px; }
+  .heroTitle, .howSite .heroTitle { font-size: clamp(42px, 10.5vw, 58px); }
+  .heroLede { font-size: 16px; }
+  .productPreview { padding: 18px; }
+  .howSite .hero { padding: 48px 20px 58px; }
+  .howSite .heroProduct { padding: 18px 0 0; border-left: 0; border-top: 1px solid #65716c; }
+  .howSite .campaignStages { width: calc(100% - 40px); padding-block: 52px 70px; }
+}

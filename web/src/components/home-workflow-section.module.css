@@ -135,3 +135,13 @@
   .step:first-child { padding-top: 0; border-top: 0; }
   .step p { max-width: 100%; }
 }
+
+.workflow { background: #f2f5ef; color: #202b23; }
+.heading h2 { color: #202b23; }
+.headingAccent { color: #496c3e; }
+.heading p { color: #526158; }
+.visual { border-radius: 3px; }
+.iconTile { border-radius: 3px; background: #e0eadc; }
+.step + .step { border-left-color: #ccd8cd; }
+.step h3 { color: #202b23; }
+.step p { color: #526158; }

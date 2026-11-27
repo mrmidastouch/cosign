@@ -216,3 +216,7 @@
 @media (prefers-reduced-motion: reduce) {
   .theme :global(*) { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.theme:global(.appearance-settings) { --settings-canvas: #f3f5ef; --settings-ink: #1b2920; --settings-muted: #5d6d60; --settings-line: #d5ded3; --settings-accent: #285b3c; --settings-accent-bright: #477b4e; background: var(--settings-canvas); }
+.theme:global(.appearance-settings--dark) { --settings-canvas: #141d18; --settings-surface: #202b23; --settings-ink: #f1f5ed; --settings-muted: #b9c8ba; --settings-line: #405247; --settings-accent: #c9ed91; --settings-accent-bright: #c9ed91; background: var(--settings-canvas); }
+@media (prefers-color-scheme: dark) { .theme:global(.appearance-settings--system) { --settings-canvas: #141d18; --settings-surface: #202b23; --settings-ink: #f1f5ed; --settings-muted: #b9c8ba; --settings-line: #405247; --settings-accent: #c9ed91; --settings-accent-bright: #c9ed91; background: var(--settings-canvas); } }
