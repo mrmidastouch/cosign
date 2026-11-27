@@ -47,7 +47,7 @@ test("friend chat refreshes after its private Realtime subscription is ready and
 
 test("a new or retried friend message scrolls into the transcript viewport", () => {
   assert.match(conversation, /const mainRef = useRef<HTMLElement>\(null\);/);
-  assert.match(conversation, /<main ref=\{mainRef\} className="friend-chat__main">/);
+  assert.match(conversation, /<main ref=\{mainRef\} className="friend-chat__main"/);
   const scrollEffect = conversation.match(/useEffect\(\(\) => \{\s*if \(!messagePreview\) return;([\s\S]*?)\}, \[messagePreview\]\);/)?.[1];
   assert.ok(scrollEffect, "message preview changes trigger a scroll into view");
   assert.match(scrollEffect, /const transcript = mainRef\.current;/);

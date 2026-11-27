@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ContentSafetyReport } from "@/components/support/content-safety-report";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CreatorFriendMessageSession, type CreatorFriendMessageAttempt } from "@/lib/creator-friend-message-session";
 import { mergeFriendMessageHistory } from "@/lib/creator-friend-message-history";
 import { AuthenticatedOwnerFence, type OwnerScopedRead } from "@/lib/authenticated-owner-fence";
@@ -93,6 +93,9 @@ export function CreatorFriendConversation({
   const [stale, setStale] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const mainRef = useRef<HTMLElement>(null);
+  const nearLatestRef = useRef(true);
+  const positionedHistoryRef = useRef(false);
+  const olderScrollRef = useRef<{ height: number; top: number } | null>(null);
   const linkedNoticeMessageRef = useRef<HTMLLIElement>(null);
   const activeNoticeKeyRef = useRef(noticeKey);
   activeNoticeKeyRef.current = noticeKey;
@@ -206,6 +209,9 @@ export function CreatorFriendConversation({
     messagesRef.current = [];
     updateLoadState("loading");
     hasLoadedOlderRef.current = false;
+    nearLatestRef.current = true;
+    positionedHistoryRef.current = false;
+    olderScrollRef.current = null;
     receivedDuringVisitRef.current = 0;
     setMessages([]);
     setCursor(null);
@@ -242,6 +248,19 @@ export function CreatorFriendConversation({
     });
     return () => { active = false; };
   }, [authMatchesOwner, draftKey, friend.profileId, refresh, session, storageKey, threadId, updateLoadState]);
+
+  useLayoutEffect(() => {
+    const transcript = mainRef.current;
+    if (!transcript || loadState !== "ready") return;
+    const olderScroll = olderScrollRef.current;
+    if (olderScroll) {
+      olderScrollRef.current = null;
+      transcript.scrollTop = olderScroll.top + transcript.scrollHeight - olderScroll.height;
+    } else if (!messageNotice && (!positionedHistoryRef.current || nearLatestRef.current)) {
+      transcript.scrollTop = transcript.scrollHeight;
+    }
+    positionedHistoryRef.current = true;
+  }, [loadState, messageNotice, messages]);
 
   useEffect(() => {
     if (initializedNoticeKeyRef.current === noticeKey) return;
@@ -368,6 +387,9 @@ export function CreatorFriendConversation({
         }));
       if (!canUpdateConversation(ownerRead)) return;
       const merged = mergeFriendMessageHistory(messagesRef.current, page.messages);
+      if (mainRef.current) {
+        olderScrollRef.current = { height: mainRef.current.scrollHeight, top: mainRef.current.scrollTop };
+      }
       messagesRef.current = merged;
       setMessages(merged);
       setMessagePreview((current) => current?.messageId
@@ -495,7 +517,10 @@ export function CreatorFriendConversation({
       <div><h1>Friend conversation</h1><span>Private to the signed-in Creator</span></div>
     </header>}
     {authMatchesOwner && <p className="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</p>}
-    <main ref={mainRef} className="friend-chat__main">
+    <main ref={mainRef} className="friend-chat__main" onScroll={(event) => {
+      const transcript = event.currentTarget;
+      nearLatestRef.current = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 72;
+    }}>
       {authMatchesOwner ? <p className="friend-chat__privacy">Private between you and {friend.displayName}. Deal information and analytics are not shared here.</p>
         : <p className="friend-chat__status" role="status">
           {authSessionOwnerId === undefined ? "Checking conversation access…"
