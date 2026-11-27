@@ -875,6 +875,10 @@
   .workspace .messageLinkAction { gap: 5px; }
 }
 
+@media (max-width: 1023px) {
+  .workspace .body { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .workspace :global(.creator-workspace__header a),
   .workspace :global(.deal-deliverable button),

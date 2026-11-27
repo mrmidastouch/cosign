@@ -46,7 +46,7 @@
 .brandList { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .post,
 .brandList li { min-width: 0; padding: 13px 0; border-top: 1px solid var(--post-border); }
-.postCopy { min-width: 0; display: grid; gap: 5px; }
+.postCopy { min-width: 0; display: grid; gap: 5px; overflow-wrap: anywhere; }
 .postCopy a,
 .brandList a { color: var(--post-accent); font-weight: 700; text-decoration: none; }
 .postCopy a:hover,
