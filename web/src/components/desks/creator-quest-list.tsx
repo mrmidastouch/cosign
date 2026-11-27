@@ -87,7 +87,9 @@ export function CreatorQuestList({ userId, quests, dailyQuests, appearance, acti
   const router = useRouter();
   const [sessionOwner, setSessionOwner] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
+  const [expiredEnd, setExpiredEnd] = useState<string | null>(null);
   const redirecting = useRef(false);
+  const refreshedExpiredEnd = useRef<string | null>(null);
   const themeClass = appearance === "dark" ? styles.dark : appearance === "system" ? styles.system : styles.light;
 
   useEffect(() => {
@@ -113,6 +115,39 @@ export function CreatorQuestList({ userId, quests, dailyQuests, appearance, acti
     return () => { active = false; subscription.unsubscribe(); };
   }, [client, router, userId]);
 
+  const dailyEndsAt = dailyQuests?.ends_at ?? null;
+  useEffect(() => {
+    if (!dailyEndsAt || !sessionChecked || sessionOwner?.toLowerCase() !== userId.toLowerCase()) return;
+    const end = Date.parse(dailyEndsAt);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let active = true;
+    const checkDay = () => {
+      if (!active) return;
+      const remaining = end - Date.now();
+      if (remaining <= 0) {
+        setExpiredEnd(dailyEndsAt);
+        if (refreshedExpiredEnd.current !== dailyEndsAt) {
+          refreshedExpiredEnd.current = dailyEndsAt;
+          router.refresh();
+        }
+        return;
+      }
+      timer = setTimeout(checkDay, Math.min(remaining, 2_147_483_647));
+    };
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() >= end) checkDay();
+      else router.refresh();
+    };
+    checkDay();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [dailyEndsAt, router, sessionChecked, sessionOwner, userId]);
+
   if (!sessionChecked || sessionOwner?.toLowerCase() !== userId.toLowerCase()) {
     return <div className={`${styles.shell} ${themeClass} role-desk role-desk--creator role-desk--${appearance}`}>
       <main className={styles.main} role={sessionChecked ? "alert" : "status"}>
@@ -134,7 +169,13 @@ export function CreatorQuestList({ userId, quests, dailyQuests, appearance, acti
           description={dailyQuests ? `Your quests reset each day in ${dailyQuests.time_zone}. Only verified work counts.` : "Complete Creator actions to earn Credits. Only verified work counts toward rewards."}/>
       </section>
 
-      {dailyQuests ? <ol className={styles.list} aria-label="Today’s quests">
+      {dailyQuests && expiredEnd === dailyQuests.ends_at ? <section className={styles.state} role="status">
+        <div className={styles.stateCopy}>
+          <h2>Today’s quests are refreshing</h2>
+          <p>It’s a new day. Refresh to see your current tasks.</p>
+          <button className={styles.retry} type="button" onClick={() => router.refresh()}>Refresh quests</button>
+        </div>
+      </section> : dailyQuests ? <ol className={styles.list} aria-label="Today’s quests">
         {dailyQuests.quests.map((quest) => {
           const action = nextAction(quest.task_key, actionsReady);
           return <li className={styles.quest} key={quest.task_key}>
