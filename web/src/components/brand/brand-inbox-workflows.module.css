@@ -260,7 +260,7 @@
 
 .conversationPage :global(.deal-chat__header a.deal-chat__back--labelled) {
   width: auto;
-  height: 38px;
+  min-height: 44px;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -286,7 +286,7 @@
 
 .conversationPage :global(.deal-chat__header a.deal-chat__campaign-room) {
   width: auto;
-  height: 42px;
+  min-height: 44px;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -377,7 +377,18 @@
   .conversationPage :global(.deal-chat) { height: min(780px, calc(100svh - 100px)); }
   .roomPage :global(.deal-chat) { width: min(calc(100% - 20px), 920px); min-height: 72svh; border-radius: 20px; }
   .conversationPage :global(.deal-chat__header) { flex-wrap: wrap; }
-  .conversationPage :global(.deal-chat__header > div) { flex: 1 1 190px; }
+  .conversationPage :global(.deal-chat__header > div) { flex: 1 1 150px; }
+  .conversationPage :global(.deal-chat__header > div > span) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .conversationPage :global(.deal-chat__header a.deal-chat__back--labelled) {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .conversationPage :global(.deal-chat__header a.deal-chat__back--labelled span:last-child) { display: none; }
   .roomPage :global(.brand-room__tabs button) { padding-inline: 5px; font-size: 11px; }
 }
 
@@ -396,12 +407,12 @@
 
 @media (max-width: 420px) {
   .conversationPage :global(.deal-chat__header a.deal-chat__campaign-room) {
-    height: 38px;
+    min-height: 44px;
     padding-inline: 9px;
     font-size: 11px;
   }
   .conversationPage :global(.deal-chat__header a.deal-chat__agreement) {
-    height: 38px;
+    min-height: 44px;
     padding-inline: 9px;
     font-size: 11px;
   }
