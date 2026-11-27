@@ -72,6 +72,12 @@ export async function handleDailyQuestReconciliationRequest(
   if (!serviceKey.startsWith("sb_secret_")) headers.Authorization = `Bearer ${serviceKey}`;
 
   try {
+    const uncaptured = await fetcher(
+      `${new URL(supabaseURL).origin}/rest/v1/rpc/reconcile_daily_quest_uncaptured`,
+      { method: "POST", headers, body: "{}", signal: AbortSignal.timeout(10_000) },
+    );
+    if (!uncaptured.ok) return jsonResponse(503, { error: "reconciliation_unavailable" });
+    await uncaptured.arrayBuffer();
     const response = await fetcher(
       `${new URL(supabaseURL).origin}/rest/v1/rpc/reconcile_daily_quest_awards`,
       {
@@ -84,12 +90,6 @@ export async function handleDailyQuestReconciliationRequest(
     if (!response.ok) return jsonResponse(503, { error: "reconciliation_unavailable" });
     // Both recovery RPCs return only counts. Health reports aggregate queue counts.
     await response.arrayBuffer();
-    const uncaptured = await fetcher(
-      `${new URL(supabaseURL).origin}/rest/v1/rpc/reconcile_daily_quest_uncaptured`,
-      { method: "POST", headers, body: "{}", signal: AbortSignal.timeout(10_000) },
-    );
-    if (!uncaptured.ok) return jsonResponse(503, { error: "reconciliation_unavailable" });
-    await uncaptured.arrayBuffer();
     const health = await fetcher(`${new URL(supabaseURL).origin}/rest/v1/rpc/get_daily_quest_reconciliation_health`, {
       method: "POST", headers, body: "{}", signal: AbortSignal.timeout(10_000),
     });

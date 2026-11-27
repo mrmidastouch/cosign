@@ -54,8 +54,8 @@ test("authorized Staging request calls reconciliation and aggregate health witho
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true });
   assert.deepEqual(calls.map((call) => call.url), [
-    `${stagingURL}/rest/v1/rpc/reconcile_daily_quest_awards`,
     `${stagingURL}/rest/v1/rpc/reconcile_daily_quest_uncaptured`,
+    `${stagingURL}/rest/v1/rpc/reconcile_daily_quest_awards`,
   ]);
   for (const call of calls) {
     assert.equal(call.options.method, "POST");
