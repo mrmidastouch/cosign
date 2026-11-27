@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useProductAnalytics } from "@/components/analytics/product-analytics-provider";
 import { BrandPreStartWithdrawal } from "@/components/brand/brand-pre-start-withdrawal";
@@ -123,6 +123,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
   const messagesRef = useRef<DealMessage[]>([]);
   const cursorRef = useRef<DealMessageCursor | null>(null);
   const messageListRef = useRef<HTMLElement>(null);
+  const olderScrollRef = useRef<{ height: number; top: number } | null>(null);
   const messageEndRef = useRef<HTMLDivElement>(null);
   const pendingScrollRef = useRef<ScrollBehavior | null>(null);
   const sendLockRef = useRef<{ routeKey: string; token: symbol } | null>(null);
@@ -141,6 +142,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
     setAccessLost(true);
     messagesRef.current = [];
     cursorRef.current = null;
+    olderScrollRef.current = null;
     setMessages([]);
     setCursor(null);
     setBody("");
@@ -156,6 +158,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
     messagesRouteKey.current = routeKey;
     messagesRef.current = [];
     cursorRef.current = null;
+    olderScrollRef.current = null;
     setMessages([]);
     setCursor(null);
     setStage(null);
@@ -323,6 +326,14 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
     return () => window.cancelAnimationFrame(frame);
   }, [conversationAvailable, loadState, noticeKey, noticeStatus, notifiedInHistory]);
 
+  useLayoutEffect(() => {
+    const list = messageListRef.current;
+    const position = olderScrollRef.current;
+    if (!list || !position) return;
+    olderScrollRef.current = null;
+    list.scrollTop = position.top + list.scrollHeight - position.height;
+  }, [messages]);
+
   useEffect(() => {
     const behavior = pendingScrollRef.current;
     if (!behavior) return;
@@ -487,6 +498,8 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
       if (currentRouteKey.current !== requestedRouteKey
           || !ownerFence.current.isCurrent(ownerRead, expectedOwnerId)) return;
       const mergedMessages = mergeDealMessages(messagesRef.current, page.messages);
+      const list = messageListRef.current;
+      if (list) olderScrollRef.current = { height: list.scrollHeight, top: list.scrollTop };
       messagesRef.current = mergedMessages;
       cursorRef.current = page.nextCursor;
       setMessages(mergedMessages);
