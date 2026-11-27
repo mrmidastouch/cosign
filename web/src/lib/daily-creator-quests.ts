@@ -46,8 +46,6 @@ export async function refreshMyDailyCreatorQuests(client: unknown): Promise<
     const api = client as {rpc: (name: "get_my_daily_quest_snapshot") => PromiseLike<{data: unknown; error: unknown}>};
     const {data, error} = await api.rpc("get_my_daily_quest_snapshot");
     if (error) return {kind: "failed"};
-    const row = record(data);
-    if (!row || (row.state !== "ready" && row.state !== "unavailable")) return {kind: "failed"};
     const quests = parseDailyCreatorQuests(data);
     return quests ? {kind: "ready", quests} : {kind: "unavailable"};
   } catch { return {kind: "failed"}; }

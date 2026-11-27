@@ -18,6 +18,9 @@ test('missing or failed RPC safely uses the existing task list', async () => {
 test('refresh distinguishes a temporary read failure from disabled or unverifiable rewards', async () => {
   assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: null, error: {code: 'offline'}})})).kind, 'failed');
   assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: {state: 'unavailable'}, error: null})})).kind, 'unavailable');
+  for (const data of [null, [], {}, {state: 'unknown'}]) {
+    assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data, error: null})})).kind, 'unavailable');
+  }
   const disabled = snapshot(); disabled.awards_enabled = false;
   assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: disabled, error: null})})).kind, 'unavailable');
   const unverified = snapshot(); unverified.quests[0].verification_available = false;
