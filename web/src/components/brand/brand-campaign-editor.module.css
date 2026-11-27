@@ -876,6 +876,9 @@
 .theme :global(.campaign-editor__publish-confirm:focus) { outline: 3px solid var(--editor-purple); outline-offset: 4px; }
 
 .theme :global(.campaign-editor__rail) { position: sticky; top: 94px; display: block; }
+@media (min-width: 901px) {
+  .theme.hasSaveFeedback :global(.campaign-editor__rail) { top: var(--editor-anchor-offset, 200px); }
+}
 .theme :global(.campaign-editor__section-nav) {
   padding: 14px;
   border: 1px solid var(--editor-border);
