@@ -499,6 +499,7 @@
   line-height: 1.55;
   text-align: left;
 }
+.board :global(.creator-board__message p) { overflow-wrap: anywhere; }
 
 .moreError {
   grid-column: 1 / -1;
@@ -590,7 +591,7 @@
   .productFrame { height: clamp(150px, 52vw, 225px); }
   .campaignDetails { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 13px; }
   .board :global(.creator-board__card-footer).timing { grid-template-columns: minmax(0, 1fr); }
-  .nextStep { justify-self: start; margin-top: 2px; }
+  .nextStep { min-height: 44px; justify-self: start; margin-top: 2px; }
 }
 
 @media (min-width: 1024px) {
@@ -620,6 +621,7 @@
 }
 
 @media (min-width: 1024px) {
+  .board:not(.publicDirectory) :global(.creator-board__results) { row-gap: 12px; }
   .board:not(.publicDirectory):global(.role-desk--creator.role-desk--dark.creator-desk-view) {
     --board-focus: #bca9ff;
     --ink: #f5f2fa;
