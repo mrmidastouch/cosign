@@ -82,7 +82,7 @@
 .theme :global(.brand-contract-templates__body) { padding: 19px 20px 20px; }
 .theme :global(.brand-contract-templates__body h3) { color: var(--template-ink); font-size: 18px; letter-spacing: -.025em; }
 .theme :global(.brand-contract-templates__body p) { color: var(--template-muted); }
-.theme :global(.brand-contract-templates__body .brand-contract-templates__terms) { color: var(--template-ink); }
+.theme :global(.brand-contract-templates__body .brand-contract-templates__terms) { color: var(--template-ink); overflow-wrap: anywhere; }
 .theme :global(.brand-contract-templates__actions) { margin-top: 16px; }
 
 .theme :global(.brand-contract-templates__state),

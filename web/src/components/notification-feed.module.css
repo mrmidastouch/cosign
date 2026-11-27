@@ -121,7 +121,7 @@
   grid-row: 1;
   display: inline-flex;
   width: fit-content;
-  height: 26px;
+  min-height: 44px;
   align-items: center;
   gap: 5px;
   padding: 0;
@@ -401,12 +401,18 @@
     gap: 13px;
   }
   .theme:global(.notification-feed--workspace) :global(.notification-feed__header .notification-feed__preferences) {
-    min-height: 40px;
+    min-height: 44px;
     padding-inline: 11px;
     font-size: 12px;
   }
   .theme:global(.notification-feed--workspace) :global(.notification-feed__main) {
     padding: 0 18px 82px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .theme:global(.notification-feed--workspace) :global(.notification-feed__main) {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
   }
 }
 
