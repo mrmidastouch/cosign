@@ -43,6 +43,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: psql --version
+      - name: Verify Staging daily quest worker boundary
+        run: node --test supabase/functions/daily-quest-reconciliation/tests/reconciliation.test.mjs
       - run: bash scripts/test-campaign-migrations.sh
         env:
           COSIGN_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cosign_test

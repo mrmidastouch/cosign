@@ -1,0 +1,49 @@
+name: Staging daily quest reconciliation
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-daily-quest-reconciliation
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    # Leave disabled until the worker and its Staging secret are configured.
+    if: ${{ vars.COSIGN_STAGING_DAILY_QUEST_RECONCILIATION_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Invoke the Staging daily quest reconciliation worker
+        env:
+          WORKER_SECRET: ${{ secrets.COSIGN_DAILY_QUEST_RECONCILIATION_WORKER_SECRET }}
+        run: |
+          node --input-type=module <<'NODE'
+          const workerSecret = process.env.WORKER_SECRET ?? "";
+          if (workerSecret.length < 32) {
+            console.error("COSIGN_DAILY_QUEST_RECONCILIATION_WORKER_SECRET must contain at least 32 characters.");
+            process.exit(1);
+          }
+          const response = await fetch(
+            "https://uezrfdruqotvwzlzglqi.supabase.co/functions/v1/daily-quest-reconciliation",
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${workerSecret}`,
+                "Content-Type": "application/json",
+              },
+              body: "{}",
+              signal: AbortSignal.timeout(20_000),
+            },
+          );
+          if (!response.ok) {
+            console.error(`Staging daily quest reconciliation worker returned HTTP ${response.status}.`);
+            process.exit(1);
+          }
+          console.log("Staging daily quest reconciliation worker invoked successfully.");
+          NODE
