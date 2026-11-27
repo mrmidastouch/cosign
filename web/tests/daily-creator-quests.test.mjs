@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDailyCreatorQuests, loadMyDailyCreatorQuests } from '../src/lib/daily-creator-quests.ts';
+import { parseDailyCreatorQuests, loadMyDailyCreatorQuests, refreshMyDailyCreatorQuests } from '../src/lib/daily-creator-quests.ts';
 const quest = (key, category = 'recurring') => ({task_key: key, title: 'Verified task', category, target: 2, progress: 1, reward_credits: 5, completed: false, verification_available: true});
 const snapshot = () => ({state: 'ready', awards_enabled: true, local_date: '2026-11-27', time_zone: 'UTC', ends_at: '2026-11-28T00:00:00Z', quests: [quest('one'), quest('two'), quest('three', 'side')]});
 test('accepts bounded, verified target progress', () => { assert.equal(parseDailyCreatorQuests(snapshot())?.quests[0].progress, 1); });
@@ -14,4 +14,13 @@ test('falls back for disabled or unverified rewards and malformed progress', () 
 test('missing or failed RPC safely uses the existing task list', async () => {
   assert.equal(await loadMyDailyCreatorQuests({rpc: async () => ({data: null, error: {code: 'PGRST202'}})}), null);
   assert.equal(await loadMyDailyCreatorQuests({rpc: async () => {throw new Error('offline');}}), null);
+});
+test('refresh distinguishes a temporary read failure from disabled or unverifiable rewards', async () => {
+  assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: null, error: {code: 'offline'}})})).kind, 'failed');
+  assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: {state: 'unavailable'}, error: null})})).kind, 'unavailable');
+  const disabled = snapshot(); disabled.awards_enabled = false;
+  assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: disabled, error: null})})).kind, 'unavailable');
+  const unverified = snapshot(); unverified.quests[0].verification_available = false;
+  assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: unverified, error: null})})).kind, 'unavailable');
+  assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: snapshot(), error: null})})).kind, 'ready');
 });

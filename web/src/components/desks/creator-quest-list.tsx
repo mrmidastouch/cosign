@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
-import type { DailyCreatorQuests } from "@/lib/daily-creator-quests";
+import { refreshMyDailyCreatorQuests, type DailyCreatorQuests } from "@/lib/daily-creator-quests";
 import type { CreatorQuest } from "@/lib/creator-quests";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
+import { startVisibleOnlineRefreshPoll } from "@/lib/visible-online-refresh-poll";
 import styles from "./creator-quest-list.module.css";
 
 const number = new Intl.NumberFormat("en-US");
@@ -75,9 +77,10 @@ function QuestCard({ quest, actionsReady }: { quest: CreatorQuest; actionsReady:
   </li>;
 }
 
-export function CreatorQuestList({ userId, quests, dailyQuests, appearance, actionsReady, identityName }: {
+export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQuests, dailyFeatureEnabled = false, appearance, actionsReady, identityName }: {
   userId: string;
   dailyQuests?: DailyCreatorQuests | null;
+  dailyFeatureEnabled?: boolean;
   quests: CreatorQuest[] | null;
   appearance: "light" | "dark" | "system";
   actionsReady: QuestActionReadiness;
@@ -87,10 +90,13 @@ export function CreatorQuestList({ userId, quests, dailyQuests, appearance, acti
   const router = useRouter();
   const [sessionOwner, setSessionOwner] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
+  const [dailyQuests, setDailyQuests] = useState(initialDailyQuests ?? null);
   const [expiredEnd, setExpiredEnd] = useState<string | null>(null);
   const redirecting = useRef(false);
   const refreshedExpiredEnd = useRef<string | null>(null);
   const themeClass = appearance === "dark" ? styles.dark : appearance === "system" ? styles.system : styles.light;
+
+  useEffect(() => { setDailyQuests(initialDailyQuests ?? null); }, [initialDailyQuests]);
 
   useEffect(() => {
     let active = true;
@@ -137,7 +143,6 @@ export function CreatorQuestList({ userId, quests, dailyQuests, appearance, acti
     const onVisibility = () => {
       if (document.visibilityState !== "visible") return;
       if (Date.now() >= end) checkDay();
-      else router.refresh();
     };
     checkDay();
     document.addEventListener("visibilitychange", onVisibility);
@@ -147,6 +152,38 @@ export function CreatorQuestList({ userId, quests, dailyQuests, appearance, acti
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [dailyEndsAt, router, sessionChecked, sessionOwner, userId]);
+
+  useEffect(() => {
+    if (!dailyFeatureEnabled || !sessionChecked || sessionOwner?.toLowerCase() !== userId.toLowerCase()) return;
+    let active = true;
+    let inFlight = false;
+    const refresh = async () => {
+      if (!active || inFlight || document.visibilityState !== "visible" || navigator.onLine === false) return;
+      inFlight = true;
+      try {
+        const result = await runWithOwnerAccess(client, userId, refreshMyDailyCreatorQuests);
+        if (!active || result.kind === "failed") return;
+        if (result.kind === "unavailable") { setDailyQuests(null); return; }
+        setDailyQuests((previous) => previous && Date.parse(result.quests.ends_at) < Date.parse(previous.ends_at)
+          ? previous : result.quests);
+      } catch {
+        // Keep the last verified snapshot until a later successful read or reset.
+      } finally {
+        inFlight = false;
+      }
+    };
+    const onVisibility = () => { if (document.visibilityState === "visible") void refresh(); };
+    const onOnline = () => { void refresh(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", onOnline);
+    const stopPoll = startVisibleOnlineRefreshPoll(() => { void refresh(); });
+    return () => {
+      active = false;
+      stopPoll();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [client, dailyFeatureEnabled, sessionChecked, sessionOwner, userId]);
 
   if (!sessionChecked || sessionOwner?.toLowerCase() !== userId.toLowerCase()) {
     return <div className={`${styles.shell} ${themeClass} role-desk role-desk--creator role-desk--${appearance}`}>

@@ -29,7 +29,9 @@ export default async function CreatorQuestListPage() {
     loadMyCreatorQuests(client),
     process.env.COSIGN_DAILY_QUESTS_ENABLED === "true" ? loadMyDailyCreatorQuests(client) : Promise.resolve(null),
   ]);
-  return <CreatorQuestList userId={auth.user.id} quests={quests} dailyQuests={dailyQuests} appearance={appearance ?? "system"} identityName={resume.displayName} actionsReady={{
+  return <CreatorQuestList userId={auth.user.id} quests={quests} dailyQuests={dailyQuests}
+    dailyFeatureEnabled={process.env.COSIGN_DAILY_QUESTS_ENABLED === "true"}
+    appearance={appearance ?? "system"} identityName={resume.displayName} actionsReady={{
     board: boardPreviewReady(),
     community: creatorCommunityPreviewReady(),
     deals: creatorDealsPreviewReady(),

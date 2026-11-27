@@ -33,9 +33,22 @@ export function parseDailyCreatorQuests(value: unknown): DailyCreatorQuests | nu
   return {local_date: data.local_date, time_zone: data.time_zone, ends_at: data.ends_at, quests};
 }
 export async function loadMyDailyCreatorQuests(client: unknown): Promise<DailyCreatorQuests | null> {
+  const result = await refreshMyDailyCreatorQuests(client);
+  return result.kind === "ready" ? result.quests : null;
+}
+
+// A failed read keeps a mounted snapshot; an explicit unavailable response
+// removes it so disabled or unverifiable rewards are never shown as active.
+export async function refreshMyDailyCreatorQuests(client: unknown): Promise<
+  {kind: "ready"; quests: DailyCreatorQuests} | {kind: "unavailable"} | {kind: "failed"}
+> {
   try {
     const api = client as {rpc: (name: "get_my_daily_quest_snapshot") => PromiseLike<{data: unknown; error: unknown}>};
     const {data, error} = await api.rpc("get_my_daily_quest_snapshot");
-    return error ? null : parseDailyCreatorQuests(data);
-  } catch { return null; }
+    if (error) return {kind: "failed"};
+    const row = record(data);
+    if (!row || (row.state !== "ready" && row.state !== "unavailable")) return {kind: "failed"};
+    const quests = parseDailyCreatorQuests(data);
+    return quests ? {kind: "ready", quests} : {kind: "unavailable"};
+  } catch { return {kind: "failed"}; }
 }
