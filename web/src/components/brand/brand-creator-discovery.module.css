@@ -942,11 +942,11 @@
   .theme :global(.brand-creators__heading) { margin-bottom: 21px; }
   .theme :global(.brand-creators__search > div) { gap: 6px; min-height: 52px; padding-left: 12px; }
   .theme :global(.brand-creators__search input) { font-size: 13px; }
-  .theme :global(.brand-creators__search button) { min-height: 40px; padding-inline: 12px; }
-  .theme :global(.brand-creators__filters button) { min-height: 40px; padding-inline: 10px; }
+  .theme :global(.brand-creators__search button) { min-height: 44px; padding-inline: 12px; }
+  .theme :global(.brand-creators__filters button) { min-height: 44px; padding-inline: 10px; }
   .theme :global(.brand-creators__result-summary) { align-items: flex-start; flex-direction: column; gap: 4px; margin-bottom: 9px; }
   .theme :global(.brand-creators__result-filters) { justify-content: flex-start; gap: 4px 9px; }
-  .theme :global(.brand-creators__result-filters button) { min-height: 40px; }
+  .theme :global(.brand-creators__result-filters button) { min-height: 44px; }
   .theme :global(.brand-creators__list) { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .theme :global(.brand-creators__list li) {
     grid-template-columns: 48px minmax(0, 1fr);
@@ -974,11 +974,13 @@
   .theme :global(.brand-creators__fit-total) { gap: 2px; padding-right: 10px; }
   .theme :global(.brand-creators__fit-total strong) { font-size: 27px; }
   .theme :global(.brand-creators__fit-dialog-heading h2) { font-size: 18px; }
-  .theme :global(.brand-creators__actions a) { flex: 1; }
-  .theme :global(.brand-creators__actions > button) { flex: 1; }
+  .theme :global(.brand-creators__actions a),
+  .theme :global(.brand-creators__actions > button) { min-height: 44px; flex: 1 1 90px; }
   .theme :global(.brand-creators__actions) {
     grid-column: 2 / -1;
     grid-row: 2;
+    min-width: 0;
+    flex-wrap: wrap;
     justify-content: flex-start;
   }
   .theme :global(.brand-creators__profile--fit .brand-creators__actions) { grid-column: 2 / -1; }
