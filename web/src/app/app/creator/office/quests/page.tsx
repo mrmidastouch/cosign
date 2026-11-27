@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { CreatorQuestList } from "@/components/desks/creator-quest-list";
 import { loadMyDailyCreatorQuests } from "@/lib/daily-creator-quests";
 import { loadMyCreatorQuests } from "@/lib/creator-quests";
-import { boardPreviewReady, creatorCommunityPreviewReady, creatorDealsPreviewReady, creatorDeskPreviewReady } from "@/lib/onboarding-preview-gate";
+import { boardPreviewReady, creatorCommunityPreviewReady, creatorDealsPreviewReady, creatorDeskPreviewReady, creatorPerformanceAvailability } from "@/lib/onboarding-preview-gate";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -33,5 +33,6 @@ export default async function CreatorQuestListPage() {
     board: boardPreviewReady(),
     community: creatorCommunityPreviewReady(),
     deals: creatorDealsPreviewReady(),
+    tiktokPerformance: creatorPerformanceAvailability().tiktok,
   }}/>;
 }
