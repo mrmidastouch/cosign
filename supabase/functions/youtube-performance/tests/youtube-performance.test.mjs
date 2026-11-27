@@ -1,0 +1,386 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createYouTubePerformanceHandler,
+  youtubePerformanceInternals,
+} from "../../_shared/youtube-performance.mjs";
+import { youtubeConnectionInternals } from "../../_shared/youtube-connection.mjs";
+
+const headers = [
+  "video",
+  "views",
+  "likes",
+  "comments",
+  "shares",
+  "estimatedMinutesWatched",
+];
+
+function row(videoID, values = {}) {
+  return [
+    videoID,
+    values.views ?? 120,
+    values.likes ?? 12,
+    values.comments ?? 3,
+    values.shares ?? 4,
+    values.minutes ?? 95,
+  ];
+}
+
+const ownerID = "b9ea6d5c-4f27-4a9d-8e71-20f68f855771";
+const connectionID = "a9ea6d5c-4f27-4a9d-8e71-20f68f855771";
+const channelID = "UCyoutubeQAChannel12345";
+const projectURL = "https://cosign-staging.supabase.co";
+const fixedNow = Date.parse("2026-11-12T12:00:00.000Z");
+
+function environment() {
+  return {
+    SUPABASE_URL: projectURL,
+    SUPABASE_PUBLISHABLE_KEY: "staging-public-key",
+    SUPABASE_SERVICE_ROLE_KEY: "staging-service-role-key",
+    COSIGN_YOUTUBE_CLIENT_ID: "cosign.apps.googleusercontent.com",
+    COSIGN_YOUTUBE_CLIENT_SECRET: "staging-client-secret",
+    COSIGN_YOUTUBE_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+    COSIGN_YOUTUBE_REDIRECT_URI: `${projectURL}/functions/v1/youtube-connection/callback`,
+    COSIGN_YOUTUBE_IOS_CALLBACK_SCHEME: "com.join-cosign.ios",
+    COSIGN_YOUTUBE_ENABLED: "true",
+  };
+}
+
+function authorizedRequest(body = { action: "refresh", connection_id: connectionID }) {
+  return new Request("https://cosign-staging.supabase.co/functions/v1/youtube-performance", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer synthetic-creator-session",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+function validReport(rows = [row("abcdefghijk")]) {
+  return {
+    columnHeaders: headers.map((name) => ({ name })),
+    rows,
+  };
+}
+
+async function encryptedBundle(owner = ownerID, channel = channelID) {
+  const config = youtubeConnectionInternals.configuration(environment());
+  return await youtubeConnectionInternals.encryptTokenBundle(config, owner, channel, {
+    access_token: "synthetic-youtube-access-token",
+    refresh_token: "synthetic-youtube-refresh-token",
+    granted_scopes: youtubeConnectionInternals.requiredScopes,
+  });
+}
+
+function providerResponse(payload, status = 200) {
+  return Response.json(payload, { status });
+}
+
+function credentialsMaterial(bundle, expiresAt = fixedNow + 3_600_000) {
+  return {
+    status: "ready",
+    channel_id: channelID,
+    encrypted_tokens: bundle.encrypted_tokens,
+    nonce: bundle.nonce,
+    access_expires_at: new Date(expiresAt).toISOString(),
+  };
+}
+
+test("YouTube Analytics report accepts valid rows regardless of provider column order", () => {
+  const orderedHeaders = ["likes", "video", "estimatedMinutesWatched", "views", "shares", "comments"];
+  const orderedRow = [12, "abcdefghijk", 95, 120, 4, 3];
+  const parsed = youtubePerformanceInternals.parseReport({
+    columnHeaders: orderedHeaders.map((name) => ({ name })),
+    rows: [orderedRow],
+  }, "2026-10-01", "2026-10-28");
+
+  assert.deepEqual(parsed, [{
+    video_id: "abcdefghijk",
+    view_count: 120,
+    like_count: 12,
+    comment_count: 3,
+    share_count: 4,
+    estimated_minutes_watched: 95,
+  }]);
+});
+
+test("YouTube Analytics report rejects duplicate video rows instead of double-counting them", () => {
+  assert.throws(() => youtubePerformanceInternals.parseReport({
+    columnHeaders: headers.map((name) => ({ name })),
+    rows: [row("abcdefghijk"), row("abcdefghijk", { views: 1200 })],
+  }, "2026-10-01", "2026-10-28"), { message: "provider_response_invalid" });
+});
+
+test("YouTube Analytics report rejects malformed, duplicate, missing, and unexpected columns", () => {
+  const valid = {
+    columnHeaders: headers.map((name) => ({ name })),
+    rows: [row("abcdefghijk")],
+  };
+
+  assert.throws(() => youtubePerformanceInternals.parseReport({
+    ...valid,
+    columnHeaders: valid.columnHeaders.slice(1),
+  }, "2026-10-01", "2026-10-28"), { message: "provider_response_invalid" });
+  assert.throws(() => youtubePerformanceInternals.parseReport({
+    ...valid,
+    columnHeaders: [...valid.columnHeaders.slice(0, 5), { name: "views" }],
+  }, "2026-10-01", "2026-10-28"), { message: "provider_response_invalid" });
+  assert.throws(() => youtubePerformanceInternals.parseReport({
+    ...valid,
+    columnHeaders: [...valid.columnHeaders, { name: "subscribersGained" }],
+  }, "2026-10-01", "2026-10-28"), { message: "provider_response_invalid" });
+  assert.throws(() => youtubePerformanceInternals.parseReport({
+    ...valid,
+    rows: [["abcdefghijk", 120, 12, 3, 4]],
+  }, "2026-10-01", "2026-10-28"), { message: "provider_response_invalid" });
+});
+
+test("YouTube Analytics report rejects invalid IDs, negative counts, unsafe counts, and over-limit reports", () => {
+  for (const invalidRow of [
+    row("too-short"),
+    row("abcdefghijk", { views: -1 }),
+    row("abcdefghijk", { minutes: Number.MAX_SAFE_INTEGER + 1 }),
+  ]) {
+    assert.throws(() => youtubePerformanceInternals.parseReport({
+      columnHeaders: headers.map((name) => ({ name })),
+      rows: [invalidRow],
+    }, "2026-10-01", "2026-10-28"), { message: "provider_response_invalid" });
+  }
+  assert.throws(() => youtubePerformanceInternals.parseReport({
+    columnHeaders: headers.map((name) => ({ name })),
+    rows: Array.from({ length: 201 }, (_, index) => row(`v${String(index).padStart(10, "0")}`)),
+  }, "2026-10-01", "2026-10-28"), { message: "provider_response_invalid" });
+});
+
+test("YouTube report window is exactly 28 UTC dates and ends three days before refresh day", () => {
+  const period = youtubePerformanceInternals.reportingWindow(Date.parse("2026-11-12T23:59:59.000Z"));
+  assert.deepEqual(period, { start: "2026-10-13", end: "2026-11-09" });
+  const dayCount = (Date.parse(`${period.end}T00:00:00.000Z`) - Date.parse(`${period.start}T00:00:00.000Z`)) / 86_400_000 + 1;
+  assert.equal(dayCount, 28);
+});
+
+test("authenticated refresh reads credentials for the caller, requests the exact window, and stores one verified snapshot", async () => {
+  const bundle = await encryptedBundle();
+  const rpcCalls = [];
+  let providerCalls = 0;
+  const handler = createYouTubePerformanceHandler({
+    env: environment(),
+    now: () => fixedNow,
+    fetcher: async (input, init = {}) => {
+      const url = new URL(input);
+      if (url.pathname === "/auth/v1/user") {
+        assert.equal(init.headers.authorization, "Bearer synthetic-creator-session");
+        return providerResponse({ id: ownerID });
+      }
+      if (url.pathname === "/rest/v1/rpc/begin_youtube_performance_sync") {
+        const parameters = JSON.parse(init.body);
+        rpcCalls.push([url.pathname, parameters]);
+        assert.equal(parameters.p_creator_user_id, ownerID);
+        assert.equal(parameters.p_connection_id, connectionID);
+        assert.equal(init.headers.authorization, "Bearer staging-service-role-key");
+        return providerResponse(credentialsMaterial(bundle));
+      }
+      if (url.hostname === "youtubeanalytics.googleapis.com") {
+        providerCalls += 1;
+        assert.equal(init.headers.authorization, "Bearer synthetic-youtube-access-token");
+        assert.equal(url.searchParams.get("ids"), `channel==${channelID}`);
+        assert.equal(url.searchParams.get("startDate"), "2026-10-13");
+        assert.equal(url.searchParams.get("endDate"), "2026-11-09");
+        assert.equal(url.searchParams.get("maxResults"), "200");
+        return providerResponse(validReport());
+      }
+      if (url.pathname === "/rest/v1/rpc/record_youtube_performance_snapshot") {
+        const parameters = JSON.parse(init.body);
+        rpcCalls.push([url.pathname, parameters]);
+        assert.equal(parameters.p_creator_user_id, ownerID);
+        assert.equal(parameters.p_connection_id, connectionID);
+        assert.equal(parameters.p_channel_id, channelID);
+        assert.equal(parameters.p_period_start, "2026-10-13");
+        assert.equal(parameters.p_period_end, "2026-11-09");
+        assert.deepEqual(parameters.p_rows, [{
+          video_id: "abcdefghijk",
+          view_count: 120,
+          like_count: 12,
+          comment_count: 3,
+          share_count: 4,
+          estimated_minutes_watched: 95,
+        }]);
+        return providerResponse(1);
+      }
+      assert.fail(`unexpected request: ${url.href}`);
+    },
+  });
+
+  const response = await handler(authorizedRequest());
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(body, {
+    ok: true,
+    platform: "youtube",
+    video_count: 1,
+    reporting_period: "28d",
+    period_start: "2026-10-13",
+    period_end: "2026-11-09",
+    refreshed_at: "2026-11-12T12:00:00.000Z",
+  });
+  assert.equal(Object.hasOwn(body, "access_token"), false);
+  assert.equal(providerCalls, 1);
+  assert.equal(rpcCalls.length, 2);
+});
+
+test("expired YouTube access tokens refresh and persist encrypted credentials before reading analytics", async () => {
+  const bundle = await encryptedBundle();
+  const callOrder = [];
+  const handler = createYouTubePerformanceHandler({
+    env: environment(),
+    now: () => fixedNow,
+    fetcher: async (input, init = {}) => {
+      const url = new URL(input);
+      if (url.pathname === "/auth/v1/user") return providerResponse({ id: ownerID });
+      if (url.pathname === "/rest/v1/rpc/begin_youtube_performance_sync") {
+        return providerResponse(credentialsMaterial(bundle, fixedNow - 1));
+      }
+      if (url.href === "https://oauth2.googleapis.com/token") {
+        callOrder.push("refresh-token");
+        assert.match(init.body.toString(), /grant_type=refresh_token/);
+        return providerResponse({
+          access_token: "rotated-youtube-access-token",
+          refresh_token: "rotated-youtube-refresh-token",
+          token_type: "Bearer",
+          expires_in: 3600,
+          scope: youtubeConnectionInternals.requiredScopes.join(" "),
+        });
+      }
+      if (url.pathname === "/rest/v1/rpc/refresh_youtube_performance_credentials") {
+        callOrder.push("persist-credentials");
+        const parameters = JSON.parse(init.body);
+        assert.equal(parameters.p_creator_user_id, ownerID);
+        assert.equal(parameters.p_connection_id, connectionID);
+        assert.ok(parameters.p_encrypted_tokens);
+        assert.ok(parameters.p_nonce);
+        assert.equal(parameters.p_access_expires_at, "2026-11-12T13:00:00.000Z");
+        assert.equal(init.headers.authorization, "Bearer staging-service-role-key");
+        return providerResponse(true);
+      }
+      if (url.hostname === "youtubeanalytics.googleapis.com") {
+        callOrder.push("read-report");
+        assert.equal(init.headers.authorization, "Bearer rotated-youtube-access-token");
+        return providerResponse(validReport());
+      }
+      if (url.pathname === "/rest/v1/rpc/record_youtube_performance_snapshot") {
+        callOrder.push("save-report");
+        return providerResponse(1);
+      }
+      assert.fail(`unexpected request: ${url.href}`);
+    },
+  });
+
+  const response = await handler(authorizedRequest());
+  assert.equal(response.status, 200);
+  assert.deepEqual(callOrder, ["refresh-token", "persist-credentials", "read-report", "save-report"]);
+});
+
+test("a malformed provider report marks sync failed and never replaces the verified snapshot", async () => {
+  const bundle = await encryptedBundle();
+  const calls = [];
+  const handler = createYouTubePerformanceHandler({
+    env: environment(),
+    now: () => fixedNow,
+    fetcher: async (input, init = {}) => {
+      const url = new URL(input);
+      if (url.pathname === "/auth/v1/user") return providerResponse({ id: ownerID });
+      if (url.pathname === "/rest/v1/rpc/begin_youtube_performance_sync") {
+        return providerResponse(credentialsMaterial(bundle));
+      }
+      if (url.hostname === "youtubeanalytics.googleapis.com") {
+        return providerResponse(validReport([row("abcdefghijk"), row("abcdefghijk", { views: 999 })]));
+      }
+      if (url.pathname === "/rest/v1/rpc/fail_youtube_performance_sync") {
+        calls.push([url.pathname, JSON.parse(init.body)]);
+        return providerResponse(true);
+      }
+      if (url.pathname === "/rest/v1/rpc/record_youtube_performance_snapshot") {
+        calls.push([url.pathname]);
+        return providerResponse(2);
+      }
+      assert.fail(`unexpected request: ${url.href}`);
+    },
+  });
+
+  const response = await handler(authorizedRequest());
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), { error: "performance_refresh_failed" });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], "/rest/v1/rpc/fail_youtube_performance_sync");
+  assert.equal(calls[0][1].p_creator_user_id, ownerID);
+  assert.equal(calls[0][1].p_connection_id, connectionID);
+  assert.equal(calls[0][1].p_failure_code, "provider_error");
+});
+
+test("unauthenticated and unavailable connections cannot reach the YouTube provider", async () => {
+  let providerCalls = 0;
+  let connectionUnavailable = false;
+  const handler = createYouTubePerformanceHandler({
+    env: environment(),
+    fetcher: async (input) => {
+      const url = new URL(input);
+      if (url.pathname === "/auth/v1/user") return providerResponse({ id: ownerID }, 401);
+      if (url.pathname === "/rest/v1/rpc/begin_youtube_performance_sync") {
+        connectionUnavailable = true;
+        return providerResponse({ status: "connection_unavailable" });
+      }
+      providerCalls += 1;
+      return providerResponse({});
+    },
+  });
+
+  const unauthenticated = await handler(authorizedRequest());
+  assert.equal(unauthenticated.status, 401);
+  assert.equal(connectionUnavailable, false);
+  assert.equal(providerCalls, 0);
+
+  const unavailableHandler = createYouTubePerformanceHandler({
+    env: environment(),
+    fetcher: async (input) => {
+      const url = new URL(input);
+      if (url.pathname === "/auth/v1/user") return providerResponse({ id: ownerID });
+      if (url.pathname === "/rest/v1/rpc/begin_youtube_performance_sync") {
+        connectionUnavailable = true;
+        return providerResponse({ status: "connection_unavailable" });
+      }
+      providerCalls += 1;
+      return providerResponse({});
+    },
+  });
+  const unavailable = await unavailableHandler(authorizedRequest());
+  assert.equal(unavailable.status, 404);
+  assert.deepEqual(await unavailable.json(), { error: "connection_unavailable" });
+  assert.equal(connectionUnavailable, true);
+  assert.equal(providerCalls, 0);
+});
+
+test("manual report uses the verified evidence writer only when enabled", async () => {
+  const bundle = await encryptedBundle();
+  for (const enabled of [false, true]) {
+    const writers = [];
+    const handler = createYouTubePerformanceHandler({
+      env: {...environment(), COSIGN_DAILY_QUEST_METRIC_EVIDENCE_ENABLED: String(enabled)},
+      now: () => fixedNow,
+      fetcher: async (input) => {
+        const url = new URL(String(input));
+        if (url.pathname === '/auth/v1/user') return providerResponse({ id: ownerID });
+        if (url.pathname === '/rest/v1/rpc/begin_youtube_performance_sync') return providerResponse(credentialsMaterial(bundle));
+        if (url.hostname === 'youtubeanalytics.googleapis.com') return providerResponse(validReport());
+        if (url.pathname.includes('/rest/v1/rpc/record_youtube_performance_snapshot')) {
+          writers.push(url.pathname.split('/').at(-1));
+          return providerResponse(1);
+        }
+        assert.fail(`unexpected request: ${url.pathname}`);
+      },
+    });
+    const response = await handler(authorizedRequest());
+    assert.equal(response.status, 200);
+    assert.deepEqual(writers, [enabled ? 'record_youtube_performance_snapshot_with_daily_evidence' : 'record_youtube_performance_snapshot']);
+  }
+});
