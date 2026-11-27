@@ -38,7 +38,7 @@ test("Creator Desk next-state layout is a compact, responsive status row", () =>
   const nextActionStyles = deskStyles.slice(deskStyles.indexOf(".nextAction {"), deskStyles.indexOf(".nextCopy {"));
   const nextLinkStyles = deskStyles.slice(deskStyles.indexOf(".nextLink {"), deskStyles.indexOf(".nextLink > span:last-child"));
 
-  assert.match(nextActionStyles, /grid-column:\s*span 7/);
+  assert.match(nextActionStyles, /grid-column:\s*1\s*\/\s*-1/);
   assert.match(nextActionStyles, /grid-template-columns:\s*minmax\(0, 1fr\) auto/);
   assert.match(nextActionStyles, /background:\s*var\(--desk-card-surface\)/);
   assert.match(nextLinkStyles, /min-height:\s*44px/);

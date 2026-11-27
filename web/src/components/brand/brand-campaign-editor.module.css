@@ -747,6 +747,13 @@
 .theme :global(.campaign-editor__field :is(input, textarea)[id^="campaign-"]),
 .theme :global(#campaign-product-photos) { scroll-margin-top: 124px; }
 
+/* Keep in-page navigation targets below the sticky editor header. */
+.editorGroup[id],
+.theme :global(.campaign-editor__section[id]),
+.theme :global(.campaign-editor__publish[id]),
+.theme :global(#campaign-product-photos) { scroll-margin-top: var(--editor-anchor-offset, 124px); }
+.theme.hasSaveFeedback { --editor-anchor-offset: 200px; }
+
 /* The editor is a workspace page, not a floating document inside another
    panel. Keep the form surfaces and let the shared navigation rail define the
    page frame. */
@@ -919,7 +926,7 @@
   .theme :global(.campaign-editor__layout) { grid-template-columns: minmax(0, 1fr); gap: 15px; }
   .theme :global(.campaign-editor__rail) { position: static; top: auto; display: block; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
   .theme :global(.campaign-editor__section-nav) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 11px; }
-  .theme :global(.campaign-editor__section-nav > p) { grid-column: 1 / -1; margin: 0 0 5px 8px; }
+  .theme :global(.campaign-editor__section-nav > p) { display: block; grid-column: 1 / -1; margin: 0 0 5px 8px; }
   .theme :global(.campaign-editor__section-nav a) { min-width: 0; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
 }
 
@@ -927,7 +934,7 @@
   .theme :global(.campaign-editor__top) { grid-template-columns: minmax(0, 1fr) auto; min-height: 62px; padding: 8px 16px; }
   .theme :global(.campaign-editor__brand) { display: none; }
   .theme :global(.campaign-editor__top-actions) { grid-column: 2; grid-row: 1; }
-  .theme :global(.campaign-editor__top-actions .campaign-editor__save) { min-height: 40px; padding-inline: 13px; }
+  .theme :global(.campaign-editor__top-actions .campaign-editor__save) { min-height: 44px; padding-inline: 13px; }
   .theme:global(.role-desk--brand.campaign-editor) :global(main.campaign-editor__sheet) { width: calc(100% - 32px); margin: 22px auto 56px; padding: 0; border: 0; border-radius: 0; background: transparent; }
   .theme :global(.campaign-editor__heading) { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 13px; margin-bottom: 20px; }
   .theme :global(.campaign-editor__heading > [data-workspace-page-heading]) { grid-column: 1; grid-row: auto; }
@@ -1070,7 +1077,7 @@
   .theme :global(.campaign-editor__top) .topFeedback p { font-size: 11px; }
   .theme :global(.campaign-editor__top) .topFeedbackAction,
   .theme :global(.campaign-editor__top-actions .campaign-editor__retry) {
-    min-height: 36px;
+    min-height: 44px;
     padding-inline: 11px;
     font-size: 10px;
   }
