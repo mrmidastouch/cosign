@@ -209,6 +209,8 @@
 .termsOverview { display: grid; grid-template-columns: minmax(180px, .45fr) minmax(0, 1fr); gap: 22px; }
 .compensationValue, .deliverablesOverview { display: grid; align-content: start; gap: 6px; }
 .compensationValue { padding-right: 20px; border-right: 1px solid var(--detail-border); }
+.termsOverview > :only-child { grid-column: 1 / -1; }
+.termsOverview > .compensationValue:only-child { padding-right: 0; border-right: 0; }
 .compensationValue > span, .deliverablesOverview > span { color: var(--detail-muted); font-size: 13px; }
 .compensationValue strong { color: var(--detail-ink); font-size: clamp(25px, 2.2vw, 31px); font-weight: 680; letter-spacing: -.035em; line-height: 1.15; }
 .compensationValue small { font-size: 15px; font-weight: 550; letter-spacing: 0; }
@@ -222,7 +224,7 @@
 .deliverableChecklist h3 { margin: 0 0 12px; color: var(--detail-ink); font-size: 15px; font-weight: 650; }
 .deliverables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .deliverables li { min-width: 0; padding: 16px 18px; border: 1px solid var(--detail-border); border-radius: 13px; background: var(--detail-subtle); }
-.deliverables strong { color: var(--detail-ink); font-size: 15px; font-weight: 650; }
+.deliverables strong { color: var(--detail-ink); font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
 .deliverables p { margin: 8px 0 0 !important; color: var(--detail-muted) !important; font-size: 14px !important; line-height: 1.5 !important; }
 .noCompensation { margin: 0 !important; color: var(--detail-muted) !important; }
 .factRows { display: grid; margin: 0; }
