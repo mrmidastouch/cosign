@@ -562,6 +562,7 @@
   border-radius: 10px;
   background: var(--chat-subtle);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .pendingHint {
@@ -584,6 +585,14 @@
     gap: 10px;
     padding-inline: 12px;
   }
+
+  .backLinkLabelled {
+    width: 44px !important;
+    height: 44px !important;
+    justify-content: center;
+  }
+
+  .backLinkLabelled span { display: none; }
 
   .room .main {
     padding: 16px 12px 28px;
@@ -628,7 +637,7 @@
   .creatorLayout {
     width: min(calc(100% - 28px), 760px);
     margin: 16px auto 0;
-    padding-bottom: 98px;
+    padding-bottom: calc(98px + env(safe-area-inset-bottom));
   }
 
   .creatorLayout.withContext { display: flex; }
