@@ -11,7 +11,7 @@
 
 .copy { min-width: 0; }
 
-:global([data-workspace-page-heading].workspace-page-heading--flush) { margin-bottom: 0; }
+.heading:global(.workspace-page-heading--flush) { margin-bottom: 0; }
 
 .eyebrow {
   margin: 0 0 9px;

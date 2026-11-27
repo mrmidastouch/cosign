@@ -82,7 +82,7 @@
 .dateBlock > strong { font-size: 23px; font-weight: 720; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .copy { min-width: 0; display: grid; gap: 4px; }
 .copy > strong { overflow-wrap: anywhere; font-size: 15px; font-weight: 690; letter-spacing: -.02em; line-height: 1.35; }
-.copy > span, .copy > small { color: var(--calendar-muted); font-size: 12px; line-height: 1.4; }
+.copy > span, .copy > small { color: var(--calendar-muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .copy > small { font-size: 11px; }
 .openDeal { display: inline-flex; align-items: center; gap: 9px; color: var(--calendar-accent-deep); font-size: 12px; font-weight: 720; white-space: nowrap; }
 .state { padding: clamp(20px, 3vw, 27px); border: 1px solid var(--calendar-line); border-radius: 18px; background: var(--calendar-surface); }
