@@ -320,3 +320,58 @@
 }
 .disconnected h2 { margin: 0; }
 .disconnected:has(p) h2 { margin-bottom: 8px; }
+
+/* Separate platform summaries with space and rules, while keeping each
+   account's metrics on the same reading surface. */
+.main { width: min(calc(100% - 48px), 1080px); }
+.back { margin-bottom: 12px; }
+.heading { margin-bottom: 30px; }
+.platformSections { gap: 24px; margin-top: 28px; }
+.platformSection, .accountCard, .stateCard {
+  border-radius: 8px;
+  box-shadow: none;
+}
+.platformSection { padding: clamp(22px, 3vw, 32px); }
+.platformHeading {
+  align-items: flex-start;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--performance-line);
+}
+.platformHeading h2 { margin-block: 7px; }
+.platformEmpty { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.platformSection .accountList { gap: 0; }
+.platformSection .accountCard, .platformSection .stateCard {
+  padding: 18px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.platformSection .accountCard + .accountCard { border-top: 1px solid var(--performance-line); }
+.platformSection .stateCard button { margin: 4px 8px 4px 0; max-width: 100%; }
+.accountHeading { align-items: flex-start; }
+.platformSection .updated { margin-bottom: 0; }
+.metrics { border-radius: 4px; }
+.metrics:has(> div:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.metrics:has(> div:nth-child(2):last-child) > div:nth-child(2) { border-right: 0; }
+.metrics dd { overflow-wrap: anywhere; line-height: 1.2; }
+.dataNotes { gap: 0; margin-top: 26px; border-block: 1px solid var(--performance-line); }
+.noteCard { padding: 18px 20px 18px 0; border: 0; border-radius: 0; background: transparent; }
+.noteCard + .noteCard { padding-left: 20px; border-left: 1px solid var(--performance-line); }
+.noteIcon { border-radius: 6px; }
+.primary, .secondary, .secondaryLink { min-height: 44px; max-width: 100%; }
+
+@media (max-width: 600px) {
+  .main { width: calc(100% - 32px); }
+  .heading { margin-bottom: 22px; }
+  .platformSections { gap: 16px; margin-top: 22px; }
+  .platformSection, .accountCard, .stateCard { padding: 19px 17px; }
+  .platformHeading { gap: 12px; margin-bottom: 14px; padding-bottom: 14px; }
+  .platformSection .accountCard, .platformSection .stateCard { padding: 14px 0; }
+  .dataNotes { gap: 0; margin-top: 22px; }
+  .noteCard, .noteCard + .noteCard { padding: 16px 0; border-left: 0; }
+  .noteCard + .noteCard { border-top: 1px solid var(--performance-line); }
+  .metrics > div { padding: 14px 12px; }
+  .metrics:has(> div:nth-child(2):last-child) > div { border-bottom: 0; }
+  .videoRow { min-width: 0; }
+}
