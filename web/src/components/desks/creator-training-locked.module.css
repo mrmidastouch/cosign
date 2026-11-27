@@ -123,3 +123,16 @@
   .statusCopy h1 { font-size: 18px; }
   .statusCopy p { font-size: 13px; }
 }
+
+/* Place the locked state on the workspace content rail instead of floating it. */
+.theme :global(.creator-training) {
+  min-height: 0;
+  align-content: start;
+  padding-top: clamp(32px, 4vw, 54px);
+}
+.status {
+  margin: 0;
+  border-radius: 8px;
+  box-shadow: none;
+}
+.theme :global(.creator-training-header) { max-width: none; }
