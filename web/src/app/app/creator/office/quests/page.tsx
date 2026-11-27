@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { CreatorQuestList } from "@/components/desks/creator-quest-list";
 import { loadMyDailyCreatorQuests } from "@/lib/daily-creator-quests";
 import { loadMyCreatorQuests } from "@/lib/creator-quests";
-import { boardPreviewReady, creatorDealsPreviewReady, creatorDeskPreviewReady } from "@/lib/onboarding-preview-gate";
+import { boardPreviewReady, creatorCommunityPreviewReady, creatorDealsPreviewReady, creatorDeskPreviewReady } from "@/lib/onboarding-preview-gate";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -31,6 +31,7 @@ export default async function CreatorQuestListPage() {
   ]);
   return <CreatorQuestList quests={quests} dailyQuests={dailyQuests} appearance={appearance ?? "system"} identityName={resume.displayName} actionsReady={{
     board: boardPreviewReady(),
+    community: creatorCommunityPreviewReady(),
     deals: creatorDealsPreviewReady(),
   }}/>;
 }

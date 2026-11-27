@@ -7,7 +7,7 @@ import styles from "./creator-quest-list.module.css";
 
 const number = new Intl.NumberFormat("en-US");
 
-type QuestActionReadiness = { board: boolean; deals: boolean };
+type QuestActionReadiness = { board: boolean; community: boolean; deals: boolean };
 
 function nextAction(taskKey: string, ready: QuestActionReadiness): { href: string; label: string } | null {
   if (taskKey === "profile_publish") return { href: "/app/creator/profile/edit", label: "Edit profile" };
@@ -116,6 +116,6 @@ export function CreatorQuestList({ quests, dailyQuests, appearance, actionsReady
         {quests.map((quest) => <QuestCard key={quest.task_key} quest={quest} actionsReady={actionsReady}/>)}
       </ol>}
     </main>
-    <DeskNavigation role="creator" current="Office" ready={{ Office: true }} identityName={identityName}/>
+    <DeskNavigation role="creator" current="Office" ready={{ Office: true, Board: actionsReady.board, Community: actionsReady.community, Deals: actionsReady.deals }} identityName={identityName}/>
   </div>;
 }
