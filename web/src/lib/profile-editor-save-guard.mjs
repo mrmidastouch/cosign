@@ -19,3 +19,17 @@ export function isRetryableOwnerCheckError(error) {
   return !!error && (error.name === "AuthRetryableFetchError"
     || (typeof error.status === "number" && error.status >= 500));
 }
+
+// A request may never settle (for example, after a connection drops). Keep the
+// exact attempt available for retry; a timed-out write may still have committed.
+export async function withProfileSaveTimeout(promise, timeoutMs = 15000) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("profile_save_timeout")), timeoutMs); }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createProfileEditorSaveGuard, isRetryableOwnerCheckError } from "../src/lib/profile-editor-save-guard.mjs";
+import { createProfileEditorSaveGuard, isRetryableOwnerCheckError, withProfileSaveTimeout } from "../src/lib/profile-editor-save-guard.mjs";
 
 const editor = readFileSync(new URL("../src/components/profile/profile-editor.tsx", import.meta.url), "utf8");
 const creatorPage = readFileSync(new URL("../src/app/app/creator/profile/edit/page.tsx", import.meta.url), "utf8");
@@ -12,6 +12,20 @@ function deferred() {
   const promise = new Promise((done) => { resolve = done; });
   return { promise, resolve };
 }
+
+test("a stalled save becomes retryable and a late completion cannot resume its caller", async () => {
+  const response = deferred();
+  let continued = false;
+  const save = (async () => {
+    await withProfileSaveTimeout(response.promise, 10);
+    continued = true;
+  })();
+  await assert.rejects(save, /profile_save_timeout/);
+  response.resolve("late receipt");
+  await Promise.resolve();
+  assert.equal(continued, false);
+  assert.equal(await withProfileSaveTimeout(Promise.resolve("confirmed"), 100), "confirmed");
+});
 
 test("transient owner checks are retryable while invalid sessions still require reauthentication", () => {
   assert.equal(isRetryableOwnerCheckError({ name: "AuthRetryableFetchError", status: 0 }), true);
@@ -50,7 +64,7 @@ test("Creator and Brand saves verify the original owner before and after the RPC
     assert.match(save, /owner\.user\?\.id\.toLowerCase\(\) !== expectedUserId\.toLowerCase\(\)/);
     assert.match(save, /savedOwner\.user\?\.id\.toLowerCase\(\) !== expectedUserId\.toLowerCase\(\)/);
     assert.match(save, /if \(!guard\.isCurrent\(generation\)\) return;/);
-    assert.match(save, /const scopedClient = await ownerClient\(\);\s*if \(!guard\.isCurrent\(generation\)\) return;[\s\S]*?saveMy(?:Creator|Brand)Profile\(scopedClient, attempt\)/,
+    assert.match(save, /const scopedClient = await withProfileSaveTimeout\(ownerClient\(\)\);\s*if \(!guard\.isCurrent\(generation\)\) return;[\s\S]*?saveMy(?:Creator|Brand)Profile\(scopedClient, attempt\)/,
       `${name} mutation uses the token captured for the routed owner`);
     assert.doesNotMatch(save, /saveMy(?:Creator|Brand)Profile\(client, attempt\)/);
   }

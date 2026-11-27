@@ -8,7 +8,7 @@ import { PasswordRecoveryControl } from "@/components/profile/password-recovery-
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import { useProductAnalytics } from "@/components/analytics/product-analytics-provider";
-import { createProfileEditorSaveGuard, isRetryableOwnerCheckError } from "@/lib/profile-editor-save-guard.mjs";
+import { createProfileEditorSaveGuard, isRetryableOwnerCheckError, withProfileSaveTimeout } from "@/lib/profile-editor-save-guard.mjs";
 import {
   clearProfileSaveAttempt, profileSaveStorageKey, readBrandProfileSaveAttempt,
   readCreatorProfileSaveAttempt, storeProfileSaveAttempt, type ProfileSaveAttempt,
@@ -445,7 +445,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
     setPhase("saving");
     setFeedback(null);
     try {
-      const { data: owner, error: ownerError } = await client.auth.getUser();
+      const { data: owner, error: ownerError } = await withProfileSaveTimeout(client.auth.getUser());
       if (!guard.isCurrent(generation)) return;
       if (isRetryableOwnerCheckError(ownerError)) throw new ProfileEditorError("retryable");
       if (ownerError || owner.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
@@ -453,22 +453,22 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
         window.location.reload();
         return;
       }
-      const scopedClient = await ownerClient();
+      const scopedClient = await withProfileSaveTimeout(ownerClient());
       if (!guard.isCurrent(generation)) return;
       const readCurrent = () => loadMyCreatorProfileForEdit(scopedClient, attempt.profile_id);
       if (phase === "uncertain") {
-        const observed = await readConfirmedProfile(readCurrent, attempt.expectedRevision);
+        const observed = await withProfileSaveTimeout(readConfirmedProfile(readCurrent, attempt.expectedRevision));
         if (!guard.isCurrent(generation)) return;
         if (!observed) throw new ProfileEditorError("retryable");
       }
-      const confirmedRevision = await saveMyCreatorProfile(scopedClient, attempt);
+      const confirmedRevision = await withProfileSaveTimeout(saveMyCreatorProfile(scopedClient, attempt));
       if (!guard.isCurrent(generation)) return;
-      const current = await readConfirmedProfile(readCurrent, confirmedRevision);
+      const current = await withProfileSaveTimeout(readConfirmedProfile(readCurrent, confirmedRevision));
       if (!guard.isCurrent(generation)) return;
       const currentAvatarUrl = current && (current.avatar_path !== fields.avatar_path || (current.avatar_path && !avatarUrl))
-        ? current.avatar_path ? await createProfileMediaPreviewUrl(scopedClient, current.avatar_path).catch(() => null) : null
+        ? current.avatar_path ? await withProfileSaveTimeout(createProfileMediaPreviewUrl(scopedClient, current.avatar_path)).catch(() => null) : null
         : avatarUrl;
-      const { data: savedOwner, error: savedOwnerError } = await client.auth.getUser();
+      const { data: savedOwner, error: savedOwnerError } = await withProfileSaveTimeout(client.auth.getUser());
       if (!guard.isCurrent(generation)) return;
       if (isRetryableOwnerCheckError(savedOwnerError)) throw new ProfileEditorError("retryable");
       if (savedOwnerError || savedOwner.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
@@ -772,7 +772,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
     setPhase("saving");
     setFeedback(null);
     try {
-      const { data: owner, error: ownerError } = await client.auth.getUser();
+      const { data: owner, error: ownerError } = await withProfileSaveTimeout(client.auth.getUser());
       if (!guard.isCurrent(generation)) return;
       if (isRetryableOwnerCheckError(ownerError)) throw new ProfileEditorError("retryable");
       if (ownerError || owner.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
@@ -780,22 +780,22 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
         window.location.reload();
         return;
       }
-      const scopedClient = await ownerClient();
+      const scopedClient = await withProfileSaveTimeout(ownerClient());
       if (!guard.isCurrent(generation)) return;
       const readCurrent = () => loadMyBrandProfileForEdit(scopedClient, attempt.profile_id);
       if (phase === "uncertain") {
-        const observed = await readConfirmedProfile(readCurrent, attempt.expectedRevision);
+        const observed = await withProfileSaveTimeout(readConfirmedProfile(readCurrent, attempt.expectedRevision));
         if (!guard.isCurrent(generation)) return;
         if (!observed) throw new ProfileEditorError("retryable");
       }
-      const confirmedRevision = await saveMyBrandProfile(scopedClient, attempt);
+      const confirmedRevision = await withProfileSaveTimeout(saveMyBrandProfile(scopedClient, attempt));
       if (!guard.isCurrent(generation)) return;
-      const current = await readConfirmedProfile(readCurrent, confirmedRevision);
+      const current = await withProfileSaveTimeout(readConfirmedProfile(readCurrent, confirmedRevision));
       if (!guard.isCurrent(generation)) return;
       const currentAvatarUrl = current && (current.avatar_path !== fields.avatar_path || (current.avatar_path && !avatarUrl))
-        ? current.avatar_path ? await createProfileMediaPreviewUrl(scopedClient, current.avatar_path).catch(() => null) : null
+        ? current.avatar_path ? await withProfileSaveTimeout(createProfileMediaPreviewUrl(scopedClient, current.avatar_path)).catch(() => null) : null
         : avatarUrl;
-      const { data: savedOwner, error: savedOwnerError } = await client.auth.getUser();
+      const { data: savedOwner, error: savedOwnerError } = await withProfileSaveTimeout(client.auth.getUser());
       if (!guard.isCurrent(generation)) return;
       if (isRetryableOwnerCheckError(savedOwnerError)) throw new ProfileEditorError("retryable");
       if (savedOwnerError || savedOwner.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
