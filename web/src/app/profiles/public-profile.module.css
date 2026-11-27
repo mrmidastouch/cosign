@@ -319,3 +319,42 @@
 @media (prefers-reduced-motion: reduce) {
   .profile :global(*) { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Keep public profile content on the same quiet, legible surfaces as the site. */
+.profile:global(.public-profile) {
+  --profile-soft: #1b2921;
+  --profile-lavender: #304438;
+  --profile-copy: #c1cec5;
+  --profile-accent: #bde4c8;
+  --profile-border: #405247;
+  --profile-control-border: #728677;
+  background: var(--profile-canvas);
+}
+.profile :global(.public-profile__hero) {
+  border-radius: 8px;
+  background: var(--profile-surface);
+  box-shadow: none;
+}
+.profile :global(.public-profile__panel) { border-radius: 8px; box-shadow: none; }
+.profile :global(.public-profile__links a) { border-radius: 6px; }
+.profile :global(.public-profile__view-campaigns) { color: #172018; }
+
+/* The public shell's legacy profile rules otherwise override the profile theme. */
+:global(body:has(.site-header--public):not(:has(.account-access-shell))) .profile :global(.public-profile__hero) {
+  border-color: var(--profile-border);
+  background: var(--profile-surface);
+}
+:global(body:has(.site-header--public):not(:has(.account-access-shell))) .profile :global(.public-profile__avatar) {
+  background: var(--profile-lavender);
+  color: var(--profile-accent);
+  box-shadow: none;
+}
+:global(body:has(.site-header--public):not(:has(.account-access-shell))) .profile :global(.public-profile__chips li) {
+  background: var(--profile-lavender);
+  color: var(--profile-accent);
+}
+:global(body:has(.site-header--public):not(:has(.account-access-shell))) .profile :global(.public-profile__view-campaigns) {
+  border-color: var(--profile-primary);
+  background: var(--profile-primary);
+  color: #172018;
+}
