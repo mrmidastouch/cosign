@@ -105,3 +105,66 @@
 @media (prefers-reduced-motion: reduce) {
   .deadline { transition: none; }
 }
+
+/* Calendar entries read as a dated schedule, with one continuous rule per group. */
+.topbar { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.back {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--calendar-line);
+  border-radius: 8px;
+  color: var(--calendar-accent-deep);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.back:hover { background: var(--calendar-soft); }
+.back:focus-visible { outline: 3px solid var(--calendar-accent); outline-offset: 3px; }
+.main { width: min(calc(100% - 48px), 1040px); }
+.headingRow { align-items: flex-start; margin-bottom: 32px; }
+.heading { min-width: 0; }
+.refresh { flex: none; min-height: 44px; border-radius: 8px; }
+.sections { gap: 34px; }
+.sectionHeading { align-items: baseline; margin-bottom: 12px; }
+.sectionHeading h2 { font-size: 19px; letter-spacing: -.02em; }
+.list { gap: 0; border-top: 1px solid var(--calendar-line); }
+.deadline {
+  min-height: 100px;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 18px;
+  padding: 16px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--calendar-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.dateBlock { min-height: 58px; border-radius: 6px; }
+.copy { gap: 3px; }
+.copy > strong { font-size: 16px; }
+.openDeal { gap: 7px; }
+.state { border-radius: 8px; }
+.notice button { min-height: 44px; }
+@media (max-width: 620px) {
+  .main { width: calc(100% - 32px); padding-top: 24px; }
+  .headingRow { flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+  .heading { flex: 1 1 220px; }
+  .refresh { padding-inline: 12px; }
+  .sections { gap: 26px; }
+  .deadline { grid-template-columns: 48px minmax(0, 1fr); align-items: start; gap: 8px 12px; padding: 15px 2px; }
+  .dateBlock { grid-column: 1; grid-row: 1; min-height: 54px; }
+  .copy { grid-column: 2; grid-row: 1; }
+  .copy > strong { font-size: 15px; }
+  .openDeal { grid-column: 2; grid-row: 2; margin-top: 0; }
+}
+@media (max-width: 420px) {
+  .topbar :global(.role-desk__role) { display: none; }
+  .back { margin-left: auto; font-size: 12px; }
+}
+@media (max-width: 1023px) {
+  .shell { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+}
