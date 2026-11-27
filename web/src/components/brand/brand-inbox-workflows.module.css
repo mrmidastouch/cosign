@@ -39,7 +39,32 @@
   }
 }
 
-.conversationPage { padding-bottom: 1px; }
+.conversationPage {
+  --workflow-canvas: #eef2ed;
+  --workflow-surface: #fbfcf9;
+  --workflow-border: #d6e0d8;
+  padding-bottom: 1px;
+  color: #1b2920;
+  background: var(--workflow-canvas);
+}
+
+.conversationPage[data-appearance="dark"] {
+  --workflow-canvas: #111b15;
+  --workflow-surface: #1d2b22;
+  --workflow-border: #405348;
+  color: #edf4ee;
+  background: var(--workflow-canvas);
+}
+
+@media (prefers-color-scheme: dark) {
+  .conversationPage[data-appearance="system"] {
+    --workflow-canvas: #111b15;
+    --workflow-surface: #1d2b22;
+    --workflow-border: #405348;
+    color: #edf4ee;
+    background: var(--workflow-canvas);
+  }
+}
 
 .conversationLayout {
   width: min(calc(100% - 40px), 1280px);
@@ -63,8 +88,8 @@
   width: 100%;
   margin: 0;
   box-sizing: border-box;
-  border-radius: 21px;
-  box-shadow: 0 14px 38px rgb(53 36 83 / 7%);
+  border-radius: 14px;
+  box-shadow: none;
 }
 
 .withdrawalPanel {
@@ -109,13 +134,54 @@
 .conversationPage :global(.deal-deliverable) { padding: 14px; border-radius: 16px; }
 
 .conversationPage :global(.deal-chat) {
+  --chat-canvas: #fbfcf9;
+  --chat-surface: #fbfcf9;
+  --chat-subtle: #edf3ed;
+  --chat-ink: #1b2920;
+  --chat-muted: #596b5f;
+  --chat-copy: #26382b;
+  --chat-border: #d6e0d8;
+  --chat-control-border: #a8bcad;
+  --chat-accent: #276342;
+  --chat-action: #285c3e;
+  --chat-disabled-bg: #e0e9e1;
   width: 100%;
   min-height: 560px;
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--workflow-border);
-  border-radius: 22px;
-  box-shadow: 0 16px 44px rgb(53 36 83 / 8%);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.conversationPage[data-appearance="dark"] :global(.deal-chat) {
+  --chat-canvas: #18251c;
+  --chat-surface: #1d2b22;
+  --chat-subtle: #293b2f;
+  --chat-ink: #edf4ee;
+  --chat-muted: #bbcabf;
+  --chat-copy: #edf4ee;
+  --chat-border: #405348;
+  --chat-control-border: #718b79;
+  --chat-accent: #b9e3c7;
+  --chat-action: #3c7651;
+  --chat-disabled-bg: #34483a;
+}
+
+@media (prefers-color-scheme: dark) {
+  .conversationPage[data-appearance="system"] :global(.deal-chat) {
+    --chat-canvas: #18251c;
+    --chat-surface: #1d2b22;
+    --chat-subtle: #293b2f;
+    --chat-ink: #edf4ee;
+    --chat-muted: #bbcabf;
+    --chat-copy: #edf4ee;
+    --chat-border: #405348;
+    --chat-control-border: #718b79;
+    --chat-accent: #b9e3c7;
+    --chat-action: #3c7651;
+    --chat-disabled-bg: #34483a;
+  }
 }
 
 .roomPage :global(.deal-chat) {
@@ -155,6 +221,8 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+.conversationPage :global(.deal-chat__header a.deal-chat__back--labelled span) { color: inherit; }
 
 .conversationPage :global(.deal-chat__header a.deal-chat__back--labelled span:first-child) {
   margin: 0;
@@ -203,6 +271,10 @@
 .conversationPage :global(.deal-chat__message.is-mine p),
 .roomPage :global(.deal-chat__message.is-mine p) { border-radius: 18px 18px 6px 18px; }
 
+.conversationPage :global(.deal-chat__message.is-mine p) { background: var(--chat-action); }
+.conversationPage :global(.deal-chat__message.is-mine > span),
+.conversationPage :global(.deal-chat__message.is-mine time) { text-align: right; }
+
 .conversationPage :global(.deal-chat__bottom),
 .roomPage :global(.deal-chat__bottom) {
   padding: 14px clamp(18px, 3.6vw, 34px) max(14px, env(safe-area-inset-bottom));
@@ -250,7 +322,7 @@
     padding-block: 18px 112px;
   }
   .conversationPage :global(.deal-deliverables),
-  .conversationPage :global(.deal-chat) { border-radius: 19px; }
+  .conversationPage :global(.deal-chat) { border-radius: 14px; }
   .conversationPage :global(.deal-chat) { min-height: 68svh; }
   .conversationPage :global(.deal-chat) { height: min(780px, calc(100svh - 100px)); }
   .roomPage :global(.deal-chat) { width: min(calc(100% - 20px), 920px); min-height: 72svh; border-radius: 20px; }
