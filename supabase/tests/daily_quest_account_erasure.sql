@@ -39,6 +39,12 @@ do $$ begin
     if sqlerrm <> 'creator_credit_history_is_immutable' then raise; end if;
   end;
 end $$;
+do $test$ begin
+ if to_regclass('cosign_private.daily_quest_reconciliation_failures') is not null then
+   execute $$insert into cosign_private.daily_quest_reconciliation_failures (creator_user_id, task_key, failed_at, sqlstate_code)
+     values ('71000000-0000-4000-8000-000000000601', 'public_youtube_posts', now(), 'P0001')$$;
+ end if;
+end $test$;
 update public.creator_social_connections set state = 'disconnected', disconnected_at = now() where id = '73000000-0000-4000-8000-000000000601';
 insert into cosign_private.account_deletion_requests
  (request_id, owner_user_id, status, requested_at, confirmed_at, scheduled_at, cancellation_deadline_at,
@@ -76,5 +82,12 @@ do $$ begin
    raise exception 'relational erasure did not clean only the subject daily quest data';
  end if;
 end $$;
+do $test$ declare v_left bigint; begin
+ if to_regclass('cosign_private.daily_quest_reconciliation_failures') is not null then
+   execute $$select count(*) from cosign_private.daily_quest_reconciliation_failures
+     where creator_user_id = '71000000-0000-4000-8000-000000000601'$$ into v_left;
+   if v_left <> 0 then raise exception 'quest retry marker survived account erasure'; end if;
+ end if;
+end $test$;
 rollback;
 select 'daily_quest_account_erasure PASS' as result;
