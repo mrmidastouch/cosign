@@ -8,7 +8,7 @@ import { PasswordRecoveryControl } from "@/components/profile/password-recovery-
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import { useProductAnalytics } from "@/components/analytics/product-analytics-provider";
-import { createProfileEditorSaveGuard } from "@/lib/profile-editor-save-guard.mjs";
+import { createProfileEditorSaveGuard, isRetryableOwnerCheckError } from "@/lib/profile-editor-save-guard.mjs";
 import {
   clearProfileSaveAttempt, profileSaveStorageKey, readBrandProfileSaveAttempt,
   readCreatorProfileSaveAttempt, storeProfileSaveAttempt, type ProfileSaveAttempt,
@@ -447,6 +447,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
     try {
       const { data: owner, error: ownerError } = await client.auth.getUser();
       if (!guard.isCurrent(generation)) return;
+      if (isRetryableOwnerCheckError(ownerError)) throw new ProfileEditorError("retryable");
       if (ownerError || owner.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
         guard.invalidate();
         window.location.reload();
@@ -469,6 +470,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
         : avatarUrl;
       const { data: savedOwner, error: savedOwnerError } = await client.auth.getUser();
       if (!guard.isCurrent(generation)) return;
+      if (isRetryableOwnerCheckError(savedOwnerError)) throw new ProfileEditorError("retryable");
       if (savedOwnerError || savedOwner.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
         guard.invalidate();
         window.location.reload();
@@ -772,6 +774,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
     try {
       const { data: owner, error: ownerError } = await client.auth.getUser();
       if (!guard.isCurrent(generation)) return;
+      if (isRetryableOwnerCheckError(ownerError)) throw new ProfileEditorError("retryable");
       if (ownerError || owner.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
         guard.invalidate();
         window.location.reload();
@@ -794,6 +797,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
         : avatarUrl;
       const { data: savedOwner, error: savedOwnerError } = await client.auth.getUser();
       if (!guard.isCurrent(generation)) return;
+      if (isRetryableOwnerCheckError(savedOwnerError)) throw new ProfileEditorError("retryable");
       if (savedOwnerError || savedOwner.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
         guard.invalidate();
         window.location.reload();

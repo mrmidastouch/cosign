@@ -13,3 +13,9 @@ export function createProfileEditorSaveGuard() {
     },
   };
 }
+
+// A failed network check does not prove that the signed-in owner changed.
+export function isRetryableOwnerCheckError(error) {
+  return !!error && (error.name === "AuthRetryableFetchError"
+    || (typeof error.status === "number" && error.status >= 500));
+}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createProfileEditorSaveGuard } from "../src/lib/profile-editor-save-guard.mjs";
+import { createProfileEditorSaveGuard, isRetryableOwnerCheckError } from "../src/lib/profile-editor-save-guard.mjs";
 
 const editor = readFileSync(new URL("../src/components/profile/profile-editor.tsx", import.meta.url), "utf8");
 const creatorPage = readFileSync(new URL("../src/app/app/creator/profile/edit/page.tsx", import.meta.url), "utf8");
@@ -12,6 +12,16 @@ function deferred() {
   const promise = new Promise((done) => { resolve = done; });
   return { promise, resolve };
 }
+
+test("transient owner checks are retryable while invalid sessions still require reauthentication", () => {
+  assert.equal(isRetryableOwnerCheckError({ name: "AuthRetryableFetchError", status: 0 }), true);
+  assert.equal(isRetryableOwnerCheckError({ name: "AuthApiError", status: 503 }), true);
+  assert.equal(isRetryableOwnerCheckError({ name: "AuthApiError", status: 401 }), false);
+  assert.equal(isRetryableOwnerCheckError(null), false);
+  for (const error of ["ownerError", "savedOwnerError"]) {
+    assert.equal((editor.match(new RegExp(`isRetryableOwnerCheckError\\(${error}\\)`, "g")) ?? []).length, 2);
+  }
+});
 
 test("identity changes and unmount discard a late profile-save response", async () => {
   for (const invalidation of ["identity change", "unmount"]) {
