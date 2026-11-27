@@ -56,11 +56,14 @@ test("UGC and Meta fields remain category-specific", () => {
   assert.throws(() => saveInputFromForm("campaign-id", 4, "request-id", ugc), /match the UGC/);
 
   const meta = formFromSnapshot({ ...common, kind: "meta_ads",
+    version: { ...common.version, requirements: "Introduce the new hydration line." },
     details: { creative_scope: "Three concepts", planned_ad_budget_minor: 99999,
       ad_budget_currency_code: "USD", usage_terms: "Six months" } });
   const metaInput = saveInputFromForm("campaign-id", 4, "request-id", meta);
   assert.equal(metaInput.kind, "meta_ads");
   assert.equal(metaInput.plannedAdBudgetMinor, 99999);
+  assert.equal(meta.requirements, "Introduce the new hydration line.");
+  assert.equal(metaInput.content.requirements, "Introduce the new hydration line.");
   assert.equal("revisionRounds" in metaInput, false);
 });
 
@@ -107,12 +110,18 @@ test("campaign save uses the checklist RPC with the full structured payload", as
       requiredTwoAccountPlatforms: ["instagram"],
     },
     postingModel: "creator_posts",
+    creatorAccountSetup: "existing_account",
+    followerMinimum: 1200,
+    accountAgeMinimum: "6_months",
   };
   assert.equal(await saveCampaignDraft(client, input), 5);
-  assert.equal(calls[0].name, "save_ugc_campaign_draft_with_account_requirements");
+  assert.equal(calls[0].name, "save_ugc_campaign_draft_with_creator_requirements");
   assert.deepEqual(calls[0].args.p_deliverable_items, input.content.deliverableItems);
   assert.deepEqual(calls[0].args.p_required_two_account_platforms, ["instagram"]);
   assert.equal(calls[0].args.p_deliverables_summary, input.content.deliverablesSummary);
+  assert.equal(calls[0].args.p_creator_account_setup, "existing_account");
+  assert.equal(calls[0].args.p_follower_minimum, 1200);
+  assert.equal(calls[0].args.p_account_age_minimum, "6_months");
 });
 
 test("amounts use the currency's minor-unit precision", () => {

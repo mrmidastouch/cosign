@@ -1,0 +1,9 @@
+.frame {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  overflow: visible;
+  filter: drop-shadow(0 22px 28px rgb(0 0 0 / 34%));
+}
+
+.image { display: block; width: 100%; height: auto; object-fit: contain; }

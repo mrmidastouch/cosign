@@ -82,11 +82,13 @@ export class CampaignDraftSaveSession<T> {
   private saving = false;
   private readonly send: SendSave<T>;
   private readonly makeRequestId: () => string;
+  private readonly onPendingChange?: (attempt: CampaignSaveAttempt<T>, pending: boolean) => void;
 
   constructor(
     initialVersion: number,
     send: SendSave<T>,
     makeRequestId: () => string = () => crypto.randomUUID(),
+    onPendingChange?: (attempt: CampaignSaveAttempt<T>, pending: boolean) => void,
   ) {
     if (!Number.isInteger(initialVersion) || initialVersion < 1) {
       throw new Error("Campaign version is invalid.");
@@ -94,13 +96,25 @@ export class CampaignDraftSaveSession<T> {
     this.version = initialVersion;
     this.send = send;
     this.makeRequestId = makeRequestId;
+    this.onPendingChange = onPendingChange;
   }
 
   get confirmedVersion(): number { return this.version; }
   get hasPendingResult(): boolean { return this.pending !== null; }
   get isSaving(): boolean { return this.saving; }
 
-  async save(input: T): Promise<CampaignSaveResult<T>> {
+  restorePending(attempt: CampaignSaveAttempt<T>): void {
+    if (!this.pending) this.pending = structuredClone(attempt);
+  }
+
+  syncConfirmedVersion(version: number): void {
+    if (this.saving || this.pending || !Number.isSafeInteger(version) || version < this.version) {
+      throw new Error("Campaign version cannot be updated while a save is unresolved.");
+    }
+    this.version = version;
+  }
+
+  async save(input: T, requestId?: string): Promise<CampaignSaveResult<T>> {
     if (this.pending) {
       throw new Error("Resolve the previous campaign save before saving new changes.");
     }
@@ -108,34 +122,54 @@ export class CampaignDraftSaveSession<T> {
     this.pending = {
       input: structuredClone(input),
       expectedVersion: this.version,
-      requestId: this.makeRequestId(),
+      requestId: requestId ?? this.makeRequestId(),
     };
+    this.onPendingChange?.(this.pending, true);
     return this.sendPending();
   }
 
-  async retryPending(): Promise<CampaignSaveResult<T>> {
+  async retryPending(
+    reconcile?: (receipt: CampaignSaveResult<T>) => Promise<number>,
+  ): Promise<CampaignSaveResult<T>> {
     if (!this.pending) throw new Error("There is no campaign save to retry.");
     if (this.saving) throw new Error("Campaign save is already in progress.");
-    return this.sendPending();
+    return this.sendPending(reconcile);
   }
 
-  private async sendPending(): Promise<CampaignSaveResult<T>> {
+  private async sendPending(
+    reconcile?: (receipt: CampaignSaveResult<T>) => Promise<number>,
+  ): Promise<CampaignSaveResult<T>> {
     const attempt = this.pending;
     if (!attempt) throw new Error("There is no campaign save to send.");
     this.saving = true;
     try {
-      const confirmedVersion = await this.send(attempt);
+      let confirmedVersion: number;
+      try {
+        confirmedVersion = await this.send(attempt);
+      } catch (cause) {
+        if (isDefinitiveRejection(cause)) this.clearPending(attempt);
+        throw cause;
+      }
       if (confirmedVersion !== attempt.expectedVersion + 1) {
         throw new Error("Campaign save returned an unexpected version.");
       }
-      this.version = confirmedVersion;
-      this.pending = null;
-      return { version: confirmedVersion, savedInput: attempt.input };
-    } catch (cause) {
-      if (isDefinitiveRejection(cause)) this.pending = null;
-      throw cause;
+      const receipt = { version: confirmedVersion, savedInput: attempt.input };
+      // A confirmed receipt can be older than the version the editor opened.
+      // Keep the exact attempt pinned if the latest draft cannot be read.
+      const currentVersion = reconcile ? await reconcile(receipt) : confirmedVersion;
+      if (!Number.isSafeInteger(currentVersion) || currentVersion < Math.max(this.version, confirmedVersion)) {
+        throw new Error("The latest campaign version could not be determined.");
+      }
+      this.version = currentVersion;
+      this.clearPending(attempt);
+      return receipt;
     } finally {
       this.saving = false;
     }
+  }
+
+  private clearPending(attempt: CampaignSaveAttempt<T>): void {
+    this.pending = null;
+    this.onPendingChange?.(attempt, false);
   }
 }

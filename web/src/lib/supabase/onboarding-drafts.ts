@@ -88,6 +88,20 @@ export class DraftConfirmationError extends Error {
   }
 }
 
+export class OnboardingCompletionConflictError extends Error {
+  constructor() {
+    super("The onboarding profile changed or has already been completed. Reload it before continuing.");
+    this.name = "OnboardingCompletionConflictError";
+  }
+}
+
+function isOnboardingCompletionConflict(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: unknown; message?: unknown };
+  return candidate.code === "40001"
+    || (candidate.code === "23505" && candidate.message === "onboarding_already_complete");
+}
+
 function confirmDraft<T extends { profile_id: string; current_screen: string; revision: number }>(
   data: unknown,
   profileId: string,
@@ -232,7 +246,10 @@ async function completeOnboarding(
     p_expected_revision: expectedRevision,
     p_request_id: requestId,
   });
-  if (error) throw error;
+  if (error) {
+    if (isOnboardingCompletionConflict(error)) throw new OnboardingCompletionConflictError();
+    throw error;
+  }
   if (data !== profileId) throw new Error("Onboarding completion returned an unexpected profile.");
   return data;
 }

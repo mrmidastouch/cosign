@@ -1,0 +1,196 @@
+.shell {
+  --account-canvas: #f4f1f9;
+  --account-surface: #fff;
+  --account-ink: #292433;
+  --account-muted: #716b7b;
+  --account-line: #e5dfed;
+  --account-accent: #644bc0;
+  --account-on-accent: #fff;
+  --account-error: #a52d4b;
+  --account-success: #217345;
+  min-height: 100svh;
+  background: var(--account-canvas);
+  color: var(--account-ink);
+}
+
+.shell:global(.role-desk--creator),
+.shell:global(.role-desk--brand) {
+  background:
+    radial-gradient(ellipse at 90% 0, var(--desk-page-glow), transparent 38rem),
+    var(--account-canvas);
+}
+
+.dark {
+  --account-canvas: #17151d;
+  --account-surface: #24212c;
+  --account-ink: #f4f0fa;
+  --account-muted: #c0baca;
+  --account-line: #45404f;
+  --account-accent: #c8b9ff;
+  --account-on-accent: #221641;
+  --account-error: #ffacc0;
+  --account-success: #97ddb4;
+  color-scheme: dark;
+}
+
+.light { color-scheme: light; }
+
+@media (prefers-color-scheme: dark) {
+  .system {
+    --account-canvas: #17151d;
+    --account-surface: #24212c;
+    --account-ink: #f4f0fa;
+    --account-muted: #c0baca;
+    --account-line: #45404f;
+    --account-accent: #c8b9ff;
+    --account-on-accent: #221641;
+    --account-error: #ffacc0;
+    --account-success: #97ddb4;
+    color-scheme: dark;
+  }
+}
+
+.page {
+  min-height: calc(100svh - 72px);
+  padding: clamp(28px, 4vw, 46px) clamp(20px, 4vw, 54px) 76px;
+}
+
+.inner {
+  width: min(100%, 980px);
+  margin: 0 auto;
+}
+
+.back {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 28px;
+  padding: 0 14px;
+  border: 1px solid var(--account-line);
+  border-radius: 999px;
+  background: var(--account-surface);
+  color: var(--account-ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back:focus-visible,
+.links a:focus-visible,
+.detailLink:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--account-accent) 62%, white);
+  outline-offset: 3px;
+}
+
+.heading {
+  margin-bottom: 24px;
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: clamp(31px, 4vw, 38px);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.status {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 20px;
+  padding: clamp(18px, 2.5vw, 26px);
+  border: 1px solid var(--account-line);
+  border-radius: 20px;
+  background: var(--account-surface);
+  box-shadow: 0 12px 34px rgb(40 30 63 / 5%);
+}
+
+.status h2,
+.detail h2,
+.links h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.4vw, 21px);
+  line-height: 1.3;
+  letter-spacing: -.025em;
+}
+
+.status > p,
+.detail > p {
+  margin: 0;
+  color: var(--account-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: minmax(180px, .72fr) minmax(0, 1.28fr);
+  align-items: start;
+  gap: 24px;
+  padding: 22px 2px;
+  border-bottom: 1px solid var(--account-line);
+}
+
+.socialCopy {
+  display: grid;
+  gap: 10px;
+}
+
+.socialCopy p {
+  margin: 0;
+  color: var(--account-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.detailLink {
+  justify-self: start;
+  color: var(--account-accent);
+  font-size: 14px;
+  font-weight: 720;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.links {
+  display: grid;
+  grid-template-columns: minmax(180px, .72fr) minmax(0, 1.28fr);
+  align-items: start;
+  gap: 12px 24px;
+  margin-top: 24px;
+}
+
+.links h2 { grid-row: span 3; }
+
+.links a {
+  width: fit-content;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--account-accent);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.links a span { margin-left: 4px; }
+
+@media (min-width: 1024px) {
+  .page { min-height: calc(100svh - 72px); }
+}
+
+@media (max-width: 720px) {
+  .page { min-height: calc(100svh - 64px); padding: 26px 18px 108px; }
+  .detail,
+  .links { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .links { gap: 4px; }
+  .links h2 { grid-row: auto; margin-bottom: 4px; }
+}
+
+@media (max-width: 420px) {
+  .page { padding: 20px 14px 104px; }
+  .back { margin-bottom: 22px; }
+  .heading { margin-bottom: 20px; }
+  .status { padding: 17px 15px; border-radius: 17px; }
+}

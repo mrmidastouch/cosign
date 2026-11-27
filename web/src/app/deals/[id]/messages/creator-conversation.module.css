@@ -1,0 +1,326 @@
+.scope {
+  display: flow-root;
+  --context-surface: #fff;
+  --context-border: #e4dfec;
+  --context-ink: #292535;
+  --context-muted: #716b7d;
+  --context-link: #5e44b8;
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 88% 2%, rgb(194 177 241 / 19%), transparent 36rem),
+    #f7f6fb;
+}
+
+.scope[data-appearance="dark"] {
+  --context-surface: #17151d;
+  --context-border: #45404f;
+  --context-ink: #f4f0fa;
+  --context-muted: #c0baca;
+  --context-link: #c8b9ff;
+  background:
+    radial-gradient(ellipse at 88% 2%, rgb(123 92 205 / 20%), transparent 36rem),
+    #0e0d12;
+}
+
+@media (prefers-color-scheme: dark) {
+  .scope[data-appearance="system"] {
+    --context-surface: #17151d;
+    --context-border: #45404f;
+    --context-ink: #f4f0fa;
+    --context-muted: #c0baca;
+    --context-link: #c8b9ff;
+    background:
+      radial-gradient(ellipse at 88% 2%, rgb(123 92 205 / 20%), transparent 36rem),
+      #0e0d12;
+  }
+}
+
+.page {
+  width: min(100%, 1000px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+  align-items: start;
+  gap: 18px;
+  margin: 26px auto 48px;
+}
+
+.page :global(.deal-chat) {
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--context-border);
+  border-radius: 20px;
+  background: var(--chat-canvas);
+  box-shadow: 0 16px 42px rgb(0 0 0 / 16%);
+}
+
+.page :global(.deal-chat__header) {
+  position: static;
+  min-height: 70px;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) 18px;
+  border-bottom-color: var(--context-border);
+  background: var(--chat-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.page :global(.deal-chat__header a) {
+  border-radius: 13px;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.page :global(.deal-chat__header a.deal-chat__back--labelled) {
+  width: auto;
+  min-width: 44px;
+  height: 40px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 11px;
+  border: 1px solid var(--context-border);
+  border-radius: 12px;
+  color: var(--chat-accent);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.page :global(.deal-chat__header a.deal-chat__back--labelled span:first-child) {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.page :global(.deal-chat__header a.deal-chat__back--labelled span:last-child) {
+  font-size: 13px;
+}
+
+.page :global(.deal-chat__header a:hover) {
+  background: var(--chat-subtle);
+  transform: translateX(-2px);
+}
+
+.page :global(.deal-chat__header strong) {
+  font-size: 15px;
+  letter-spacing: -0.015em;
+}
+
+.page :global(.deal-chat__header span) { font-size: 12px; }
+.page :global(.deal-chat__agreement) { display: none !important; }
+
+.page :global(.deal-chat__main) {
+  width: 100%;
+  max-width: none;
+  flex: none;
+  margin: 0;
+  padding: 20px 20px 24px;
+}
+
+.page :global(.deal-chat__title) {
+  margin: 0 0 16px;
+  color: var(--chat-ink);
+  font-size: 21px;
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.page :global(.deal-chat__status) {
+  max-width: 100%;
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid var(--chat-border);
+  border-radius: 16px;
+  background: var(--chat-surface);
+  box-shadow: none;
+  color: var(--chat-muted);
+  line-height: 1.55;
+}
+
+.page :global(.deal-chat__status p) { margin: 0 0 10px; }
+
+.page :global(.deal-chat__status button),
+.page :global(.deal-chat__older) {
+  min-height: 44px;
+  border-color: var(--chat-control-border);
+  border-radius: 12px;
+  background: var(--chat-surface);
+  color: var(--chat-accent);
+  font-weight: 700;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.page :global(.deal-chat__status button:hover),
+.page :global(.deal-chat__older:hover:not(:disabled)) {
+  border-color: var(--chat-accent);
+  background: var(--chat-subtle);
+}
+
+.page :global(.deal-chat__messages) { gap: 15px; }
+.page :global(.deal-chat__message) { max-width: min(90%, 600px); }
+
+.page :global(.deal-chat__message > span),
+.page :global(.deal-chat__message time) {
+  margin-inline: 9px;
+  color: var(--chat-muted);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.page :global(.deal-chat__message p) {
+  padding: 13px 15px;
+  border: 1px solid var(--chat-border);
+  border-radius: 16px 16px 16px 5px;
+  background: var(--chat-surface);
+  box-shadow: none;
+  color: var(--chat-copy);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.page :global(.deal-chat__message.is-mine p) {
+  border-color: color-mix(in srgb, var(--chat-action) 65%, transparent);
+  border-radius: 16px 16px 5px 16px;
+  background: var(--chat-action);
+  box-shadow: none;
+  color: #fff;
+}
+
+.page :global(.deal-chat__bottom) {
+  position: static;
+  padding: 14px 18px 16px;
+  border-top-color: var(--chat-border);
+  background: var(--chat-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.page :global(.deal-chat__bottom form) {
+  width: 100%;
+  margin-inline: auto;
+  gap: 9px;
+}
+
+.page :global(.deal-chat__bottom textarea) {
+  min-height: 52px;
+  border-color: var(--chat-control-border);
+  border-radius: 14px;
+  background: var(--chat-subtle);
+  line-height: 1.45;
+}
+
+.page :global(.deal-chat__bottom button) {
+  min-width: 86px;
+  min-height: 46px;
+  border-radius: 13px;
+  background: var(--chat-action);
+  font-weight: 720;
+  transition: filter 150ms ease;
+}
+
+.page :global(.deal-chat__bottom button:hover:not(:disabled)) { filter: brightness(1.07); }
+.page :global(.deal-chat__bottom button:disabled) { background: var(--chat-disabled-bg); color: var(--chat-muted); }
+.page :global(.deal-chat__keyboard-hint) { display: none; }
+
+.details {
+  display: grid;
+  gap: 17px;
+  padding: 20px;
+  border: 1px solid var(--context-border);
+  border-radius: 20px;
+  background: var(--context-surface);
+  color: var(--context-ink);
+  box-shadow: 0 16px 42px rgb(0 0 0 / 13%);
+}
+
+.details h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.details section {
+  display: grid;
+  gap: 5px;
+}
+
+.details section + section,
+.agreementLink {
+  padding-top: 14px;
+  border-top: 1px solid var(--context-border);
+}
+
+.details section > span {
+  color: var(--context-muted);
+  font-size: 12px;
+}
+
+.details section strong {
+  font-size: 14px;
+  font-weight: 680;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.details section small {
+  color: var(--context-muted);
+  font-size: 12px;
+}
+
+.agreementLink {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--context-link);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.agreementLink:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.scope :global(a:focus-visible),
+.scope :global(button:focus-visible),
+.scope :global(textarea:focus-visible) {
+  outline: 3px solid var(--chat-accent, var(--context-link));
+  outline-offset: 3px;
+}
+
+@media (max-width: 1023px) {
+  .page {
+    width: min(calc(100% - 28px), 760px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin: 18px auto 0;
+    padding-bottom: 105px;
+  }
+
+  .details { gap: 13px; padding: 17px; }
+  .page :global(.deal-chat__header) { min-height: 66px; padding-inline: 14px; }
+  .page :global(.deal-chat__main) { padding: 17px 15px 20px; }
+  .page :global(.deal-chat__bottom) { padding-inline: 14px; }
+}
+
+@media (max-width: 560px) {
+  .page { width: min(calc(100% - 20px), 480px); margin-top: 12px; }
+  .page :global(.deal-chat__header) { gap: 9px; }
+  .page :global(.deal-chat__header strong) { font-size: 14px; }
+  .page :global(.deal-chat__message) { max-width: 96%; }
+  .page :global(.deal-chat__bottom form) { align-items: stretch; flex-direction: column; }
+  .page :global(.deal-chat__bottom button) { align-self: flex-end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page :global(.deal-chat__header a),
+  .page :global(.deal-chat__status button),
+  .page :global(.deal-chat__older),
+  .page :global(.deal-chat__bottom button) { transition: none; }
+}

@@ -1,0 +1,23 @@
+.main {
+  display: flex;
+  flex-direction: column;
+}
+
+.workflow {
+  width: 100%;
+  margin: 0 0 48px;
+}
+
+@media (max-width: 760px) {
+  .workflow {
+    margin-top: 0;
+    margin-bottom: 38px;
+  }
+}
+
+@media (max-width: 480px) {
+  .workflow {
+    margin-top: 0;
+    margin-bottom: 30px;
+  }
+}

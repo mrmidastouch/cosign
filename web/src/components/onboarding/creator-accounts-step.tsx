@@ -7,6 +7,7 @@ import type { CreatorDraft, CreatorDraftFields } from "@/lib/supabase/onboarding
 import type { CreatorSocialConnection } from "@/lib/supabase/applications";
 import { createProfileMediaUploadPlan, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
 import type { OnboardingAppearance } from "./appearance-mode";
+import styles from "./setup-steps.module.css";
 
 const PLATFORMS = [
   { label: "TikTok", keys: ["tiktok", "tiktok_shop"] },
@@ -36,11 +37,14 @@ type Props = {
   draft: CreatorDraft;
   onUploadPhoto: (plan: ProfileMediaUploadPlan, file: File) => Promise<string>;
   onSave: (draft: CreatorDraft, fields: CreatorDraftFields) => Promise<CreatorDraft>;
+  onReload: (draft: CreatorDraft) => Promise<CreatorDraft | null>;
   onSaved: (draft: CreatorDraft) => void;
   onBack: () => void;
+  canConnectYouTube: boolean;
+  onConnectYouTube: () => void;
 };
 
-export function CreatorAccountsStep({ appearance, displayName, handle, connections, draft, onUploadPhoto, onSave, onSaved, onBack }: Props) {
+export function CreatorAccountsStep({ appearance, displayName, handle, connections, draft, onUploadPhoto, onSave, onReload, onSaved, onBack, canConnectYouTube, onConnectYouTube }: Props) {
   const [fields, setFields] = useState<CreatorDraftFields>({
     current_screen: "CON-ONB-001",
     avatar_path: draft.avatar_path,
@@ -52,17 +56,35 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
     work_example_urls: draft.work_example_urls,
   });
   const fieldsRef = useRef(fields);
-  const autosave = useDraftAutosave(draft, fields, onSave);
+  const autosave = useDraftAutosave(draft, fields, onSave, onReload);
   const pendingPhoto = useRef<{ plan: ProfileMediaUploadPlan; file: File } | null>(null);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const linkedPlatforms = PLATFORMS.map((platform) => ({
+    ...platform,
+    accounts: connections.filter((connection) => platform.keys.includes(connection.platform)),
+  })).filter((platform) => platform.accounts.length > 0);
 
   function updateAvatar(path: string) {
     const next = { ...fieldsRef.current, avatar_path: path };
     fieldsRef.current = next;
     setFields(next);
     autosave.update(next);
+  }
+
+  async function retryDraftSave() {
+    try {
+      if (autosave.status === "conflict") {
+        await autosave.applyChangesToLatestDraft();
+        const next = autosave.currentFields();
+        fieldsRef.current = next;
+        setFields(next);
+      } else await autosave.flush();
+      setError(null);
+    } catch {
+      setError("Draft save failed. Retry again.");
+    }
   }
 
   async function selectPhoto(file: File | undefined) {
@@ -107,7 +129,7 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
       if (saved.current_screen !== "CON-ONB-002") throw new Error("Draft confirmation failed.");
       onSaved(saved);
     } catch {
-      setError("Couldn’t save this step. Your entries are still here. Retry before continuing.");
+      setError("Couldn’t save. Retry to continue.");
     } finally {
       setBusy(false);
     }
@@ -121,20 +143,32 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
       await autosave.flush();
       onBack();
     } catch {
-      setError("Couldn’t save your latest changes. Retry the draft save before leaving this step.");
+      setError("Couldn’t save. Retry before going back.");
     } finally {
       setBusy(false);
     }
   }
 
+  async function connectYouTube() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await autosave.flush();
+      onConnectYouTube();
+    } catch {
+      setError("Couldn’t save your draft. Retry before connecting an account.");
+      setBusy(false);
+    }
+  }
+
   return (
-    <main className={`brand-business brand-business--${appearance}`} aria-labelledby="creator-accounts-title">
+    <main className={`brand-business brand-business--${appearance} ${styles.shell}`} data-setup-step="creator-1" aria-labelledby="creator-accounts-title">
       <div className="brand-business__inner">
         <button className="brand-business__back" type="button" disabled={busy} onClick={() => { void goBack(); }}>← Back</button>
-        <Image className="brand-business__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
+        <Image className="brand-business__wordmark" src="/cosign-wordmark-aligned.png" alt="Cosign" width={2100} height={540} priority />
         <p className="brand-business__step">Creator setup · 1 of 5</p>
-        <h1 id="creator-accounts-title">Tell us about you</h1>
-        <p className="brand-business__intro">Your public identity is saved to your Creator profile.</p>
+        <h1 id="creator-accounts-title">Your profile</h1>
         <form onSubmit={submit} onBlur={() => { void autosave.flush().catch(() => {}); }}>
           <div className="brand-business__field">
             <label htmlFor="creator-accounts-name">Display name</label>
@@ -164,23 +198,22 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
               onClick={() => { void uploadPendingPhoto(); }}>Retry photo upload</button>}
           </div>
           <fieldset className="brand-business__fieldset">
-            <legend>Your public social accounts</legend>
+            <legend>Social accounts</legend>
             <div className="creator-accounts__list">
-              {PLATFORMS.map((platform) => {
-                const accounts = connections.filter((connection) => platform.keys.includes(connection.platform));
-                return <div className="creator-accounts__row" key={platform.label}>
-                  <span>{platform.label}</span>
-                  <span>{accounts.length ? accounts.map((account) =>
-                    `${account.display_handle ?? "Account"} · ${connectionStatus(account)}`).join("; ") : "No account linked"}</span>
-                </div>;
-              })}
+              {linkedPlatforms.map((platform) => <div className="creator-accounts__row" key={platform.label}>
+                <span>{platform.label}</span>
+                <span>{platform.accounts.map((account) =>
+                  `${account.display_handle ?? "Account"} · ${connectionStatus(account)}`).join("; ")}</span>
+              </div>)}
             </div>
-            <p className="brand-business__hint">Social account linking isn’t available in this build. You can save your profile, but Creator setup can’t finish until a provider verifies account ownership.</p>
+            {canConnectYouTube && <button className="brand-business__retry" type="button" disabled={busy}
+              onClick={() => { void connectYouTube(); }}>Connect YouTube</button>}
+            {linkedPlatforms.length === 0 && !canConnectYouTube && <p className="brand-business__hint">Account linking is currently unavailable.</p>}
           </fieldset>
           {error && <p className="brand-business__error" role="alert">{error}</p>}
-          <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Draft saved" : autosave.status === "saving" ? "Saving draft…" : autosave.status === "error" ? "Draft couldn’t save. Your entries are still here." : "Unsaved changes"}</p>
-          {autosave.status === "error" && <button className="brand-business__retry" type="button" disabled={busy}
-            onClick={() => { void autosave.flush().then(() => setError(null)).catch(() => setError("Draft still couldn’t save. Retry again.")); }}>Retry draft save</button>}
+          <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Saved" : autosave.status === "saving" ? "Saving…" : autosave.status === "conflict" ? "Draft changed elsewhere" : autosave.status === "error" ? "Couldn’t save" : "Unsaved changes"}</p>
+          {(autosave.status === "error" || autosave.status === "conflict") && <button className="brand-business__retry" type="button" disabled={busy}
+            onClick={() => { void retryDraftSave(); }}>{autosave.status === "conflict" ? "Apply my changes" : "Retry draft save"}</button>}
           <button className="brand-business__continue" type="submit" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>
         </form>
       </div>

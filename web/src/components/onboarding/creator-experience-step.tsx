@@ -6,6 +6,7 @@ import { validateCreatorStep } from "@/lib/onboarding-validation";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { CreatorDraft, CreatorDraftFields } from "@/lib/supabase/onboarding-drafts";
 import type { OnboardingAppearance } from "./appearance-mode";
+import styles from "./setup-steps.module.css";
 
 const EXPERIENCE = ["Just starting", "1–2 years", "3–5 years", "5+ years"];
 const CAMPAIGN_TYPES = [
@@ -18,11 +19,12 @@ type Props = {
   appearance: OnboardingAppearance;
   draft: CreatorDraft;
   onSave: (draft: CreatorDraft, fields: CreatorDraftFields) => Promise<CreatorDraft>;
+  onReload: (draft: CreatorDraft) => Promise<CreatorDraft | null>;
   onSaved: (draft: CreatorDraft) => void;
   onBack: (draft: CreatorDraft) => void;
 };
 
-export function CreatorExperienceStep({ appearance, draft, onSave, onSaved, onBack }: Props) {
+export function CreatorExperienceStep({ appearance, draft, onSave, onReload, onSaved, onBack }: Props) {
   const [fields, setFields] = useState<CreatorDraftFields>({
     current_screen: "CON-ONB-002",
     avatar_path: draft.avatar_path,
@@ -34,7 +36,7 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onSaved, onBa
     work_example_urls: draft.work_example_urls,
   });
   const fieldsRef = useRef(fields);
-  const autosave = useDraftAutosave(draft, fields, onSave);
+  const autosave = useDraftAutosave(draft, fields, onSave, onReload);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,6 +55,20 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onSaved, onBa
       ? current.campaign_types.filter((item) => item !== type)
       : [...current.campaign_types, type];
     update({ ...current, campaign_types: campaignTypes }, "campaign_types");
+  }
+
+  async function retryDraftSave() {
+    try {
+      if (autosave.status === "conflict") {
+        await autosave.applyChangesToLatestDraft();
+        const next = autosave.currentFields();
+        fieldsRef.current = next;
+        setFields(next);
+      } else await autosave.flush();
+      setError(null);
+    } catch {
+      setError("Draft save failed. Retry again.");
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -74,7 +90,7 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onSaved, onBa
       if (saved.current_screen !== "CON-ONB-003") throw new Error("Draft confirmation failed.");
       onSaved(saved);
     } catch {
-      setError("Couldn’t save this step. Your selections are still here. Retry before continuing.");
+      setError("Couldn’t save. Retry to continue.");
     } finally {
       setBusy(false);
     }
@@ -87,20 +103,19 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onSaved, onBa
     try {
       onBack(await autosave.flush());
     } catch {
-      setError("Couldn’t save your latest changes. Retry the draft save before leaving this step.");
+      setError("Couldn’t save. Retry before going back.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main className={`brand-business brand-business--${appearance}`} aria-labelledby="creator-experience-title">
+    <main className={`brand-business brand-business--${appearance} ${styles.shell}`} data-setup-step="creator-2" aria-labelledby="creator-experience-title">
       <div className="brand-business__inner">
         <button className="brand-business__back" type="button" disabled={busy} onClick={() => { void goBack(); }}>← Back</button>
-        <Image className="brand-business__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
+        <Image className="brand-business__wordmark" src="/cosign-wordmark-aligned.png" alt="Cosign" width={2100} height={540} priority />
         <p className="brand-business__step">Creator setup · 2 of 5</p>
-        <h1 id="creator-experience-title">Your creator experience</h1>
-        <p className="brand-business__intro">Choose the work you want to see on Cosign.</p>
+        <h1 id="creator-experience-title">Your experience</h1>
         <form onSubmit={submit} onBlur={() => { void autosave.flush().catch(() => {}); }} noValidate>
           <fieldset className="brand-business__fieldset" aria-describedby={issues.experience ? "creator-experience-error" : undefined}>
             <legend>How long have you been creating?</legend>
@@ -115,7 +130,7 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onSaved, onBa
             {issues.experience && <p id="creator-experience-error" className="brand-business__field-error">{issues.experience}</p>}
           </fieldset>
           <fieldset className="brand-business__fieldset" aria-describedby={issues.campaign_types ? "creator-campaign-types-error" : undefined}>
-            <legend>Campaign types you want to see</legend>
+            <legend>Campaign types</legend>
             <div className="brand-business__industry-list">
               {CAMPAIGN_TYPES.map(({ value, label }) => <label key={value} className={fields.campaign_types.includes(value)
                 ? "brand-business__choice brand-business__choice--selected" : "brand-business__choice"}>
@@ -132,9 +147,9 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onSaved, onBa
               onChange={(event) => update({ ...fieldsRef.current, bio: event.target.value }, "bio")} />
           </div>
           {error && <p className="brand-business__error" role="alert">{error}</p>}
-          <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Draft saved" : autosave.status === "saving" ? "Saving draft…" : autosave.status === "error" ? "Draft couldn’t save. Your selections are still here." : "Unsaved changes"}</p>
-          {autosave.status === "error" && <button className="brand-business__retry" type="button" disabled={busy}
-            onClick={() => { void autosave.flush().then(() => setError(null)).catch(() => setError("Draft still couldn’t save. Retry again.")); }}>Retry draft save</button>}
+          <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Saved" : autosave.status === "saving" ? "Saving…" : autosave.status === "conflict" ? "Draft changed elsewhere" : autosave.status === "error" ? "Couldn’t save" : "Unsaved changes"}</p>
+          {(autosave.status === "error" || autosave.status === "conflict") && <button className="brand-business__retry" type="button" disabled={busy}
+            onClick={() => { void retryDraftSave(); }}>{autosave.status === "conflict" ? "Apply my changes" : "Retry draft save"}</button>}
           <button className="brand-business__continue" type="submit" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>
         </form>
       </div>

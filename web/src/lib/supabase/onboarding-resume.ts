@@ -14,12 +14,12 @@ import {
 export type CreatorOnboardingResume =
   | { kind: "identity_required"; role: "creator" }
   | { kind: "creator_draft"; profileId: string; displayName: string; handle: string; screen: CreatorDraft["current_screen"]; draft: CreatorDraft | null }
-  | { kind: "creator_ready"; profileId: string };
+  | { kind: "creator_ready"; profileId: string; displayName: string; handle: string };
 
 export type BrandOnboardingResume =
   | { kind: "identity_required"; role: "brand" }
   | { kind: "choose_brand_workspace"; workspaces: BrandWorkspaceOption[] }
-  | { kind: "brand_draft"; workspaceId: string; profileId: string; brandName: string; screen: BrandDraft["current_screen"]; draft: BrandDraft | null }
+  | { kind: "brand_draft"; workspaceId: string; profileId: string; brandName: string; handle: string; screen: BrandDraft["current_screen"]; draft: BrandDraft | null }
   | { kind: "brand_ready"; workspaceId: string; profileId: string; brandName: string };
 
 export type BrandWorkspaceOption = BrandSignupIdentity & { brandName: string; handle: string };
@@ -52,7 +52,7 @@ export async function loadCreatorOnboardingResume(
   const { published, displayName, handle } = await loadProfileState(client, creator.profileId);
   if (creator.onboardingState === "complete") {
     if (!published) throw new Error("Creator setup state needs reconciliation.");
-    return { kind: "creator_ready", profileId: creator.profileId };
+    return { kind: "creator_ready", profileId: creator.profileId, displayName, handle };
   }
   if (published) throw new Error("Creator setup state needs reconciliation.");
 
@@ -111,6 +111,7 @@ export async function loadBrandOnboardingResume(
     workspaceId: workspace.workspaceId,
     profileId: workspace.profileId,
     brandName: profile.displayName,
+    handle: profile.handle,
     screen: draft?.current_screen ?? "BR-ONB-001",
     draft,
   };

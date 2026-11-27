@@ -1,16 +1,22 @@
 "use client";
 
+import type { CreatorCircleDestination } from "@/lib/creator-circle-destination";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
+import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { captureOwnerAccessToken, createOwnerAccessClient, runWithOwnerAccess } from "@/lib/supabase/owner-access";
 import { nextFriendBucket, type FriendBucket } from "@/lib/community-tab-navigation";
+import { CreatorCommunityOwnerFence } from "@/lib/creator-community-owner-fence";
 import { circleInvitationTargetStatus } from "@/lib/circle-invitation-target";
 import { CreatorCirclesPanel } from "@/components/community/creator-circles";
+import styles from "./community.module.css";
 import {
   CreatorFriendActionSession, listBlockedCreators, listCreatorFriendPage,
-  searchCreatorsForFriends, signedCreatorFriendPortraitUrl,
+  readCreatorFriendNotice, searchCreatorsForFriends, signedCreatorFriendPortraitUrl,
   type BlockedCreator, type CreatorFriendCommand, type CreatorFriendConnection,
   type CreatorFriendAnalyticsSharing, type CreatorFriendProfileDetail,
   type CreatorFriendSearchResult,
@@ -33,12 +39,22 @@ const buckets: { key: Bucket; label: string }[] = [
 ];
 
 export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsReady,
-  initialCircleInvitationId = null, appearance = "system" }: {
+  initialCircleInvitationId = null, initialFriendBucket = null,
+  initialFriendConnectionId = null, initialFriendEventId = null, appearance = "system", identityName,
+  initialCircleDestination = null, openCircleTab = false }: {
   circlesReady: boolean; deskReady: boolean; boardReady: boolean; dealsReady: boolean;
   initialCircleInvitationId?: string | null;
+  initialCircleDestination?: CreatorCircleDestination | null;
+  openCircleTab?: boolean;
+  initialFriendBucket?: "incoming" | "friends" | null;
+  initialFriendConnectionId?: string | null;
+  initialFriendEventId?: string | null;
   appearance?: "light" | "dark" | "system";
+  identityName?: string;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
+  const [authOwnerId, setAuthOwnerId] = useState<string | null | undefined>(undefined);
+  const ownerFence = useRef(new CreatorCommunityOwnerFence());
   const services = useMemo<CommunityServices>(() => {
     return {
       list: (supabase, options) => listCreatorFriendPage(supabase, options),
@@ -47,11 +63,11 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       portrait: (supabase, profile) => signedCreatorFriendPortraitUrl(supabase, profile),
       actions: new CreatorFriendActionSession(client),
     };
-  }, [client]);
+  }, [authOwnerId, client]);
   const [section, setSection] = useState<"friends" | "circles">(
-    initialCircleInvitationId && circlesReady ? "circles" : "friends",
+    (initialCircleInvitationId || openCircleTab) && circlesReady ? "circles" : "friends",
   );
-  const [bucket, setBucket] = useState<Bucket>("incoming");
+  const [bucket, setBucket] = useState<Bucket>(initialFriendBucket ?? "incoming");
   const [rows, setRows] = useState<CreatorFriendConnection[]>([]);
   const [cursor, setCursor] = useState<{ updatedAt: string; connectionId: string } | null>(null);
   const [portraits, setPortraits] = useState<Record<string, string>>({});
@@ -64,65 +80,151 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
   const [foundPortrait, setFoundPortrait] = useState<string | null>(null);
   const [searchState, setSearchState] = useState<"idle" | "loading" | "empty" | "error" | "ready">("idle");
   const [searchMessage, setSearchMessage] = useState("");
+  const searchGeneration = useRef(0);
   const [busy, setBusy] = useState(false);
   const [retryPending, setRetryPending] = useState(false);
   const [pendingCommand, setPendingCommand] = useState<CreatorFriendCommand | null>(null);
   const [actionMessage, setActionMessage] = useState("");
+  const [actionMessageIsError, setActionMessageIsError] = useState(false);
   const generation = useRef(0);
+  const [loadedOwnerId, setLoadedOwnerId] = useState<string | null>(null);
+  const initialFriendTargetLocated = useRef(false);
+  const [friendNoticeAvailable, setFriendNoticeAvailable] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (initialCircleInvitationId && circlesReady) setSection("circles");
-  }, [circlesReady, initialCircleInvitationId]);
+    if ((initialCircleInvitationId || openCircleTab) && circlesReady) setSection("circles");
+  }, [circlesReady, initialCircleInvitationId, initialCircleDestination, openCircleTab]);
 
   useEffect(() => {
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      const previousOwnerId = ownerFence.current.currentOwnerId;
+      const changed = ownerFence.current.setOwner(session?.user.id ?? null);
+      if (!changed) return;
+      setAuthOwnerId(ownerFence.current.currentOwnerId);
+      setLoadedOwnerId(null);
+      setFriendNoticeAvailable(null);
+      initialFriendTargetLocated.current = false;
+      generation.current += 1;
+      searchGeneration.current += 1;
+      setRows([]); setCursor(null); setPortraits({}); setState("loading");
+      setBlocked([]); setBlockedState("loading");
+      setDraftHandle(""); setFound(null); setFoundPortrait(null);
+      setSearchState("idle"); setSearchMessage("");
+      setBusy(false); setRetryPending(false); setPendingCommand(null);
+      setActionMessage(""); setActionMessageIsError(false);
+      if (previousOwnerId) setBucket("incoming");
+    });
+    return () => subscription.unsubscribe();
+  }, [client]);
+
+  useEffect(() => {
+    if (!authOwnerId) {
+      setRows([]); setCursor(null); setPortraits({}); setLoadedOwnerId(null);
+      setState("loading");
+      return;
+    }
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead || ownerRead.ownerId !== authOwnerId) return;
     let active = true;
     const current = ++generation.current;
     setState("loading");
-    services.list(client, { bucket, limit: 20 }).then(async (page) => {
-      const entries = await Promise.all(page.connections.map(async (connection) => {
+    const target = initialFriendBucket && bucket === initialFriendBucket && initialFriendEventId && initialFriendConnectionId
+      ? { bucket: initialFriendBucket, eventId: initialFriendEventId, connectionId: initialFriendConnectionId } : null;
+    const targetRead = target
+      ? runWithOwnerAccess(client, authOwnerId, (owner) => readCreatorFriendNotice(
+        owner, target.eventId, target.connectionId, target.bucket)).catch(() => null)
+      : Promise.resolve(null);
+    Promise.all([services.list(client, { bucket, limit: 20 }), targetRead]).then(async ([page, notifiedConnection]) => {
+      const connections = notifiedConnection && !page.connections.some((row) => row.connection_id === notifiedConnection.connection_id)
+        ? [notifiedConnection, ...page.connections] : page.connections;
+      const entries = await Promise.all(connections.map(async (connection) => {
         const image = await services.portrait(client, connection).catch(() => null);
         return image ? [connection.profile_id, image] as const : null;
       }));
-      if (!active || generation.current !== current) return;
-      setRows(page.connections);
+      if (!active || generation.current !== current
+          || !ownerFence.current.isCurrent(ownerRead)) return;
+      setRows(connections);
+      setFriendNoticeAvailable(target ? Boolean(notifiedConnection) : null);
       setCursor(page.nextCursor);
       setPortraits(Object.fromEntries(entries.filter(
         (entry): entry is readonly [string, string] => entry !== null,
       )));
+      setLoadedOwnerId(ownerRead.ownerId);
       setState("ready");
     }).catch(() => {
-      if (active && generation.current === current) setState("error");
+      if (active && generation.current === current && ownerFence.current.isCurrent(ownerRead)) {
+        setLoadedOwnerId(ownerRead.ownerId);
+        setState("error");
+      }
     });
     return () => { active = false; };
-  }, [bucket, client, reload, services]);
+  }, [authOwnerId, bucket, client, initialFriendBucket, initialFriendConnectionId, initialFriendEventId, reload, services]);
 
   useEffect(() => {
+    if (!friendNoticeAvailable || !initialFriendConnectionId || !initialFriendBucket
+        || initialFriendTargetLocated.current || bucket !== initialFriendBucket
+        || state !== "ready" || !authOwnerId || loadedOwnerId !== authOwnerId
+        || !rows.some((row) => row.connection_id.toLowerCase()
+          === initialFriendConnectionId.toLowerCase())) return;
+    const target = document.getElementById(`friend-connection-${initialFriendConnectionId}`);
+    if (!target) return;
+    const frame = window.requestAnimationFrame(() => {
+      initialFriendTargetLocated.current = true;
+      target.scrollIntoView({ block: "center" });
+      target.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [authOwnerId, bucket, friendNoticeAvailable, initialFriendBucket, initialFriendConnectionId,
+    loadedOwnerId, rows, state]);
+
+  useEffect(() => {
+    if (!authOwnerId) {
+      setBlocked([]); setBlockedState("loading");
+      return;
+    }
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead || ownerRead.ownerId !== authOwnerId) return;
     let active = true;
     setBlockedState("loading");
     services.blocked(client).then((items) => {
-      if (active) { setBlocked(items); setBlockedState("ready"); }
-    }, () => { if (active) setBlockedState("error"); });
+      if (active && ownerFence.current.isCurrent(ownerRead)) {
+        setBlocked(items); setBlockedState("ready");
+      }
+    }, () => {
+      if (active && ownerFence.current.isCurrent(ownerRead)) setBlockedState("error");
+    });
     return () => { active = false; };
-  }, [client, reload, services]);
+  }, [authOwnerId, client, reload, services]);
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (searchState === "loading" || busy || retryPending) return;
+    await searchCreators();
+  }
+
+  async function searchCreators() {
+    const ownerRead = ownerFence.current.begin();
+    if (!authOwnerId || !ownerRead || ownerRead.ownerId !== authOwnerId
+        || searchState === "loading" || busy || retryPending) return;
+    const current = ++searchGeneration.current;
     setSearchState("loading");
     setSearchMessage("");
     setFound(null);
     setFoundPortrait(null);
     try {
       const result = await services.search(client, draftHandle);
+      if (searchGeneration.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
       if (!result.length) {
         setSearchState("empty");
         return;
       }
       const profile = result[0];
+      const portrait = await services.portrait(client, profile).catch(() => null);
+      if (searchGeneration.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
       setFound(profile);
-      setFoundPortrait(await services.portrait(client, profile).catch(() => null));
+      setFoundPortrait(portrait);
       setSearchState("ready");
     } catch (error) {
+      if (searchGeneration.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
       setSearchMessage(error instanceof Error && error.message.includes("complete Cosign username")
         ? error.message : "Creator search could not load. Check your connection and try again.");
       setSearchState("error");
@@ -130,7 +232,9 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
   }
 
   async function loadMore() {
-    if (!cursor || state === "more") return;
+    const ownerRead = ownerFence.current.begin();
+    if (!authOwnerId || !ownerRead || ownerRead.ownerId !== authOwnerId
+        || !cursor || state === "more") return;
     const current = generation.current;
     setState("more");
     try {
@@ -139,7 +243,7 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
         const image = await services.portrait(client, connection).catch(() => null);
         return image ? [connection.profile_id, image] as const : null;
       }));
-      if (generation.current !== current) return;
+      if (generation.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
       setRows((previous) => {
         const known = new Set(previous.map((row) => row.connection_id));
         return [...previous, ...page.connections.filter((row) => !known.has(row.connection_id))];
@@ -153,18 +257,25 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       setCursor(page.nextCursor);
       setState("ready");
     } catch {
-      if (generation.current === current) setState("more_error");
+      if (generation.current === current && ownerFence.current.isCurrent(ownerRead)) {
+        setState("more_error");
+      }
     }
   }
 
   async function runAction(command: CreatorFriendCommand, success: string): Promise<boolean> {
-    if (busy || retryPending) return false;
+    const ownerRead = ownerFence.current.begin();
+    if (!authOwnerId || !ownerRead || ownerRead.ownerId !== authOwnerId || busy || retryPending) {
+      return false;
+    }
     setBusy(true);
     setPendingCommand(command);
-    setActionMessage("");
+    setActionMessage(""); setActionMessageIsError(false);
     try {
       const result = await services.actions.run(command);
+      if (!ownerFence.current.isCurrent(ownerRead)) return false;
       setPendingCommand(null);
+      setActionMessageIsError(false);
       setActionMessage(command.operation === "report" && result.reportId
         ? success + " Reference " + result.reportId + "."
         : success);
@@ -174,23 +285,28 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       setFoundPortrait(null);
       return true;
     } catch (error) {
+      if (!ownerFence.current.isCurrent(ownerRead)) return false;
       const uncertain = services.actions.hasPendingResult;
       setRetryPending(uncertain);
+      setActionMessageIsError(true);
       if (!uncertain) setPendingCommand(null);
       setActionMessage(creatorActionFailure(error, uncertain, command));
       return false;
     } finally {
-      setBusy(false);
+      if (ownerFence.current.isCurrent(ownerRead)) setBusy(false);
     }
   }
 
   async function retryAction() {
-    if (busy || !retryPending) return;
+    const ownerRead = ownerFence.current.begin();
+    if (!authOwnerId || !ownerRead || ownerRead.ownerId !== authOwnerId || busy || !retryPending) return;
     setBusy(true);
     try {
       const result = await services.actions.retryPending();
+      if (!ownerFence.current.isCurrent(ownerRead)) return;
       setRetryPending(false);
       setPendingCommand(null);
+      setActionMessageIsError(false);
       setActionMessage(pendingCommand?.operation === "report" && result.reportId
         ? "Your private report was recorded. Reference " + result.reportId + "."
         : "The action was confirmed.");
@@ -199,13 +315,28 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       setFound(null);
       setFoundPortrait(null);
     } catch (error) {
+      if (!ownerFence.current.isCurrent(ownerRead)) return;
       const uncertain = services.actions.hasPendingResult;
       setRetryPending(uncertain);
+      setActionMessageIsError(true);
       if (!uncertain) setPendingCommand(null);
       setActionMessage(creatorActionFailure(error, uncertain, pendingCommand ?? undefined));
     } finally {
-      setBusy(false);
+      if (ownerFence.current.isCurrent(ownerRead)) setBusy(false);
     }
+  }
+
+  function showRequestBucket(nextBucket: Extract<Bucket, "incoming" | "sent">) {
+    setBucket(nextBucket);
+    window.requestAnimationFrame(() => {
+      const heading = document.getElementById("community-list-heading");
+      if (!heading) return;
+      heading.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+      heading.focus({ preventScroll: true });
+    });
   }
 
   const title = bucket === "incoming" ? "Friend requests"
@@ -217,18 +348,18 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
     loadState: "loading",
   });
 
-  return <div className={`role-desk role-desk--creator role-desk--${appearance} community-page`}>
-    <header className="role-desk__header">
-      <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} community-page ${styles.theme}`}>
+    <header className={`role-desk__header ${styles.header}`}>
+      <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark-aligned.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator Community</span>
     </header>
-    <main className="role-desk__main community-main">
-      <p className="role-desk__eyebrow">Your people, your pace</p>
-      <h1 className="community-title">Community</h1>
+    <main className={`role-desk__main community-main ${styles.main}`}>
+      <WorkspacePageHeading className="community-page-heading" title="Community"/>
       {invitationTarget === "unavailable" && <p className="community-empty" role="status">
         <strong>Circle invitation unavailable</strong>
         This invitation can’t be opened right now. Return to Notifications to check for updates.
       </p>}
+      {openCircleTab && !circlesReady && <p className="community-empty" role="status">Circles are unavailable here.</p>}
       <div className="community-segments" role="group" aria-label="Community sections">
         <button type="button" id="community-tab-friends"
           aria-controls="community-panel-friends" aria-pressed={section === "friends"}
@@ -236,38 +367,55 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
         <button type="button" id="community-tab-circles"
           aria-controls="community-panel-circles" aria-pressed={section === "circles"}
           aria-disabled={!circlesReady} disabled={!circlesReady}
-          title={!circlesReady ? "Circle preview is not enabled on this environment" : undefined}
+          aria-label={!circlesReady ? "Circles, unavailable" : undefined}
           onClick={() => { if (circlesReady) setSection("circles"); }}>
-          Circles {!circlesReady && <span>Coming later</span>}</button>
+          Circles</button>
       </div>
       <div id="community-panel-friends" aria-labelledby="community-tab-friends"
         hidden={section !== "friends"}>
-      <section className="community-section" aria-labelledby="community-friends-heading">
-        <div className="role-desk__section-title">
-          <div><p className="role-desk__eyebrow">Creator to Creator</p>
-            <h2 id="community-friends-heading">Friends</h2></div>
-        </div>
-        <p className="community-copy">Find a Creator by their exact Cosign username. Requests and connections stay private to your account.</p>
-        <form className="community-search" role="search" onSubmit={(event) => void search(event)}>
+      {authOwnerId === undefined ? <p className="community-empty" role="status">
+        Checking your account…
+      </p> : authOwnerId === null ? <p className="community-empty" role="status">
+        <strong>Sign in to view your Creator connections.</strong>
+        <Link className="community-small-link" href="/auth?mode=signin">Sign in</Link>
+      </p> : loadedOwnerId !== authOwnerId ? <p className="community-empty" role="status">
+        Loading your Creator connections…
+      </p> : <>
+      <div className="community-friends-grid">
+      <section className="community-section" aria-label="Find creators">
+        <form id="community-search-form" className="community-search" role="search"
+          onSubmit={(event) => void search(event)}>
           <label htmlFor="community-handle">Find creators</label>
           <div><input id="community-handle" type="search" autoComplete="off" maxLength={81}
             disabled={searchState === "loading" || busy || retryPending}
-            value={draftHandle} onChange={(event) => setDraftHandle(event.target.value)}
+            value={draftHandle} onChange={(event) => {
+              searchGeneration.current += 1;
+              setDraftHandle(event.target.value);
+              setSearchState("idle"); setSearchMessage(""); setFound(null); setFoundPortrait(null);
+            }}
             placeholder="@username"/>
             <button type="submit" disabled={searchState === "loading" || busy || retryPending}>
               {searchState === "loading" ? "Searching…" : "Search"}
             </button></div>
-          <small>Search matches one complete username. No contact list is uploaded.</small>
+          <small>Enter a full Cosign username. Your contacts aren’t uploaded.</small>
         </form>
-        {searchState === "error" && <p className="community-alert" role="alert">{searchMessage}</p>}
-        {searchState === "empty" && <p className="community-empty" role="status">
-          No published Creator with that username is available to connect.</p>}
+        {searchState === "error" && <div className="community-alert" role="alert">
+          <p>{searchMessage}</p>
+          <button type="button" disabled={busy || retryPending} onClick={() => void searchCreators()}>
+            Try again</button>
+        </div>}
+        {searchState === "empty" && <div className="community-empty" role="status">
+          <strong>No Creator found</strong>
+          <p>Check the full username and try again.</p>
+        </div>}
         {found && <CreatorSearchCard profile={found} portrait={foundPortrait}
-          disabled={busy || retryPending} onSend={() => void runAction(
+          disabled={busy || retryPending} onShowRequests={() => showRequestBucket(
+            found.friendship_state === "incoming_pending" ? "incoming" : "sent")}
+          onSend={() => void runAction(
             { operation: "send", profileId: found.profile_id }, "Friend request sent.")}/>}
       </section>
 
-      <section className="community-section" aria-labelledby="community-list-heading">
+      <section className="community-section community-list-panel" aria-labelledby="community-list-heading">
         <div className="community-list-tabs" role="group" aria-label="Friend lists">
           {buckets.map((item) => <button key={item.key} type="button"
             id={"community-subtab-" + item.key}
@@ -282,48 +430,61 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
             }}>
             {item.label}</button>)}
         </div>
-        <div id="community-connection-list">
-        <h2 className="community-list-title" id="community-list-heading">{title}</h2>
-        {actionMessage && <div className="community-alert" role="status">
+        <div id="community-connection-list" aria-busy={state === "loading" || state === "more"}>
+        <h2 className="community-list-title" id="community-list-heading" tabIndex={-1}>{title}</h2>
+        {state === "ready" && bucket === initialFriendBucket && friendNoticeAvailable === false
+          && <p className="community-empty" role="status">This friend alert is unavailable.</p>}
+        {actionMessage && <div className="community-alert"
+          role={actionMessageIsError ? "alert" : "status"}>
           <p>{actionMessage}</p>
           {retryPending && <button type="button" disabled={busy} onClick={() => void retryAction()}>
             {busy ? "Checking…" : "Retry same action"}</button>}
-          {retryPending && <button type="button" disabled={busy}
+          {actionMessageIsError && <button type="button" disabled={busy}
             onClick={() => setReload((value) => value + 1)}>Refresh list</button>}
-          {!retryPending && <button type="button" onClick={() => setReload((value) => value + 1)}>
-            Refresh list</button>}
         </div>}
         {state === "loading" && <p className="community-empty" role="status">Loading your {title.toLowerCase()}…</p>}
         {state === "error" && <div className="community-alert" role="alert">
           <p>Your {title.toLowerCase()} could not load.</p>
           <button type="button" onClick={() => setReload((value) => value + 1)}>Try again</button>
         </div>}
-        {state === "ready" && rows.length === 0 && <div className="community-empty">
-          <strong>{bucket === "incoming" ? "No new requests" : bucket === "sent" ? "No sent requests" : "Your friend list is ready"}</strong>
+        {state === "ready" && rows.length === 0 && <div className="community-empty" role="status">
+          <strong>{bucket === "incoming" ? "No incoming requests"
+            : bucket === "sent" ? "No sent requests" : "No friends yet"}</strong>
           <p>{bucket === "friends" ? "Search for a Creator above to send your first request."
-            : "When there’s an update, it will appear here."}</p>
+            : bucket === "incoming" ? "Requests from Creators will appear here."
+              : "Requests you send will appear here."}</p>
         </div>}
         {rows.length > 0 && state !== "loading" && state !== "error" && <ul className="community-list">
-          {rows.map((row) => <li key={row.connection_id}>
+          {rows.map((row) => <li key={row.connection_id}
+            id={`friend-connection-${row.connection_id}`}
+            tabIndex={friendNoticeAvailable && row.connection_id === initialFriendConnectionId ? -1 : undefined}>
             <CreatorConnectionCard row={row} portrait={portraits[row.profile_id]}
               bucket={bucket} disabled={busy || retryPending} onAction={runAction}/>
           </li>)}
         </ul>}
+        {state === "more_error" && <p id="community-more-error" className="community-more-error"
+          role="alert">The next page of connections couldn’t load.</p>}
         {cursor && <button className="community-more" type="button"
-          disabled={state === "more" || busy} onClick={() => void loadMore()}>
-          {state === "more" ? "Loading…" : state === "more_error" ? "Try loading more" : "Load more"}
+          disabled={state === "more" || busy || retryPending}
+          aria-describedby={state === "more_error" ? "community-more-error" : undefined}
+          onClick={() => void loadMore()}>
+          {state === "more" ? "Loading…" : state === "more_error" ? "Try again" : "Load more"}
         </button>}
         </div>
       </section>
+      </div>
 
       <section className="community-safety" aria-labelledby="community-safety-heading">
-        <p className="role-desk__eyebrow">Your privacy and safety</p>
-        <h2 id="community-safety-heading">You choose what you share</h2>
-        <p>Friend connections never reveal private deals or payment details. Analytics require explicit per-friend consent. Direct messages stay private to accepted friends. Circle access follows Creator rank milestones.</p>
+        <h2 id="community-safety-heading">Connection privacy</h2>
+        <p>Friend connections don’t expose deals, payments, or analytics. Analytics sharing is opt-in for each friend; messages require an accepted connection.</p>
         <details>
           <summary>Blocked creators</summary>
           {blockedState === "loading" && <p role="status">Loading…</p>}
-          {blockedState === "error" && <p role="alert">Your blocked list could not load. Refresh the page to try again.</p>}
+          {blockedState === "error" && <div className="community-alert" role="alert">
+            <p>Your blocked list couldn’t load.</p>
+            <button type="button" onClick={() => setReload((value) => value + 1)}>
+              Try again</button>
+          </div>}
           {blockedState === "ready" && blocked.length === 0 && <p>No Creators are blocked.</p>}
           {blockedState === "ready" && blocked.length > 0 && <ul className="community-blocked">
             {blocked.map((person) => <li key={person.profile_id}>
@@ -336,13 +497,16 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
           </ul>}
         </details>
       </section>
+      </>}
       </div>
       {circlesReady && <div id="community-panel-circles" aria-labelledby="community-tab-circles"
         hidden={section !== "circles"}>
-        <CreatorCirclesPanel client={client} initialInvitationId={initialCircleInvitationId}/>
+        <CreatorCirclesPanel client={client} initialInvitationId={initialCircleInvitationId}
+          key={initialCircleDestination?.notice?.id ?? initialCircleDestination?.circleId ?? "directory"}
+          initialDestination={initialCircleDestination}/>
       </div>}
     </main>
-    <DeskNavigation role="creator" current="Community"
+    <DeskNavigation role="creator" current="Community" identityName={identityName}
       ready={{ Desk: deskReady, Board: boardReady, Deals: dealsReady, Community: true }}/>
   </div>;
 }
@@ -356,22 +520,38 @@ function Avatar({ name, portrait, size = "normal" }: {
     aria-hidden="true">{portrait ? <img src={portrait} alt=""/> : initials}</span>;
 }
 
-function CreatorSearchCard({ profile, portrait, disabled, onSend }: {
-  profile: CreatorFriendSearchResult; portrait: string | null; disabled: boolean; onSend: () => void;
+function CreatorSearchCard({ profile, portrait, disabled, onSend, onShowRequests }: {
+  profile: CreatorFriendSearchResult; portrait: string | null; disabled: boolean;
+  onSend: () => void; onShowRequests: () => void;
 }) {
   const label = profile.friendship_state === "friends" ? "Already friends"
     : profile.friendship_state === "incoming_pending" ? "Request waiting for you"
-    : profile.friendship_state === "outgoing_pending" ? "Request sent" : "Creator";
+    : profile.friendship_state === "outgoing_pending" ? "Request sent" : "Not connected";
+  const route = "/app/creator/community/friends/" + encodeURIComponent(profile.profile_id);
   return <article className="community-person community-person--search">
     <Avatar name={profile.display_name} portrait={portrait}/>
     <div className="community-person__identity">
       <strong>{profile.display_name}</strong><span>@{profile.handle}</span><small>{label}</small>
     </div>
-    <Link className="community-small-link" href={"/app/creator/community/friends/" + encodeURIComponent(profile.profile_id)}>
-      View<span className="visually-hidden"> {profile.display_name}</span>
-    </Link>
-    {profile.friendship_state === "none" && <button className="community-primary community-compact"
-      type="button" disabled={disabled} onClick={onSend}>Add friend</button>}
+    <div className="community-person__links">
+      <Link className="community-small-link" href={route}>
+        Profile<span className="visually-hidden"> for {profile.display_name}</span>
+      </Link>
+      {profile.friendship_state === "friends" && <Link className="community-small-link"
+        href={route + "/messages"}>Message<span className="visually-hidden">
+          {" "}{profile.display_name}</span></Link>}
+    </div>
+    {profile.friendship_state === "none" && <div className="community-actions">
+      <button className="community-primary community-compact" type="button"
+        disabled={disabled} onClick={onSend}>Add friend</button>
+    </div>}
+    {(profile.friendship_state === "incoming_pending" || profile.friendship_state === "outgoing_pending")
+      && <div className="community-actions">
+        <button className="community-secondary community-compact" type="button"
+          disabled={disabled} onClick={onShowRequests}>
+          {profile.friendship_state === "incoming_pending" ? "Review request" : "View sent request"}
+        </button>
+      </div>}
   </article>;
 }
 
@@ -387,9 +567,13 @@ function CreatorConnectionCard({ row, portrait, bucket, disabled, onAction }: {
       <small>{bucket === "incoming" ? "Wants to connect"
         : bucket === "sent" ? "Request sent" : "Cosign Creator"}</small>
     </div>
-    <Link className="community-small-link" href={route}>Profile<span className="visually-hidden"> for {row.display_name}</span></Link>
-    {bucket === "friends" && <Link className="community-small-link"
-      href={route + "/messages"}>Message<span className="visually-hidden"> {row.display_name}</span></Link>}
+    <div className="community-person__links">
+      <Link className="community-small-link" href={route}>Profile<span className="visually-hidden">
+        {" "}for {row.display_name}</span></Link>
+      {bucket === "friends" && <Link className="community-small-link"
+        href={route + "/messages"}>Message<span className="visually-hidden">
+          {" "}{row.display_name}</span></Link>}
+    </div>
     {bucket === "incoming" && <div className="community-actions">
       <button className="community-secondary community-compact" type="button" disabled={disabled}
         onClick={() => void onAction({ operation: "transition", connectionId: row.connection_id,
@@ -400,17 +584,19 @@ function CreatorConnectionCard({ row, portrait, bucket, disabled, onAction }: {
           action: "accept", expectedVersion: row.version }, "You’re now friends.")}>
         Accept<span className="visually-hidden"> {row.display_name}’s request</span></button>
     </div>}
-    {bucket === "sent" && <button className="community-secondary community-compact"
-      type="button" disabled={disabled} onClick={() => {
-        if (window.confirm("Cancel this friend request?")) void onAction({
-          operation: "transition", connectionId: row.connection_id,
-          action: "cancel", expectedVersion: row.version,
-        }, "Friend request canceled.");
-      }}>Cancel request</button>}
+    {bucket === "sent" && <div className="community-actions">
+      <button className="community-secondary community-compact" type="button" disabled={disabled}
+        onClick={() => {
+          if (window.confirm("Cancel this friend request?")) void onAction({
+            operation: "transition", connectionId: row.connection_id,
+            action: "cancel", expectedVersion: row.version,
+          }, "Friend request canceled.");
+        }}>Cancel request</button>
+    </div>}
     {bucket === "friends" && <details className="community-person__more">
       <summary>More</summary>
       <div className="community-person__menu">
-        <p>Shared analytics are not available yet. Messages stay private to accepted friends.</p>
+        <p>Analytics are shared only with your consent. Messages stay private to accepted friends.</p>
         <ReportForm profileId={row.profile_id} disabled={disabled} onReport={(command) =>
           onAction(command, "Your private report was recorded.")}/>
         <button className="community-destructive" type="button" disabled={disabled}
@@ -466,7 +652,7 @@ function ReportForm({ profileId, disabled, onReport }: {
       </label>
       <button type="submit" disabled={disabled || sending}>
         {sending ? "Submitting…" : "Submit private report"}</button>
-      <small>Reports are private. The moderation review queue is not connected yet.</small>
+      <small>Reports are private.</small>
     </form>
   </details>;
 }
@@ -496,63 +682,163 @@ function creatorActionFailure(
   return "The action could not be completed. Refresh and check the current state.";
 }
 
-export function CreatorFriendProfileActions({ profile, sharing }: {
+export function CreatorFriendProfileOwnerGate({ userId, children }: {
+  userId: string;
+  children: ReactNode;
+}) {
+  const client = useMemo(() => createBrowserSupabaseClient(), []);
+  const router = useRouter();
+  const [sessionOwner, setSessionOwner] = useState<string | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const redirecting = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    const expectedOwner = userId.toLowerCase();
+    setSessionChecked(false);
+    redirecting.current = false;
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (session?.user.id.toLowerCase() === expectedOwner) {
+        redirecting.current = false;
+        setSessionOwner(session.user.id);
+        setSessionChecked(true);
+        return;
+      }
+      setSessionOwner(null);
+      setSessionChecked(true);
+      if (redirecting.current) return;
+      redirecting.current = true;
+      const next = `${window.location.pathname}${window.location.search}`;
+      router.replace(`/auth?mode=signin&next=${encodeURIComponent(next)}`);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [client, router, userId]);
+
+  if (!sessionChecked || sessionOwner?.toLowerCase() !== userId.toLowerCase()) {
+    return <section className="community-profile-note" role={sessionChecked ? "alert" : "status"}>
+      <p>{sessionChecked
+        ? "Your sign-in changed. Sign in again to view this Creator profile."
+        : "Checking your sign-in…"}</p>
+    </section>;
+  }
+  return children;
+}
+
+export function CreatorFriendProfileActions({ profile, sharing, userId }: {
   profile: CreatorFriendProfileDetail;
   sharing: CreatorFriendAnalyticsSharing | null;
+  userId: string;
 }) {
   const router = useRouter();
-  const session = useMemo(() => new CreatorFriendActionSession(createBrowserSupabaseClient()), []);
+  const client = useMemo(() => createBrowserSupabaseClient(), []);
+  const ownerFence = useRef(new CreatorCommunityOwnerFence());
+  const sessionRef = useRef<CreatorFriendActionSession | null>(null);
+  const [authOwnerId, setAuthOwnerId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [retryPending, setRetryPending] = useState(false);
   const [pendingCommand, setPendingCommand] = useState<CreatorFriendCommand | null>(null);
   const [message, setMessage] = useState("");
+  const [messageIsError, setMessageIsError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let redirecting = false;
+    const expectedOwner = userId.toLowerCase();
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      const nextOwner = session?.user.id ?? null;
+      ownerFence.current.setOwner(nextOwner);
+      const normalizedOwner = nextOwner?.toLowerCase() ?? null;
+      setAuthOwnerId(normalizedOwner);
+      if (normalizedOwner === expectedOwner) {
+        redirecting = false;
+        return;
+      }
+      sessionRef.current = null;
+      setBusy(false);
+      setRetryPending(false);
+      setPendingCommand(null);
+      setMessage("");
+      if (redirecting) return;
+      redirecting = true;
+      const next = `${window.location.pathname}${window.location.search}`;
+      router.replace(`/auth?mode=signin&next=${encodeURIComponent(next)}`);
+    });
+    return () => {
+      active = false;
+      ownerFence.current.setOwner(null);
+      sessionRef.current = null;
+      subscription.unsubscribe();
+    };
+  }, [client, router, userId]);
 
   async function act(command: CreatorFriendCommand, success: string): Promise<boolean> {
     if (busy || retryPending) return false;
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead || ownerRead.ownerId !== userId.toLowerCase()) return false;
     setBusy(true);
     setPendingCommand(command);
-    setMessage("");
+    setMessage(""); setMessageIsError(false);
     try {
+      const accessToken = await captureOwnerAccessToken(client, userId);
+      if (!ownerFence.current.isCurrent(ownerRead)) return false;
+      const session = new CreatorFriendActionSession(createOwnerAccessClient(accessToken));
+      sessionRef.current = session;
       const result = await session.run(command);
+      if (!ownerFence.current.isCurrent(ownerRead)) return false;
       setPendingCommand(null);
+      setMessageIsError(false);
       setMessage(command.operation === "report" && result.reportId
         ? success + " Reference " + result.reportId + "."
         : success);
       router.refresh();
       return true;
     } catch (error) {
-      const uncertain = session.hasPendingResult;
+      if (!ownerFence.current.isCurrent(ownerRead)) return false;
+      const uncertain = sessionRef.current?.hasPendingResult ?? false;
       setRetryPending(uncertain);
+      setMessageIsError(true);
       if (!uncertain) setPendingCommand(null);
       setMessage(creatorActionFailure(error, uncertain, command));
       return false;
     } finally {
-      setBusy(false);
+      if (ownerFence.current.isCurrent(ownerRead)) setBusy(false);
     }
   }
 
   async function retry() {
     if (busy || !retryPending) return;
+    const ownerRead = ownerFence.current.begin();
+    const session = sessionRef.current;
+    if (!ownerRead || ownerRead.ownerId !== userId.toLowerCase() || !session?.hasPendingResult) return;
     setBusy(true);
     try {
       const result = await session.retryPending();
+      if (!ownerFence.current.isCurrent(ownerRead)) return;
       setRetryPending(false);
       setPendingCommand(null);
+      setMessageIsError(false);
       setMessage(pendingCommand?.operation === "report" && result.reportId
         ? "Your private report was recorded. Reference " + result.reportId + "."
         : "The action was confirmed.");
       router.refresh();
     } catch (error) {
+      if (!ownerFence.current.isCurrent(ownerRead)) return;
       const uncertain = session.hasPendingResult;
       setRetryPending(uncertain);
+      setMessageIsError(true);
       if (!uncertain) setPendingCommand(null);
       setMessage(creatorActionFailure(error, uncertain, pendingCommand ?? undefined));
     } finally {
-      setBusy(false);
+      if (ownerFence.current.isCurrent(ownerRead)) setBusy(false);
     }
   }
 
-  const disabled = busy || retryPending;
+  const disabled = authOwnerId !== userId.toLowerCase() || busy || retryPending;
   let primary: ReactNode = null;
   if (profile.friendship_state === "none") {
     primary = <button className="community-primary" type="button" disabled={disabled}
@@ -644,11 +930,12 @@ export function CreatorFriendProfileActions({ profile, sharing }: {
 
   return <div className="community-profile-actions-wrap">
     {primary}
-    {message && <div className="community-alert" role="status">
+    {message && <div className="community-alert" role={messageIsError ? "alert" : "status"}>
       <p>{message}</p>
       {retryPending && <button type="button" disabled={busy} onClick={() => void retry()}>
         {busy ? "Checking…" : "Retry same action"}</button>}
-      {!retryPending && <button type="button" onClick={() => router.refresh()}>Reload profile</button>}
+      {messageIsError && !retryPending && <button type="button" onClick={() => router.refresh()}>
+        Reload profile</button>}
     </div>}
   </div>;
 }

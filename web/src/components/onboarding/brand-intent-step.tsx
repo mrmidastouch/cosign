@@ -6,6 +6,7 @@ import { validateBrandStep } from "@/lib/onboarding-validation";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { BrandDraft, BrandDraftFields } from "@/lib/supabase/onboarding-drafts";
 import type { OnboardingAppearance } from "./appearance-mode";
+import styles from "./setup-steps.module.css";
 
 const CAMPAIGN_TYPES = [
   { value: "tiktok_shop", label: "TikTok Shop" },
@@ -19,11 +20,12 @@ type Props = {
   appearance: OnboardingAppearance;
   draft: BrandDraft;
   onSave: (draft: BrandDraft, fields: BrandDraftFields) => Promise<BrandDraft>;
+  onReload: (draft: BrandDraft) => Promise<BrandDraft | null>;
   onSaved: (draft: BrandDraft) => void;
   onBack: (draft: BrandDraft) => void;
 };
 
-export function BrandIntentStep({ appearance, draft, onSave, onSaved, onBack }: Props) {
+export function BrandIntentStep({ appearance, draft, onSave, onReload, onSaved, onBack }: Props) {
   const [fields, setFields] = useState<BrandDraftFields>({
     current_screen: "BR-ONB-002",
     logo_path: draft.logo_path,
@@ -37,7 +39,7 @@ export function BrandIntentStep({ appearance, draft, onSave, onSaved, onBack }: 
     partnership_goal: draft.partnership_goal,
   });
   const fieldsRef = useRef(fields);
-  const autosave = useDraftAutosave(draft, fields, onSave);
+  const autosave = useDraftAutosave(draft, fields, onSave, onReload);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,7 +82,7 @@ export function BrandIntentStep({ appearance, draft, onSave, onSaved, onBack }: 
       if (saved.current_screen !== "BR-ONB-003") throw new Error("The saved step could not be confirmed.");
       onSaved(saved);
     } catch {
-      setError("Couldn’t save this step. Your selections are still here. Reload if this draft changed on another device.");
+      setError("Couldn’t save this step. Check for changes on another device, then retry.");
     } finally {
       setBusy(false);
     }
@@ -93,25 +95,32 @@ export function BrandIntentStep({ appearance, draft, onSave, onSaved, onBack }: 
     try {
       onBack(await autosave.flush());
     } catch {
-      setError("Couldn’t save your latest changes. Retry the draft save before leaving this step.");
+      setError("Couldn’t save changes. Retry before leaving this step.");
     } finally {
       setBusy(false);
     }
   }
 
   async function retryDraftSave() {
-    try { await autosave.flush(); setError(null); }
-    catch { setError("Couldn’t save your latest changes. Your selections are still here."); }
+    try {
+      if (autosave.status === "conflict") {
+        await autosave.applyChangesToLatestDraft();
+        const next = autosave.currentFields();
+        fieldsRef.current = next;
+        setFields(next);
+      } else await autosave.flush();
+      setError(null);
+    }
+    catch { setError("Draft save failed. Retry the save."); }
   }
 
   return (
-    <main className={`brand-business brand-business--${appearance}`} aria-labelledby="brand-intent-title">
+    <main className={`brand-business brand-business--${appearance} ${styles.shell}`} data-setup-step="brand-2" aria-labelledby="brand-intent-title">
       <div className="brand-business__inner">
         <button className="brand-business__back" type="button" disabled={busy} onClick={() => { void goBack(); }}>← Back</button>
-        <Image className="brand-business__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
+        <Image className="brand-business__wordmark" src="/cosign-wordmark-aligned.png" alt="Cosign" width={2100} height={540} priority />
         <p className="brand-business__step">Brand setup · 2 of 3</p>
-        <h1 id="brand-intent-title">What kind of creator work do you need?</h1>
-        <p className="brand-business__intro">Choose the work your Brand wants to explore. You can change this later.</p>
+        <h1 id="brand-intent-title">Campaign preferences</h1>
         <form onSubmit={submit} onBlur={() => { void autosave.flush().catch(() => {}); }} noValidate>
           <fieldset className="brand-business__fieldset" aria-describedby={issues.campaign_types ? "brand-intent-types-error" : undefined}>
             <legend>Campaign types</legend>
@@ -128,14 +137,13 @@ export function BrandIntentStep({ appearance, draft, onSave, onSaved, onBack }: 
             {issues.campaign_types && <p id="brand-intent-types-error" className="brand-business__field-error">{issues.campaign_types}</p>}
           </fieldset>
           <div className="brand-business__field">
-            <label htmlFor="brand-intent-goal">What would success look like? <span>Optional</span></label>
+            <label htmlFor="brand-intent-goal">Partnership goal <span>Optional</span></label>
             <textarea id="brand-intent-goal" rows={4} value={fields.partnership_goal ?? ""} disabled={busy}
               onChange={(event) => update({ ...fieldsRef.current, partnership_goal: event.target.value })} />
-            <p className="brand-business__hint">A short note helps creators understand what you hope to make together.</p>
           </div>
           {error && <p className="brand-business__error" role="alert">{error}</p>}
-          <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Draft saved" : autosave.status === "saving" ? "Saving draft…" : autosave.status === "error" ? "Draft couldn’t save. Your selections are still here." : "Unsaved changes"}</p>
-          {autosave.status === "error" && <button className="brand-business__retry" type="button" disabled={busy} onClick={() => { void retryDraftSave(); }}>Retry draft save</button>}
+          <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Draft saved" : autosave.status === "saving" ? "Saving…" : autosave.status === "conflict" ? "Draft changed elsewhere" : autosave.status === "error" ? "Draft save failed." : "Unsaved changes"}</p>
+          {(autosave.status === "error" || autosave.status === "conflict") && <button className="brand-business__retry" type="button" disabled={busy} onClick={() => { void retryDraftSave(); }}>{autosave.status === "conflict" ? "Apply my changes" : "Retry draft save"}</button>}
           <button className="brand-business__continue" type="submit" disabled={busy}>
             {busy ? "Saving…" : "Continue to review"}
           </button>

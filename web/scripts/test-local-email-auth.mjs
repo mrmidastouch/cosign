@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import { createBrowserClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 
 const repoRoot = new URL("../../", import.meta.url).pathname;
@@ -25,6 +26,18 @@ function localUrl(value, label, expectedPort) {
 }
 
 function readLocalSupabaseEnvironment() {
+  const { COSIGN_LOCAL_AUTH_API_URL, COSIGN_LOCAL_AUTH_MAILPIT_URL,
+    COSIGN_LOCAL_AUTH_PUBLISHABLE_KEY, COSIGN_LOCAL_AUTH_SERVICE_ROLE_KEY } = process.env;
+  if ([COSIGN_LOCAL_AUTH_API_URL, COSIGN_LOCAL_AUTH_MAILPIT_URL,
+    COSIGN_LOCAL_AUTH_PUBLISHABLE_KEY, COSIGN_LOCAL_AUTH_SERVICE_ROLE_KEY].some(Boolean)) {
+    return new Map([
+      ["API_URL", COSIGN_LOCAL_AUTH_API_URL],
+      ["INBUCKET_URL", COSIGN_LOCAL_AUTH_MAILPIT_URL],
+      ["PUBLISHABLE_KEY", COSIGN_LOCAL_AUTH_PUBLISHABLE_KEY],
+      ["SERVICE_ROLE_KEY", COSIGN_LOCAL_AUTH_SERVICE_ROLE_KEY],
+    ]);
+  }
+
   let dockerHost = "";
   try {
     dockerHost = execFileSync("docker", [
@@ -63,24 +76,26 @@ function readLocalSupabaseEnvironment() {
   return values;
 }
 
-function authClient(url, key, storage) {
-  return createClient(url, key, {
+function authClient(url, key, cookies) {
+  return createBrowserClient(url, key, {
+    isSingleton: false,
+    cookies: {
+      getAll: () => [...cookies].map(([name, value]) => ({ name, value })),
+      setAll: (values) => values.forEach(({ name, value }) => {
+        if (value) cookies.set(name, value);
+        else cookies.delete(name);
+      }),
+    },
     auth: {
-      flowType: "pkce",
-      storage,
       autoRefreshToken: false,
-      persistSession: true,
       detectSessionInUrl: false,
     },
   });
 }
 
-function makeMemoryStorage() {
-  const entries = new Map();
+function cookieHeaders(cookies) {
   return {
-    getItem: (key) => entries.get(key) ?? null,
-    setItem: (key, value) => entries.set(key, value),
-    removeItem: (key) => entries.delete(key),
+    cookie: [...cookies].map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join("; "),
   };
 }
 
@@ -127,7 +142,7 @@ async function waitForMessage(mailpitOrigin, recipient, expectedType) {
   throw new Error("Timed out waiting for the local confirmation or recovery email.");
 }
 
-function extractActionUrl(message, expectedType, expectedRedirect) {
+function extractActionUrl(message, expectedType, expectedRedirect, apiOrigin) {
   const content = [message.Text, message.HTML, message.text, message.html]
     .filter((part) => typeof part === "string")
     .join("\n")
@@ -139,7 +154,7 @@ function extractActionUrl(message, expectedType, expectedRedirect) {
     } catch {
       return null;
     }
-  }).find((candidate) => candidate
+  }).find((candidate) => candidate?.origin === apiOrigin
     && candidate.pathname === "/auth/v1/verify"
     && candidate.searchParams.get("type") === expectedType);
 
@@ -150,7 +165,7 @@ function extractActionUrl(message, expectedType, expectedRedirect) {
   return action;
 }
 
-async function followAction(client, action, expectedFlow) {
+async function followAction(client, cookies, action, expectedFlow, destination) {
   const response = await fetch(action, { redirect: "manual" });
   assert.ok([302, 303].includes(response.status),
     "local Auth verification must redirect after token validation");
@@ -161,19 +176,34 @@ async function followAction(client, action, expectedFlow) {
   assert.equal(callback.pathname, "/auth/callback", "verification must use the Cosign Auth callback");
   assert.equal(callback.searchParams.get("flow"), expectedFlow,
     "verification must preserve its signup or recovery flow");
-  const code = callback.searchParams.get("code");
-  assert.ok(code, "local Auth must issue a PKCE callback code");
-  const { data, error } = await client.auth.exchangeCodeForSession(code);
+  assert.ok(callback.searchParams.get("code"), "local Auth must issue a PKCE callback code");
+  const websiteResponse = await fetch(callback, {
+    redirect: "manual",
+    headers: cookieHeaders(cookies),
+  });
+  assert.equal(websiteResponse.status, 303, "Cosign must process the local PKCE callback");
+  assert.equal(websiteResponse.headers.get("location"), new URL(destination, webOrigin).href,
+    "Cosign must preserve the intended local return route");
+  assert.match(websiteResponse.headers.get("cache-control") ?? "", /\bno-store\b/);
+  for (const header of websiteResponse.headers.getSetCookie()) {
+    const [pair] = header.split(";", 1);
+    const delimiter = pair.indexOf("=");
+    const name = pair.slice(0, delimiter);
+    const value = decodeURIComponent(pair.slice(delimiter + 1));
+    if (value) cookies.set(name, value);
+    else cookies.delete(name);
+  }
+  const { data, error } = await client.auth.getUser();
   assert.ifError(error);
-  assert.ok(data.session?.user, "the PKCE callback code must create an authenticated session");
-  return data.session.user;
+  assert.ok(data.user, "the website must establish an authenticated session");
+  return data.user;
 }
 
 async function main() {
   const values = readLocalSupabaseEnvironment();
   const apiOrigin = localUrl(values.get("API_URL"), "Local Supabase API", 54321);
   const mailpitOrigin = localUrl(values.get("INBUCKET_URL"), "Local Mailpit", 54324);
-  const publishableKey = values.get("PUBLISHABLE_KEY") ?? values.get("ANON_KEY");
+  const publishableKey = values.get("PUBLISHABLE_KEY");
   const serviceRoleKey = values.get("SERVICE_ROLE_KEY");
   assert.ok(publishableKey, "local Supabase publishable key is unavailable");
   assert.ok(serviceRoleKey, "local Supabase admin key is unavailable for cleanup");
@@ -181,14 +211,17 @@ async function main() {
   const health = await fetch(new URL("/auth/v1/health", apiOrigin));
   assert.equal(health.status, 200, "local Supabase Auth must be healthy");
 
-  const storage = makeMemoryStorage();
-  const client = authClient(apiOrigin, publishableKey, storage);
+  const cookies = new Map();
+  const client = authClient(apiOrigin, publishableKey, cookies);
   const admin = createClient(apiOrigin, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
 
   try {
-    const signupRedirect = `${webOrigin}/auth/callback`;
+    const signupDestination = "/onboarding?role=creator";
+    const signupCallback = new URL("/auth/callback", webOrigin);
+    signupCallback.searchParams.set("next", signupDestination);
+    const signupRedirect = signupCallback.href;
     const signup = await client.auth.signUp({
       email,
       password: initialPassword,
@@ -200,12 +233,13 @@ async function main() {
     assert.equal(signup.data.session, null, "confirmation-required signup must not sign in early");
     console.log("PASS local signup creates a confirmation-pending user");
 
-    const confirmation = extractActionUrl(await waitForMessage(mailpitOrigin, email, "signup"), "signup", signupRedirect);
-    const confirmedUser = await followAction(client, confirmation, null);
+    const confirmation = extractActionUrl(await waitForMessage(mailpitOrigin, email, "signup"),
+      "signup", signupRedirect, apiOrigin);
+    const confirmedUser = await followAction(client, cookies, confirmation, null, signupDestination);
     assert.equal(confirmedUser.id, testUserId, "signup callback must authenticate the created user");
     assert.ok(confirmedUser.email_confirmed_at ?? confirmedUser.confirmed_at,
       "signup callback must return a confirmed user");
-    console.log("PASS local confirmation email returns a PKCE code to Cosign");
+    console.log("PASS website confirmation callback sets the session and preserves the Creator return");
 
     await client.auth.signOut();
     const recoveryRedirect = `${webOrigin}/auth/callback?flow=recovery`;
@@ -213,13 +247,22 @@ async function main() {
     assert.ifError(recoveryRequest.error);
     console.log("PASS local password recovery request is accepted");
 
-    const recovery = extractActionUrl(await waitForMessage(mailpitOrigin, email, "recovery"), "recovery", recoveryRedirect);
-    const recoveredUser = await followAction(client, recovery, "recovery");
+    const recovery = extractActionUrl(await waitForMessage(mailpitOrigin, email, "recovery"),
+      "recovery", recoveryRedirect, apiOrigin);
+    const passwordPage = "/auth/recovery/new-password";
+    const recoveredUser = await followAction(client, cookies, recovery, "recovery", passwordPage);
     assert.equal(recoveredUser.id, testUserId, "recovery callback must authenticate the same user");
+    const passwordScreen = await fetch(new URL(passwordPage, webOrigin), {
+      redirect: "manual", headers: cookieHeaders(cookies),
+    });
+    assert.equal(passwordScreen.status, 200, "the recovery session can open the password form");
+    assert.ok((await passwordScreen.text()).includes("Choose a new password"));
     const passwordUpdate = await client.auth.updateUser({ password: replacementPassword });
     assert.ifError(passwordUpdate.error);
     await client.auth.signOut();
 
+    const oldSignIn = await client.auth.signInWithPassword({ email, password: initialPassword });
+    assert.ok(oldSignIn.error && !oldSignIn.data.session, "the original password must stop working");
     const signIn = await client.auth.signInWithPassword({ email, password: replacementPassword });
     assert.ifError(signIn.error);
     assert.equal(signIn.data.user?.id, testUserId, "the recovered password must sign in as the same user");

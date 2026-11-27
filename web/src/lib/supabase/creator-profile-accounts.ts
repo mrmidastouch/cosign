@@ -14,6 +14,7 @@ export type CreatorSocialAccount = {
   connection_id: string;
   platform: SocialPlatform;
   display_handle: string | null;
+  provider_display_name: string | null;
   state: SocialConnectionState;
   ownership_verified_at: string | null;
   last_synced_at: string | null;
@@ -32,7 +33,9 @@ export type FeaturedAccountsAttempt = {
   connectionIds: string[];
 };
 
-export type PublicFeaturedAccount = Pick<CreatorSocialAccount, "platform" | "display_handle">;
+export type PublicFeaturedAccount = Pick<CreatorSocialAccount,
+  "platform" | "display_handle" | "provider_display_name"
+>;
 export type AccountSettingsOperation = "invalid" | "conflict" | "unavailable" | "retryable";
 
 export class CreatorProfileAccountsError extends Error {
@@ -55,6 +58,7 @@ type MyAccountsRow = {
   connection_id: string;
   platform: string;
   display_handle: string | null;
+  provider_display_name?: string | null;
   state: string;
   ownership_verified_at: string | null;
   last_synced_at: string | null;
@@ -79,7 +83,9 @@ type AccountsDatabase = Omit<Database, "public"> & {
       };
       list_public_creator_featured_accounts: {
         Args: { p_handle: string };
-        Returns: Array<Pick<MyAccountsRow, "platform" | "display_handle">>;
+        Returns: Array<Pick<MyAccountsRow,
+          "platform" | "display_handle" | "provider_display_name"
+        >>;
       };
     };
   };
@@ -123,6 +129,8 @@ function parseAccountsSnapshot(data: unknown): CreatorProfileAccounts {
         || typeof item.state !== "string" || !isConnectionState(item.state)
         || typeof item.is_featured !== "boolean"
         || (item.display_handle !== null && typeof item.display_handle !== "string")
+        || (item.provider_display_name !== undefined && item.provider_display_name !== null
+          && typeof item.provider_display_name !== "string")
         || (item.ownership_verified_at !== null && typeof item.ownership_verified_at !== "string")
         || (item.last_synced_at !== null && typeof item.last_synced_at !== "string")) {
       throw new CreatorProfileAccountsError("unavailable");
@@ -131,6 +139,8 @@ function parseAccountsSnapshot(data: unknown): CreatorProfileAccounts {
       connection_id: item.connection_id,
       platform: item.platform,
       display_handle: item.display_handle as string | null,
+      provider_display_name: typeof item.provider_display_name === "string"
+        ? item.provider_display_name : null,
       state: item.state,
       ownership_verified_at: item.ownership_verified_at as string | null,
       last_synced_at: item.last_synced_at as string | null,
@@ -196,8 +206,15 @@ export async function listPublicCreatorFeaturedAccounts(
   if (error || !Array.isArray(data)) throw new CreatorProfileAccountsError("retryable");
   return data.flatMap((value) => {
     if (!value || typeof value.platform !== "string" || !isPlatform(value.platform)
-        || (value.display_handle !== null && typeof value.display_handle !== "string")) return [];
-    return [{ platform: value.platform, display_handle: value.display_handle }];
+        || (value.display_handle !== null && typeof value.display_handle !== "string")
+        || (value.provider_display_name !== undefined && value.provider_display_name !== null
+          && typeof value.provider_display_name !== "string")) return [];
+    return [{
+      platform: value.platform,
+      display_handle: value.display_handle,
+      provider_display_name: typeof value.provider_display_name === "string"
+        ? value.provider_display_name : null,
+    }];
   });
 }
 

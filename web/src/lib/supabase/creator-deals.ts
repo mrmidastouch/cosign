@@ -9,6 +9,12 @@ export type CreatorDealStage =
   | "completed" | "read_only_archive";
 
 export type CreatorDealOrigin = "campaign_application" | "brand_outreach";
+export type CreatorOutreachResponse = "pending" | "accepted" | "declined" | "expired";
+export type CreatorOutreachOfferState =
+  Database["public"]["Enums"]["cosign_outreach_offer_state"];
+export type CreatorRespondableOfferState =
+  | "sent" | "opened" | "negotiating" | "contract_ready";
+export type CreatorOutreachAction = "accept" | "decline";
 
 export type CreatorDealCard = {
   deal_id: string;
@@ -23,6 +29,22 @@ export type CreatorDealCard = {
   brand_handle: string;
   brand_display_name: string;
   brand_avatar_path: string | null;
+  // Optional for compatibility with a deployment before the response migration.
+  outreach_offer_state?: CreatorOutreachOfferState | null;
+  creator_response?: CreatorOutreachResponse | null;
+  outreach_expires_at?: string | null;
+};
+
+export type CreatorOutreachResponseAttempt = {
+  dealId: string;
+  expectedState: CreatorRespondableOfferState;
+  action: CreatorOutreachAction;
+  requestId: string;
+};
+
+export type CreatorOutreachResponseResult = {
+  dealId: string;
+  creatorResponse: Exclude<CreatorOutreachResponse, "pending">;
 };
 
 export type CreatorDealCursor = { acceptedAt: string; dealId: string };
@@ -33,7 +55,8 @@ export type CreatorDealPage = {
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Omit<Database["public"]["Functions"], "list_creator_deal_cards"> & {
+    Functions: Omit<Database["public"]["Functions"],
+      "list_creator_deal_cards" | "respond_to_campaign_outreach_offer"> & {
       list_creator_deal_cards: {
         Args: {
           p_before_at?: string | null;
@@ -41,6 +64,18 @@ type PendingDatabase = Omit<Database, "public"> & {
           p_limit?: number;
         };
         Returns: CreatorDealCard[];
+      };
+      respond_to_campaign_outreach_offer: {
+        Args: {
+          p_deal_id: string;
+          p_expected_state: CreatorOutreachOfferState;
+          p_action: CreatorOutreachAction;
+          p_request_id: string;
+        };
+        Returns: Array<{
+          deal_id: string;
+          creator_response: Exclude<CreatorOutreachResponse, "pending">;
+        }>;
       };
     };
   };
@@ -55,6 +90,23 @@ const stages = new Set<CreatorDealStage>([
 ]);
 const kinds = new Set<CampaignType>(["tiktok_shop", "ugc", "meta_ads"]);
 const origins = new Set<CreatorDealOrigin>(["campaign_application", "brand_outreach"]);
+const outreachStates = new Set<CreatorOutreachOfferState>([
+  "created", "sent", "opened", "negotiating", "contract_ready",
+  "withdrawn_pre_start", "accepted_signed",
+]);
+const outreachResponses = new Set<CreatorOutreachResponse>([
+  "pending", "accepted", "declined", "expired",
+]);
+const responseStates = new Set<CreatorRespondableOfferState>([
+  "sent", "opened", "negotiating", "contract_ready",
+]);
+
+export function isRespondableCreatorOutreachState(
+  state: CreatorOutreachOfferState | null | undefined,
+): state is CreatorRespondableOfferState {
+  return state !== null && state !== undefined
+    && responseStates.has(state as CreatorRespondableOfferState);
+}
 
 // Migration twenty-six is hosted. The RPC scopes every row to auth.uid()
 // and never returns Pending/Passed applications or Brand contract drafts.
@@ -83,6 +135,10 @@ export async function listCreatorDealPage(
     || !Number.isFinite(Date.parse(row.accepted_at))
     || !stages.has(row.deal_stage) || !kinds.has(row.campaign_type)
     || !origins.has(row.deal_origin)
+    || (row.outreach_offer_state != null && !outreachStates.has(row.outreach_offer_state))
+    || (row.creator_response != null && !outreachResponses.has(row.creator_response))
+    || (row.outreach_expires_at != null
+      && !Number.isFinite(Date.parse(row.outreach_expires_at)))
     || typeof row.brand_display_name !== "string"
     || typeof row.brand_handle !== "string")) {
     throw new Error("Creator Deals were not confirmed by the server.");
@@ -95,6 +151,38 @@ export async function listCreatorDealPage(
       ? { acceptedAt: last.accepted_at, dealId: last.deal_id }
       : null,
   };
+}
+
+// A Creator response records interest only. The RPC never signs contract terms,
+// reserves campaign capacity, creates a payment, or starts fulfillment.
+export async function respondToCreatorOutreachOffer(
+  client: SupabaseClient<Database>,
+  attempt: CreatorOutreachResponseAttempt,
+): Promise<CreatorOutreachResponseResult> {
+  if (!uuid.test(attempt.dealId) || !uuid.test(attempt.requestId)
+      || !responseStates.has(attempt.expectedState)
+      || (attempt.action !== "accept" && attempt.action !== "decline")) {
+    throw new Error("Invalid Creator outreach response.");
+  }
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("respond_to_campaign_outreach_offer", {
+    p_deal_id: attempt.dealId.toLowerCase(),
+    p_expected_state: attempt.expectedState,
+    p_action: attempt.action,
+    p_request_id: attempt.requestId.toLowerCase(),
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error("The Creator outreach response was not confirmed by the server.");
+  }
+  const row = data[0];
+  const expectedResponse = attempt.action === "accept" ? "accepted" : "declined";
+  if (typeof row.deal_id !== "string"
+      || row.deal_id.toLowerCase() !== attempt.dealId.toLowerCase()
+      || (row.creator_response !== expectedResponse && row.creator_response !== "expired")) {
+    throw new Error("The Creator outreach response was not confirmed by the server.");
+  }
+  return { dealId: row.deal_id.toLowerCase(), creatorResponse: row.creator_response };
 }
 
 export async function signDealBrandAvatar(

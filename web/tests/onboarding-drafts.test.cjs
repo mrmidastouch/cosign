@@ -5,6 +5,7 @@ const test = require("node:test");
 const {
   DraftConfirmationError,
   DraftConflictError,
+  OnboardingCompletionConflictError,
   completeBrandOnboarding,
   completeCreatorOnboarding,
   ensureBrandDraft,
@@ -113,6 +114,31 @@ test("brand completion requires a saved revision and confirms the exact profile"
     rpc: "complete_brand_onboarding",
     params: { p_profile_id: "brand-1", p_expected_revision: 4, p_request_id: "request-brand-1" },
   }]);
+});
+
+test("stale or concurrently completed onboarding reloads instead of trapping the owner", async () => {
+  const staleRevision = fakeClient({
+    rpcError: { code: "40001", message: "onboarding_draft_changed" },
+  });
+  await assert.rejects(
+    completeBrandOnboarding(staleRevision.client, "brand-1", 4, "request-brand-1"),
+    OnboardingCompletionConflictError,
+  );
+
+  const completedElsewhere = fakeClient({
+    rpcError: { code: "23505", message: "onboarding_already_complete" },
+  });
+  await assert.rejects(
+    completeCreatorOnboarding(completedElsewhere.client, "creator-1", 5, "request-creator-1"),
+    OnboardingCompletionConflictError,
+  );
+
+  const unrelated = { code: "23505", message: "unrelated_unique_constraint" };
+  const unrelatedFailure = fakeClient({ rpcError: unrelated });
+  await assert.rejects(
+    completeBrandOnboarding(unrelatedFailure.client, "brand-1", 4, "request-brand-2"),
+    (error) => error === unrelated,
+  );
 });
 
 test("Brand email verification accepts only the server-confirmed boolean", async () => {

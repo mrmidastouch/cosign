@@ -1,59 +1,77 @@
 import Link from "next/link";
 import { PublicPrimaryAction, SiteFooter, SiteHeader } from "@/components/public-shell";
+import { CampaignProductJourneyPreview } from "@/components/public-site-previews";
 import { createPublicMetadata } from "@/lib/public-seo";
+import styles from "../home.module.css";
 
 export const metadata = createPublicMetadata(
   "How it works | Cosign",
-  "How Cosign is designed to bring creator and brand campaign work into one shared place.",
+  "See how brands and creators move from campaign requirements and selection to agreed terms, submitted work, and final review.",
   "/how-it-works",
 );
 
+const stages = [
+  {
+    number: "01",
+    title: "Review the campaign",
+    description: "Review the scope, deliverables, and compensation before applying.",
+  },
+  {
+    number: "02",
+    title: "Apply or accept an invitation",
+    description: "Choose a Creator profile and connected account for the campaign.",
+  },
+  {
+    number: "03",
+    title: "Agree on the terms",
+    description: "Both sides confirm the campaign terms before work begins.",
+  },
+  {
+    number: "04",
+    title: "Submit work for review",
+    description: "Creators send the finished work to the Brand for review.",
+  },
+] as const;
+
 export default function HowItWorksPage() {
   return (
-    <>
+    <div className={`public-marketing-shell ${styles.site}`}>
       <SiteHeader />
-      <main id="main-content" tabIndex={-1}>
-        <section className="page-hero page-hero--how" aria-labelledby="how-title">
-          <div className="page-hero-inner">
-            <p className="eyebrow">How it works</p>
-            <h1 id="how-title">The work moves forward together.</h1>
-            <p className="hero-lede">Cosign is in development. Its creator and brand experiences are being built around one shared campaign record, from discovery and agreement through delivery and payment status.</p>
-            <div className="hero-actions">
-              <PublicPrimaryAction fallbackHref="#paths" fallbackLabel="Choose your path" />
-              <Link className="text-link" href="/creators">For creators</Link>
-              <Link className="text-link" href="/brands">For brands</Link>
+      <main id="main-content" className={styles.main} tabIndex={-1}>
+        <section className={styles.hero} aria-labelledby="how-title">
+          <div className={styles.heroInner}>
+            <div className={styles.heroCopy}>
+              <h1 className={styles.heroTitle} id="how-title">How creator campaigns work</h1>
+              <p className={styles.heroLede}>
+                Brands publish briefs. Creators apply or accept invitations, confirm terms, and submit work for review.
+              </p>
+              <div className={styles.heroActions}>
+                <PublicPrimaryAction fallbackHref="/campaigns" fallbackLabel="Browse campaigns" />
+                <Link className={styles.browseLink} href="/creators">For creators</Link>
+                <Link className={styles.browseLink} href="/brands">For brands</Link>
+              </div>
             </div>
+            <div className={styles.heroProduct}><CampaignProductJourneyPreview /></div>
           </div>
         </section>
-
-        <section className="content-section" id="paths" aria-labelledby="paths-title">
-          <p className="eyebrow">Two sides of the same work</p>
-          <h2 id="paths-title">A clear path for each role.</h2>
-          <div className="path-grid">
-            <article className="path-panel">
-              <p className="path-label">Creator path</p>
-              <ol className="path-list">
-                <li><strong>Discover</strong><span>Explore campaigns across TikTok Shop, UGC, and Meta Ads.</span></li>
-                <li><strong>Connect</strong><span>Apply to a campaign or respond to brand outreach.</span></li>
-                <li><strong>Agree</strong><span>Review the brief and formal deal terms for accepted work.</span></li>
-                <li><strong>Deliver</strong><span>Submit links, receive feedback, and follow the recorded payment state.</span></li>
-              </ol>
-              <Link className="text-link" href="/creators">More for creators <span aria-hidden="true">↗</span></Link>
-            </article>
-            <article className="path-panel">
-              <p className="path-label">Brand path</p>
-              <ol className="path-list">
-                <li><strong>Plan</strong><span>Set the campaign brief and the terms of the work.</span></li>
-                <li><strong>Choose</strong><span>Review applicants or reach out to creators directly.</span></li>
-                <li><strong>Work together</strong><span>Keep agreements, discussion, and deliverables connected.</span></li>
-                <li><strong>Close out</strong><span>Review work, record feedback, and meet payment obligations.</span></li>
-              </ol>
-              <Link className="text-link" href="/brands">More for brands <span aria-hidden="true">↗</span></Link>
-            </article>
+        <section className={styles.campaignStages} aria-labelledby="workflow-title">
+          <div className={styles.stageIntro}>
+            <h2 id="workflow-title">From a brief to final review</h2>
           </div>
+          <ol className={styles.stageList}>
+            {stages.map((stage) => (
+              <li key={stage.number}>
+                <span className={styles.stageNumber} aria-hidden="true">{stage.number}</span>
+                <div className={styles.stageCopy}>
+                  <h3>{stage.title}</h3>
+                  <p>{stage.description}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

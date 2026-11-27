@@ -78,6 +78,16 @@ test("Creator empty Desk offers the Board only when the Board route is enabled",
   }).href, null);
 });
 
+test("Creator Desk describes an unsent agreement without implying a delayed feature", () => {
+  const result = creatorDeskNextStep([deal("contract_pending")], {
+    dealsReady: true, workspaceReady: true, boardReady: true,
+  });
+  assert.equal(result.title, "Agreement for Autumn launch not sent yet");
+  assert.equal(result.stateLabel, "Waiting on Brand");
+  assert.equal(result.detail, "Northstar has not sent the terms. You don’t need to do anything yet.");
+  assert.equal(result.href, "/deals");
+});
+
 test("Brand priorities include real review counts and drafts, not published campaigns", () => {
   const priorities = brandDeskPriorities([
     campaign({ pending_review_count: 2, applicant_count: 3 }),

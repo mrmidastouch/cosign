@@ -1,0 +1,25 @@
+.actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.action {
+  grid-column: auto !important;
+  width: auto;
+  margin: 0 !important;
+}
+
+.message {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--brand-muted, #676370);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+@media (max-width: 560px) {
+  .actions { grid-template-columns: minmax(0, 1fr); }
+}

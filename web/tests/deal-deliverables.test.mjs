@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  approveDealDeliverable, beginDealDeliverableReview, listDealDeliverables,
+  approveDealDeliverable, beginDealDeliverableReview, hasDealDeliverableReview, hasDealDeliverableSubmission,
+  hasDealDeliverableSubmissionReceipt, listDealDeliverables,
   normalizeHttpsLink, requestDealDeliverableRevision, submitDealDeliverableLink,
 } from "../src/lib/supabase/deal-deliverables.ts";
 
 const dealId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const itemId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const otherDeliverableId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
 const requestId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const submissionRequestId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
@@ -53,6 +55,64 @@ test("lists a validated deal-pinned deliverable page", async () => {
   assert.equal(result[0].current_request_id, submissionRequestId);
   assert.equal(rpc.calls[0][0], "list_deal_deliverables");
   assert.equal(rpc.calls[0][1].p_deal_id, dealId);
+});
+
+test("confirms a submission only from its exact owned request, version, and link", () => {
+  const attempt = {
+    dealId, deliverableId: itemId.toUpperCase(), requestId: submissionRequestId.toUpperCase(),
+    expectedVersion: 0, url: "https://creator.example/video",
+  };
+  assert.equal(hasDealDeliverableSubmission([row()], attempt), true);
+  assert.equal(hasDealDeliverableSubmission([row({ current_request_id: null })], attempt), true);
+  assert.equal(hasDealDeliverableSubmission([row({
+    current_request_id: null, submission_history: [],
+  })], attempt), false);
+  assert.equal(hasDealDeliverableSubmission([row({
+    deliverable_id: otherDeliverableId,
+  })], attempt), false);
+  assert.equal(hasDealDeliverableSubmission([row({
+    current_submitted_by_me: false,
+    submission_history: [{ ...row().submission_history[0], submitted_by_me: false }],
+  })], attempt), false);
+  assert.equal(hasDealDeliverableSubmission([row()], { ...attempt, expectedVersion: 1 }), false);
+  assert.equal(hasDealDeliverableSubmission([row()], { ...attempt, url: "https://creator.example/Video" }), false);
+});
+
+test("reads a superseded submission receipt with the original payload", async () => {
+  const attempt = {
+    dealId: dealId.toUpperCase(), deliverableId: itemId.toUpperCase(), expectedVersion: 1,
+    requestId: requestId.toUpperCase(), url: " https://creator.example/Original ",
+  };
+  const rpc = client(true);
+  assert.equal(await hasDealDeliverableSubmissionReceipt(rpc, attempt), true);
+  assert.deepEqual(rpc.calls, [["has_my_deal_deliverable_submission_receipt", {
+    p_deal_id: dealId, p_deliverable_id: itemId, p_expected_version: 1,
+    p_request_id: requestId, p_url: "https://creator.example/Original",
+  }]]);
+  assert.equal(await hasDealDeliverableSubmissionReceipt(client(false), attempt), false);
+  assert.equal(await hasDealDeliverableSubmissionReceipt(client(null, { code: "PGRST202" }), attempt), false);
+  await assert.rejects(hasDealDeliverableSubmissionReceipt(client("true"), attempt), /not confirmed/);
+  await assert.rejects(hasDealDeliverableSubmissionReceipt(client(null, { code: "42501" }), attempt),
+    { code: "42501" });
+  await assert.rejects(hasDealDeliverableSubmissionReceipt(rpc, { ...attempt, expectedVersion: -1 }),
+    /Invalid deliverable action/);
+  assert.equal(rpc.calls.length, 1);
+});
+
+test("confirms a Brand review only from its exact owned request, version, and outcome", async () => {
+  const attempt = { deliverableId: itemId, requestId, expectedVersion: 1, action: "begin" };
+  const event = {
+    event: "review_started", version: 1, request_id: requestId, feedback: null,
+    by_me: true, occurred_at: "2026-09-25T12:00:00.000Z",
+  };
+  const rows = (overrides) => [row({ review_history: [{ ...event, ...overrides }] })];
+  assert.equal(hasDealDeliverableReview(await listDealDeliverables(client(rows({})), dealId), attempt), true);
+  assert.equal(hasDealDeliverableReview(rows({ request_id: undefined }), attempt), false);
+  assert.equal(hasDealDeliverableReview(rows({ request_id: submissionRequestId }), attempt), false);
+  assert.equal(hasDealDeliverableReview(rows({ by_me: false }), attempt), false);
+  assert.equal(hasDealDeliverableReview(rows({ version: 2 }), attempt), false);
+  assert.equal(hasDealDeliverableReview(rows({ event: "approved" }), attempt), false);
+  await assert.rejects(listDealDeliverables(client(rows({ request_id: "invalid" })), dealId), /not confirmed/);
 });
 
 test("rejects malformed identifiers, rows, URLs, and service failures", async () => {

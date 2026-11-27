@@ -1,0 +1,44 @@
+.panel {
+  display: grid;
+  gap: 10px;
+  padding: 19px 20px;
+  border: 1px solid var(--workflow-border, var(--desk-line, #e3dfee));
+  border-radius: 20px;
+  background: var(--workflow-surface, var(--desk-surface, #fff));
+  color: inherit;
+  scroll-margin-top: 100px;
+}
+
+.panel h2 { margin: 0; font-size: 1.125rem; }
+.panel p { margin: 0; font-size: .875rem; line-height: 1.5; }
+.panel form { display: grid; gap: 12px; }
+.panel fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.panel legend { margin-bottom: 8px; padding: 0; font-size: .875rem; font-weight: 650; }
+.ratingChoices { display: flex; flex-wrap: wrap; gap: 6px; }
+.ratingChoices label { position: relative; cursor: pointer; }
+.ratingChoices input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+.ratingChoices span {
+  display: grid;
+  min-width: 43px;
+  min-height: 43px;
+  place-items: center;
+  border: 1px solid var(--workflow-border, var(--desk-line, #e3dfee));
+  border-radius: 12px;
+  font-weight: 650;
+}
+.ratingChoices input:checked + span { border-color: currentColor; background: color-mix(in srgb, currentColor 12%, transparent); }
+.ratingChoices input:focus-visible + span { outline: 2px solid currentColor; outline-offset: 2px; }
+.panel button {
+  justify-self: start;
+  min-height: 43px;
+  padding: 6px 14px;
+  border: 1px solid var(--workflow-border, var(--desk-line, #e3dfee));
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.panel button:disabled { opacity: .6; cursor: default; }
+.privateNote { display: block; }

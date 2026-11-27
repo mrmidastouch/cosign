@@ -1,23 +1,107 @@
 import Link from "next/link";
+import { DeskNavigation } from "@/components/desks/desk-navigation";
+import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
+import type { CreatorQuest } from "@/lib/creator-quests";
+import styles from "./creator-quest-list.module.css";
 
-export function CreatorQuestList({ appearance }: {
+const number = new Intl.NumberFormat("en-US");
+
+type QuestActionReadiness = { board: boolean; deals: boolean };
+
+function nextAction(taskKey: string, ready: QuestActionReadiness): { href: string; label: string } | null {
+  if (taskKey === "profile_publish") return { href: "/app/creator/profile/edit", label: "Edit profile" };
+  if (taskKey === "campaign_application" && ready.board) return { href: "/board", label: "Browse campaigns" };
+  if (taskKey === "approved_deliverable" && ready.deals) return { href: "/deals", label: "View deals" };
+  return null;
+}
+
+function TaskGlyph({ taskKey }: { taskKey: string }) {
+  if (taskKey === "profile_publish") return <svg viewBox="0 0 24 24" focusable="false">
+    <circle cx="9" cy="8" r="3.2"/><path d="M3.8 20v-1.2a5.2 5.2 0 0 1 5.2-5.2h.3a5.2 5.2 0 0 1 5.2 5.2V20M16 7h4M18 5v4"/>
+  </svg>;
+  if (taskKey === "campaign_application") return <svg viewBox="0 0 24 24" focusable="false">
+    <rect x="3.5" y="7" width="17" height="12.5" rx="2.4"/><path d="M8 7V5.8A1.8 1.8 0 0 1 9.8 4h4.4A1.8 1.8 0 0 1 16 5.8V7m-12.5 5h17M10 12v2h4v-2"/>
+  </svg>;
+  if (taskKey === "approved_deliverable") return <svg viewBox="0 0 24 24" focusable="false">
+    <path d="M6 3.8h8l4 4V20H6z"/><path d="M14 4v4h4m-9 5h4m-4 3h2m3.5 1.5 1.4 1.4 3-3.1"/>
+  </svg>;
+  return <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2L10 9z"/></svg>;
+}
+
+function CreditsGlyph() {
+  return <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+    <ellipse cx="11" cy="6" rx="6.5" ry="2.7"/>
+    <path d="M4.5 6v4.1c0 1.5 2.9 2.7 6.5 2.7m6.5-6.8v2.3M4.5 10.1v4.1c0 1.5 2.9 2.7 6.5 2.7m6.5-7.2v.3"/>
+    <path d="M18 12.5c-2.5 0-4.5.9-4.5 2v4c0 1.1 2 2 4.5 2s4.5-.9 4.5-2v-4c0-1.1-2-2-4.5-2Z"/>
+    <path d="M13.5 14.5c0 1.1 2 2 4.5 2s4.5-.9 4.5-2"/>
+  </svg>;
+}
+
+function QuestCard({ quest, actionsReady }: { quest: CreatorQuest; actionsReady: QuestActionReadiness }) {
+  const completed = quest.completed_count > 0;
+  const action = nextAction(quest.task_key, actionsReady);
+  return <li className={styles.quest}>
+    <div className={styles.questIdentity}>
+      <span className={styles.questGlyph} aria-hidden="true"><TaskGlyph taskKey={quest.task_key}/></span>
+      <div className={styles.questCopy}>
+        <h2>{quest.title}</h2>
+        <p>{quest.description}</p>
+      </div>
+    </div>
+    <div className={styles.questProgress}>
+      <span className={`${styles.tag} ${quest.repeatable ? styles.repeatable : completed ? styles.complete : styles.pending}`}>
+        {quest.repeatable ? "Repeatable" : completed ? "Complete" : "Not complete"}
+      </span>
+      <span className={styles.completions}>
+        <strong>{number.format(quest.completed_count)}</strong><small>verified {quest.completed_count === 1 ? "completion" : "completions"}</small>
+      </span>
+    </div>
+    {quest.reward_credits > 0 && <span className={styles.reward}>
+      <span className={styles.rewardMark} aria-hidden="true"><CreditsGlyph/></span>
+      <span><strong>{number.format(quest.reward_credits)}</strong><small>Credits {quest.repeatable ? "per completion" : "reward"}</small></span>
+    </span>}
+    {action && <Link className={styles.actionLink} href={action.href}>{action.label}<span aria-hidden="true">→</span></Link>}
+  </li>;
+}
+
+export function CreatorQuestList({ quests, appearance, actionsReady, identityName }: {
+  quests: CreatorQuest[] | null;
   appearance: "light" | "dark" | "system";
+  actionsReady: QuestActionReadiness;
+  identityName: string;
 }) {
-  return <div className={`role-desk role-desk--creator role-desk--${appearance} creator-quests creator-quests--${appearance}`}>
-    <header className="role-desk__header">
-      <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark.png" alt="Cosign"/></Link>
+  const themeClass = appearance === "dark" ? styles.dark : appearance === "system" ? styles.system : styles.light;
+
+  return <div className={`${styles.shell} ${themeClass} role-desk role-desk--creator role-desk--${appearance}`}>
+    <header className={`${styles.topbar} role-desk__header`}>
+      <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark-aligned.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator Office</span>
-      <Link className="creator-quests__back" href="/app/creator/office">Back to Office</Link>
+      <Link className={styles.back} href="/app/creator/office"><span aria-hidden="true">←</span> Back to Office</Link>
     </header>
-    <main className="role-desk__main" aria-labelledby="creator-quests-title">
-      <p className="role-desk__eyebrow">Creator progression</p>
-      <h1 id="creator-quests-title">Daily quests</h1>
-      <section className="creator-quests__state" role="status" aria-labelledby="creator-quests-state-title">
-        <span className="creator-quests__badge">Not live</span>
-        <h2 id="creator-quests-state-title">Quest assignments aren’t live yet.</h2>
-        <p>There are no active targets or quest awards on your account. When quests launch, this page will show each assigned target, its verified progress, and the single award for completing it.</p>
+    <main className={styles.main} aria-labelledby="creator-quests-title">
+      <section className={styles.hero} aria-labelledby="creator-quests-title">
+        <WorkspacePageHeading id="creator-quests-title" className={styles.heroHeading}
+          title={<>Tasks &amp; rewards</>}
+          description="Complete Creator actions to earn Credits. Only verified work counts toward rewards."/>
       </section>
-      <p className="creator-quests__footer">Your account and Credits haven’t been changed.</p>
+
+      {quests === null ? <section className={styles.state} role="alert" aria-labelledby="creator-quests-state-title">
+        <div className={styles.stateCopy}>
+          <span className={`${styles.badge} ${styles.badgeUnavailable}`}><span aria-hidden="true"/>Unavailable</span>
+          <h2 id="creator-quests-state-title">Quests couldn’t load</h2>
+          <p>Check your connection and try again.</p>
+          <form action="" method="get"><button className={styles.retry} type="submit">Try again</button></form>
+        </div>
+      </section> : quests.length === 0 ? <section className={styles.state} role="status" aria-labelledby="creator-quests-state-title">
+        <div className={styles.stateCopy}>
+          <span className={`${styles.badge} ${styles.badgeEmpty}`}><span aria-hidden="true"/>No quests</span>
+          <h2 id="creator-quests-state-title">Nothing to complete yet</h2>
+          <p>New quests will appear here when they’re available.</p>
+        </div>
+      </section> : <ol className={styles.list} aria-label="Available quests">
+        {quests.map((quest) => <QuestCard key={quest.task_key} quest={quest} actionsReady={actionsReady}/>)}
+      </ol>}
     </main>
+    <DeskNavigation role="creator" current="Office" ready={{ Office: true }} identityName={identityName}/>
   </div>;
 }

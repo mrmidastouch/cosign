@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BrandPrivateInbox } from "@/components/brand/brand-private-inbox";
+import { ProductAnalyticsProvider } from "@/components/analytics/product-analytics-provider";
+import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
+import inboxStyles from "@/components/brand/brand-private-inbox.module.css";
 import {
   brandCampaignPreviewReady, brandContractsPreviewReady, brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
   brandInboxPreviewReady, campaignRoomPreviewReady,
@@ -27,25 +30,30 @@ export default async function BrandInboxPage({
   const options = await listActiveBrandInboxWorkspaces(client, data.user.id);
   if (options.length === 0) notFound();
   if (!workspace && options.length > 1) {
-    return <main className={`role-desk role-desk--brand role-desk--${appearance} brand-campaigns__chooser`}>
-      <h1>Choose a Brand workspace</h1>
-      <p>Select the workspace whose conversations you want to see.</p>
-      <ul>{options.map((option) => <li key={option.id}>
-        <a href={`/brand/inbox?workspace=${encodeURIComponent(option.id)}`}>
-          {option.name}
-        </a>
-      </li>)}</ul>
-    </main>;
+    return <ProductAnalyticsProvider userId={data.user.id} role="brand">
+      <main className={`role-desk role-desk--brand role-desk--${appearance} brand-campaigns__chooser ${inboxStyles.chooser}`}>
+        <WorkspacePageHeading className="workspace-page-heading--flush" eyebrow="Brand workspace" title="Choose a Brand workspace"
+          description="Select the workspace whose conversations you want to see."/>
+        <ul>{options.map((option) => <li key={option.id}>
+          <a href={`/brand/inbox?workspace=${encodeURIComponent(option.id)}`}>
+            {option.name}
+          </a>
+        </li>)}</ul>
+      </main>
+    </ProductAnalyticsProvider>;
   }
   const selected = workspace
     ? options.find((option) => option.id === workspace.toLowerCase())
     : options[0];
   if (!selected) notFound();
-  return <BrandPrivateInbox appearance={appearance} workspaceId={selected.id} brandName={selected.name}
-    campaignReady={brandCampaignPreviewReady()}
-    creatorsReady={brandCreatorDiscoveryPreviewReady()}
-    contractsReady={brandContractsPreviewReady()}
-    deskReady={brandDeskPreviewReady()}
-    roomReady={campaignRoomPreviewReady()}
-    notificationsReady={brandNotificationsPreviewReady()} />;
+  return <ProductAnalyticsProvider userId={data.user.id} role="brand">
+    <BrandPrivateInbox key={`${data.user.id}:${selected.id}`} appearance={appearance} userId={data.user.id}
+      workspaceId={selected.id} brandName={selected.name}
+      campaignReady={brandCampaignPreviewReady()}
+      creatorsReady={brandCreatorDiscoveryPreviewReady()}
+      contractsReady={brandContractsPreviewReady()}
+      deskReady={brandDeskPreviewReady()}
+      roomReady={campaignRoomPreviewReady()}
+      notificationsReady={brandNotificationsPreviewReady()} />
+  </ProductAnalyticsProvider>;
 }

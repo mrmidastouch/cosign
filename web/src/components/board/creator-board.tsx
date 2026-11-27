@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { createAnonymousSupabaseClient } from "@/lib/supabase/public-profiles";
+import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { subscribeToMyNotificationChanges } from "@/lib/supabase/in-app-notifications";
+import {
+  getCreatorApplicationStatuses,
+  type ApplicationState,
+  type CreatorCampaignApplicationStatus,
+} from "@/lib/supabase/applications";
 import {
   getPublicCampaignCardMedia,
   listPublicCampaignCards,
@@ -11,15 +19,28 @@ import {
   type PublicCampaignQuery,
 } from "@/lib/supabase/public-campaign-cards";
 import type { CampaignType } from "@/lib/supabase/campaigns";
-import { campaignIntakeLabel, futureApplicationDeadline } from "@/lib/campaign-intake";
+import { applicationsOpen, campaignIntakeLabel, futureApplicationDeadline } from "@/lib/campaign-intake";
+import { creatorAcceptedApplicationAction } from "@/lib/creator-accepted-application-action";
+import {
+  CreatorBoardApplicationStatusReads,
+  creatorBoardStatusOwnerMatches,
+} from "@/lib/creator-board-application-status-reads";
+import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
 import { formatMinorCurrency } from "@/lib/money-format.mjs";
+import { SignOutControl } from "@/components/auth/sign-out-control";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
+import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
+import styles from "./creator-board.module.css";
 
-type CardWithMedia = PublicCampaignCard & PublicCampaignCardMedia;
-type BoardPage = { cards: PublicCampaignCard[]; nextCursor: PublicCampaignCursor | null };
+type CardWithMedia = PublicCampaignCard & PublicCampaignCardMedia & {
+  creatorApplicationState: ApplicationState | null;
+  applicationStatusConfirmed: boolean;
+};
+export type BoardPage = { cards: PublicCampaignCard[]; nextCursor: PublicCampaignCursor | null };
 export type CreatorBoardServices = {
   list: (query: PublicCampaignQuery) => Promise<BoardPage>;
   media: (card: PublicCampaignCard) => Promise<PublicCampaignCardMedia>;
+  statuses: (cards: PublicCampaignCard[], ownerUserId: string) => Promise<CreatorCampaignApplicationStatus[]>;
 };
 
 const categories: { label: string; kind?: CampaignType }[] = [
@@ -35,105 +56,331 @@ const categoryLabel: Record<CampaignType, string> = {
 
 const emptyMedia: PublicCampaignCardMedia = { brandAvatarUrl: null, shopImageUrl: null };
 
+const applicationStatusLabels: Record<ApplicationState, string> = {
+  submitted: "Application sent",
+  under_review: "In review",
+  accepted: "Accepted",
+  passed: "Not selected",
+  withdrawn_by_creator: "Withdrawn",
+  campaign_closed: "Campaign closed",
+};
+
+function pendingCard(card: PublicCampaignCard): CardWithMedia {
+  return { ...card, ...emptyMedia, creatorApplicationState: null, applicationStatusConfirmed: false };
+}
+
 function money(minor: number | null, currency: string | null): string | null {
   return formatMinorCurrency(minor, currency);
 }
 
-function paySummary(card: PublicCampaignCard): string {
+function payTerms(card: PublicCampaignCard): { label: string; value: string }[] {
   const flat = money(card.flat_pay_minor, card.currency_code);
-  const parts = [
-    flat ? `${flat} flat` : null,
-    card.commission_terms?.trim() || null,
-    card.product_terms?.trim() || null,
-    card.reimbursement_terms?.trim() || null,
-  ].filter((value): value is string => !!value);
-  return parts.join(" · ") || "Compensation details in the brief";
+  return [
+    flat ? { label: "Flat fee", value: flat } : null,
+    card.commission_terms?.trim() ? { label: "Commission", value: card.commission_terms.trim() } : null,
+    card.product_terms?.trim() ? { label: "Product", value: card.product_terms.trim() } : null,
+    card.reimbursement_terms?.trim() ? { label: "Reimbursement", value: card.reimbursement_terms.trim() } : null,
+  ].filter((term): term is { label: string; value: string } => term !== null);
 }
 
-function CampaignCard({ card }: { card: CardWithMedia }) {
+function CampaignCard({ card, dealsReady, campaignBasePath = "/board/campaigns" }: {
+  card: CardWithMedia; dealsReady: boolean; campaignBasePath?: string;
+}) {
   const deadline = futureApplicationDeadline(card.applications_close_at);
-  return <article className="creator-board__card">
-    <div className="creator-board__brand-row">
-      <a className="creator-board__brand" href={`/profiles/${encodeURIComponent(card.brand_handle)}`}>
+  const hasApplication = card.applicationStatusConfirmed && card.creatorApplicationState !== null;
+  const terms = payTerms(card);
+  const campaignHref = `${campaignBasePath}/${encodeURIComponent(card.campaign_id)}?version=${card.published_version}`;
+  const applicationAction = hasApplication
+    ? card.creatorApplicationState === "accepted" && dealsReady
+      ? creatorAcceptedApplicationAction
+      : { href: campaignHref, label: "View application" }
+    : { href: campaignHref, label: "View brief" };
+  const openForApplications = !hasApplication
+    && applicationsOpen(card.application_intake, card.applications_close_at);
+  return <article className={`creator-board__card ${styles.campaign} ${card.shopImageUrl ? styles.hasProduct : ""}`}>
+    <header className={`creator-board__brand-row ${styles.campaignHeader}`}>
+      <Link className="creator-board__brand" href={`/profiles/${encodeURIComponent(card.brand_handle)}`}>
         <span className="creator-board__brand-avatar" aria-hidden="true">
           {card.brandAvatarUrl
             ? <img src={card.brandAvatarUrl} alt="" />
             : card.brand_display_name.slice(0, 1).toUpperCase()}
         </span>
         <span className="creator-board__brand-name">{card.brand_display_name}</span>
-      </a>
+      </Link>
       <span className={`creator-board__type creator-board__type--${card.campaign_type}`}>
         {categoryLabel[card.campaign_type]}
       </span>
+    </header>
+    <div className={styles.campaignBody}>
+      <div className={styles.brief}>
+        <div className={styles.briefHeading}>
+          <h2><Link className="creator-board__campaign-link"
+            href={campaignHref}>
+            {card.title || "Campaign"}
+          </Link></h2>
+        </div>
+        {card.deliverables_summary && <p className="creator-board__summary">{card.deliverables_summary}</p>}
+      </div>
+      {card.shopImageUrl && <figure className={styles.productFrame}>
+        <img className="creator-board__product" src={card.shopImageUrl}
+          alt={`Product image for ${card.title || "campaign"}`} loading="lazy" decoding="async" />
+      </figure>}
     </div>
-    {card.shopImageUrl && <img className="creator-board__product" src={card.shopImageUrl}
-      alt={`${card.title || "Campaign"} product`} />}
-    <h2><a className="creator-board__campaign-link"
-      href={`/board/campaigns/${encodeURIComponent(card.campaign_id)}`}>
-      {card.title || "Campaign"}
-    </a></h2>
-    <p className="creator-board__pay">{paySummary(card)}</p>
-    {card.deliverables_summary && <p className="creator-board__summary">{card.deliverables_summary}</p>}
-    <div className="creator-board__card-footer">
-      <span>{campaignIntakeLabel(card.application_intake, card.applications_close_at)}</span>
-      {deadline && <span>Closes {deadline.toLocaleDateString()}</span>}
+    <div className={styles.campaignDetails}>
+      <div className={styles.compensation}>
+        <span className={styles.detailLabel}>Compensation</span>
+        {terms.length > 0
+          ? <ul className={styles.termsList}>
+              {terms.map((term) => <li key={term.label}>
+                <span>{term.label}</span><strong>{term.value}</strong>
+              </li>)}
+            </ul>
+          : <p className="creator-board__pay">See the brief for compensation details</p>}
+      </div>
+      <div className={`creator-board__card-footer ${styles.timing}`}>
+        <div className={styles.timingStatus}>
+          <span className={`${styles.intakeStatus} ${openForApplications ? styles.isOpen : ""}`}>{card.applicationStatusConfirmed && card.creatorApplicationState
+            ? applicationStatusLabels[card.creatorApplicationState]
+            : campaignIntakeLabel(card.application_intake, card.applications_close_at)}</span>
+          {deadline && !hasApplication && <span className={styles.deadline}>Apply by {deadline.toLocaleDateString()}</span>}
+        </div>
+        <Link className={styles.nextStep} href={applicationAction.href}>{applicationAction.label}<span aria-hidden="true">→</span></Link>
+      </div>
     </div>
   </article>;
 }
 
 export function ConnectedCreatorBoard({ appearance = "system", deskReady = false, dealsReady = false,
-  communityReady = false }: {
+  communityReady = false, browseOnly = false, publicBrowse = false, ownerUserId, initialPage }: {
   appearance?: "light" | "dark" | "system";
   deskReady?: boolean;
   dealsReady?: boolean;
   communityReady?: boolean;
+  browseOnly?: boolean;
+  publicBrowse?: boolean;
+  ownerUserId?: string;
+  initialPage?: BoardPage | null;
 }) {
   const services = useMemo<CreatorBoardServices>(() => {
     // An anonymous client keeps owner-readable drafts out of public discovery.
-    const client = createAnonymousSupabaseClient();
+    const publicClient = createAnonymousSupabaseClient();
+    const creatorClient = createBrowserSupabaseClient();
     return {
-      list: (query) => listPublicCampaignCards(client, query),
-      media: (card) => getPublicCampaignCardMedia(client, card),
+      list: (query) => listPublicCampaignCards(publicClient, query),
+      media: (card) => getPublicCampaignCardMedia(publicClient, card),
+      statuses: (cards, expectedOwnerId) => runWithOwnerAccess(
+        creatorClient, expectedOwnerId,
+        (ownerClient) => getCreatorApplicationStatuses(ownerClient, cards),
+      ),
     };
   }, []);
   return <CreatorBoard services={services} appearance={appearance} deskReady={deskReady} dealsReady={dealsReady}
-    communityReady={communityReady} />;
+    communityReady={communityReady} browseOnly={browseOnly} publicBrowse={publicBrowse} ownerUserId={ownerUserId}
+    initialPage={initialPage} />;
 }
 
 export function CreatorBoard({ services, appearance = "system", deskReady = false, dealsReady = false,
-  communityReady = false }: {
+  communityReady = false, browseOnly = false, publicBrowse = false, ownerUserId, initialPage }: {
   services: CreatorBoardServices;
   appearance?: "light" | "dark" | "system";
   deskReady?: boolean;
   dealsReady?: boolean;
   communityReady?: boolean;
+  browseOnly?: boolean;
+  publicBrowse?: boolean;
+  ownerUserId?: string;
+  initialPage?: BoardPage | null;
 }) {
   const [draftSearch, setDraftSearch] = useState("");
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<CampaignType | undefined>();
-  const [cards, setCards] = useState<CardWithMedia[]>([]);
-  const [cursor, setCursor] = useState<PublicCampaignCursor | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "more" | "more_error">("loading");
+  const [cards, setCards] = useState<CardWithMedia[]>(() => initialPage?.cards.map(pendingCard) ?? []);
+  const [cursor, setCursor] = useState<PublicCampaignCursor | null>(initialPage?.nextCursor ?? null);
+  const [state, setState] = useState<"loading" | "ready" | "error" | "more" | "more_error">(
+    initialPage ? "ready" : "loading",
+  );
   const [retry, setRetry] = useState(0);
+  const [creatorUserId, setCreatorUserId] = useState<string | null>(ownerUserId?.toLowerCase() ?? null);
+  const [applicationStatusError, setApplicationStatusError] = useState(false);
   const generation = useRef(0);
+  const statusReads = useRef(new CreatorBoardApplicationStatusReads());
+  // Strict Mode replays mount effects in development; share only in-flight
+  // public page reads across the replay so settled data can still refresh.
+  const pendingPageReads = useRef(new Map<string, Promise<BoardPage>>());
+  const initialPageAvailable = useRef(Boolean(initialPage));
+  const cardsRef = useRef<CardWithMedia[]>(cards);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const notificationClient = useMemo(() => createBrowserSupabaseClient(), []);
+  const ownerMatches = creatorBoardStatusOwnerMatches(ownerUserId, creatorUserId);
+
+  cardsRef.current = cards;
+
+  useEffect(() => {
+    let active = true;
+    // The server already verified this page owner. Seeding from that value
+    // avoids a redundant Board reload when the initial browser auth read
+    // confirms the same account.
+    let currentUserId: string | null = ownerUserId?.toLowerCase() ?? null;
+    const applyUser = (nextUserId: string | null) => {
+      if (!active) return;
+      const normalized = nextUserId?.toLowerCase() ?? null;
+      if (normalized === currentUserId) return;
+      currentUserId = normalized;
+      statusReads.current.invalidate();
+      setCards((previous) => previous.map((card) => ({
+        ...card, creatorApplicationState: null, applicationStatusConfirmed: false,
+      })));
+      setApplicationStatusError(false);
+      setCreatorUserId(normalized);
+      if (!publicBrowse) setRetry((value) => value + 1);
+    };
+    const { data: { subscription } } = notificationClient.auth.onAuthStateChange(
+      (event, session) => {
+        if (event !== "INITIAL_SESSION") applyUser(session?.user.id ?? null);
+      },
+    );
+    void notificationClient.auth.getUser().then(({ data, error }) => {
+      if (active) applyUser(error ? null : data.user?.id ?? null);
+    }, () => {
+      if (active) applyUser(null);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [notificationClient, publicBrowse]);
+
+  const refreshApplicationStatuses = useRef<() => void>(() => {});
+  refreshApplicationStatuses.current = () => {
+    const snapshot = cardsRef.current;
+    if (browseOnly || publicBrowse || !ownerMatches || !ownerUserId || snapshot.length === 0) return;
+    const current = generation.current;
+    const requested = snapshot.map((card) => ({
+      campaign_id: card.campaign_id, published_version: card.published_version,
+    }));
+    const refresh = statusReads.current.begin(requested);
+    void services.statuses(snapshot, ownerUserId).then((statuses) => {
+      if (current !== generation.current) return;
+      const byCampaign = new Map(statuses.map((status) => [
+        `${status.campaign_id}:${status.campaign_version}`, status.application_state,
+      ]));
+      const requestedKeys = new Set(requested.map((campaign) =>
+        `${campaign.campaign_id}:${campaign.published_version}`));
+      setCards((previous) => previous.map((card) => {
+        const key = `${card.campaign_id}:${card.published_version}`;
+        return requestedKeys.has(key) && statusReads.current.isLatest(refresh, {
+          campaign_id: card.campaign_id, published_version: card.published_version,
+        }) ? {
+          ...card,
+          creatorApplicationState: byCampaign.get(key) ?? null,
+          applicationStatusConfirmed: true,
+        } : card;
+      }));
+      setApplicationStatusError(false);
+    }, () => {
+      if (current === generation.current
+          && requested.some((campaign) => statusReads.current.isLatest(refresh, campaign))) {
+        setApplicationStatusError(true);
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (browseOnly || publicBrowse || !ownerMatches || !creatorUserId) return;
+    let active = true;
+    let timer: number | null = null;
+    const run = () => {
+      timer = null;
+      if (active && document.visibilityState === "visible") {
+        refreshApplicationStatuses.current();
+      }
+    };
+    const schedule = () => {
+      if (!active || document.visibilityState !== "visible" || timer !== null) return;
+      timer = window.setTimeout(run, 140);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") schedule();
+    };
+    const unsubscribe = subscribeToMyNotificationChanges(
+      notificationClient, creatorUserId, schedule, schedule,
+    );
+    window.addEventListener("focus", schedule);
+    window.addEventListener("pageshow", schedule);
+    window.addEventListener("online", schedule);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      active = false;
+      if (timer !== null) window.clearTimeout(timer);
+      unsubscribe();
+      window.removeEventListener("focus", schedule);
+      window.removeEventListener("pageshow", schedule);
+      window.removeEventListener("online", schedule);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [browseOnly, creatorUserId, notificationClient, ownerUserId, ownerMatches, publicBrowse]);
 
   useEffect(() => {
     let active = true;
     const current = ++generation.current;
-    services.list({ kind, search, limit: 20 }).then(async (page) => {
+    const query = { kind, search, limit: 20 };
+    const queryKey = JSON.stringify(query);
+    let pageRequest: Promise<BoardPage> | undefined = initialPage
+      && initialPageAvailable.current && retry === 0 && !kind && !search
+      ? Promise.resolve(initialPage)
+      : pendingPageReads.current.get(queryKey);
+    if (!pageRequest) {
+      pageRequest = services.list(query);
+      pendingPageReads.current.set(queryKey, pageRequest);
+      void pageRequest.then(() => {
+        if (pendingPageReads.current.get(queryKey) === pageRequest) {
+          pendingPageReads.current.delete(queryKey);
+        }
+      }, () => {
+        if (pendingPageReads.current.get(queryKey) === pageRequest) {
+          pendingPageReads.current.delete(queryKey);
+        }
+      });
+    }
+    pageRequest.then(async (page) => {
       if (!active || current !== generation.current) return;
-      setCards(page.cards.map((card) => ({ ...card, ...emptyMedia })));
+      setCards(page.cards.map(pendingCard));
       setCursor(page.nextCursor);
       setState("ready");
-      const media = await Promise.all(page.cards.map((card) => services.media(card).catch(() => emptyMedia)));
+      const canReadStatuses = !browseOnly && !publicBrowse && ownerMatches && typeof ownerUserId === "string";
+      const statusRequest = canReadStatuses ? statusReads.current.begin(page.cards.map((card) => ({
+        campaign_id: card.campaign_id, published_version: card.published_version,
+      }))) : null;
+      const [media, statuses] = await Promise.all([
+        Promise.all(page.cards.map((card) => services.media(card).catch(() => emptyMedia))),
+        canReadStatuses ? services.statuses(page.cards, ownerUserId).catch(() => null) : Promise.resolve(null),
+      ]);
       if (active && current === generation.current) {
-        setCards(page.cards.map((card, index) => ({ ...card, ...media[index] })));
+        const statusByCampaign = new Map((statuses ?? []).map((status) => [
+          `${status.campaign_id}:${status.campaign_version}`, status.application_state,
+        ]));
+        setCards((previous) => previous.map((card) => {
+          const index = page.cards.findIndex((loaded) => loaded.campaign_id === card.campaign_id
+            && loaded.published_version === card.published_version);
+          if (index < 0) return card;
+          const key = `${card.campaign_id}:${card.published_version}`;
+          return {
+            ...card,
+            ...media[index],
+            ...(statuses && statusRequest !== null && statusReads.current.isLatest(statusRequest, {
+              campaign_id: card.campaign_id, published_version: card.published_version,
+            }) ? {
+              creatorApplicationState: statusByCampaign.get(key) ?? null,
+              applicationStatusConfirmed: true,
+            } : {}),
+          };
+        }));
       }
     }, () => {
       if (active && current === generation.current) setState("error");
     });
     return () => { active = false; };
-  }, [services, kind, search, retry]);
+  }, [services, kind, search, retry, browseOnly, ownerUserId, publicBrowse, initialPage]);
 
   async function loadMore() {
     if (!cursor || state === "more") return;
@@ -142,15 +389,37 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
     try {
       const page = await services.list({ kind, search, before: cursor, limit: 20 });
       if (current !== generation.current) return;
-      const next = page.cards.map((card) => ({ ...card, ...emptyMedia }));
+      const next = page.cards.map(pendingCard);
       setCards((previous) => [...previous, ...next]);
       setCursor(page.nextCursor);
       setState("ready");
-      const media = await Promise.all(page.cards.map((card) => services.media(card).catch(() => emptyMedia)));
+      const canReadStatuses = !browseOnly && !publicBrowse && ownerMatches && typeof ownerUserId === "string";
+      const statusRequest = canReadStatuses ? statusReads.current.begin(page.cards.map((card) => ({
+        campaign_id: card.campaign_id, published_version: card.published_version,
+      }))) : null;
+      const [media, statuses] = await Promise.all([
+        Promise.all(page.cards.map((card) => services.media(card).catch(() => emptyMedia))),
+        canReadStatuses ? services.statuses(page.cards, ownerUserId).catch(() => null) : Promise.resolve(null),
+      ]);
       if (current === generation.current) {
+        const statusByCampaign = new Map((statuses ?? []).map((status) => [
+          `${status.campaign_id}:${status.campaign_version}`, status.application_state,
+        ]));
         setCards((previous) => previous.map((card) => {
-          const index = page.cards.findIndex((newCard) => newCard.campaign_id === card.campaign_id);
-          return index < 0 ? card : { ...card, ...media[index] };
+          const index = page.cards.findIndex((newCard) => newCard.campaign_id === card.campaign_id
+            && newCard.published_version === card.published_version);
+          if (index < 0) return card;
+          const key = `${card.campaign_id}:${card.published_version}`;
+          return {
+            ...card,
+            ...media[index],
+            ...(statuses && statusRequest !== null && statusReads.current.isLatest(statusRequest, {
+              campaign_id: card.campaign_id, published_version: card.published_version,
+            }) ? {
+              creatorApplicationState: statusByCampaign.get(key) ?? null,
+              applicationStatusConfirmed: true,
+            } : {}),
+          };
         }));
       }
     } catch {
@@ -158,57 +427,130 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
     }
   }
 
+  function applyQuery(nextKind: CampaignType | undefined, nextSearch: string, nextDraftSearch = nextSearch) {
+    generation.current++;
+    initialPageAvailable.current = false;
+    setDraftSearch(nextDraftSearch);
+    setSearch(nextSearch);
+    setKind(nextKind);
+    setCards([]);
+    setCursor(null);
+    setState("loading");
+  }
+
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const normalized = draftSearch.trim();
     if (normalized.length > 80) return;
-    generation.current++;
-    setCards([]);
-    setCursor(null);
-    setState("loading");
-    setSearch(normalized);
+    applyQuery(kind, normalized);
     if (normalized === search) setRetry((value) => value + 1);
   }
 
-  return <div className={`role-desk role-desk--creator role-desk--${appearance} creator-board`}>
-    <header className="creator-board__header">
-      <img src="/cosign-wordmark.png" alt="Cosign" />
-      <span className="creator-board__header-label">Creator</span>
-    </header>
-    <main className="creator-board__main">
-      <form className="creator-board__search" onSubmit={submitSearch} role="search">
-        <label className="visually-hidden" htmlFor="board-search">Search campaigns or brands</label>
-        <input id="board-search" type="search" maxLength={80} value={draftSearch}
-          onChange={(event) => setDraftSearch(event.target.value)} placeholder="Search campaigns or brands" />
-        <button type="submit" aria-label="Search campaigns"><span aria-hidden="true">⌕</span></button>
-      </form>
-      <h1>Browse campaigns</h1>
-      <div className="creator-board__filters" role="group" aria-label="Campaign category">
-        {categories.map((category) => <button key={category.label} type="button"
-          className={kind === category.kind ? "is-selected" : ""}
-          aria-pressed={kind === category.kind}
-          onClick={() => {
-            if (kind === category.kind) return;
-            generation.current++;
-            setCards([]); setCursor(null); setState("loading"); setKind(category.kind);
-          }}>{category.label}</button>)}
+  function clearFilters() {
+    applyQuery(undefined, "");
+    searchInput.current?.focus();
+  }
+
+  function clearSearch() {
+    applyQuery(kind, "");
+    searchInput.current?.focus();
+  }
+
+  function clearCampaignType() {
+    const normalized = draftSearch.trim();
+    applyQuery(undefined, normalized, normalized);
+    searchInput.current?.focus();
+  }
+
+  const loading = state === "loading" || state === "more";
+  const statusMessage = state === "loading" ? "Loading campaigns."
+    : state === "more" ? "Loading more campaigns."
+      : `${cards.length} ${cards.length === 1 ? "campaign" : "campaigns"} shown.`;
+
+  return <div className={`role-desk role-desk--creator role-desk--${appearance}${publicBrowse ? "" : " creator-desk-view"} creator-board ${styles.board} ${publicBrowse ? styles.publicDirectory : ""}`}
+    data-public-directory={publicBrowse ? "true" : undefined}>
+    {!publicBrowse && <header className="creator-board__header">
+      <img src="/cosign-wordmark-aligned.png" alt="Cosign" />
+      <div className={styles.headerActions}>
+        <span className="creator-board__header-label">Creator</span>
+        <SignOutControl destination="/auth?mode=signin" placement="inline" />
       </div>
-      <section className="creator-board__results" aria-label="Campaigns" aria-live="polite">
+    </header>}
+    <main id={publicBrowse ? "main-content" : undefined} tabIndex={publicBrowse ? -1 : undefined}
+      className="creator-board__main">
+      {publicBrowse ? <div className={styles.publicBrowseHero}>
+        <WorkspacePageHeading className={styles.intro} title="Campaigns"
+          description="Review the brief, scope, and compensation before applying." />
+      </div> : <WorkspacePageHeading className={styles.intro} title="Campaigns"
+        description="Review the brief, scope, and compensation before applying."/>}
+      {browseOnly && !publicBrowse && <p className={styles.setupNotice} role="note">
+        Your profile is incomplete. <a href="/onboarding?role=creator">Continue setup</a>
+      </p>}
+      <div className={styles.controls}>
+        <div className={styles.searchBlock}>
+          <label className={styles.controlLabel} htmlFor="board-search">Search campaigns</label>
+          <form className="creator-board__search" onSubmit={submitSearch} role="search" aria-label="Search published campaigns">
+            <input ref={searchInput} id="board-search" type="search" maxLength={80} value={draftSearch}
+              onChange={(event) => setDraftSearch(event.target.value)} placeholder="Search titles or brands" />
+            <button type="submit">Search</button>
+          </form>
+        </div>
+        <div className={styles.filterBlock}>
+          <p className={styles.controlLabel}>Campaign type</p>
+          <div className="creator-board__filters" role="group" aria-label="Campaign category">
+            {categories.map((category) => <button key={category.label} type="button"
+              className={kind === category.kind ? "is-selected" : ""}
+              aria-pressed={kind === category.kind}
+              onClick={() => {
+                if (kind === category.kind) return;
+                const normalized = draftSearch.trim();
+                applyQuery(category.kind, normalized, normalized);
+              }}>{category.label}</button>)}
+          </div>
+        </div>
+      </div>
+      <p className={styles.visuallyHidden} role="status" aria-live="polite">{statusMessage}</p>
+      <section id="board-results" className="creator-board__results" aria-labelledby="board-results-title" aria-busy={loading}>
+        <div className={styles.resultsHeading}>
+          <h2 id="board-results-title">Published briefs</h2>
+          {cards.length > 0 && <span className={styles.resultCount}>{cards.length} shown</span>}
+        </div>
         {state === "loading" && <p className="creator-board__message">Loading campaigns…</p>}
         {state === "error" && <div className="creator-board__message" role="alert">
-          <p>Campaigns could not load.</p><button onClick={() => { setState("loading"); setRetry((value) => value + 1); }}>Try again</button>
+          <p>Campaigns could not load. Check your connection and try again.</p>
+          <button type="button" onClick={() => { setState("loading"); setRetry((value) => value + 1); }}>Try again</button>
         </div>}
+        {applicationStatusError && <p className={styles.statusRefreshError} role="alert">
+          Your application status could not refresh. Showing the last confirmed status.
+          <button type="button" onClick={() => refreshApplicationStatuses.current()}>
+            Retry status update
+          </button>
+        </p>}
         {state !== "loading" && state !== "error" && cards.length === 0 && <div className="creator-board__message">
-          <p>{search || kind ? "No published campaigns match these filters." : "No published campaigns yet."}</p>
+          <p>{search && kind
+            ? <>No published campaigns match “{search}” in {categoryLabel[kind]}.</>
+            : search ? <>No published campaigns match “{search}”.</>
+              : kind ? <>No published {categoryLabel[kind]} campaigns yet.</>
+                : "No published campaigns yet."}</p>
+          {(search || kind) && <div className={styles.emptyActions}>
+            {search && kind
+              ? <button type="button" onClick={clearFilters}>Clear filters</button>
+              : search
+                ? <button type="button" onClick={clearSearch}>Clear search</button>
+                : <button type="button" onClick={clearCampaignType}>Show all types</button>}
+          </div>}
         </div>}
-        {cards.map((card) => <CampaignCard key={card.campaign_id} card={card} />)}
+        {cards.map((card) => <CampaignCard key={card.campaign_id} card={card} dealsReady={dealsReady}
+          campaignBasePath={publicBrowse ? "/campaigns" : "/board/campaigns"} />)}
+        {state === "more_error" && <p className={styles.moreError} role="alert">Couldn’t load more campaigns.</p>}
         {cursor && <button className="creator-board__more" type="button"
           disabled={state === "more"} onClick={loadMore}>
-          {state === "more" ? "Loading more…" : state === "more_error" ? "Retry loading more" : "Load more"}
+          {state === "more" ? "Loading more…" : state === "more_error" ? "Try again" : "Load more campaigns"}
         </button>}
       </section>
     </main>
-    <DeskNavigation role="creator" current="Board"
-      ready={{ Desk: deskReady, Board: true, Deals: dealsReady, Community: communityReady }}/>
+    {!publicBrowse && <DeskNavigation role="creator" current="Board" showIdentity
+      ready={{ Desk: deskReady, Board: true, Deals: browseOnly ? false : dealsReady,
+        Community: browseOnly ? false : communityReady, Office: !browseOnly, Training: !browseOnly }}/>}
   </div>;
 }

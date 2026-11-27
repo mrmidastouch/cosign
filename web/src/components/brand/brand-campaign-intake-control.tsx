@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CampaignIntakeSession, type OwnIntakeStatus } from "@/lib/campaign-intake-session";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { loadOwnCampaignIntake, setCampaignApplicationIntake } from "@/lib/supabase/campaigns";
+import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
 
 function failureMessage(cause: unknown): string {
   if (typeof cause === "object" && cause !== null && "code" in cause) {
@@ -18,7 +19,9 @@ function failureMessage(cause: unknown): string {
   return "The intake change could not be confirmed. Please try again.";
 }
 
-export function BrandCampaignIntakeControl({ campaignId }: { campaignId: string }) {
+export function BrandCampaignIntakeControl({ campaignId, userId, publicationRevision }: {
+  campaignId: string; userId: string; publicationRevision: number;
+}) {
   const [status, setStatus] = useState<OwnIntakeStatus>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -26,13 +29,15 @@ export function BrandCampaignIntakeControl({ campaignId }: { campaignId: string 
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [loadedRevision, setLoadedRevision] = useState(publicationRevision);
   const session = useMemo(() => {
     const client = createBrowserSupabaseClient();
     return new CampaignIntakeSession(
-      (attempt) => setCampaignApplicationIntake(client, { campaignId, ...attempt }),
-      () => loadOwnCampaignIntake(client, campaignId),
+      (attempt) => runWithOwnerAccess(client, userId, (owner) =>
+        setCampaignApplicationIntake(owner, { campaignId, ...attempt })),
+      () => runWithOwnerAccess(client, userId, (owner) => loadOwnCampaignIntake(owner, campaignId)),
     );
-  }, [campaignId]);
+  }, [campaignId, userId]);
 
   useEffect(() => {
     let active = true;
@@ -40,17 +45,21 @@ export function BrandCampaignIntakeControl({ campaignId }: { campaignId: string 
       if (!active) return;
       setStatus(current);
       setLoading(false);
+      setLoadedRevision(publicationRevision);
       if (!current) setError("This campaign is unavailable.");
+      else if (!session.hasPendingResult) setError(null);
     }, () => {
       if (!active) return;
       setLoading(false);
+      setLoadedRevision(publicationRevision);
       setError("Current application intake could not load.");
     });
     return () => { active = false; };
-  }, [session, reload]);
+  }, [session, reload, publicationRevision]);
+  const checking = loading || loadedRevision !== publicationRevision;
 
   async function change(retry: boolean) {
-    if (busy || (!retry && (loading || uncertain || error || status?.state !== "published" ||
+    if (busy || checking || (!retry && (uncertain || error || status?.state !== "published" ||
       !status.publishedVersion || !["open", "paused"].includes(status.intake)))) return;
     setBusy(true);
     setError(null);
@@ -78,7 +87,7 @@ export function BrandCampaignIntakeControl({ campaignId }: { campaignId: string 
 
   return <section className="campaign-editor__intake">
     <h2>Applications</h2>
-    {loading ? <p>Checking current intake…</p> : status?.state === "published" ? <>
+    {checking ? <p>Checking current intake…</p> : status?.state === "published" ? <>
       <p>New applications: <strong>{status.intake === "open" ? "Open"
         : status.intake === "paused" ? "Paused" : "Closed"}</strong></p>
       <p>Changing intake does not pause deals or active work.</p>
@@ -86,7 +95,7 @@ export function BrandCampaignIntakeControl({ campaignId }: { campaignId: string 
         ? <button type="button" disabled={busy} onClick={() => void change(true)}>
           {busy ? "Checking…" : "Check original change"}
         </button>
-        : <button type="button" disabled={busy || loading || !!error || !status.publishedVersion}
+        : <button type="button" disabled={busy || !!error || !status.publishedVersion}
           onClick={() => void change(false)}>
           {busy ? "Saving…" : status.intake === "open"
             ? "Pause new applications" : "Resume new applications"}
@@ -94,7 +103,7 @@ export function BrandCampaignIntakeControl({ campaignId }: { campaignId: string 
     </> : !error && <p>Intake controls are available for published campaigns.</p>}
     {error && <p role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
-    {!loading && !uncertain && error && <button type="button" disabled={busy}
+    {!checking && !uncertain && error && <button type="button" disabled={busy}
       onClick={() => { setLoading(true); setError(null); setMessage(null);
         setReload((value) => value + 1); }}>
       Reload intake

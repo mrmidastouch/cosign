@@ -8,6 +8,8 @@ import {
   listCreatorCircleMembers,
   listCreatorCircles,
   listCreatorCircleMessages,
+  listJoinedCreatorCircles,
+  searchPublicCreatorCircles,
 } from "../src/lib/supabase/creator-circles.ts";
 
 const circleId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -30,6 +32,24 @@ test("Circle interactive controls meet the 44-pixel touch target minimum", () =>
     assert.ok(rule, `missing Circle control style for ${selector}`);
     assert.match(rule, /min-height:\s*44px/, `${selector} must remain at least 44px high`);
   }
+});
+
+test("join and invitation cards identify the active Circle action while it is pending", () => {
+  const component = readFileSync(
+    new URL("../src/components/community/creator-circles.tsx", import.meta.url), "utf8",
+  );
+  const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+
+  assert.match(component, /const isPendingJoin = \(circleId: string\) => busy[\s\S]*?pendingCommand\.circleId === circleId/);
+  assert.match(component, /const isPendingInvitationAction = \(invitationId: string, action: "accept" \| "decline"\) => busy[\s\S]*?pendingCommand\.action === action/);
+  assert.match(component, /aria-busy=\{busy && pendingCommand\?\.operation === "respond_invite"[\s\S]*?pendingCommand\.invitationId === invite\.invitation_id\}/);
+  assert.match(component, /aria-busy=\{isPendingJoin\(circle\.circle_id\)\}/);
+  assert.match(component, /\? "Checking…" : "Accepting…"/);
+  assert.match(component, /\? "Checking…" : "Declining…"/);
+  assert.match(component, /\? "Checking…" : "Requesting…"/);
+  assert.match(component, /Checking whether you joined \$\{circle\.name\}/);
+  assert.match(css, /^\.circle-card\[aria-busy="true"\] \{ border-color: #7052cb; \}$/m);
+  assert.match(css, /^\.community-page \.circle-card\[aria-busy="true"\] \{ border-color: var\(--community-accent\); \}$/m);
 });
 
 test("Circle invitation targets distinguish unavailable, stale, loading, and valid links", () => {
@@ -125,6 +145,37 @@ test("Circle directory and message readers reject inconsistent privacy or redact
       body: "visible content", sent_at: "2026-09-26T00:00:00Z", version: 2, is_redacted: true }],
     error: null,
   }]), circleId, channelId), /not confirmed/);
+});
+
+test("public Circle name search rejects private rows even when they are visible in the owner's directory", async () => {
+  const circle = { circle_id: circleId, name: "Shop Circle", focus: "shop", other_focus: null,
+    purpose: "purpose", visibility: "public", invite_policy: "managers_only",
+    member_count: 1, my_state: "requested", my_role: null, can_join: false };
+  const privateCircle = { ...circle, visibility: "private", my_state: "member", my_role: "owner" };
+  const client = fakeClient([{ data: [circle], error: null }, { data: [privateCircle], error: null }]);
+  assert.deepEqual(await searchPublicCreatorCircles(client, "  ShOp  "), [circle]);
+  await assert.rejects(searchPublicCreatorCircles(client, "shop"), /not confirmed/);
+  await assert.rejects(searchPublicCreatorCircles(client, "a"), /between 2 and 48/);
+  assert.deepEqual(client.calls, [
+    ["search_creator_circles", { p_query: "ShOp", p_limit: 50 }],
+    ["search_creator_circles", { p_query: "shop", p_limit: 50 }],
+  ]);
+});
+
+test("joined Circles preserve exact pagination and reject a pending or unowned membership", async () => {
+  const rows = Array.from({ length: 21 }, (_, index) => ({
+    circle_id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(index + 1).padStart(12, "0")}`,
+    name: "Private room", focus: "shop", other_focus: null, purpose: "purpose", visibility: "private",
+    invite_policy: "managers_only", member_count: 1, my_state: "member", my_role: "owner", can_join: false,
+    joined_at: "2026-11-25T19:42:19.512349+00:00", state: index === 19 ? "closed" : "active",
+  }));
+  const client = fakeClient([{ data: rows, error: null }, { data: [{ ...rows[20], my_state: "requested" }], error: null }]);
+  const page = await listJoinedCreatorCircles(client);
+  assert.equal(page.rows.at(-1).state, "closed");
+  assert.equal(page.rows.length, 20);
+  assert.deepEqual(page.next, { circle_id: rows[19].circle_id, joined_at: rows[19].joined_at });
+  await assert.rejects(listJoinedCreatorCircles(client, page.next), /not confirmed/);
+  assert.deepEqual(client.calls[1][1], { p_before_at: rows[19].joined_at, p_before_id: rows[19].circle_id, p_limit: 21 });
 });
 
 test("member management loads every Circle member within its server capacity", async () => {

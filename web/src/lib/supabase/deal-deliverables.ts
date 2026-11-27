@@ -16,6 +16,7 @@ export type DealDeliverableSubmission = {
 export type DealDeliverableReviewEvent = {
   version: number;
   event: "review_started" | "revision_requested" | "approved";
+  request_id?: string | null;
   feedback: string | null;
   occurred_at: string;
   by_me: boolean;
@@ -40,22 +41,62 @@ export type DealDeliverable = {
   review_history: DealDeliverableReviewEvent[];
 };
 
+export type DealDeliverableSubmissionAttempt = {
+  dealId: string;
+  deliverableId: string;
+  expectedVersion: number;
+  requestId: string;
+  url: string;
+};
+
+export function hasDealDeliverableSubmission(
+  items: readonly DealDeliverable[], attempt: DealDeliverableSubmissionAttempt,
+): boolean {
+  const deliverableId = attempt.deliverableId.toLowerCase();
+  const requestId = attempt.requestId.toLowerCase();
+  const version = attempt.expectedVersion + 1;
+  const url = normalizeHttpsLink(attempt.url);
+  if (!url) return false;
+  const item = items.find((candidate) => candidate.deliverable_id.toLowerCase() === deliverableId);
+  return (item?.current_submitted_by_me === true && item.current_request_id?.toLowerCase() === requestId
+    && item.current_version === version && item.current_url === url)
+    || item?.submission_history.some((submission) =>
+      submission.submitted_by_me && submission.request_id.toLowerCase() === requestId
+      && submission.version === version && submission.url === url) === true;
+}
+
+export function hasDealDeliverableReview(
+  items: readonly DealDeliverable[],
+  attempt: {
+    deliverableId: string; expectedVersion: number; requestId: string;
+    action: "begin" | "revision" | "approve"; feedback?: string;
+  },
+): boolean {
+  const event = attempt.action === "begin" ? "review_started"
+    : attempt.action === "approve" ? "approved" : "revision_requested";
+  const feedback = attempt.action === "revision" ? attempt.feedback ?? null : null;
+  const item = items.find((candidate) =>
+    candidate.deliverable_id.toLowerCase() === attempt.deliverableId.toLowerCase());
+  return item?.review_history.some((review) =>
+    review.request_id?.toLowerCase() === attempt.requestId.toLowerCase()
+    && review.version === attempt.expectedVersion && review.event === event
+    && review.by_me && review.feedback === feedback) === true;
+}
+
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Omit<Database["public"]["Functions"], "list_deal_deliverables" | "submit_deal_deliverable_link" | "begin_deal_deliverable_review" | "request_deal_deliverable_revision" | "approve_deal_deliverable"> & {
+    Functions: Omit<Database["public"]["Functions"], "list_deal_deliverables" | "submit_deal_deliverable_link" | "has_my_deal_deliverable_submission_receipt" | "begin_deal_deliverable_review" | "request_deal_deliverable_revision" | "approve_deal_deliverable"> & {
       list_deal_deliverables: {
         Args: { p_deal_id: string };
         Returns: DealDeliverable[];
       };
       submit_deal_deliverable_link: {
-        Args: {
-          p_deal_id: string;
-          p_deliverable_id: string;
-          p_expected_version: number;
-          p_request_id: string;
-          p_url: string;
-        };
+        Args: ReturnType<typeof submissionParams>;
         Returns: Array<Pick<DealDeliverable, "deliverable_id" | "state" | "current_version">>;
+      };
+      has_my_deal_deliverable_submission_receipt: {
+        Args: ReturnType<typeof submissionParams>;
+        Returns: boolean;
       };
       begin_deal_deliverable_review: {
         Args: {
@@ -115,6 +156,7 @@ function isReviewEvent(value: unknown): value is DealDeliverableReviewEvent {
   return isRecord(value) && Number.isInteger(value.version)
     && Number(value.version) > 0
     && ["review_started", "revision_requested", "approved"].includes(String(value.event))
+    && (value.request_id == null || (typeof value.request_id === "string" && uuid.test(value.request_id)))
     && (value.feedback === null || typeof value.feedback === "string")
     && isTime(value.occurred_at) && typeof value.by_me === "boolean";
 }
@@ -207,27 +249,41 @@ async function mutate(
   return data[0] as Pick<DealDeliverable, "deliverable_id" | "state" | "current_version">;
 }
 
-export function submitDealDeliverableLink(
-  client: SupabaseClient<Database>,
-  attempt: {
-    dealId: string;
-    deliverableId: string;
-    expectedVersion: number;
-    requestId: string;
-    url: string;
-  },
-) {
+function submissionParams(attempt: DealDeliverableSubmissionAttempt) {
   const url = normalizeHttpsLink(attempt.url);
   if (!url) throw new Error("Enter a valid HTTPS link.");
-  return mutate(client, "submit_deal_deliverable_link", {
+  return {
     p_deal_id: attempt.dealId.toLowerCase(),
     p_deliverable_id: attempt.deliverableId.toLowerCase(),
     p_expected_version: attempt.expectedVersion,
     p_request_id: attempt.requestId.toLowerCase(),
     p_url: url,
-  }, attempt.deliverableId, attempt.expectedVersion === 0
-    ? "submitted" : ["replaced_pre_review", "resubmitted"] as const,
-  attempt.expectedVersion, true);
+  };
+}
+
+export function submitDealDeliverableLink(
+  client: SupabaseClient<Database>, attempt: DealDeliverableSubmissionAttempt,
+) {
+  return mutate(client, "submit_deal_deliverable_link", submissionParams(attempt),
+    attempt.deliverableId,
+    attempt.expectedVersion === 0 ? "submitted" : ["replaced_pre_review", "resubmitted"] as const,
+    attempt.expectedVersion, true);
+}
+
+export async function hasDealDeliverableSubmissionReceipt(
+  client: SupabaseClient<Database>, attempt: DealDeliverableSubmissionAttempt,
+): Promise<boolean> {
+  const args = submissionParams(attempt);
+  if (!uuid.test(args.p_deal_id) || !uuid.test(args.p_deliverable_id) || !uuid.test(args.p_request_id)
+      || !Number.isInteger(args.p_expected_version) || args.p_expected_version < 0) {
+    throw new Error("Invalid deliverable action.");
+  }
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("has_my_deal_deliverable_submission_receipt", args);
+  if (error?.code === "PGRST202") return false;
+  if (error) throw error;
+  if (typeof data !== "boolean") throw new Error("The deliverable receipt was not confirmed by the server.");
+  return data;
 }
 
 export function beginDealDeliverableReview(

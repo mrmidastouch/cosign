@@ -1,11 +1,13 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { roleNavigationDestinations, type RoleNavigationLabel, type RoleNavigationRole } from "@/lib/role-navigation";
 
 type Destination = {
   label: RoleNavigationLabel;
   href?: string;
   icon: ReactNode;
+  locked?: boolean;
+  available: boolean;
 };
 
 const icons: Record<string, ReactNode> = {
@@ -19,6 +21,7 @@ const icons: Record<string, ReactNode> = {
   Creators: <><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8a3 3 0 1 1 0 6M18 16a4 4 0 0 1 3 4"/></>,
   Contracts: <><path d="M6 2h9l4 4v16H6zM15 2v5h4M9 12h7M9 16h7"/></>,
   Inbox: <><path d="M4 5h16v14H4zM4 14h5l2 3h2l2-3h5"/></>,
+  Team: <><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8a3 3 0 1 1 0 6M18 16a4 4 0 0 1 3 4"/></>,
 };
 
 function Icon({ label }: { label: string }) {
@@ -28,45 +31,82 @@ function Icon({ label }: { label: string }) {
   </svg>;
 }
 
-export function DeskNavigation({ role, current, ready = {}, workspaceId }: {
+export function DeskNavigation({ role, current, ready = {}, workspaceId, showIdentity = false,
+  showWordmark = false, identityName }: {
   role: RoleNavigationRole;
   current: string;
   ready?: Record<string, boolean>;
   workspaceId?: string;
+  showIdentity?: boolean;
+  showWordmark?: boolean;
+  identityName?: string;
 }) {
   const brandDeskHref = workspaceId
     ? `/app/brand/desk?workspace=${encodeURIComponent(workspaceId)}`
     : "/app/brand/desk";
   const workspaceQuery = workspaceId ? `?workspace=${encodeURIComponent(workspaceId)}` : "";
   const creatorHrefs: Partial<Record<RoleNavigationLabel, string>> = {
-    Desk: ready.Desk ? "/app/creator/desk" : undefined,
-    Board: ready.Board ? "/board" : undefined,
-    Community: ready.Community ? "/app/creator/community" : undefined,
-    Deals: ready.Deals ? "/deals" : undefined,
+    Desk: "/app/creator/desk",
+    Board: "/board",
+    Community: "/app/creator/community",
+    Deals: "/deals",
+    // Keep training locked, but let people open its status page so tapping the
+    // padlock explains why the lessons and quizzes are not available yet.
     Training: "/app/creator/training",
     Office: "/app/creator/office",
   };
   const brandHrefs: Partial<Record<RoleNavigationLabel, string>> = {
-    Desk: ready.Desk ? brandDeskHref : undefined,
-    Campaigns: ready.Campaigns ? `/brand/campaigns${workspaceQuery}` : undefined,
-    Creators: ready.Creators ? `/brand/creators${workspaceQuery}` : undefined,
-    Contracts: ready.Contracts ? `/brand/contracts${workspaceQuery}` : undefined,
-    Inbox: ready.Inbox ? `/brand/inbox${workspaceQuery}` : undefined,
+    Desk: brandDeskHref,
+    Campaigns: `/brand/campaigns${workspaceQuery}`,
+    Creators: `/brand/creators${workspaceQuery}`,
+    Contracts: `/brand/contracts${workspaceQuery}`,
+    Inbox: `/brand/inbox${workspaceQuery}`,
+    // Team access is part of every Brand workspace. Do not let a page-specific
+    // readiness map make this shared destination disappear on sibling routes.
+    Team: `/app/brand/team${workspaceQuery}`,
   };
-  const destinations: Destination[] = roleNavigationDestinations[role].map((label) => ({
+  const destinations = roleNavigationDestinations[role].map((label) => ({
     label,
     href: role === "creator" ? creatorHrefs[label] : brandHrefs[label],
     icon: icons[label],
+    locked: role === "creator" && label === "Training",
+    // Keep the rail geometry and destinations stable across pages. A route can
+    // disable its own destination explicitly, but an omitted readiness flag
+    // must not make that shared navigation item disappear.
+    available: ready[label] !== false,
   }));
-  return <nav className={`desk-nav desk-nav--${role}`} aria-label={`${role === "creator" ? "Creator" : "Brand"} navigation`}>
+  const roleName = role === "creator" ? "Creator" : "Brand";
+
+  return <nav className={`desk-nav desk-nav--${role}${showWordmark ? " desk-nav--wordmark" : ""}`}
+    style={{ "--desk-nav-columns": destinations.length } as CSSProperties}
+    aria-label={`${roleName} navigation`}>
+    {showWordmark && <div className="desk-nav__identity desk-nav__identity--wordmark" aria-hidden="true">
+      <img src="/cosign-wordmark-aligned.png" alt="" />
+    </div>}
+    {(role === "creator" || showIdentity) && <div className="desk-nav__identity desk-nav__identity--creator" aria-hidden="true">
+      <span className="desk-nav__identity-copy"><strong>{identityName?.trim() || "Creator"}</strong></span>
+    </div>}
+    {role === "brand" && identityName?.trim() && <div className="desk-nav__identity desk-nav__identity--brand"
+      title={identityName.trim()}>
+      <strong>{identityName.trim()}</strong>
+    </div>}
     {destinations.map((destination) => {
       const isCurrent = current === destination.label;
-      const content = <><Icon label={destination.label}/><span>{destination.label}</span></>;
-      return destination.href
-        ? <Link key={destination.label} className={`desk-nav__item${isCurrent ? " is-current" : ""}`}
-          href={destination.href} aria-current={isCurrent ? "page" : undefined}>{content}</Link>
-        : <span key={destination.label} className="desk-nav__item is-disabled" aria-disabled="true"
+      const content = <><Icon label={destination.label}/><span className="desk-nav__label">{destination.label}{destination.locked && <svg className="desk-nav__lock" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.25" y="7" width="9.5" height="7" rx="1.5"/><path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2"/></svg>}</span></>;
+      const className = `desk-nav__item${isCurrent ? " is-current" : ""}${destination.locked ? " desk-nav__item--locked" : ""}`;
+      if (!destination.available) {
+        return <span key={destination.label} className={`${className} is-disabled`}
+          aria-current={isCurrent ? "page" : undefined} aria-disabled="true"
           title={`${destination.label} is not available yet`}>{content}</span>;
+      }
+      if (destination.locked) {
+        return <Link key={destination.label} href={destination.href!} className={className}
+          aria-current={isCurrent ? "page" : undefined}
+          aria-label="Training, locked for now. Open for details."
+          title="Video lessons and quizzes are being planned">{content}</Link>;
+      }
+      return <Link key={destination.label} className={`desk-nav__item${isCurrent ? " is-current" : ""}`}
+        href={destination.href!} aria-current={isCurrent ? "page" : undefined}>{content}</Link>;
     })}
   </nav>;
 }

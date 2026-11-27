@@ -3,6 +3,7 @@ import { getOptionalSiteOrigin } from "./site-origin.mjs";
 
 export const PUBLIC_SITE_PATHS = [
   { path: "/", priority: 1, changeFrequency: "monthly" },
+  { path: "/campaigns", priority: 0.9, changeFrequency: "daily" },
   { path: "/creators", priority: 0.8, changeFrequency: "monthly" },
   { path: "/brands", priority: 0.8, changeFrequency: "monthly" },
   { path: "/how-it-works", priority: 0.8, changeFrequency: "monthly" },

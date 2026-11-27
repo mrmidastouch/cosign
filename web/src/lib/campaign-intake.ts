@@ -24,6 +24,18 @@ export function applicationsOpen(
   return Number.isFinite(deadline) && deadline > now.getTime();
 }
 
+export function campaignApplicationEntry(
+  open: boolean,
+  signedIn: boolean,
+  creatorReady: boolean,
+  creatorDraft: boolean,
+): "unavailable" | "signin" | "setup" | "application" | "workspace" {
+  if (!open && (!signedIn || creatorDraft)) return "unavailable";
+  if (!signedIn) return "signin";
+  if (creatorDraft) return "setup";
+  return creatorReady ? "application" : "workspace";
+}
+
 export function futureApplicationDeadline(
   closesAt: string | null,
   now = new Date(),

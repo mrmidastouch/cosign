@@ -8,6 +8,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 const route = readFileSync(path.join(repoRoot, "web/src/app/staff/page.tsx"), "utf8");
 const screen = readFileSync(path.join(repoRoot, "web/src/components/staff/staff-operator-console.tsx"), "utf8");
 const styles = readFileSync(path.join(repoRoot, "web/src/app/globals.css"), "utf8");
+const moduleStyles = readFileSync(path.join(repoRoot, "web/src/components/staff/staff-workspace.module.css"), "utf8");
 
 function cssVariables(rule) {
   return Object.fromEntries([...rule.matchAll(/--([\w-]+):\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)/gi)]
@@ -34,6 +35,13 @@ function requiredRule(selector) {
   return rule[1];
 }
 
+function requiredModuleRule(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const rule = moduleStyles.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
+  assert.ok(rule, `${selector} module styles should exist`);
+  return rule[1];
+}
+
 test("Staff console is private, default-off, and fails closed for other roles", () => {
   assert.match(route, /robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/);
   assert.match(route, /NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH !== "true"\) notFound\(\)/);
@@ -47,15 +55,15 @@ test("Staff console only links to independently permission-checked queues", () =
   assert.match(screen, /href="\/app\/brand\/desk"/);
   assert.match(screen, /href="\/staff\/reports"/);
   assert.match(screen, /href="\/staff\/support"/);
-  assert.match(screen, /Permission checked on open/);
-  assert.match(screen, /provides navigation only; it does not grant access to records/);
+  assert.match(screen, /Requires report-review access and MFA/);
+  assert.match(screen, /Sensitive views check explicit access and MFA/);
   assert.doesNotMatch(screen, /listCreatorSafetyReports|listSupportTickets|transitionCreatorSafetyReport/);
 });
 
 test("Support queue link stays hidden while that operator surface is gated", () => {
   assert.match(route, /supportQueueEnabled=\{supportTicketsPreviewReady\(\)\}/);
   assert.match(screen, /supportQueueEnabled\s*\n\s*\? <article/);
-  assert.match(screen, /The support queue stays closed until its backend and operator access are ready/);
+  assert.match(screen, /supportQueueEnabled\s*\? <article[^>]*>[\s\S]*?href="\/staff\/support"[\s\S]*?: <article className="staff-console__card staff-console__card--disabled">\s*<h3>Support tickets<\/h3>\s*<p>Not available yet\.<\/p>\s*<\/article>/);
 });
 
 test("Staff console switch controls meet the 44px target and retain visible keyboard focus", () => {
@@ -64,20 +72,19 @@ test("Staff console switch controls meet the 44px target and retain visible keyb
 });
 
 test("Staff switch and status labels keep AA contrast in light and dark themes", () => {
-  const lightTokens = {
-    ...cssVariables(requiredRule(":root")),
-    ...cssVariables(requiredRule(".role-desk")),
-  };
-  const darkTokens = {
-    ...lightTokens,
-    ...cssVariables(requiredRule(".role-desk--dark")),
-  };
-  for (const [appearance, tokens] of [["light", lightTokens], ["dark", darkTokens]]) {
-    assert.ok(contrastRatio(tokens.muted, tokens["desk-card-surface"]) >= 4.5,
-      `${appearance} workspace switch text should meet AA`);
-    assert.ok(contrastRatio(tokens.muted, tokens["desk-subtle-surface"]) >= 4.5,
-      `${appearance} console status should meet AA`);
+  const themes = [
+    ["light", requiredModuleRule(".console")],
+    ["dark", requiredModuleRule(".console:global(.role-desk--dark)")],
+    ["system dark", moduleStyles.match(
+      /@media \(prefers-color-scheme: dark\)\s*\{\s*\.console:global\(\.role-desk--system\)\s*\{([^}]*)\}/,
+    )?.[1] ?? ""],
+  ];
+  for (const [appearance, rule] of themes) {
+    const tokens = cssVariables(rule);
+    assert.ok(tokens["ops-muted"] && tokens["ops-soft"], `${appearance} Staff palette is defined`);
+    assert.ok(contrastRatio(tokens["ops-muted"], tokens["ops-soft"]) >= 4.5,
+      `${appearance} workspace switch and status text should meet AA`);
   }
-  assert.match(styles, /\.staff-workspace__switch a \{[^}]*color: var\(--muted\)/);
-  assert.match(styles, /\.staff-console__card \.staff-console__status \{[^}]*color: var\(--muted\)/);
+  assert.match(moduleStyles, /\.console :global\(\.staff-workspace__switch a\)\s*\{[^}]*color:\s*var\(--ops-muted\)/);
+  assert.match(moduleStyles, /\.console :global\(\.staff-console__card p\)\s*\{[^}]*color:\s*var\(--ops-muted\)/);
 });

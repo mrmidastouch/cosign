@@ -20,10 +20,10 @@ test("shared analytics route is private and only reads consent for accepted frie
 
 test("friend profiles link to a consent-aware state and never invent metric values", () => {
   assert.match(profile, /\/analytics`}>\s*View shared analytics/);
-  assert.match(screen, /Only analytics this Creator explicitly shares with you can appear here\./);
-  assert.match(screen, /sharing permission is off\. No analytics are shown\./);
-  assert.match(screen, /verified provider source to display metrics yet/);
-  assert.match(screen, /Campaign, deal, payment, and connected-account details stay private\./);
+  assert.match(screen, /Only metrics this Creator shares can appear here\./);
+  assert.match(screen, /This Creator hasn’t shared analytics with you\./);
+  assert.match(screen, /Sharing is on, but no verified provider data is connected\./);
+  assert.match(screen, /Campaigns, deals, payments, and connected accounts stay private\./);
   assert.match(screen, /href=\{analyticsHref\}>Reload sharing permission/);
   assert.match(screen, /state === "sharing_error"/);
   assert.match(css, /\.community-shared-analytics__state\s*\{[^}]*background:\s*var\(--desk-subtle-surface\)/);
@@ -32,7 +32,11 @@ test("friend profiles link to a consent-aware state and never invent metric valu
 test("native profile exposes the same shared analytics states", () => {
   assert.match(native, /CreatorFriendSharedAnalyticsView\(profileID: profile\.profile_id\)/);
   assert.match(native, /sharing\.shared_with_me/);
-  assert.match(native, /Verified metrics aren’t connected yet\./);
-  assert.match(native, /This Creator’s sharing permission is off\. No analytics are shown\./);
-  assert.match(native, /Campaign, deal, payment, and connected-account details stay private\./);
+  assert.match(native, /Text\("Shared with you"\)/);
+  assert.match(native, /No verified metrics yet/);
+  assert.match(native, /No verified metrics are available to show yet\./);
+  assert.match(native, /This Creator hasn’t shared analytics with you\./);
+  assert.match(native, /Only accepted friends can view this page\. No metrics are shown\./);
+  assert.match(native, /Only metrics this Creator shares can appear here\./);
+  assert.match(native, /Campaigns, deals, payments, and connected accounts stay private\./);
 });

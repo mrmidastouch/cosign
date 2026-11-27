@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CreatorDeals } from "@/components/deals/creator-deals";
+import { ProductAnalyticsProvider } from "@/components/analytics/product-analytics-provider";
 import {
   creatorDealsPreviewReady, creatorRoomPreviewReady, dealChatPreviewReady,
   creatorNotificationsPreviewReady, creatorDealWorkspacePreviewReady,
@@ -21,10 +22,13 @@ export default async function CreatorDealsPage() {
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const resume = await loadCreatorOnboardingResume(client);
   if (resume.kind !== "creator_ready") notFound();
-  return <CreatorDeals appearance={appearance} chatReady={dealChatPreviewReady()}
-    roomReady={creatorRoomPreviewReady()}
-    notificationsReady={creatorNotificationsPreviewReady()}
-    workspaceReady={creatorDealWorkspacePreviewReady()}
-    deskReady={creatorDeskPreviewReady()} boardReady={boardPreviewReady()}
-    communityReady={creatorCommunityPreviewReady()} />;
+  return <ProductAnalyticsProvider userId={data.user.id} role="creator">
+    <CreatorDeals key={data.user.id} appearance={appearance} userId={data.user.id} identityName={resume.displayName}
+      chatReady={dealChatPreviewReady()}
+      roomReady={creatorRoomPreviewReady()}
+      notificationsReady={creatorNotificationsPreviewReady()}
+      workspaceReady={creatorDealWorkspacePreviewReady()}
+      deskReady={creatorDeskPreviewReady()} boardReady={boardPreviewReady()}
+      communityReady={creatorCommunityPreviewReady()} />
+  </ProductAnalyticsProvider>;
 }

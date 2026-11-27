@@ -11,6 +11,7 @@ import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inb
 import { loadAppearance, type Appearance } from "@/lib/supabase/appearance";
 import { notificationPreferencesBackHref } from "@/lib/notification-preferences-route";
 import { requireAccountSection } from "@/lib/supabase/require-account-section";
+import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -41,12 +42,12 @@ export default async function NotificationPreferencesPage({
   const appearance: Appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const backHref = notificationPreferencesBackHref(role,
     typeof workspace === "string" ? workspace : undefined);
-  return <main className={`notification-preferences-page notification-preferences-page--${appearance}`}>
-    <div className="notification-preferences-page__inner">
-      <Link className="notification-preferences-page__back" href={backHref}>
+  return <main className={`notification-preferences-page notification-preferences-page--${appearance} ${styles.page}`}>
+    <div className={`notification-preferences-page__inner ${styles.inner}`}>
+      <Link className={`notification-preferences-page__back ${styles.back}`} href={backHref}>
         ‹&nbsp; Back to notifications
       </Link>
-      <NotificationPreferencesSettings role={role}/>
+      <NotificationPreferencesSettings key={`${user.id}:${role}`} role={role} expectedUserId={user.id}/>
     </div>
   </main>;
 }

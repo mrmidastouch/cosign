@@ -50,6 +50,7 @@ test("the configured site origin yields absolute public-only sitemap URLs", () =
     assert.deepEqual(sitemap.map(({ url }) => url),
       PUBLIC_SITE_PATHS.map(({ path }) => new URL(path, "https://cosign.example").toString()));
     assert.ok(sitemap.every(({ url }) => url.startsWith("https://cosign.example/")));
+    assert.ok(sitemap.some(({ url }) => new URL(url).pathname === "/campaigns"));
     assert.equal(sitemap.some(({ url }) => PRIVATE_CRAWL_PATHS.some((path) =>
       new URL(url).pathname.startsWith(path))), false);
     assert.equal(sitemap.some(({ url }) => new URL(url).pathname === "/contact"), false);
@@ -81,6 +82,26 @@ test("a configured but invalid site origin fails closed", () => {
     process.env.COSIGN_SITE_ORIGIN = "http://cosign.example";
     process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "production";
     assert.throws(getPublicMetadataBase, /trusted HTTPS origin/);
+  } finally {
+    if (previousOrigin === undefined) delete process.env.COSIGN_SITE_ORIGIN;
+    else process.env.COSIGN_SITE_ORIGIN = previousOrigin;
+    if (previousEnvironment === undefined) delete process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV;
+    else process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = previousEnvironment;
+  }
+});
+
+test("published profile metadata identifies the profile in canonical and sharing URLs", () => {
+  const previousOrigin = process.env.COSIGN_SITE_ORIGIN;
+  const previousEnvironment = process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV;
+  try {
+    process.env.COSIGN_SITE_ORIGIN = "https://cosign.example";
+    process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "production";
+    const metadata = createPublicMetadata("Creator QA | Cosign", "Creator portfolio.", "/profiles/creator_qa");
+    assert.equal(metadata.alternates.canonical.href, "https://cosign.example/profiles/creator_qa");
+    assert.equal(metadata.openGraph.url.href, metadata.alternates.canonical.href);
+    assert.equal(metadata.openGraph.title, "Creator QA | Cosign");
+    assert.equal(metadata.openGraph.description, "Creator portfolio.");
+    assert.equal(metadata.twitter.title, "Creator QA | Cosign");
   } finally {
     if (previousOrigin === undefined) delete process.env.COSIGN_SITE_ORIGIN;
     else process.env.COSIGN_SITE_ORIGIN = previousOrigin;

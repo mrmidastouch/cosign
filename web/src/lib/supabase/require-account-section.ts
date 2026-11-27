@@ -4,11 +4,12 @@ import type { CosignWorkspaceSection } from "./account-role";
 import { accountRoleAllowsSection } from "./account-role";
 import { loadAccountSignupIdentities } from "./onboarding";
 import { redirectToSignIn } from "./redirect-to-sign-in";
+import { getRequestAuthResponse } from "./request-scope";
 import { createServerSupabaseClient } from "./server";
 
 export async function requireAccountSection(section: CosignWorkspaceSection) {
   const client = await createServerSupabaseClient();
-  const { data, error } = await client.auth.getUser();
+  const { data, error } = await getRequestAuthResponse(client);
   if (error || !data.user) return redirectToSignIn();
 
   const identities = await loadAccountSignupIdentities(client);

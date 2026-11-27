@@ -15,6 +15,22 @@ export type CreatorDealWorkspaceImage = {
   storage_path: string;
 };
 
+export type CreatorDealWorkspaceUGCDetails = {
+  posting_model: string | null;
+  required_platform: string | null;
+  usage_terms: string | null;
+  revision_rounds: number | null;
+  creator_account_setup: "new_account" | "existing_account" | null;
+  follower_minimum: number | null;
+  account_age_minimum: "none" | "3_months" | "6_months" | "1_year" | null;
+};
+
+type CreatorDealWorkspaceShopDetails = Pick<Database["public"]["Tables"]["campaign_shop_details"]["Row"],
+  "product_name" | "shop_product_url" | "product_video_url">;
+
+type CreatorDealWorkspaceMetaAdsDetails = Pick<Database["public"]["Tables"]["campaign_meta_ads_details"]["Row"],
+  "creative_scope" | "planned_ad_budget_minor" | "ad_budget_currency_code" | "usage_terms">;
+
 export type CreatorDealWorkspace = {
   deal_id: string;
   campaign_id: string;
@@ -38,6 +54,14 @@ export type CreatorDealWorkspace = {
   due_at: string | null;
   examples: CreatorDealWorkspaceExample[];
   shop_images: CreatorDealWorkspaceImage[];
+  ugc_details?: CreatorDealWorkspaceUGCDetails | null;
+  flat_pay_minor?: number | null;
+  currency_code?: string | null;
+  commission_terms?: string | null;
+  product_terms?: string | null;
+  reimbursement_terms?: string | null;
+  shop_details?: CreatorDealWorkspaceShopDetails | null;
+  meta_ads_details?: CreatorDealWorkspaceMetaAdsDetails | null;
 };
 
 export type CreatorDealWorkspaceMedia = {
@@ -72,6 +96,10 @@ function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === "string";
 }
 
+function isNullableMinorAmount(value: unknown): boolean {
+  return value === null || (typeof value === "number" && Number.isSafeInteger(value) && value >= 0);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -85,6 +113,34 @@ function isExample(value: unknown): value is CreatorDealWorkspaceExample {
 function isShopImage(value: unknown): value is CreatorDealWorkspaceImage {
   return isRecord(value) && Number.isInteger(value.position) &&
     Number(value.position) >= 1 && typeof value.storage_path === "string";
+}
+
+function isUGCDetails(value: unknown): value is CreatorDealWorkspaceUGCDetails | null | undefined {
+  if (value === undefined || value === null) return true;
+  if (!isRecord(value)) return false;
+  const setup = value.creator_account_setup;
+  const age = value.account_age_minimum;
+  const followers = value.follower_minimum;
+  return isNullableString(value.posting_model) &&
+    isNullableString(value.required_platform) &&
+    isNullableString(value.usage_terms) &&
+    (value.revision_rounds === null || Number.isInteger(value.revision_rounds)) &&
+    (setup === null || setup === "new_account" || setup === "existing_account") &&
+    (followers === null || (Number.isSafeInteger(followers) && Number(followers) >= 0 &&
+      Number(followers) <= 100_000_000)) &&
+    (age === null || age === "none" || age === "3_months" || age === "6_months" || age === "1_year") &&
+    !(setup === "new_account" && age !== null);
+}
+
+function isShopDetails(value: unknown): boolean {
+  return value == null || (isRecord(value) && isNullableString(value.product_name)
+    && isNullableString(value.shop_product_url) && isNullableString(value.product_video_url));
+}
+
+function isMetaAdsDetails(value: unknown): boolean {
+  return value == null || (isRecord(value) && isNullableString(value.creative_scope)
+    && isNullableString(value.usage_terms) && isNullableMinorAmount(value.planned_ad_budget_minor)
+    && isNullableString(value.ad_budget_currency_code));
 }
 
 function isDeliverableItem(value: unknown): value is CampaignDeliverableItem {
@@ -119,6 +175,14 @@ function isWorkspace(value: unknown, dealId: string): value is CreatorDealWorksp
     isRequiredAccountPlatformArray(value.required_two_account_platforms ?? []) &&
     isNullableString(value.rights_summary) &&
     isNullableString(value.account_requirements) &&
+    isUGCDetails(value.ugc_details) &&
+    isNullableMinorAmount(value.flat_pay_minor ?? null) &&
+    isNullableString(value.currency_code ?? null) &&
+    isNullableString(value.commission_terms ?? null) &&
+    isNullableString(value.product_terms ?? null) &&
+    isNullableString(value.reimbursement_terms ?? null) &&
+    isShopDetails(value.shop_details) && (value.shop_details == null || value.campaign_type === "tiktok_shop") &&
+    isMetaAdsDetails(value.meta_ads_details) && (value.meta_ads_details == null || value.campaign_type === "meta_ads") &&
     isNullableString(value.due_at) &&
     (value.due_at === null || Number.isFinite(Date.parse(String(value.due_at)))) &&
     Array.isArray(value.examples) && value.examples.every(isExample) &&
@@ -134,6 +198,7 @@ export async function getCreatorDealWorkspace(
   const { data, error } = await pendingClient.rpc("get_creator_deal_workspace", {
     p_deal_id: normalizedId,
   });
+  if (error?.code === "42501" && error.message === "creator_deal_unavailable") return null;
   if (error) throw error;
   if (!Array.isArray(data) || data.length > 1) {
     throw new Error("Deal workspace was not confirmed by the server.");

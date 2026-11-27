@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BrandContracts } from "@/components/brand/brand-contracts";
+import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
+import contractStyles from "@/components/brand/brand-contracts.module.css";
 import {
   brandCampaignPreviewReady, brandContractsPreviewReady,
   brandBillingPreviewReady, brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
@@ -16,10 +18,11 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export default async function BrandContractsPage({
   searchParams,
-}: { searchParams: Promise<{ workspace?: string }> }) {
+}: { searchParams: Promise<{ workspace?: string; deal?: string }> }) {
   if (!brandContractsPreviewReady()) notFound();
-  const { workspace } = await searchParams;
-  if (workspace && !uuid.test(workspace)) notFound();
+  const { workspace, deal } = await searchParams;
+  if ((workspace && !uuid.test(workspace)) || (deal && !uuid.test(deal))
+      || (deal && !workspace)) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/");
@@ -27,9 +30,9 @@ export default async function BrandContractsPage({
   if (workspaces.length === 0) notFound();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   if (!workspace && workspaces.length > 1) {
-    return <main className={`role-desk role-desk--brand role-desk--${appearance} brand-contracts__chooser`}>
-      <h1>Choose a Brand workspace</h1>
-      <p>Select the workspace whose contract drafts you want to manage.</p>
+    return <main className={`role-desk role-desk--brand role-desk--${appearance} brand-contracts__chooser ${contractStyles.chooser}`}>
+      <WorkspacePageHeading className="workspace-page-heading--flush" eyebrow="Brand workspace" title="Choose a Brand workspace"
+        description="Select the workspace whose contract drafts you want to manage."/>
       <ul>{workspaces.map((option) => <li key={option.id}>
         <a href={`/brand/contracts?workspace=${encodeURIComponent(option.id)}`}>
           {option.name}
@@ -41,7 +44,8 @@ export default async function BrandContractsPage({
     ? workspaces.find((option) => option.id === workspace.toLowerCase())
     : workspaces[0];
   if (!selected) notFound();
-  return <BrandContracts workspaceId={selected.id} brandName={selected.name}
+  return <BrandContracts key={selected.id} workspaceId={selected.id} userId={data.user.id} brandName={selected.name}
+    initialDealId={deal?.toLowerCase()}
     campaignsReady={brandCampaignPreviewReady()}
     creatorsReady={brandCreatorDiscoveryPreviewReady()}
     inboxReady={brandInboxPreviewReady()}

@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BrandProfileEditor, ProfileEditorLoadFailure } from "@/components/profile/profile-editor";
-import { appearanceSettingsPreviewReady, brandBillingPreviewReady, brandDeskPreviewReady, passwordRecoveryPreviewReady, supportTicketsPreviewReady } from "@/lib/onboarding-preview-gate";
+import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
+import {
+  appearanceSettingsPreviewReady, brandBillingPreviewReady, brandCampaignPreviewReady,
+  brandContractsPreviewReady, brandCreatorDiscoveryPreviewReady, brandDeskPreviewReady,
+  brandInboxPreviewReady, passwordRecoveryReady, supportTicketsPreviewReady,
+} from "@/lib/onboarding-preview-gate";
 import { createProfileMediaPreviewUrl } from "@/lib/supabase/profile-media";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
@@ -10,6 +15,7 @@ import { loadMyBrandProfileForEdit } from "@/lib/supabase/profile-editor";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { profileEditorRetryPath } from "@/lib/profile-editor-route";
 import { getOptionalSiteOrigin } from "@/lib/site-origin";
+import layout from "@/components/profile/profile-editor.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -17,14 +23,26 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 type PageProps = { searchParams: Promise<{ workspace?: string }> };
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+function brandNavigationReady() {
+  return {
+    Desk: brandDeskPreviewReady(),
+    Campaigns: brandCampaignPreviewReady(),
+    Creators: brandCreatorDiscoveryPreviewReady(),
+    Contracts: brandContractsPreviewReady(),
+    Inbox: brandInboxPreviewReady(),
+    Team: true,
+  };
+}
+
 export default async function BrandProfileEditPage({ searchParams }: PageProps) {
   if (!brandDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError || !auth.user) await redirectToSignIn();
+  const expectedUserId = auth.user!.id;
   let recoverySiteOrigin: string | null = null;
   try { recoverySiteOrigin = getOptionalSiteOrigin(); } catch { /* Keep the recovery action unavailable for invalid origins. */ }
-  const recoveryReady = passwordRecoveryPreviewReady() && recoverySiteOrigin !== null;
+  const recoveryReady = passwordRecoveryReady() && recoverySiteOrigin !== null;
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const { workspace } = await searchParams;
   if (workspace && !uuid.test(workspace)) notFound();
@@ -38,16 +56,17 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
       retryHref={profileEditorRetryPath("brand", workspace)} appearance={appearance}/>;
   }
   if (resume.kind === "choose_brand_workspace") {
-    return <main className="desk-workspace-chooser">
-      <p className="role-desk__eyebrow">Brand settings</p>
-      <h1>Choose a Brand workspace</h1>
-      <p>Select the profile you want to edit.</p>
+    return <div className={`role-desk role-desk--brand role-desk--${appearance} profile-editor-page profile-editor-page--${appearance} ${layout.shell}`}>
+      <main className={`desk-workspace-chooser ${layout.chooser}`}>
+      <WorkspacePageHeading className="workspace-page-heading--flush" eyebrow="Brand profile" title="Choose a Brand workspace"
+        description="Select the profile you want to edit."/>
       <ul>{resume.workspaces.map((option) => <li key={option.workspaceId}>
         <a href={`/app/brand/profile/edit?workspace=${encodeURIComponent(option.workspaceId)}`}>
           <strong>{option.brandName}</strong><span>@{option.handle}</span>
         </a>
       </li>)}</ul>
-    </main>;
+      </main>
+    </div>;
   }
   if (resume.kind !== "brand_ready") notFound();
 
@@ -56,8 +75,10 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
     const avatarUrl = profile.avatar_path
       ? await createProfileMediaPreviewUrl(client, profile.avatar_path).catch(() => null)
       : null;
-    return <BrandProfileEditor initial={profile} initialAvatarUrl={avatarUrl}
-      workspaceId={resume.workspaceId} appearance={appearance}
+    return <BrandProfileEditor key={`${expectedUserId}:${resume.workspaceId}:${profile.profile_id}`}
+      expectedUserId={expectedUserId} initial={profile} initialAvatarUrl={avatarUrl}
+      workspaceId={resume.workspaceId} workspaceName={resume.brandName}
+      navigationReady={brandNavigationReady()} appearance={appearance}
       appearanceHref={appearanceSettingsPreviewReady()
         ? `/settings/appearance?role=brand&workspace=${encodeURIComponent(resume.workspaceId)}&from=profile`
         : undefined}
@@ -68,6 +89,7 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
     return <ProfileEditorLoadFailure role="brand"
       backHref={`/app/brand/desk?workspace=${encodeURIComponent(resume.workspaceId)}`}
       retryHref={profileEditorRetryPath("brand", resume.workspaceId)}
-      appearance={appearance}/>;
+      appearance={appearance} workspaceId={resume.workspaceId} workspaceName={resume.brandName}
+      navigationReady={brandNavigationReady()}/>;
   }
 }

@@ -5,8 +5,21 @@ export type NotificationRole = "creator" | "brand";
 export type NotificationEvent =
   | "private_message" | "campaign_announcement"
   | "campaign_room_message" | "application_accepted" | "new_application"
+  | "brand_outreach" | "campaign_outreach_response"
+  | "contract_withdrawn_prestart"
+  | "application_under_review"
+  | "application_passed"
+  | "application_withdrawn"
+  | "completion_submitted"
+  | "completion_approved"
+  | "completion_disputed" | "dispute_response_received" | "dispute_resolved"
+  | "friend_request" | "friend_accepted"
+  | "support_ticket_reply"
   | "deliverable_submitted" | "revision_requested" | "deliverable_approved"
-  | "creator_friend_message" | "circle_invite";
+  | "creator_friend_message" | "circle_invite" | "contract_for_review"
+  | "circle_mention" | "circle_join_request" | "circle_join_approved" | "circle_join_declined"
+  | "campaign_post_linked" | "creator_payout_paid" | "creator_payout_failed" | "payment_available"
+  | "creator_contract_signed" | "campaign_due_soon" | "campaign_deadline";
 export type InAppNotification = {
   notification_id: string;
   event_type: NotificationEvent;
@@ -22,6 +35,58 @@ export type NotificationPage = {
   notifications: InAppNotification[];
   nextCursor: NotificationCursor | null;
 };
+
+/**
+ * Apply freshly authorized rows while keeping confirmed read timestamps.
+ * Notification read state is monotonic: an older in-flight fetch must not
+ * make an item unread again after the user has marked it read locally.
+ */
+export function mergeNotificationPageRows(
+  previous: InAppNotification[], refreshed: InAppNotification[],
+): InAppNotification[] {
+  const previousByID = new Map(previous.map((row) => [row.notification_id, row]));
+  return refreshed.map((row) => {
+    const prior = previousByID.get(row.notification_id);
+    return prior?.read_at && !row.read_at
+      ? { ...row, read_at: prior.read_at }
+      : row;
+  });
+}
+
+const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * Subscribe to owner-scoped notification invalidations. The event carries no
+ * notification content; clients must refetch through the owner-authorized RPCs
+ * below. RLS on realtime.messages binds this private topic to auth.uid().
+ */
+export function subscribeToMyNotificationChanges(
+  client: SupabaseClient<Database>,
+  userId: string,
+  onChange: () => void,
+  onReconnect?: () => void,
+  onSubscribed?: () => void,
+): () => void {
+  if (!uuidPattern.test(userId)) throw new Error("Invalid notification owner.");
+  const channel = client.channel(`user:${userId.toLowerCase()}:notifications`, {
+    config: { private: true },
+  });
+  channel.on("broadcast", { event: "notifications_changed" }, onChange);
+  let connected = false;
+  channel.subscribe((status) => {
+    if (status === "SUBSCRIBED") {
+      if (connected) onReconnect?.();
+      else onSubscribed?.();
+      connected = true;
+    }
+  });
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    void client.removeChannel(channel);
+  };
+}
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
@@ -48,15 +113,33 @@ type PendingDatabase = Omit<Database, "public"> & {
 };
 
 const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
-const uuidPattern = new RegExp(`^${uuid}$`, "i");
 const creatorPrivatePath = new RegExp(`^/deals/(${uuid})/messages$`, "i");
+const creatorDealPath = new RegExp(`^/deals/(${uuid})$`, "i");
+const creatorContractPath = new RegExp(`^/deals/(${uuid})#deal-agreement$`, "i");
+const brandContractPath = new RegExp(
+  `^/brand/contracts\\?workspace=(${uuid})&deal=(${uuid})$`, "i"
+);
 const creatorRoomPath = new RegExp(`^/deals/(${uuid})/room$`, "i");
+const creatorDealsListPath = /^\/deals$/;
 const creatorFriendMessagePath = new RegExp(
   `^/app/creator/community/friends/(${uuid})/messages$`, "i"
 );
 const creatorCircleInvitePath = new RegExp(
   `^/app/creator/community\\?circleInvite=(${uuid})$`, "i"
 );
+const creatorCommunityPath = "/app/creator/community";
+const creatorWalletPath = "/app/creator/office/wallet";
+const creatorCirclePath = new RegExp(`^${creatorCommunityPath}\\?circle=(${uuid})$`, "i");
+const creatorCircleMentionPath = new RegExp(
+  `^${creatorCommunityPath}\\?circle=(${uuid})&channel=(${uuid})&message=(${uuid})$`, "i"
+);
+const creatorFriendActionPath = new RegExp(
+  `^/app/creator/community\\?friendBucket=(incoming|friends)&connection=(${uuid})&event=(${uuid})$`, "i"
+);
+const creatorApplicationReviewPath = new RegExp(
+  `^/board/campaigns/(${uuid})\\?version=([1-9]\\d*)$`, "i"
+);
+const supportTicketPath = new RegExp(`^/app/support\\?ticket=(${uuid})$`, "i");
 const brandPrivatePath = new RegExp(
   `^/brand/inbox/(${uuid})\\?workspace=${uuid}$`, "i"
 );
@@ -66,6 +149,9 @@ const brandRoomPath = new RegExp(
 const brandApplicantPath = new RegExp(
   `^/brand/campaigns/(${uuid})/applicants/(${uuid})\\?workspace=${uuid}$`, "i"
 );
+const brandCampaignDeadlinePath = new RegExp(
+  `^/brand/campaigns/(${uuid})/applicants\\?workspace=(${uuid})$`, "i"
+);
 const creatorDeliverablePath = new RegExp(
   `^/deals/(${uuid})#deliverable-(${uuid})$`, "i"
 );
@@ -74,22 +160,120 @@ const brandDeliverablePath = new RegExp(
 );
 const events = new Set<NotificationEvent>([
   "private_message", "campaign_announcement", "campaign_room_message",
-  "application_accepted", "new_application", "deliverable_submitted",
+  "application_accepted", "new_application", "brand_outreach", "campaign_outreach_response", "deliverable_submitted",
+  "application_under_review",
+  "application_passed",
+  "application_withdrawn",
+  "completion_submitted", "completion_approved", "support_ticket_reply",
+  "completion_disputed", "dispute_response_received", "dispute_resolved",
   "revision_requested", "deliverable_approved", "creator_friend_message",
-  "circle_invite",
+  "circle_invite", "friend_request", "friend_accepted", "circle_mention",
+  "circle_join_request", "circle_join_approved", "circle_join_declined",
+  "campaign_post_linked", "creator_payout_paid", "creator_payout_failed", "payment_available",
+  "contract_for_review", "creator_contract_signed", "contract_withdrawn_prestart",
+  "campaign_due_soon", "campaign_deadline",
 ]);
 
 export function safeNotificationPath(path: string, role: NotificationRole): boolean {
   return role === "creator"
     ? creatorPrivatePath.test(path) || creatorRoomPath.test(path)
+      || creatorDealsListPath.test(path)
+      || creatorDealPath.test(path)
+      || creatorContractPath.test(path)
       || creatorDeliverablePath.test(path) || creatorFriendMessagePath.test(path)
-      || creatorCircleInvitePath.test(path)
+      || creatorCircleInvitePath.test(path) || creatorFriendActionPath.test(path)
+      || creatorCirclePath.test(path) || creatorCircleMentionPath.test(path)
+      || path === creatorCommunityPath || path === creatorWalletPath
+      || creatorApplicationReviewPath.test(path)
+      || supportTicketPath.test(path)
     : brandPrivatePath.test(path) || brandRoomPath.test(path)
-      || brandApplicantPath.test(path) || brandDeliverablePath.test(path);
+      || brandCampaignDeadlinePath.test(path)
+      || brandApplicantPath.test(path) || brandDeliverablePath.test(path)
+      || brandContractPath.test(path)
+      || supportTicketPath.test(path);
+}
+
+export function isCompletionDisputeNotification(event: NotificationEvent): boolean {
+  return event === "completion_disputed" || event === "dispute_response_received" || event === "dispute_resolved";
+}
+
+export function notificationDestination(row: InAppNotification, role: NotificationRole): string {
+  if (!matchesNotificationTarget(row, role)) return row.target_path;
+  if (row.event_type === "private_message" && uuidPattern.test(row.notification_id)
+      && uuidPattern.test(row.source_message_id)) {
+    return `${row.target_path}${role === "creator" ? "?" : "&"}messageNotice=${row.notification_id}&message=${row.source_message_id}`;
+  }
+  if (row.event_type === "creator_friend_message" && role === "creator"
+      && uuidPattern.test(row.notification_id) && uuidPattern.test(row.source_message_id)) {
+    return `${row.target_path}?messageNotice=${row.notification_id}&message=${row.source_message_id}`;
+  }
+  if (row.event_type === "campaign_post_linked") {
+    return `${row.target_path}&postNotice=${row.notification_id}#brand-post-links-${row.deal_id}`;
+  }
+  if (row.event_type === "payment_available" || row.event_type === "creator_payout_paid"
+      || row.event_type === "creator_payout_failed") return `${row.target_path}?notice=${row.notification_id}`;
+  if (row.event_type === "circle_join_declined") return `${row.target_path}?section=circles`;
+  if (row.event_type === "circle_join_request" || row.event_type === "circle_mention") {
+    return `${row.target_path}&notice=${row.notification_id}`;
+  }
+  if (!isCompletionDisputeNotification(row.event_type)) return row.target_path;
+  const path = role === "creator" ? `/deals/${row.deal_id}` : row.target_path;
+  return `${path}${role === "creator" ? "?" : "&"}dispute=${row.notification_id}#deal-completion-dispute`;
 }
 
 function matchesNotificationTarget(row: InAppNotification, role: NotificationRole): boolean {
   const path = row.target_path;
+  if (row.event_type === "brand_outreach") {
+    return role === "creator" && creatorDealsListPath.test(path)
+      && row.deal_id !== null && row.campaign_id !== null
+      && row.source_message_id.toLowerCase() !== row.deal_id.toLowerCase();
+  }
+  if (row.event_type === "campaign_outreach_response") {
+    const match = role === "brand" ? brandPrivatePath.exec(path) : null;
+    return match !== null && row.deal_id !== null && row.campaign_id !== null
+      && match[1].toLowerCase() === row.deal_id.toLowerCase();
+  }
+  if (row.event_type === "campaign_post_linked") {
+    const match = role === "brand" ? brandPrivatePath.exec(path) : null;
+    return match !== null && row.deal_id !== null && row.campaign_id !== null
+      && match[1].toLowerCase() === row.deal_id.toLowerCase();
+  }
+  if (row.event_type === "contract_withdrawn_prestart") {
+    return role === "creator" && row.deal_id !== null && row.campaign_id !== null
+      && row.source_message_id.toLowerCase() === row.deal_id.toLowerCase()
+      && path.toLowerCase() === `/deals/${row.deal_id.toLowerCase()}/messages`;
+  }
+  if (isCompletionDisputeNotification(row.event_type)) {
+    if ((row.event_type === "completion_disputed" && role !== "creator")
+      || (row.event_type === "dispute_response_received" && role !== "brand")) return false;
+    const match = role === "creator" ? creatorPrivatePath.exec(path) : brandPrivatePath.exec(path);
+    return match !== null && row.deal_id !== null && row.campaign_id !== null
+      && match[1].toLowerCase() === row.deal_id.toLowerCase();
+  }
+  if (row.event_type === "campaign_due_soon") {
+    const match = role === "creator" ? creatorDealPath.exec(path) : null;
+    return match !== null && row.campaign_id !== null && row.deal_id !== null
+      && match[1].toLowerCase() === row.deal_id.toLowerCase()
+      && row.source_message_id.toLowerCase() === row.deal_id.toLowerCase();
+  }
+  if (row.event_type === "campaign_deadline") {
+    const match = role === "brand" ? brandCampaignDeadlinePath.exec(path) : null;
+    return match !== null && row.campaign_id !== null && row.deal_id === null
+      && match[1].toLowerCase() === row.campaign_id.toLowerCase()
+      && row.source_message_id.toLowerCase() === row.campaign_id.toLowerCase();
+  }
+  if (row.event_type === "creator_contract_signed") {
+    const match = role === "brand" ? brandContractPath.exec(path) : null;
+    return match !== null && row.deal_id !== null && row.campaign_id !== null
+      && match[2].toLowerCase() === row.deal_id.toLowerCase()
+      && match[1].toLowerCase() !== "00000000-0000-0000-0000-000000000000"
+      && row.source_message_id.toLowerCase() !== "00000000-0000-0000-0000-000000000000";
+  }
+  if (row.event_type === "contract_for_review") {
+    const match = role === "creator" ? creatorContractPath.exec(path) : null;
+    return match !== null && row.deal_id !== null && row.campaign_id !== null
+      && match[1].toLowerCase() === row.deal_id.toLowerCase();
+  }
   if (row.event_type === "creator_friend_message") {
     return role === "creator" && creatorFriendMessagePath.test(path)
       && row.campaign_id === null && row.deal_id === null;
@@ -99,13 +283,39 @@ function matchesNotificationTarget(row: InAppNotification, role: NotificationRol
     return match !== null && row.campaign_id === null && row.deal_id === null
       && match[1].toLowerCase() === row.source_message_id.toLowerCase();
   }
+  if (row.event_type === "circle_mention") {
+    const match = role === "creator" ? creatorCircleMentionPath.exec(path) : null;
+    return match !== null && row.campaign_id === null && row.deal_id === null
+      && match[3].toLowerCase() === row.source_message_id.toLowerCase();
+  }
+  if (row.event_type === "circle_join_request" || row.event_type === "circle_join_approved") {
+    return role === "creator" && row.campaign_id === null && row.deal_id === null && creatorCirclePath.test(path);
+  }
+  if (row.event_type === "circle_join_declined") {
+    return role === "creator" && row.campaign_id === null && row.deal_id === null && path === creatorCommunityPath;
+  }
+  if (row.event_type === "creator_payout_paid" || row.event_type === "creator_payout_failed"
+      || row.event_type === "payment_available") {
+    return role === "creator" && row.campaign_id === null && row.deal_id === null && path === creatorWalletPath;
+  }
+  if (row.event_type === "friend_request" || row.event_type === "friend_accepted") {
+    const match = role === "creator" ? creatorFriendActionPath.exec(path) : null;
+    const expectedBucket = row.event_type === "friend_request" ? "incoming" : "friends";
+    return match !== null && match[1].toLowerCase() === expectedBucket
+      && row.campaign_id === null && row.deal_id === null
+      && match[3].toLowerCase() === row.source_message_id.toLowerCase();
+  }
+  if (row.event_type === "support_ticket_reply") {
+    const match = supportTicketPath.exec(path);
+    return match !== null && row.campaign_id === null && row.deal_id === null;
+  }
   if (row.event_type === "deliverable_submitted"
       || row.event_type === "revision_requested"
       || row.event_type === "deliverable_approved") {
     const allowedRole = row.event_type === "deliverable_submitted" ? "brand" : "creator";
     const match = role === "creator"
       ? creatorDeliverablePath.exec(path) : brandDeliverablePath.exec(path);
-    return role === allowedRole && match !== null && row.deal_id !== null
+    return role === allowedRole && match !== null && row.deal_id !== null && row.campaign_id !== null
       && match[1].toLowerCase() === row.deal_id.toLowerCase();
   }
   if (row.event_type === "new_application") {
@@ -114,24 +324,46 @@ function matchesNotificationTarget(row: InAppNotification, role: NotificationRol
       && match[1].toLowerCase() === row.campaign_id.toLowerCase()
       && match[2].toLowerCase() === row.source_message_id.toLowerCase();
   }
+  if (row.event_type === "application_withdrawn") {
+    const match = role === "brand" ? brandApplicantPath.exec(path) : null;
+    return match !== null && row.deal_id === null && row.campaign_id !== null
+      && match[1].toLowerCase() === row.campaign_id.toLowerCase()
+      && match[2].toLowerCase() === row.source_message_id.toLowerCase();
+  }
   if (row.event_type === "application_accepted") {
     const match = role === "creator" ? creatorRoomPath.exec(path) : null;
-    return match !== null && row.deal_id !== null
+    return match !== null && row.deal_id !== null && row.campaign_id !== null
       && row.source_message_id.toLowerCase() === row.deal_id.toLowerCase()
+      && match[1].toLowerCase() === row.deal_id.toLowerCase();
+  }
+  if (row.event_type === "application_under_review"
+      || row.event_type === "application_passed") {
+    const match = role === "creator" ? creatorApplicationReviewPath.exec(path) : null;
+    return match !== null && row.deal_id === null && row.campaign_id !== null
+      && match[1].toLowerCase() === row.campaign_id.toLowerCase();
+  }
+  if (row.event_type === "completion_submitted") {
+    const match = role === "brand" ? brandPrivatePath.exec(path) : null;
+    return match !== null && row.deal_id !== null && row.campaign_id !== null
+      && match[1].toLowerCase() === row.deal_id.toLowerCase();
+  }
+  if (row.event_type === "completion_approved") {
+    const match = role === "creator" ? creatorPrivatePath.exec(path) : null;
+    return match !== null && row.deal_id !== null && row.campaign_id !== null
       && match[1].toLowerCase() === row.deal_id.toLowerCase();
   }
   if (row.event_type === "private_message") {
     const match = role === "creator"
       ? creatorPrivatePath.exec(path) : brandPrivatePath.exec(path);
-    return match !== null && row.deal_id !== null
+    return match !== null && row.deal_id !== null && row.campaign_id !== null
       && match[1].toLowerCase() === row.deal_id.toLowerCase();
   }
+  if (row.event_type !== "campaign_room_message" && row.event_type !== "campaign_announcement") return false;
   const match = role === "creator"
     ? creatorRoomPath.exec(path) : brandRoomPath.exec(path);
-  return match !== null && (role === "creator"
+  return match !== null && row.campaign_id !== null && (role === "creator"
     ? row.deal_id !== null && match[1].toLowerCase() === row.deal_id.toLowerCase()
-    : row.campaign_id !== null
-      && match[1].toLowerCase() === row.campaign_id.toLowerCase());
+    : row.deal_id === null && match[1].toLowerCase() === row.campaign_id.toLowerCase());
 }
 
 // Migrations thirty-one/two are hosted. The RPC hides revoked Brand rows and
@@ -159,9 +391,6 @@ export async function listMyNotificationPage(
     !uuidPattern.test(row.notification_id)
     || !uuidPattern.test(row.source_message_id)
     || (row.campaign_id !== null && !uuidPattern.test(row.campaign_id))
-    || (row.campaign_id === null
-      && row.event_type !== "creator_friend_message"
-      && row.event_type !== "circle_invite")
     || (row.deal_id !== null && !uuidPattern.test(row.deal_id))
     || !events.has(row.event_type)
     || !safeNotificationPath(row.target_path, role)
@@ -211,4 +440,48 @@ export async function markMyNotificationRead(
     throw new Error("Read state was not confirmed by the server.");
   }
   return data;
+}
+
+export type NotificationReadBatchResult = {
+  read: Array<{ notificationId: string; readAt: string }>;
+  failed: string[];
+};
+
+/**
+ * Mark a snapshot of already-loaded notifications as read using the same
+ * owner-authorized RPC as the single-row action. A small worker pool avoids
+ * flooding Postgres when the user has loaded several pages; failures remain
+ * individually retryable in the feed.
+ */
+export async function markMyVisibleNotificationsRead(
+  client: SupabaseClient<Database>, notificationIds: string[],
+): Promise<NotificationReadBatchResult> {
+  const uniqueIDs = [...new Set(notificationIds)];
+  if (uniqueIDs.some((id) => !uuidPattern.test(id))) {
+    throw new Error("Invalid notification ID.");
+  }
+  const outcomes: Array<{ notificationId: string; readAt: string } | null> =
+    Array(uniqueIDs.length).fill(null);
+  const failed = new Set<string>();
+  let nextIndex = 0;
+  const workerCount = Math.min(4, uniqueIDs.length);
+  await Promise.all(Array.from({ length: workerCount }, async () => {
+    while (true) {
+      const index = nextIndex++;
+      const notificationId = uniqueIDs[index];
+      if (!notificationId) return;
+      try {
+        outcomes[index] = {
+          notificationId,
+          readAt: await markMyNotificationRead(client, notificationId),
+        };
+      } catch {
+        failed.add(notificationId);
+      }
+    }
+  }));
+  return {
+    read: outcomes.filter((outcome): outcome is NonNullable<typeof outcome> => outcome !== null),
+    failed: uniqueIDs.filter((id) => failed.has(id)),
+  };
 }

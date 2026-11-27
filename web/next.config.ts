@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   agentRules: false,
   devIndicators: false,
+  images: { qualities: [75, 82, 84] },
   async headers() {
     return [{
       source: "/:path*",

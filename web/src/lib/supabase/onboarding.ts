@@ -6,6 +6,7 @@ import {
   validateIdentity,
   type IdentityInput,
 } from "../onboarding-validation";
+import { getRequestAuthResponse, memoizeRequestValue } from "./request-scope";
 
 export type CreatorSignupIdentity = { profileId: string };
 export type BrandSignupIdentity = { workspaceId: string; profileId: string };
@@ -28,6 +29,8 @@ export type AccountSignupIdentities = {
   role: CosignAccountRole;
 };
 
+const accountIdentityResponses = new WeakMap<object, Promise<AccountSignupIdentities>>();
+
 function creatorOnboardingState(value: string): "in_progress" | "complete" {
   if (value === "in_progress" || value === "complete") return value;
   throw new Error("Creator onboarding state is not recognized.");
@@ -36,7 +39,15 @@ function creatorOnboardingState(value: string): "in_progress" | "complete" {
 export async function loadAccountSignupIdentities(
   client: SupabaseClient<Database>,
 ): Promise<AccountSignupIdentities> {
-  const { data: auth, error: authError } = await client.auth.getUser();
+  return memoizeRequestValue(client, accountIdentityResponses, () =>
+    loadAccountSignupIdentitiesUncached(client),
+  );
+}
+
+async function loadAccountSignupIdentitiesUncached(
+  client: SupabaseClient<Database>,
+): Promise<AccountSignupIdentities> {
+  const { data: auth, error: authError } = await getRequestAuthResponse(client);
   if (authError) throw authError;
   if (!auth.user) throw new Error("Authentication is required to resume onboarding.");
 

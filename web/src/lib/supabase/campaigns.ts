@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "./database.types";
+import { emptyCampaignFinancialTerms, loadCampaignVersionFinancialTerms } from "./campaign-financial-terms.ts";
 
 export type CampaignType = "tiktok_shop" | "ugc" | "meta_ads";
 export type CampaignVisibility = "public" | "invite_only";
@@ -80,10 +81,31 @@ type CampaignAccountRequirementFunctions = {
   };
 };
 
+type CampaignCreatorRequirementFunctions = {
+  save_ugc_campaign_draft_with_creator_requirements: {
+    Args: CampaignAccountRequirementFunctions[
+      "save_ugc_campaign_draft_with_account_requirements"
+    ]["Args"] & {
+      p_creator_account_setup?: string | null;
+      p_follower_minimum?: number | null;
+      p_account_age_minimum?: string | null;
+    };
+    Returns: number;
+  };
+};
+type CampaignDraftFunctions = CampaignAccountRequirementFunctions & CampaignCreatorRequirementFunctions;
+type AssignedCampaignDraftFunction = {
+  save_assigned_campaign_draft: {
+    Args: { p_campaign_id: string; p_expected_version: number; p_request_id: string; p_draft: Json };
+    Returns: number;
+  };
+};
+
 type CampaignVersionTable = Database["public"]["Tables"]["campaign_versions"];
+type CampaignUGCDetailsTable = Database["public"]["Tables"]["campaign_ugc_details"];
 type CampaignDeliverablesDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables" | "Functions"> & {
-    Tables: Omit<Database["public"]["Tables"], "campaign_versions"> & {
+    Tables: Omit<Database["public"]["Tables"], "campaign_versions" | "campaign_ugc_details"> & {
       campaign_versions: Omit<CampaignVersionTable, "Row" | "Insert" | "Update"> & {
         Row: CampaignVersionTable["Row"] & {
           deliverable_items: Json;
@@ -98,10 +120,28 @@ type CampaignDeliverablesDatabase = Omit<Database, "public"> & {
           required_two_account_platforms?: string[];
         };
       };
+      campaign_ugc_details: Omit<CampaignUGCDetailsTable, "Row" | "Insert" | "Update"> & {
+        Row: CampaignUGCDetailsTable["Row"] & {
+          creator_account_setup: string | null;
+          follower_minimum: number | null;
+          account_age_minimum: string | null;
+        };
+        Insert: CampaignUGCDetailsTable["Insert"] & {
+          creator_account_setup?: string | null;
+          follower_minimum?: number | null;
+          account_age_minimum?: string | null;
+        };
+        Update: CampaignUGCDetailsTable["Update"] & {
+          creator_account_setup?: string | null;
+          follower_minimum?: number | null;
+          account_age_minimum?: string | null;
+        };
+      };
     };
     Functions: Omit<Database["public"]["Functions"],
-      keyof CampaignDeliverableFunctions | keyof CampaignAccountRequirementFunctions> &
-      CampaignDeliverableFunctions & CampaignAccountRequirementFunctions;
+      keyof CampaignDeliverableFunctions | keyof CampaignAccountRequirementFunctions |
+      keyof CampaignCreatorRequirementFunctions | keyof AssignedCampaignDraftFunction> &
+      CampaignDeliverableFunctions & CampaignDraftFunctions & AssignedCampaignDraftFunction;
   };
 };
 
@@ -148,6 +188,9 @@ export type SaveCampaignDraftInput = CampaignDraftSaveBase & (
       requiredPlatform?: string | null;
       usageTerms?: string | null;
       revisionRounds?: number | null;
+      creatorAccountSetup: string | null;
+      followerMinimum?: number | null;
+      accountAgeMinimum?: string | null;
     }
   | {
       kind: "meta_ads";
@@ -163,8 +206,26 @@ export type SaveCampaignDraftInput = CampaignDraftSaveBase & (
 export async function saveCampaignDraft(
   client: SupabaseClient<Database>,
   input: SaveCampaignDraftInput,
+  mode?: "assigned",
 ): Promise<number> {
   const deliverableClient = client as unknown as SupabaseClient<CampaignDeliverablesDatabase>;
+  function writeDraft<Name extends keyof CampaignDraftFunctions>(
+    name: Name, args: CampaignDraftFunctions[Name]["Args"],
+  ) {
+    if (mode !== "assigned") return deliverableClient.rpc(name, args);
+    return deliverableClient.rpc("save_assigned_campaign_draft", {
+      p_campaign_id: input.campaignId, p_expected_version: input.expectedVersion,
+      p_request_id: input.requestId,
+      p_draft: {
+        ...args,
+        p_campaign_id: undefined, p_expected_version: undefined, p_request_id: undefined,
+        p_flat_pay_minor: undefined, p_currency_code: undefined, p_commission_terms: undefined,
+        p_product_terms: undefined, p_reimbursement_terms: undefined,
+        p_planned_ad_budget_minor: undefined, p_ad_budget_currency_code: undefined,
+        p_product_image_paths: undefined,
+      },
+    });
+  }
   const common = {
     p_campaign_id: input.campaignId,
     p_expected_version: input.expectedVersion,
@@ -188,7 +249,7 @@ export async function saveCampaignDraft(
   let result;
   switch (input.kind) {
     case "tiktok_shop":
-      result = await deliverableClient.rpc("save_shop_campaign_draft_with_account_requirements", {
+      result = await writeDraft("save_shop_campaign_draft_with_account_requirements", {
         ...common,
         p_product_name: optionalRpcArg(input.productName),
         p_shop_product_url: optionalRpcArg(input.shopProductUrl),
@@ -199,18 +260,21 @@ export async function saveCampaignDraft(
       });
       break;
     case "ugc":
-      result = await deliverableClient.rpc("save_ugc_campaign_draft_with_account_requirements", {
+      result = await writeDraft("save_ugc_campaign_draft_with_creator_requirements", {
         ...common,
         p_posting_model: optionalRpcArg(input.postingModel),
         p_required_platform: optionalRpcArg(input.requiredPlatform),
         p_usage_terms: optionalRpcArg(input.usageTerms),
         p_revision_rounds: optionalRpcArg(input.revisionRounds),
+        p_creator_account_setup: optionalRpcArg(input.creatorAccountSetup),
+        p_follower_minimum: optionalRpcArg(input.followerMinimum),
+        p_account_age_minimum: optionalRpcArg(input.accountAgeMinimum),
         p_deliverable_items: input.content.deliverableItems ?? [],
         p_required_two_account_platforms: input.content.requiredTwoAccountPlatforms ?? [],
       });
       break;
     case "meta_ads":
-      result = await deliverableClient.rpc("save_meta_ads_campaign_draft_with_account_requirements", {
+      result = await writeDraft("save_meta_ads_campaign_draft_with_account_requirements", {
         ...common,
         p_creative_scope: optionalRpcArg(input.creativeScope),
         p_planned_ad_budget_minor: optionalRpcArg(input.plannedAdBudgetMinor),
@@ -235,6 +299,7 @@ export type CampaignRecord = {
   visibility: CampaignVisibility;
   state: string;
   application_intake: CampaignApplicationIntake;
+  applications_close_at: string | null;
   latest_version: number;
   published_version: number | null;
 };
@@ -291,6 +356,9 @@ export type CampaignSnapshot = {
         required_platform: string | null;
         usage_terms: string | null;
         revision_rounds: number | null;
+        creator_account_setup: string | null;
+        follower_minimum: number | null;
+        account_age_minimum: string | null;
       } | null;
     }
   | {
@@ -312,7 +380,7 @@ export async function listWorkspaceCampaigns(
 ): Promise<CampaignRecord[]> {
   const { data, error } = await client
     .from("campaigns")
-    .select("id,brand_workspace_id,kind,visibility,state,application_intake,latest_version,published_version")
+    .select("id,brand_workspace_id,kind,visibility,state,application_intake,applications_close_at,latest_version,published_version")
     .eq("brand_workspace_id", workspaceId)
     .order("updated_at", { ascending: false });
   if (error) throw error;
@@ -325,40 +393,40 @@ export async function listWorkspaceCampaigns(
 export async function loadCampaignSnapshot(
   client: SupabaseClient<Database>,
   campaignId: string,
-  selection: "latest" | "published",
+  selection: "latest" | "published" | "published_or_latest" | number,
 ): Promise<CampaignSnapshot | null> {
+  if (typeof selection === "number" && (!Number.isInteger(selection) || selection < 1)) return null;
   const campaignResult = await client
     .from("campaigns")
-    .select("id,brand_workspace_id,kind,visibility,state,application_intake,latest_version,published_version")
+    .select("id,brand_workspace_id,kind,visibility,state,application_intake,applications_close_at,latest_version,published_version")
     .eq("id", campaignId)
     .maybeSingle();
   if (campaignResult.error) throw campaignResult.error;
   const campaign = campaignResult.data as CampaignRecord | null;
   if (!campaign) return null;
 
-  const versionNumber = selection === "latest"
-    ? campaign.latest_version
-    : campaign.published_version;
+  const versionNumber = typeof selection === "number" ? selection
+    : selection === "published" ? campaign.published_version
+    : selection === "latest" ? campaign.latest_version
+    : campaign.published_version ?? campaign.latest_version;
   if (versionNumber === null) return null;
   const versionClient = client as unknown as SupabaseClient<CampaignDeliverablesDatabase>;
-  const versionResult = await versionClient
-    .from("campaign_versions")
-    .select("campaign_id,version,kind,title,brief,requirements,deliverables_summary,deliverable_items,required_two_account_platforms,rights_summary,account_requirements,flat_pay_minor,currency_code,commission_terms,product_terms,reimbursement_terms,due_at")
-    .eq("campaign_id", campaignId)
-    .eq("version", versionNumber)
-    .maybeSingle();
+  const [versionResult, financials, examplesResult] = await Promise.all([
+    versionClient.from("campaign_versions")
+      .select("campaign_id,version,kind,title,brief,requirements,deliverables_summary,deliverable_items,required_two_account_platforms,rights_summary,account_requirements,due_at")
+      .eq("campaign_id", campaignId).eq("version", versionNumber).maybeSingle(),
+    loadCampaignVersionFinancialTerms(client, campaignId, versionNumber, campaign.kind === "meta_ads"),
+    client.from("campaign_examples").select("position,reference_url,note")
+      .eq("campaign_id", campaignId).eq("version", versionNumber).order("position"),
+  ]);
   if (versionResult.error) throw versionResult.error;
-  const version = versionResult.data as unknown as CampaignVersionRecord | null;
-  if (!version) return null;
-
-  const examplesResult = await client
-    .from("campaign_examples")
-    .select("position,reference_url,note")
-    .eq("campaign_id", campaignId)
-    .eq("version", versionNumber)
-    .order("position");
+  if (!versionResult.data) return null;
+  const { planned_ad_budget_minor, ad_budget_currency_code, ...commonTerms } =
+    financials ?? emptyCampaignFinancialTerms;
+  const version = { ...versionResult.data, ...commonTerms } as unknown as CampaignVersionRecord;
   if (examplesResult.error) throw examplesResult.error;
   const examples = (examplesResult.data ?? []) as CampaignExampleRecord[];
+  const snapshot = { campaign, version, examples };
 
   switch (campaign.kind) {
     case "tiktok_shop": {
@@ -377,30 +445,32 @@ export async function loadCampaignSnapshot(
         .order("position");
       if (imageResult.error) throw imageResult.error;
       return {
-        campaign, version, examples, kind: "tiktok_shop",
+        ...snapshot, kind: "tiktok_shop",
         details: detailResult.data,
         productImages: imageResult.data ?? [],
       };
     }
     case "ugc": {
-      const detailResult = await client
+      const detailResult = await versionClient
         .from("campaign_ugc_details")
-        .select("posting_model,required_platform,usage_terms,revision_rounds")
+        .select("posting_model,required_platform,usage_terms,revision_rounds,creator_account_setup,follower_minimum,account_age_minimum")
         .eq("campaign_id", campaignId)
         .eq("version", versionNumber)
         .maybeSingle();
       if (detailResult.error) throw detailResult.error;
-      return { campaign, version, examples, kind: "ugc", details: detailResult.data };
+      return { ...snapshot, kind: "ugc", details: detailResult.data };
     }
     case "meta_ads": {
       const detailResult = await client
         .from("campaign_meta_ads_details")
-        .select("creative_scope,planned_ad_budget_minor,ad_budget_currency_code,usage_terms")
+        .select("creative_scope,usage_terms")
         .eq("campaign_id", campaignId)
         .eq("version", versionNumber)
         .maybeSingle();
       if (detailResult.error) throw detailResult.error;
-      return { campaign, version, examples, kind: "meta_ads", details: detailResult.data };
+      return { ...snapshot, kind: "meta_ads", details: detailResult.data && {
+        ...detailResult.data, planned_ad_budget_minor, ad_budget_currency_code,
+      } };
     }
   }
 }
@@ -435,13 +505,14 @@ export async function setCampaignApplicationIntake(
 }
 
 export async function loadOwnCampaignIntake(
-  client: SupabaseClient<Database>, campaignId: string,
+  client: SupabaseClient<Database>, campaignId: string, workspaceId?: string,
 ): Promise<{ state: string; publishedVersion: number | null;
   intake: "open" | "paused" | "closed" } | null> {
-  const { data, error } = await client.from("campaigns")
+  const campaign = client.from("campaigns")
     .select("state,published_version,application_intake")
-    .eq("id", campaignId)
-    .maybeSingle();
+    .eq("id", campaignId);
+  if (workspaceId) campaign.eq("brand_workspace_id", workspaceId);
+  const { data, error } = await campaign.maybeSingle();
   if (error) throw error;
   if (!data) return null;
   if (!["open", "paused", "closed"].includes(data.application_intake)) {
@@ -451,4 +522,20 @@ export async function loadOwnCampaignIntake(
     state: data.state, publishedVersion: data.published_version,
     intake: data.application_intake,
   };
+}
+
+export async function closeCampaignListing(client: SupabaseClient<Database>, input: {
+  campaignId: string;
+  publishedVersion: number;
+  expectedState: "published" | "paused";
+  requestId: string;
+}): Promise<void> {
+  const { data, error } = await client.rpc("close_campaign_listing", {
+    p_campaign_id: input.campaignId,
+    p_expected_published_version: input.publishedVersion,
+    p_expected_state: input.expectedState,
+    p_request_id: input.requestId,
+  });
+  if (error) throw error;
+  if (data !== "filled_or_closed") throw new Error("Listing closure was not confirmed by the server.");
 }

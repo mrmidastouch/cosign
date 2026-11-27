@@ -6,6 +6,7 @@ import { appearanceSettingsPreviewReady } from "@/lib/onboarding-preview-gate";
 import { loadAppearance, type Appearance } from "@/lib/supabase/appearance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
+import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -17,21 +18,18 @@ export default async function AppearanceSettingsPage({
 }: { searchParams: SearchParams }) {
   if (!appearanceSettingsPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
-  const { data, error } = await client.auth.getUser();
+  const { data, error } = await getRequestAuthResponse(client);
   if (error || !data.user) await redirectToSignIn();
 
   let initialAppearance: Appearance | null = null;
-  let initialLoadError = false;
   try {
     initialAppearance = await loadAppearance(client);
-  } catch {
-    initialLoadError = true;
-  }
+  } catch { /* The browser rechecks the preference after matching the authenticated owner. */ }
 
   const { role, workspace, from } = await searchParams;
   return <ConnectedAppearanceSettings
     initialAppearance={initialAppearance}
-    initialLoadError={initialLoadError}
+    expectedUserId={data.user!.id}
     backHref={appearanceSettingsBackHref(role, workspace, from)}
   />;
 }

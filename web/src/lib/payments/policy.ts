@@ -188,6 +188,20 @@ function isEarlierTimestamp(first: ParsedTimestamp, second: ParsedTimestamp): bo
       first.fractionalNanoseconds < second.fractionalNanoseconds);
 }
 
+/** Compare two strict ISO timestamps without losing sub-millisecond precision. */
+export function comparePaymentTimestamps(first: string, second: string): -1 | 0 | 1 | null {
+  const parsedFirst = parseTimestampOrNull(first);
+  const parsedSecond = parseTimestampOrNull(second);
+  if (!parsedFirst || !parsedSecond) return null;
+  if (isEarlierTimestamp(parsedFirst, parsedSecond)) return -1;
+  if (isEarlierTimestamp(parsedSecond, parsedFirst)) return 1;
+  return 0;
+}
+
+export function isValidPaymentTimestamp(value: unknown): value is string {
+  return typeof value === "string" && parseTimestampOrNull(value) !== undefined;
+}
+
 function isValidMoney(value: unknown): value is PaymentMoney {
   if (typeof value !== "object" || value === null) return false;
   const money = value as Partial<PaymentMoney>;

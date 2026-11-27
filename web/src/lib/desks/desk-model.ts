@@ -1,5 +1,27 @@
 import type { CreatorDealCard } from "../supabase/creator-deals";
+import type { CreatorCampaignApplicationStatus } from "../supabase/applications";
+import type { PublicCampaignCard } from "../supabase/public-campaign-cards";
 import type { BrandCampaignSummary } from "../supabase/brand-campaign-summaries";
+
+/** Keep a Creator's Desk focused on briefs they can still apply to. */
+export function eligibleCreatorDeskCampaigns(
+  campaigns: PublicCampaignCard[],
+  applications: CreatorCampaignApplicationStatus[],
+  deals: CreatorDealCard[] = [],
+): PublicCampaignCard[] {
+  const appliedVersions = new Set(applications.map((application) =>
+    `${application.campaign_id}:${application.campaign_version}`,
+  ));
+  for (const deal of deals) {
+    // Declined outreach and completed work are terminal. The outreach
+    // transition intentionally releases those campaigns for later applications.
+    if (deal.deal_stage === "completed" || deal.deal_stage === "read_only_archive") continue;
+    appliedVersions.add(`${deal.campaign_id}:${deal.campaign_version}`);
+  }
+  return campaigns.filter((campaign) =>
+    !appliedVersions.has(`${campaign.campaign_id}:${campaign.published_version}`),
+  );
+}
 
 export function deskEntryDestination(
   role: "creator" | "brand",
@@ -18,6 +40,7 @@ export function deskRetryTarget(
 }
 
 export type CreatorDeskNextStep = {
+  stateLabel: string;
   title: string;
   detail: string;
   href: string | null;
@@ -54,42 +77,49 @@ export function creatorDeskNextStep(
     switch (deal.deal_stage) {
       case "in_progress":
         return {
+          stateLabel: "Your next action",
           title: `Continue ${campaign}`,
           detail: `Your work with ${brand} is in progress.`,
           href: detailHref ?? dealsHref,
         };
       case "signed_pre_start":
         return {
+          stateLabel: "Agreement signed",
           title: `Get ready for ${campaign}`,
           detail: `Your agreement with ${brand} is signed; the work has not started yet.`,
           href: detailHref ?? dealsHref,
         };
       case "accepted_or_outreach":
         return {
-          title: `Keep ${campaign} in view`,
+          stateLabel: "Waiting on Brand",
+          title: `Contract setup for ${campaign}`,
           detail: `The next step with ${brand} is contract setup.`,
           href: dealsHref,
         };
       case "contract_pending":
         return {
-          title: `Your contract for ${campaign} is being prepared`,
-          detail: `You’ll see it here when the contract flow is ready.`,
+          stateLabel: "Waiting on Brand",
+          title: `Agreement for ${campaign} not sent yet`,
+          detail: `${brand} has not sent the terms. You don’t need to do anything yet.`,
           href: dealsHref,
         };
       case "creator_marked_complete":
         return {
+          stateLabel: "Waiting on Brand",
           title: `${campaign} is awaiting Brand review`,
-          detail: `You marked the work complete. The Brand’s review is the next step.`,
+          detail: `You marked the work complete. The Brand’s review is next.`,
           href: detailHref ?? dealsHref,
         };
       case "brand_dispute":
         return {
+          stateLabel: "Under review",
           title: `${campaign} is under review`,
           detail: `There is a completion review with ${brand}.`,
           href: detailHref ?? dealsHref,
         };
       case "approved":
         return {
+          stateLabel: "Approved",
           title: `${campaign} was approved`,
           detail: `Payment updates will appear when payment services are available.`,
           href: dealsHref,
@@ -97,12 +127,14 @@ export function creatorDeskNextStep(
       case "payment_due":
       case "payment_in_progress":
         return {
+          stateLabel: "Payment status",
           title: `Payment update for ${campaign}`,
           detail: `Open work to review the status recorded for this campaign.`,
           href: dealsHref,
         };
       case "completed":
         return {
+          stateLabel: "Complete",
           title: `Your work with ${brand} is complete`,
           detail: options.boardReady
             ? "Browse current campaigns when you’re ready for your next project."
@@ -116,13 +148,15 @@ export function creatorDeskNextStep(
 
   return options.boardReady
     ? {
+        stateLabel: "Your next action",
         title: "Find your next campaign",
         detail: "Explore published TikTok Shop, UGC, and Meta Ads opportunities.",
         href: "/board",
       }
     : {
-        title: "Your next small win will appear here",
-        detail: "Open work and eligible campaigns will show up when they’re available.",
+        stateLabel: "No active work",
+        title: "No open work",
+        detail: "Accepted work and eligible campaigns show here.",
         href: null,
       };
 }

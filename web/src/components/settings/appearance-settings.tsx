@@ -1,15 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
-import {
-  loadAppearance, saveAppearance, type Appearance,
-} from "@/lib/supabase/appearance";
+import { AuthenticatedOwnerFence } from "@/lib/authenticated-owner-fence";
+import { captureAppearanceAccessToken, loadAppearanceForOwner, saveAppearanceForOwner } from "@/lib/supabase/appearance";
+import { createOwnerAccessClient } from "@/lib/supabase/owner-access";
+import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
+import styles from "./appearance-settings.module.css";
+import type { Appearance } from "@/lib/supabase/appearance";
 
 type Services = {
   load: () => Promise<Appearance | null>;
   save: (appearance: Appearance) => Promise<Appearance>;
+};
+
+type AuthSource = {
+  subscribe: (callback: (event: string, userId: string | null) => void) => () => void;
 };
 
 const choices: { value: Appearance; label: string }[] = [
@@ -20,56 +27,111 @@ const choices: { value: Appearance; label: string }[] = [
 
 export function ConnectedAppearanceSettings({
   initialAppearance,
-  initialLoadError,
+  expectedUserId,
   backHref,
 }: {
   initialAppearance: Appearance | null;
-  initialLoadError: boolean;
+  expectedUserId: string;
   backHref: string;
 }) {
+  const client = useMemo(() => createBrowserSupabaseClient(), []);
   const services = useMemo<Services>(() => {
-    const client = createBrowserSupabaseClient();
+    const ownerClient = async () => createOwnerAccessClient(
+      await captureAppearanceAccessToken(client, expectedUserId),
+    );
     return {
-      load: () => loadAppearance(client),
-      save: (appearance) => saveAppearance(client, appearance),
+      load: async () => loadAppearanceForOwner(await ownerClient(), expectedUserId),
+      save: async (appearance) => saveAppearanceForOwner(
+        await ownerClient(), appearance, expectedUserId,
+      ),
     };
-  }, []);
-  return <AppearanceSettings services={services} initialAppearance={initialAppearance}
-    initialLoadError={initialLoadError} backHref={backHref}/>;
+  }, [client, expectedUserId]);
+  const authSource = useMemo<AuthSource>(() => ({
+    subscribe(callback) {
+      const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+        callback(event, session?.user.id ?? null);
+      });
+      return () => listener.subscription.unsubscribe();
+    },
+  }), [client]);
+  return <AppearanceSettings key={expectedUserId} services={services} authSource={authSource}
+    expectedUserId={expectedUserId} initialAppearance={initialAppearance} backHref={backHref}/>;
 }
 
-export function AppearanceSettings({ services, initialAppearance, initialLoadError, backHref }: {
+export function AppearanceSettings({ services, authSource, expectedUserId, initialAppearance, backHref }: {
   services: Services;
+  authSource: AuthSource;
+  expectedUserId: string;
   initialAppearance: Appearance | null;
-  initialLoadError: boolean;
   backHref: string;
 }) {
   const [saved, setSaved] = useState<Appearance | null>(initialAppearance);
   const [selected, setSelected] = useState<Appearance>(initialAppearance ?? "system");
-  const [state, setState] = useState<"loading" | "ready" | "error" | "saving">(
-    initialLoadError ? "error" : "ready",
-  );
+  const [state, setState] = useState<"checking" | "loading" | "ready" | "error" | "saving">("checking");
   const [message, setMessage] = useState<string | null>(null);
+  const ownerFence = useMemo(() => new AuthenticatedOwnerFence(), []);
+  const authMatchesRef = useRef(false);
+  const redirectingRef = useRef(false);
   const appliedAppearance = saved ?? "system";
   const hasUnsavedChoice = selected !== appliedAppearance;
 
-  async function retryLoad() {
-    if (state === "loading" || state === "saving") return;
+  const load = useCallback(async () => {
+    const read = ownerFence.begin(expectedUserId);
+    if (!read || !authMatchesRef.current) return;
     setState("loading");
     setMessage(null);
     try {
       const value = await services.load();
+      if (!ownerFence.isCurrent(read, expectedUserId)) return;
       setSaved(value);
       setSelected(value ?? "system");
       setState("ready");
     } catch {
+      if (!ownerFence.isCurrent(read, expectedUserId)) return;
       setState("error");
     }
-  }
+  }, [expectedUserId, ownerFence, services]);
+
+  useEffect(() => {
+    const unsubscribe = authSource.subscribe((_event, userId) => {
+    const matchesOwner = userId?.toLowerCase() === expectedUserId.toLowerCase();
+    if (!matchesOwner) {
+      authMatchesRef.current = false;
+      ownerFence.setOwner(null);
+      setSaved(null);
+      setSelected("system");
+      setMessage(null);
+      setState("checking");
+      if (!redirectingRef.current) {
+        redirectingRef.current = true;
+        const next = `${window.location.pathname}${window.location.search}`;
+        window.location.replace(`/auth?mode=signin&next=${encodeURIComponent(next)}`);
+      }
+      return;
+    }
+
+    if (!authMatchesRef.current) {
+      ownerFence.setOwner(userId);
+      authMatchesRef.current = true;
+      queueMicrotask(() => { void load(); });
+    }
+    });
+    return () => {
+      authMatchesRef.current = false;
+      ownerFence.setOwner(null);
+      unsubscribe();
+    };
+  }, [authSource, expectedUserId, load, ownerFence]);
+
+  const retryLoad = useCallback(async () => {
+    if (state === "loading" || state === "saving" || !authMatchesRef.current) return;
+    await load();
+  }, [load, state]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (state !== "ready" || !hasUnsavedChoice) return;
+    const read = ownerFence.begin(expectedUserId);
+    if (!authMatchesRef.current || !read || state !== "ready" || !hasUnsavedChoice) return;
     setState("saving");
     setMessage(null);
     let confirmed: Appearance | null;
@@ -77,15 +139,18 @@ export function AppearanceSettings({ services, initialAppearance, initialLoadErr
       confirmed = await services.save(selected);
       if (confirmed !== selected) throw new Error("Appearance was not confirmed.");
     } catch {
+      if (!ownerFence.isCurrent(read, expectedUserId)) return;
       try {
         // A timed-out write may still have reached the server. Read it back
         // before presenting either a successful save or a retry.
         confirmed = await services.load();
       } catch {
+        if (!ownerFence.isCurrent(read, expectedUserId)) return;
         setState("error");
         return;
       }
     }
+    if (!ownerFence.isCurrent(read, expectedUserId)) return;
     setSaved(confirmed);
     setMessage(confirmed === selected
       ? "Appearance saved."
@@ -93,14 +158,15 @@ export function AppearanceSettings({ services, initialAppearance, initialLoadErr
     setState("ready");
   }
 
-  return <main className={`appearance-settings appearance-settings--${appliedAppearance}`}>
+  return <main className={`appearance-settings appearance-settings--${appliedAppearance} ${styles.theme}`}>
     <div className="appearance-settings__inner">
       <header>
-        <img src="/cosign-wordmark.png" alt="Cosign" />
+        <img src="/cosign-wordmark-aligned.png" alt="Cosign" />
         <Link href={backHref}>Back</Link>
       </header>
-      <h1>Appearance</h1>
-      <p>Choose how Cosign looks across your account.</p>
+      <WorkspacePageHeading eyebrow="Account settings" title="Appearance"
+        description="Choose how Cosign looks across your account."/>
+      {state === "checking" && <p role="status">Checking your sign-in…</p>}
       {state === "loading" && <p role="status">Loading your preference…</p>}
       {state === "error" && <div role="alert">
         <p>Your preference couldn’t load.</p>

@@ -7,6 +7,7 @@ import {
 } from "@/lib/onboarding-preview-gate";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
+import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
 import {
   getCreatorFriendAnalyticsSharing, getCreatorFriendProfile,
 } from "@/lib/supabase/creator-friends";
@@ -26,7 +27,7 @@ export default async function CreatorFriendSharedAnalyticsPage({
 }) {
   if (!creatorCommunityPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
-  const { data: auth, error: authError } = await client.auth.getUser();
+  const { data: auth, error: authError } = await getRequestAuthResponse(client);
   if (authError || !auth.user) await redirectToSignIn();
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();

@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   countMyUnreadNotifications, listMyNotificationPage,
-  markMyNotificationRead, safeNotificationPath,
+  markMyNotificationRead, markMyVisibleNotificationsRead, mergeNotificationPageRows,
+  notificationDestination, safeNotificationPath, subscribeToMyNotificationChanges,
 } from "../src/lib/supabase/in-app-notifications.ts";
 
 const notificationId = "11111111-1111-4111-8111-111111111111";
@@ -14,12 +16,54 @@ const workspaceId = "66666666-6666-4666-8666-666666666666";
 const deliverableId = "77777777-7777-4777-8777-777777777777";
 const friendProfileId = "88888888-8888-4888-8888-888888888888";
 const circleInvitationId = "99999999-9999-4999-8999-999999999999";
+const applicationId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const createdAt = "2026-09-25T12:00:00Z";
 const row = {
   notification_id: notificationId, event_type: "private_message",
   source_message_id: messageId, campaign_id: campaignId, deal_id: dealId,
   target_path: `/deals/${dealId}/messages`, created_at: createdAt, read_at: null,
 };
+
+test("private deal notices retain the exact message and notice IDs only for the matching thread", async () => {
+  const brandPath = `/brand/inbox/${dealId}?workspace=${workspaceId}`;
+  const query = `messageNotice=${notificationId}&message=${messageId}`;
+  assert.equal(notificationDestination(row, "creator"), `${row.target_path}?${query}`);
+  assert.equal(notificationDestination({ ...row, target_path: brandPath }, "brand"), `${brandPath}&${query}`);
+  assert.equal(notificationDestination({ ...row, target_path: brandPath }, "creator"), brandPath);
+  const mismatch = { ...row, deal_id: secondId };
+  assert.equal(notificationDestination(mismatch, "creator"), row.target_path);
+  await assert.rejects(listMyNotificationPage({
+    rpc: async () => ({ data: [mismatch], error: null }),
+  }, "creator"));
+});
+
+test("completion dispute notifications route only the proper role and the exact deal to the case", async () => {
+  const creatorPath = `/deals/${dealId}/messages`;
+  const brandPath = `/brand/inbox/${dealId}?workspace=${workspaceId}`;
+  const list = (role, notification) => listMyNotificationPage({
+    rpc: async () => ({ data: [notification], error: null }),
+  }, role);
+  const filed = { ...row, event_type: "completion_disputed", target_path: creatorPath };
+  const response = { ...row, event_type: "dispute_response_received", target_path: brandPath };
+  const outreach = { ...row, event_type: "campaign_outreach_response", target_path: brandPath };
+  assert.deepEqual((await list("creator", filed)).notifications, [filed]);
+  assert.deepEqual((await list("brand", response)).notifications, [response]);
+  assert.deepEqual((await listMyNotificationPage({
+    rpc: async () => ({ data: [response, outreach], error: null }),
+  }, "brand")).notifications, [response, outreach]);
+  for (const [role, path] of [["creator", creatorPath], ["brand", brandPath]]) {
+    const resolution = { ...row, event_type: "dispute_resolved", target_path: path };
+    assert.deepEqual((await list(role, resolution)).notifications, [resolution]);
+    const destination = role === "creator" ? `/deals/${dealId}` : brandPath;
+    const separator = role === "creator" ? "?" : "&";
+    assert.equal(notificationDestination(resolution, role), `${destination}${separator}dispute=${notificationId}#deal-completion-dispute`);
+    await assert.rejects(list(role, { ...resolution, deal_id: secondId }));
+  }
+  await assert.rejects(list("brand", { ...filed, target_path: brandPath }));
+  await assert.rejects(list("creator", { ...response, target_path: creatorPath }));
+  await assert.rejects(list("creator", { ...outreach, target_path: creatorPath }));
+  await assert.rejects(list("brand", { ...outreach, deal_id: secondId }));
+});
 
 test("notification page is role-scoped, capped, and cursor-paginated", async () => {
   const calls = [];
@@ -39,6 +83,20 @@ test("notification page is role-scoped, capped, and cursor-paginated", async () 
     p_role: "creator", p_before_at: createdAt,
     p_before_id: notificationId, p_limit: 21,
   });
+});
+
+test("notification refresh removes absent rows and preserves a locally confirmed read", () => {
+  const readAt = "2026-10-20T15:30:00Z";
+  const olderNotification = { ...row, notification_id: secondId };
+  const merged = mergeNotificationPageRows(
+    [{ ...row, read_at: readAt }, olderNotification],
+    [row],
+  );
+
+  assert.deepEqual(merged, [{ ...row, read_at: readAt }]);
+  assert.deepEqual(mergeNotificationPageRows(
+    [{ ...row, read_at: readAt }], [{ ...row, read_at: createdAt }],
+  ), [{ ...row, read_at: createdAt }]);
 });
 
 test("notification reader rejects unsafe paths and malformed results", async () => {
@@ -67,6 +125,34 @@ test("notification reader rejects unsafe paths and malformed results", async () 
     event_type: "new_application", deal_id: null,
     target_path: applicantPath.replace(messageId, secondId) }], error: null });
   await assert.rejects(listMyNotificationPage(newApplicantClient, "brand"), /not confirmed/);
+  const withdrawnTarget =
+    `/brand/campaigns/${campaignId}/applicants/${applicationId}?workspace=${workspaceId}`;
+  const withdrawalRow = { ...row, event_type: "application_withdrawn",
+    source_message_id: applicationId, deal_id: null, target_path: withdrawnTarget };
+  assert.equal((await listMyNotificationPage({ rpc: async () => ({
+    data: [withdrawalRow], error: null,
+  }) }, "brand")).notifications[0].event_type, "application_withdrawn");
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [withdrawalRow], error: null,
+  }) }, "creator"), /not confirmed/);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...withdrawalRow, target_path: applicantPath }], error: null,
+  }) }, "brand"), /not confirmed/);
+  const passedTarget = `/board/campaigns/${campaignId}?version=3`;
+  const passedRow = { ...row, event_type: "application_passed",
+    source_message_id: applicationId, deal_id: null,
+    target_path: passedTarget };
+  assert.equal(safeNotificationPath(passedTarget, "creator"), true);
+  assert.equal(safeNotificationPath(passedTarget, "brand"), false);
+  assert.equal((await listMyNotificationPage({ rpc: async () => ({
+    data: [passedRow], error: null,
+  }) }, "creator")).notifications[0].event_type, "application_passed");
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [passedRow], error: null,
+  }) }, "brand"), /not confirmed/);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...passedRow, target_path: passedTarget.replace(campaignId, secondId) }], error: null,
+  }) }, "creator"), /not confirmed/);
   assert.equal(safeNotificationPath("//example.com", "creator"), false);
   assert.equal(safeNotificationPath(`/deals/${dealId}/messages`, "brand"), false);
   const client = { rpc: async () => ({
@@ -151,6 +237,120 @@ test("Circle invite notifications accept only the exact pending invitation targe
   }) }, "creator"), /not confirmed/);
 });
 
+test("support replies open only the exact private case for either account role", async () => {
+  const target = `/app/support?ticket=${secondId}`;
+  const supportRow = {
+    ...row, event_type: "support_ticket_reply", campaign_id: null,
+    deal_id: null, target_path: target,
+  };
+  assert.equal(safeNotificationPath(target, "creator"), true);
+  assert.equal(safeNotificationPath(target, "brand"), true);
+  assert.deepEqual((await listMyNotificationPage({ rpc: async () => ({
+    data: [supportRow], error: null,
+  }) }, "creator")).notifications[0], supportRow);
+  assert.deepEqual((await listMyNotificationPage({ rpc: async () => ({
+    data: [supportRow], error: null,
+  }) }, "brand")).notifications[0], supportRow);
+  for (const malformed of [
+    "/app/support",
+    `/app/support?ticket=${secondId}&next=https://example.com`,
+    `/app/support?ticket=${messageId}`.replace(messageId, "not-a-uuid"),
+    `/app/support/${secondId}`,
+  ]) {
+    await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+      data: [{ ...supportRow, target_path: malformed }], error: null,
+    }) }, "creator"), /not confirmed/);
+  }
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...supportRow, campaign_id: campaignId }], error: null,
+  }) }, "creator"), /not confirmed/);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...supportRow, deal_id: dealId }], error: null,
+  }) }, "brand"), /not confirmed/);
+});
+
+test("under-review application notices open only the Creator campaign detail", async () => {
+  const target = `/board/campaigns/${campaignId}?version=3`;
+  const reviewRow = {
+    ...row, event_type: "application_under_review",
+    source_message_id: applicationId, deal_id: null, target_path: target,
+  };
+  assert.equal(safeNotificationPath(target, "creator"), true);
+  assert.equal(safeNotificationPath(target, "brand"), false);
+  assert.deepEqual((await listMyNotificationPage({ rpc: async () => ({
+    data: [reviewRow], error: null,
+  }) }, "creator")).notifications[0], reviewRow);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [reviewRow], error: null,
+  }) }, "brand"), /not confirmed/);
+  for (const malformed of [
+    `/board/campaigns/${secondId}?version=3`,
+    `/board/campaigns/${campaignId}?version=0`,
+    `/board/campaigns/${campaignId}?version=3&next=https://example.com`,
+  ]) {
+    await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+      data: [{ ...reviewRow, target_path: malformed }], error: null,
+    }) }, "creator"), /not confirmed/);
+  }
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...reviewRow, deal_id: dealId }], error: null,
+  }) }, "creator"), /not confirmed/);
+});
+
+test("completion notices open only the matching Brand deal review", async () => {
+  const target = `/brand/inbox/${dealId}?workspace=${workspaceId}`;
+  const completionRow = {
+    ...row, event_type: "completion_submitted", target_path: target,
+  };
+  assert.equal(safeNotificationPath(target, "brand"), true);
+  assert.equal(safeNotificationPath(target, "creator"), false);
+  assert.deepEqual((await listMyNotificationPage({ rpc: async () => ({
+    data: [completionRow], error: null,
+  }) }, "brand")).notifications[0], completionRow);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [completionRow], error: null,
+  }) }, "creator"), /not confirmed/);
+  for (const malformed of [
+    `/brand/inbox/${secondId}?workspace=${workspaceId}`,
+    `/brand/inbox/${dealId}?workspace=${workspaceId}&next=https://example.com`,
+    `/deals/${dealId}/room`,
+  ]) {
+    await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+      data: [{ ...completionRow, target_path: malformed }], error: null,
+    }) }, "brand"), /not confirmed/);
+  }
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...completionRow, campaign_id: null }], error: null,
+  }) }, "brand"), /not confirmed/);
+});
+
+test("approved completion notices open only the matching Creator deal conversation", async () => {
+  const target = `/deals/${dealId}/messages`;
+  const completionRow = {
+    ...row, event_type: "completion_approved", target_path: target,
+  };
+  assert.equal(safeNotificationPath(target, "creator"), true);
+  assert.equal(safeNotificationPath(target, "brand"), false);
+  assert.deepEqual((await listMyNotificationPage({ rpc: async () => ({
+    data: [completionRow], error: null,
+  }) }, "creator")).notifications[0], completionRow);
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [completionRow], error: null,
+  }) }, "brand"), /not confirmed/);
+  for (const malformed of [
+    `/deals/${secondId}/messages`,
+    `/deals/${dealId}/messages?next=https://example.com`,
+    `/brand/inbox/${dealId}?workspace=${workspaceId}`,
+  ]) {
+    await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+      data: [{ ...completionRow, target_path: malformed }], error: null,
+    }) }, "creator"), /not confirmed/);
+  }
+  await assert.rejects(listMyNotificationPage({ rpc: async () => ({
+    data: [{ ...completionRow, campaign_id: null }], error: null,
+  }) }, "creator"), /not confirmed/);
+});
+
 test("unread count and mark-read require authoritative server values", async () => {
   const calls = [];
   const client = { rpc: async (name, args) => {
@@ -169,4 +369,104 @@ test("unread count and mark-read require authoritative server values", async () 
   await assert.rejects(countMyUnreadNotifications({
     rpc: async () => ({ data: -1, error: null }),
   }, "creator"), /not confirmed/);
+});
+
+test("loaded notification batch reads are deduplicated, bounded, and partially retryable", async () => {
+  const ids = [notificationId, secondId, messageId, campaignId, dealId, workspaceId];
+  let active = 0;
+  let peakActive = 0;
+  const calls = [];
+  const client = { rpc: async (name, args) => {
+    calls.push({ name, args });
+    active++;
+    peakActive = Math.max(peakActive, active);
+    await new Promise((resolve) => setTimeout(resolve, 3));
+    active--;
+    if (args.p_notification_id === campaignId) {
+      return { data: null, error: new Error("temporary failure") };
+    }
+    return { data: createdAt, error: null };
+  } };
+
+  const result = await markMyVisibleNotificationsRead(client, [ids[0], ids[0], ...ids.slice(1)]);
+  assert.deepEqual(result, {
+    read: ids.filter((id) => id !== campaignId).map((notificationId) => ({
+      notificationId, readAt: createdAt,
+    })),
+    failed: [campaignId],
+  });
+  assert.equal(calls.length, ids.length);
+  assert.ok(calls.every((call) => call.name === "mark_my_in_app_notification_read"));
+  assert.ok(calls.every((call) => ids.includes(call.args.p_notification_id)));
+  assert.ok(peakActive > 1 && peakActive <= 4);
+
+  let invalidCalls = 0;
+  await assert.rejects(markMyVisibleNotificationsRead({
+    rpc: async () => { invalidCalls++; return { data: createdAt, error: null }; },
+  }, [notificationId, "invalid"]), /Invalid notification ID/);
+  assert.equal(invalidCalls, 0);
+  assert.deepEqual(await markMyVisibleNotificationsRead(client, []), { read: [], failed: [] });
+});
+
+test("live notification invalidations use the private owner topic and contain no client data", () => {
+  const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const calls = [];
+  let onBroadcast;
+  let onStatus;
+  let initialSubscriptionRefreshes = 0;
+  const channel = {
+    on(type, filter, callback) {
+      calls.push({ type, filter });
+      onBroadcast = callback;
+      return this;
+    },
+    subscribe(callback) { onStatus = callback; return this; },
+  };
+  const client = {
+    channel(topic, options) { calls.push({ topic, options }); return channel; },
+    removeChannel(value) { calls.push({ removed: value === channel }); return Promise.resolve("ok"); },
+  };
+  let changes = 0;
+  let reconnects = 0;
+  const unsubscribe = subscribeToMyNotificationChanges(
+    client, userId.toUpperCase(), () => { changes++; }, () => { reconnects++; },
+    () => { initialSubscriptionRefreshes++; },
+  );
+  assert.deepEqual(calls.slice(0, 1), [{
+    topic: `user:${userId}:notifications`, options: { config: { private: true } },
+  }]);
+  assert.deepEqual(calls[1], {
+    type: "broadcast", filter: { event: "notifications_changed" },
+  });
+  onBroadcast({ payload: {} });
+  assert.equal(changes, 1);
+  onStatus("SUBSCRIBED");
+  assert.equal(initialSubscriptionRefreshes, 1);
+  onStatus("CHANNEL_ERROR");
+  onStatus("SUBSCRIBED");
+  assert.equal(reconnects, 1);
+  assert.equal(initialSubscriptionRefreshes, 1);
+  unsubscribe();
+  unsubscribe();
+  assert.equal(calls.filter((call) => call.removed).length, 1);
+  assert.throws(() => subscribeToMyNotificationChanges(client, "not-a-user", () => {}), /owner/);
+});
+
+test("Creator and Brand notification routes pass only the authenticated owner to the live feed", () => {
+  const creatorRoute = readFileSync(new URL("../src/app/notifications/page.tsx", import.meta.url), "utf8");
+  const brandRoute = readFileSync(new URL("../src/app/brand/notifications/page.tsx", import.meta.url), "utf8");
+  const feed = readFileSync(new URL("../src/components/notification-feed.tsx", import.meta.url), "utf8");
+  assert.match(creatorRoute, /userId=\{data\.user\.id\}/);
+  assert.match(brandRoute, /userId=\{data\.user\.id\}/);
+  assert.match(feed, /subscribeToMyNotificationChanges\(\s*client, userId, scheduleRefresh, scheduleRefresh/);
+  assert.match(feed, /addEventListener\("focus", scheduleRefresh\)/);
+  assert.match(feed, /addEventListener\("pageshow", scheduleRefresh\)/);
+  assert.match(feed, /addEventListener\("online", scheduleRefresh\)/);
+  assert.match(feed, /visibilitychange/);
+  assert.match(feed, /document\.visibilityState !== "visible"/);
+  assert.match(feed, /client\.auth\.onAuthStateChange/);
+  assert.match(feed, /session\?\.user\.id\.toLowerCase\(\) !== userId\.toLowerCase\(\)/);
+  assert.match(feed, /authSubscription\.unsubscribe\(\)/);
+  assert.match(feed, /window\.removeEventListener\("online", scheduleRefresh\)/);
+  assert.match(feed, /Showing the last loaded list/);
 });

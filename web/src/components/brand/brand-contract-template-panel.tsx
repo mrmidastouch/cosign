@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import styles from "./brand-contract-template-panel.module.css";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   BrandContractTemplateSaveSession,
@@ -52,8 +53,9 @@ function scheduleLabel(value: ContractPaymentSchedule): string {
   return scheduleOptions.find((option) => option.value === value)?.label ?? value;
 }
 
-export function BrandContractTemplatePanel({ workspaceId, onUse }: {
+export function BrandContractTemplatePanel({ workspaceId, userId, onUse }: {
   workspaceId: string;
+  userId: string;
   onUse: (template: BrandContractTemplate) => void;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
@@ -72,7 +74,7 @@ export function BrandContractTemplatePanel({ workspaceId, onUse }: {
   useEffect(() => {
     let active = true;
     const current = ++generation.current;
-    listBrandContractTemplates(client, workspaceId).then((page) => {
+    listBrandContractTemplates(client, userId, workspaceId).then((page) => {
       if (!active || current !== generation.current) return;
       setTemplates(page.templates);
       setCursor(page.nextCursor);
@@ -81,7 +83,7 @@ export function BrandContractTemplatePanel({ workspaceId, onUse }: {
       if (active && current === generation.current) setLoadState("error");
     });
     return () => { active = false; };
-  }, [client, workspaceId, retry]);
+  }, [client, userId, workspaceId, retry]);
 
   useEffect(() => {
     if (editor) {
@@ -95,7 +97,7 @@ export function BrandContractTemplatePanel({ workspaceId, onUse }: {
     sessionRef.current = new BrandContractTemplateSaveSession(
       template?.template_id ?? null,
       template?.version ?? 0,
-      (attempt) => saveBrandContractTemplate(client, workspaceId, attempt),
+      (attempt) => saveBrandContractTemplate(client, userId, workspaceId, attempt),
     );
     setSaveFailure(null);
     setEditor(template ? {
@@ -155,7 +157,7 @@ export function BrandContractTemplatePanel({ workspaceId, onUse }: {
     const current = generation.current;
     setLoadState("more");
     try {
-      const page = await listBrandContractTemplates(client, workspaceId, cursor);
+      const page = await listBrandContractTemplates(client, userId, workspaceId, cursor);
       if (current !== generation.current) return;
       setTemplates((previous) => {
         const seen = new Set(previous.map((row) => row.template_id));
@@ -170,16 +172,16 @@ export function BrandContractTemplatePanel({ workspaceId, onUse }: {
 
   const hasPendingResult = sessionRef.current?.hasPendingResult ?? false;
   const pageFailure = loadState === "error" && templates.length > 0;
-  return <section className="brand-contract-templates" aria-labelledby="brand-contract-templates-title">
+  return <section className={`brand-contract-templates ${styles.theme}`} aria-labelledby="brand-contract-templates-title">
     <div className="brand-contract-templates__heading">
       <div>
         <h2 id="brand-contract-templates-title">Reusable terms</h2>
-        <p>Save payment schedules and extra notes for future drafts.</p>
+        <p>Reusable payment schedules and notes.</p>
       </div>
       <button type="button" onClick={() => openEditor(null)}>New template</button>
     </div>
     <p className="brand-contract-templates__privacy" role="note">
-      Applying a template only copies its schedule and extra notes into a private, unsent draft. Campaign compensation and deliverables stay tied to accepted work.
+      Templates add schedules and notes; campaign terms stay tied to accepted work.
     </p>
     {pageFailure && <div className="brand-contract-templates__state" role="alert">
       <p>Templates could not refresh.</p>
@@ -199,9 +201,14 @@ export function BrandContractTemplatePanel({ workspaceId, onUse }: {
         }}>Try again</button>
       </div>}
     {loadState !== "loading" && loadState !== "error" && templates.length === 0 &&
-      <div className="brand-contract-templates__empty">
-        <strong>No reusable terms saved</strong>
-        <p>Create a template to reuse the schedule and extra notes you commonly prepare.</p>
+      <div className="brand-contract-templates__empty" role="status">
+        <span className="brand-contract-templates__empty-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 2h9l4 4v16H6zM15 2v5h4M9 12h7M9 16h7" />
+          </svg>
+        </span>
+        <strong>No reusable terms yet</strong>
       </div>}
     {templates.length > 0 && <ul className="brand-contract-templates__list">
       {templates.map((template) => <li className="brand-contract-templates__card" key={template.template_id}>

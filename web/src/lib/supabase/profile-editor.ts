@@ -44,7 +44,7 @@ export type BrandProfileSave = Omit<BrandEditableProfile,
   "profile_revision" | "contact_email" | "work_email_verified" | "bio">;
 
 type CreatorEditRow = CreatorEditableProfile;
-type BrandEditRow = BrandEditableProfile;
+type BrandEditRow = Omit<BrandEditableProfile, "avatar_path"> & { avatar_path: string | null };
 
 type ProfileEditorDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
@@ -128,6 +128,15 @@ function validCommon(row: { profile_id: string; profile_revision: number;
     && new Set(row.campaign_types).size === row.campaign_types.length;
 }
 
+export async function readConfirmedProfile<T extends { profile_revision: number }>(
+  load: () => Promise<T>, confirmedRevision: number,
+): Promise<T | null> {
+  // The save receipt identifies the original revision, which another session
+  // may already have superseded. Never reopen edits on an older read.
+  const current = await load().catch(() => null);
+  return current && current.profile_revision >= confirmedRevision ? current : null;
+}
+
 export async function loadMyCreatorProfileForEdit(
   client: SupabaseClient<Database>, profileId: string,
 ): Promise<CreatorEditableProfile> {
@@ -156,13 +165,13 @@ export async function loadMyBrandProfileForEdit(
   if (error) throw mapError(error);
   if (!Array.isArray(data) || data.length !== 1 || !validCommon(data[0])
       || data[0].profile_id.toLowerCase() !== profileId.toLowerCase()
-      || typeof data[0].avatar_path !== "string"
+      || (data[0].avatar_path !== null && typeof data[0].avatar_path !== "string")
       || !Number.isSafeInteger(data[0].years_in_business)
       || typeof data[0].industry !== "string"
       || typeof data[0].work_email_verified !== "boolean") {
     throw new ProfileEditorError("unavailable");
   }
-  return data[0];
+  return { ...data[0], avatar_path: data[0].avatar_path ?? "" };
 }
 
 export async function saveMyCreatorProfile(

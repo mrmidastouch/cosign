@@ -85,8 +85,12 @@ test("every private Creator and Brand route tree uses the server-side account-ro
   const passwordRecovery = readFileSync(fileURLToPath(new URL(
     "../src/app/auth/recovery/new-password/page.tsx", import.meta.url,
   )), "utf8");
-  assert.match(passwordRecovery, /redirect\("\/auth\?mode=signin"\)/,
-    "an expired recovery session must return to sign-in instead of replaying the introduction");
+  assert.match(passwordRecovery,
+    /if \(error\) redirect\(passwordRecoveryFailurePath\("password_recovery_session_unavailable", returnTo\)\);/,
+    "an unavailable recovery session must return to sign-in with a clear error state");
+  assert.match(passwordRecovery,
+    /if \(!data\.user\) redirect\(passwordRecoveryFailurePath\("password_recovery_link_failed", returnTo\)\);/,
+    "an expired recovery link must return to sign-in with a clear error state");
 
   const signOutControl = readFileSync(fileURLToPath(new URL(
     "../src/components/auth/sign-out-control.tsx", import.meta.url,
@@ -95,14 +99,11 @@ test("every private Creator and Brand route tree uses the server-side account-ro
   const onboarding = readFileSync(fileURLToPath(new URL(
     "../src/app/onboarding/page.tsx", import.meta.url,
   )), "utf8");
-  assert.match(onboarding, /emailAuthPreviewReady\(\) \? "\/auth\?mode=signin"/);
+  assert.match(onboarding, /emailSignInReady\(\) \? "\/auth\?mode=signin"/);
 
-  for (const sourcePath of [
-    "../src/components/demo/product-demo.tsx",
-    "../src/components/auth/new-password-screen.tsx",
-  ]) {
+  for (const sourcePath of ["../src/components/auth/new-password-screen.tsx"]) {
     const source = readFileSync(fileURLToPath(new URL(sourcePath, import.meta.url)), "utf8");
-    assert.match(source, /href="\/auth\?mode=signin"/,
+    assert.match(source, /const signInHref = emailAuthSignInHref\(returnTo\);[\s\S]*?href=\{signInHref\}/,
       `${sourcePath} must open sign-in without replaying the introduction`);
   }
 });

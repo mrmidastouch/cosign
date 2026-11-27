@@ -1,0 +1,116 @@
+.panel,
+.evidence,
+.form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.panel {
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--ops-border, var(--desk-line, #ddd4ec));
+  scroll-margin-top: 100px;
+}
+
+.panel h3,
+.panel p,
+.form p,
+.evidence dl {
+  margin: 0;
+}
+
+.caseHeading,
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.caseHeading { justify-content: space-between; }
+.caseHeading span,
+.hint,
+.evidence dt {
+  color: var(--ops-muted, var(--muted, #676370));
+  font-size: 0.85rem;
+}
+
+.evidence {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--ops-soft, var(--desk-subtle-surface, #f3effb));
+  color: var(--ops-ink, var(--ink, #17151c));
+}
+
+.evidence dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.evidence dd + dt { margin-top: 12px; }
+.form label { display: grid; gap: 6px; font-weight: 650; }
+.form select,
+.form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--ops-border, var(--desk-line, #ddd4ec));
+  border-radius: 8px;
+  background: var(--ops-surface, var(--desk-card-surface, #fff));
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.form textarea { resize: vertical; }
+.actions button,
+.secondary {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--ops-accent, #5e49c2);
+  color: var(--ops-canvas, #fff);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.actions .secondary,
+.secondary {
+  border-color: var(--ops-border, var(--desk-line, #ddd4ec));
+  background: transparent;
+  color: inherit;
+}
+
+.actions button:disabled,
+.secondary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.panel :is(button, a, select, textarea):focus-visible,
+.actions button:focus-visible {
+  outline: 2px solid var(--ops-accent, var(--desk-accent-ink, #5e49c2));
+  outline-offset: 2px;
+}
+
+.queue {
+  display: grid;
+  gap: 16px;
+  margin-block: 24px;
+}
+
+.caseCard {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--ops-border);
+  border-radius: 14px;
+  background: var(--ops-surface);
+}
+
+.caseCard h2,
+.caseCard p { margin: 0; }
+.caseCard h2 { font-size: 1.15rem; }

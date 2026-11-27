@@ -2,20 +2,27 @@
 
 import Image from "next/image";
 import { useRef, useState, type FormEvent } from "react";
-import { validateCreatorStep } from "@/lib/onboarding-validation";
+import {
+  isPlaceholderCreatorWorkExampleURL,
+  isUsableCreatorWorkExampleURL,
+  validateCreatorStep,
+} from "@/lib/onboarding-validation";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { CreatorDraft, CreatorDraftFields } from "@/lib/supabase/onboarding-drafts";
 import type { OnboardingAppearance } from "./appearance-mode";
+import setupStyles from "./setup-steps.module.css";
+import styles from "./creator-work-step.module.css";
 
 type Props = {
   appearance: OnboardingAppearance;
   draft: CreatorDraft;
   onSave: (draft: CreatorDraft, fields: CreatorDraftFields) => Promise<CreatorDraft>;
+  onReload: (draft: CreatorDraft) => Promise<CreatorDraft | null>;
   onSaved: (draft: CreatorDraft) => void;
   onBack: (draft: CreatorDraft) => void;
 };
 
-export function CreatorWorkStep({ appearance, draft, onSave, onSaved, onBack }: Props) {
+export function CreatorWorkStep({ appearance, draft, onSave, onReload, onSaved, onBack }: Props) {
   const [fields, setFields] = useState<CreatorDraftFields>({
     current_screen: "CON-ONB-004", avatar_path: draft.avatar_path,
     experience: draft.experience, campaign_types: draft.campaign_types,
@@ -24,20 +31,48 @@ export function CreatorWorkStep({ appearance, draft, onSave, onSaved, onBack }: 
     work_example_urls: draft.work_example_urls,
   });
   const fieldsRef = useRef(fields);
-  const autosave = useDraftAutosave(draft, fields, onSave);
+  const autosave = useDraftAutosave(draft, fields, onSave, onReload);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   function updateExample(index: number, value: string) {
-    const examples = Array.from({ length: 6 }, (_, position) => fieldsRef.current.work_example_urls[position] ?? "");
+    const clearedPlaceholderIndexes: number[] = [];
+    const examples = Array.from({ length: 6 }, (_, position) => {
+      const savedValue = fieldsRef.current.work_example_urls[position] ?? "";
+      if (isPlaceholderCreatorWorkExampleURL(savedValue)) {
+        clearedPlaceholderIndexes.push(position);
+        return "";
+      }
+      return savedValue;
+    });
     examples[index] = value;
     const next = { ...fieldsRef.current, work_example_urls: examples };
     fieldsRef.current = next;
     setFields(next);
     autosave.update(next);
-    setIssues((old) => ({ ...old, work_example_urls: "", [`work_example_urls.${index}`]: "" }));
+    setIssues((old) => {
+      const nextIssues = { ...old, work_example_urls: "", [`work_example_urls.${index}`]: "" };
+      for (const clearedIndex of clearedPlaceholderIndexes) {
+        nextIssues[`work_example_urls.${clearedIndex}`] = "";
+      }
+      return nextIssues;
+    });
     setError(null);
+  }
+
+  async function retryDraftSave() {
+    try {
+      if (autosave.status === "conflict") {
+        await autosave.applyChangesToLatestDraft();
+        const next = autosave.currentFields();
+        fieldsRef.current = next;
+        setFields(next);
+      } else await autosave.flush();
+      setError(null);
+    } catch {
+      setError("Draft save failed. Retry again.");
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -60,7 +95,7 @@ export function CreatorWorkStep({ appearance, draft, onSave, onSaved, onBack }: 
       if (saved.current_screen !== "CON-ONB-005") throw new Error("Draft confirmation failed.");
       onSaved(saved);
     } catch {
-      setError("Couldn’t save this step. Your links are still here. Retry before continuing.");
+      setError("Couldn’t save. Retry to continue.");
     } finally {
       setBusy(false);
     }
@@ -71,38 +106,47 @@ export function CreatorWorkStep({ appearance, draft, onSave, onSaved, onBack }: 
     setBusy(true);
     setError(null);
     try { onBack(await autosave.flush()); }
-    catch { setError("Couldn’t save your latest links. Retry the draft save before leaving this step."); }
+    catch { setError("Couldn’t save. Retry before going back."); }
     finally { setBusy(false); }
   }
 
-  const filledCount = fields.work_example_urls.filter((value) => value.trim()).length;
+  const filledCount = fields.work_example_urls.filter(isUsableCreatorWorkExampleURL).length;
 
-  return <main className={`brand-business brand-business--${appearance}`} aria-labelledby="creator-work-title">
+  return <main className={`brand-business brand-business--${appearance} ${setupStyles.shell}`} data-setup-step="creator-4" aria-labelledby="creator-work-title">
     <div className="brand-business__inner">
       <button className="brand-business__back" type="button" disabled={busy} onClick={() => { void goBack(); }}>← Back</button>
-      <Image className="brand-business__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
+      <Image className="brand-business__wordmark" src="/cosign-wordmark-aligned.png" alt="Cosign" width={2100} height={540} priority />
       <p className="brand-business__step">Creator setup · 4 of 5</p>
-      <h1 id="creator-work-title">Add your work</h1>
-      <p className="brand-business__intro">Link to 3–6 examples that show what you make. Your work stays at its original source.</p>
+      <h1 id="creator-work-title">Work examples</h1>
+      <p className="brand-business__intro">Add 3–6 shareable links to published work.</p>
       <form onSubmit={submit} onBlur={() => { void autosave.flush().catch(() => {}); }} noValidate>
-        <div className="creator-work__heading"><h2>Your reel</h2><span>{filledCount} of 6 links</span></div>
-        <div className="creator-work__grid">
-          {Array.from({ length: 6 }, (_, index) => <div className="creator-work__card" key={index}>
-            <span className="creator-work__icon" aria-hidden="true">↗</span>
-            <label htmlFor={`creator-work-${index}`}>Work example {index + 1}{index >= 3 && <small> Optional</small>}</label>
-            <input id={`creator-work-${index}`} type="url" inputMode="url" placeholder="https://"
-              value={fields.work_example_urls[index] ?? ""} disabled={busy}
-              aria-invalid={Boolean(issues[`work_example_urls.${index}`])}
-              aria-describedby={issues[`work_example_urls.${index}`] ? `creator-work-error-${index}` : undefined}
-              onChange={(event) => updateExample(index, event.target.value)} />
-            {issues[`work_example_urls.${index}`] && <p id={`creator-work-error-${index}`} className="brand-business__field-error">{issues[`work_example_urls.${index}`]}</p>}
-          </div>)}
+        <div className={styles.fieldsHeader}>
+          <div><h2>Links</h2><p id="creator-work-guidance">3 required · up to 3 optional. Replace example.com links.</p></div>
+          <span aria-label={`${filledCount} of 6 links added`}>{filledCount} of 6</span>
         </div>
+        <ol className={styles.list} aria-label="Work example links">
+          {Array.from({ length: 6 }, (_, index) => <li className={styles.row} key={index}>
+            <span className={styles.number} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            <div className={styles.field}>
+              <label htmlFor={`creator-work-${index}`}>
+                <span>Work example {index + 1}</span>
+                {index >= 3 && <small>Optional</small>}
+              </label>
+              <input id={`creator-work-${index}`} type="url" inputMode="url"
+                placeholder={isPlaceholderCreatorWorkExampleURL(fields.work_example_urls[index] ?? "") ? "Add a real work link" : "https://"}
+                value={isPlaceholderCreatorWorkExampleURL(fields.work_example_urls[index] ?? "") ? "" : fields.work_example_urls[index] ?? ""} disabled={busy}
+                aria-invalid={Boolean(issues[`work_example_urls.${index}`])}
+                aria-describedby={issues[`work_example_urls.${index}`] ? `creator-work-guidance creator-work-error-${index}` : "creator-work-guidance"}
+                onChange={(event) => updateExample(index, event.target.value)} />
+              {issues[`work_example_urls.${index}`] && <p id={`creator-work-error-${index}`} className="brand-business__field-error">{issues[`work_example_urls.${index}`]}</p>}
+            </div>
+          </li>)}
+        </ol>
         {issues.work_example_urls && <p className="brand-business__field-error">{issues.work_example_urls}</p>}
         {error && <p className="brand-business__error" role="alert">{error}</p>}
-        <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Draft saved" : autosave.status === "saving" ? "Saving draft…" : autosave.status === "error" ? "Draft couldn’t save. Your links are still here." : "Unsaved changes"}</p>
-        {autosave.status === "error" && <button className="brand-business__retry" type="button" disabled={busy}
-          onClick={() => { void autosave.flush().then(() => setError(null)).catch(() => setError("Draft still couldn’t save. Retry again.")); }}>Retry draft save</button>}
+        <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Saved" : autosave.status === "saving" ? "Saving…" : autosave.status === "conflict" ? "Draft changed elsewhere" : autosave.status === "error" ? "Couldn’t save" : "Unsaved changes"}</p>
+        {(autosave.status === "error" || autosave.status === "conflict") && <button className="brand-business__retry" type="button" disabled={busy}
+          onClick={() => { void retryDraftSave(); }}>{autosave.status === "conflict" ? "Apply my changes" : "Retry draft save"}</button>}
         <button className="brand-business__continue" type="submit" disabled={busy}>{busy ? "Saving…" : "Continue to review"}</button>
       </form>
     </div>

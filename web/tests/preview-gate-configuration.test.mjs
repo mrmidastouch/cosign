@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const previewFlagPattern = /\bCOSIGN_ENABLE_[A-Z0-9_]+_PREVIEW\b/g;
+const iosFlagPattern = /\bCOSIGN_ENABLE_[A-Z0-9_]+\b/g;
 
 function filesUnder(directory, extensions) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -44,9 +45,10 @@ test("Staff section access is a documented default-off flag", () => {
   assert.match(environment, /^NEXT_PUBLIC_COSIGN_ENABLE_STAFF_WORKSPACE_SWITCH=false$/m);
 });
 
-test("iOS preview flags are plumbed through Info.plist and XcodeGen with default-off values", () => {
+test("iOS feature flags are plumbed through Info.plist and XcodeGen with default-off base values", () => {
   const sourceFiles = filesUnder(path.join(repoRoot, "ios/Cosign/Sources"), new Set([".swift"]));
-  const sourceFlags = previewFlagsInFiles(sourceFiles);
+  const sourceFlags = new Set(sourceFiles.flatMap((filePath) =>
+    readFileSync(filePath, "utf8").match(iosFlagPattern) ?? []));
   const infoPlist = readFileSync(path.join(repoRoot, "ios/Cosign/Info.plist"), "utf8");
   const projectYml = readFileSync(path.join(repoRoot, "ios/project.yml"), "utf8");
   const generatedProject = readFileSync(path.join(repoRoot, "ios/Cosign.xcodeproj/project.pbxproj"), "utf8");
@@ -56,7 +58,7 @@ test("iOS preview flags are plumbed through Info.plist and XcodeGen with default
       `${flag} must be passed through Info.plist`);
     assert.match(projectYml, new RegExp(`^\\s{8}${flag}: "\\$\\(${flag}\\)"$`, "m"),
       `${flag} must be declared as an XcodeGen Info.plist property`);
-    assert.match(projectYml, new RegExp(`^\\s{8}${flag}: NO$`, "m"),
+    assert.match(projectYml, new RegExp(`^[ \\t]+${flag}: \"?NO\"?$`, "m"),
       `${flag} must default to off in XcodeGen build settings`);
     assert.match(generatedProject, new RegExp(`^\\s*${flag} = NO;$`, "m"),
       `${flag} must default to off in the checked-in Xcode project used by CI`);
@@ -89,6 +91,10 @@ test("iOS defaults are fail-closed and the approved QA project uses production v
     "Preview must fail closed to development when no local backend is configured");
   assert.match(localBackendGenerator, /APPROVED_HOST = "hecmarjdbxnconcipnxp\.supabase\.co"/,
     "the local QA backend must be restricted to the approved Cosign project");
+  assert.match(localBackendGenerator, /APPROVED_CUSTOM_HOST = "auth\.join-cosign\.com"/,
+    "the local QA backend may use only the branded Production hostname for that same project");
+  assert.match(localBackendGenerator, /url not in APPROVED_URLS/,
+    "the local QA backend must reject any Supabase host outside the exact project endpoint allowlist");
   assert.match(localBackendGenerator, /"COSIGN_BACKEND_ENVIRONMENT = production\\n"/,
     "the local QA build must use production validation when it includes the approved production host");
   assert.match(localBackendGenerator, /sb_publishable_\[A-Za-z0-9_\-\]\+/,

@@ -1,5 +1,3 @@
-import type { CreatorFriendMessage } from "./supabase/creator-friend-messages";
-
 export type CreatorFriendMessageAttempt = {
   profileId: string;
   threadId: string;
@@ -17,18 +15,18 @@ export class CreatorFriendMessageSession {
   private pending: CreatorFriendMessageAttempt | null = null;
   private sending = false;
   private readonly send: (attempt: CreatorFriendMessageAttempt) => Promise<string>;
-  private readonly read: (threadId: string) => Promise<CreatorFriendMessage[]>;
+  private readonly confirm: (attempt: CreatorFriendMessageAttempt) => Promise<boolean>;
   private readonly makeMessageId: () => string;
   private readonly onPendingChange: (attempt: CreatorFriendMessageAttempt | null) => void;
 
   constructor(
     send: (attempt: CreatorFriendMessageAttempt) => Promise<string>,
-    read: (threadId: string) => Promise<CreatorFriendMessage[]>,
+    confirm: (attempt: CreatorFriendMessageAttempt) => Promise<boolean>,
     makeMessageId: () => string = () => crypto.randomUUID(),
     onPendingChange: (attempt: CreatorFriendMessageAttempt | null) => void = () => {},
   ) {
     this.send = send;
-    this.read = read;
+    this.confirm = confirm;
     this.makeMessageId = makeMessageId;
     this.onPendingChange = onPendingChange;
   }
@@ -72,18 +70,22 @@ export class CreatorFriendMessageSession {
     if (this.sending) throw new Error("A message is already in progress.");
     this.sending = true;
     try {
-      const recent = await this.read(attempt.threadId);
-      const existing = recent.find((message) => message.message_id === attempt.messageId);
-      if (existing) {
-        if (!existing.sent_by_me || existing.body !== attempt.body) {
-          this.setPending(null);
-          throw new Error("This message ID has a different saved message.");
-        }
-        this.setPending(null);
-        return existing.message_id;
-      }
-      return await this.dispatch();
+      return await this.confirmAttempt(attempt) ?? await this.dispatch();
     } finally { this.sending = false; }
+  }
+
+  private async confirmAttempt(attempt: CreatorFriendMessageAttempt): Promise<string | null> {
+    try {
+      if (!await this.confirm(attempt)) return null;
+      this.setPending(null);
+      return attempt.messageId;
+    } catch (cause) {
+      if (definitive(cause)) {
+        this.setPending(null);
+        throw cause;
+      }
+      return null;
+    }
   }
 
   private async dispatch(): Promise<string> {
@@ -97,7 +99,12 @@ export class CreatorFriendMessageSession {
       this.setPending(null);
       return id;
     } catch (cause) {
-      if (definitive(cause)) this.setPending(null);
+      if (definitive(cause)) {
+        this.setPending(null);
+        throw cause;
+      }
+      const confirmed = await this.confirmAttempt(attempt);
+      if (confirmed) return confirmed;
       throw cause;
     }
   }

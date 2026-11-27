@@ -1,0 +1,477 @@
+.detailBackdrop {
+  --detail-canvas: #f7f6fb;
+  --detail-surface: #fff;
+  --detail-subtle: #f0eff6;
+  --detail-ink: #17151c;
+  --detail-muted: #676370;
+  --detail-copy: #514d59;
+  --detail-border: #e8e5ee;
+  --detail-control-border: #8b8296;
+  --detail-accent: #5e49c2;
+  --detail-primary: #725ddf;
+  --detail-primary-ink: #fff;
+  --detail-disabled-bg: #eeeaf4;
+  --detail-disabled-ink: #625d6a;
+  --detail-danger: #8a365b;
+  min-height: 100svh;
+  padding: 0 0 max(40px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 80% 0, rgb(163 137 227 / 16%), transparent 42rem),
+    var(--detail-canvas);
+  color: var(--detail-ink);
+  color-scheme: light;
+}
+
+.detailBackdrop:global(.campaign-detail-backdrop--dark) {
+  --detail-canvas: #0e0d12;
+  --detail-surface: #1c1823;
+  --detail-subtle: #17131d;
+  --detail-ink: #f4f0fa;
+  --detail-muted: #c0baca;
+  --detail-copy: #d1cad8;
+  --detail-border: #45404f;
+  --detail-control-border: #81758f;
+  --detail-accent: #d2c5ff;
+  --detail-primary: #c8b9ff;
+  --detail-primary-ink: #21182f;
+  --detail-disabled-bg: #393443;
+  --detail-disabled-ink: #c0baca;
+  --detail-danger: #ffb7c8;
+  color-scheme: dark;
+}
+
+.detailBackdrop:global(.campaign-detail-backdrop--system) { color-scheme: light dark; }
+
+@media (prefers-color-scheme: dark) {
+  .detailBackdrop:global(.campaign-detail-backdrop--system) {
+    --detail-canvas: #0e0d12;
+    --detail-surface: #1c1823;
+    --detail-subtle: #17131d;
+    --detail-ink: #f4f0fa;
+    --detail-muted: #c0baca;
+    --detail-copy: #d1cad8;
+    --detail-border: #45404f;
+    --detail-control-border: #81758f;
+    --detail-accent: #d2c5ff;
+    --detail-primary: #c8b9ff;
+    --detail-primary-ink: #21182f;
+    --detail-disabled-bg: #393443;
+    --detail-disabled-ink: #c0baca;
+    --detail-danger: #ffb7c8;
+  }
+}
+
+.detailBackdrop :global(.campaign-detail) {
+  --campaign-canvas: var(--detail-canvas);
+  --campaign-surface: var(--detail-surface);
+  --campaign-subtle: var(--detail-subtle);
+  --campaign-ink: var(--detail-ink);
+  --campaign-muted: var(--detail-muted);
+  --campaign-copy: var(--detail-copy);
+  --campaign-border: var(--detail-border);
+  --campaign-control-border: var(--detail-control-border);
+  --campaign-accent: var(--detail-accent);
+  --campaign-primary: var(--detail-primary);
+  --campaign-primary-ink: var(--detail-primary-ink);
+  --campaign-disabled-bg: var(--detail-disabled-bg);
+  --campaign-disabled-ink: var(--detail-disabled-ink);
+  --campaign-danger: var(--detail-danger);
+  width: min(100%, 1400px);
+  min-height: 0;
+  margin: 0 auto;
+  padding: max(32px, env(safe-area-inset-top)) clamp(24px, 6.5vw, 98px) 56px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--detail-ink);
+  box-shadow: none;
+}
+
+.detailCard { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+.detailBackdrop :global(.campaign-detail__header) {
+  position: relative;
+  padding: 3px 0 28px;
+  border-bottom: 1px solid var(--detail-border);
+}
+
+.backToBoard {
+  width: fit-content;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  margin: 0 0 15px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--detail-muted);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.backToBoard > span { color: var(--detail-accent); font-size: 17px; line-height: 1; }
+
+.backToBoard:hover { color: var(--detail-ink); }
+
+.detailBackdrop :global(.campaign-detail__brand-row) { flex-wrap: wrap; gap: 10px 13px; padding-right: 0; }
+
+.detailBackdrop :global(.campaign-detail__brand) {
+  min-height: 44px;
+  gap: 11px;
+  color: var(--detail-ink);
+  font-size: 14px;
+}
+
+.detailBackdrop :global(.campaign-detail__avatar) {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--detail-border);
+  background: var(--detail-subtle);
+  color: var(--detail-accent);
+}
+
+.detailBackdrop :global(.creator-board__type) { padding: 7px 11px; font-size: 11px; }
+
+.detailBackdrop :global(.campaign-detail h1) {
+  max-width: 900px;
+  margin: 18px 0 12px;
+  color: var(--detail-ink);
+  font-size: clamp(32px, 3.3vw, 46px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.detailBackdrop :global(.campaign-detail__status) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  color: var(--detail-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.detailBody {
+  display: grid;
+  grid-template-columns: minmax(0, 2.5fr) minmax(300px, 1fr);
+  align-items: stretch;
+  gap: 22px 24px;
+  padding-top: 25px;
+}
+
+.summaryColumn { min-width: 0; }
+.detailGroups {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 22px;
+}
+.detailFactPanel { min-width: 0; }
+.widePanel { grid-column: 1 / -1; }
+
+.detailBackdrop :global(.campaign-detail__section) {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(22px, 2.4vw, 32px);
+  border-color: var(--detail-border);
+  border-radius: 18px;
+  background: var(--detail-surface);
+  box-shadow: none;
+}
+
+.detailBackdrop :global(.campaign-detail__section h2) {
+  margin: 0 0 17px;
+  color: var(--detail-ink);
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.detailBackdrop :global(.campaign-detail__section p) {
+  margin: 8px 0 0;
+  color: var(--detail-copy);
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.termsPanel { display: grid; gap: 0; }
+.termsOverview { display: grid; grid-template-columns: minmax(180px, .45fr) minmax(0, 1fr); gap: 22px; }
+.compensationValue, .deliverablesOverview { display: grid; align-content: start; gap: 6px; }
+.compensationValue { padding-right: 20px; border-right: 1px solid var(--detail-border); }
+.compensationValue > span, .deliverablesOverview > span { color: var(--detail-muted); font-size: 13px; }
+.compensationValue strong { color: var(--detail-ink); font-size: clamp(25px, 2.2vw, 31px); font-weight: 680; letter-spacing: -.035em; line-height: 1.15; }
+.compensationValue small { font-size: 15px; font-weight: 550; letter-spacing: 0; }
+.deliverablesOverview p { margin: 0 !important; color: var(--detail-copy); font-size: 16px !important; line-height: 1.5 !important; }
+.additionalTerms { display: grid; margin: 20px 0 0; padding: 15px 0 0; border-top: 1px solid var(--detail-border); }
+.detailRow { display: grid; grid-template-columns: minmax(100px, .42fr) minmax(0, 1fr); gap: 10px 18px; min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--detail-border); }
+.detailRow:last-child { border-bottom: 0; }
+.detailRow dt { color: var(--detail-ink); font-size: 14px; font-weight: 650; }
+.detailRow dd { min-width: 0; margin: 0; color: var(--detail-copy); font-size: 15px; line-height: 1.52; white-space: pre-wrap; overflow-wrap: anywhere; }
+.deliverableChecklist { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--detail-border); }
+.deliverableChecklist h3 { margin: 0 0 12px; color: var(--detail-ink); font-size: 15px; font-weight: 650; }
+.deliverables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.deliverables li { min-width: 0; padding: 16px 18px; border: 1px solid var(--detail-border); border-radius: 13px; background: var(--detail-subtle); }
+.deliverables strong { color: var(--detail-ink); font-size: 15px; font-weight: 650; }
+.deliverables p { margin: 8px 0 0 !important; color: var(--detail-muted) !important; font-size: 14px !important; line-height: 1.5 !important; }
+.noCompensation { margin: 0 !important; color: var(--detail-muted) !important; }
+.factRows { display: grid; margin: 0; }
+.factRows .detailRow:first-child { padding-top: 0; }
+.factRows .detailRow:last-child { padding-bottom: 0; }
+.ugcRows { display: grid; grid-template-columns: 1.7fr 1fr .8fr; gap: 0; margin: 0; }
+.ugcRows .detailRow { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 7px; }
+.ugcRows .detailRow + .detailRow { padding-left: 22px; border-left: 1px solid var(--detail-border); }
+.ugcRows .detailRow:first-child { padding-top: 0; }
+.ugcRows .detailRow:last-child { padding-bottom: 0; }
+.detailNote { margin: 17px 0 0 !important; padding-top: 17px; border-top: 1px solid var(--detail-border); color: var(--detail-muted) !important; font-size: 14px !important; line-height: 1.5 !important; }
+.openStatus::before { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #54d49a; content: ""; }
+
+.detailBackdrop :global(.campaign-detail__gallery) { gap: 10px; margin-top: 15px; padding-bottom: 3px; }
+
+.detailBackdrop :global(.campaign-detail__gallery img) {
+  width: clamp(128px, 20vw, 190px);
+  height: clamp(128px, 20vw, 190px);
+  border: 1px solid var(--detail-border);
+  border-radius: 16px;
+  background: var(--detail-subtle);
+}
+
+.detailBackdrop :global(.campaign-detail__external),
+.detailBackdrop :global(.campaign-detail__examples a) {
+  min-height: 44px;
+  color: var(--detail-accent);
+  font-size: 13px;
+  font-weight: 750;
+  text-underline-offset: 4px;
+}
+
+.detailBackdrop :global(.campaign-detail__examples) { display: grid; gap: 12px; margin: 0; padding-left: 21px; }
+.detailBackdrop :global(.campaign-detail__examples li) { padding-left: 3px; color: var(--detail-accent); }
+.detailBackdrop :global(.campaign-detail__examples p) { margin-top: 1px; }
+
+.applicationAside { min-width: 0; display: flex; align-self: start; }
+
+.detailBackdrop :global(.campaign-detail__footer) {
+  margin: 0;
+  padding: 19px;
+  border: 1px solid var(--detail-border);
+  border-radius: 21px;
+  background:
+    radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--detail-accent) 13%, transparent), transparent 65%),
+    var(--detail-surface);
+  box-shadow: 0 14px 36px rgb(42 30 67 / 7%);
+  text-align: left;
+}
+
+.detailBackdrop :global(.campaign-detail__footer > button) {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--detail-primary);
+  color: var(--detail-primary-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 780;
+  cursor: pointer;
+  transition: filter 150ms ease, transform 150ms ease;
+}
+
+.detailBackdrop :global(.campaign-detail__footer > button:hover:not(:disabled)) { filter: brightness(1.06); transform: translateY(-1px); }
+.detailBackdrop :global(.campaign-detail__footer > button:disabled) { background: var(--detail-disabled-bg); color: var(--detail-disabled-ink); cursor: not-allowed; }
+.detailBackdrop :global(.campaign-detail__footer > p) { margin: 11px 0 0; color: var(--detail-muted); font-size: 12px; line-height: 1.55; }
+.detailBackdrop :global(.campaign-detail__footer > strong) { display: block; color: var(--detail-ink); font-size: 16px; }
+
+.applicationPrompt {
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 29px 26px !important;
+  border-color: color-mix(in srgb, var(--detail-accent) 44%, var(--detail-border)) !important;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--detail-accent) 20%, transparent), transparent 70%),
+    color-mix(in srgb, var(--detail-accent) 7%, var(--detail-surface)) !important;
+  box-shadow: none !important;
+}
+
+.applicationMark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 21px;
+  border: 1px solid color-mix(in srgb, var(--detail-accent) 42%, transparent);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--detail-accent) 14%, transparent);
+  color: var(--detail-accent);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.detailBackdrop :global(.campaign-detail__footer).applicationPrompt > strong { font-size: 21px; letter-spacing: -.025em; }
+.detailBackdrop :global(.campaign-detail__footer).applicationPrompt > p { margin-top: 12px; color: var(--detail-muted); font-size: 14px; line-height: 1.65; }
+.detailBackdrop :global(.campaign-detail__footer).applicationPrompt > .applicationAction {
+  width: 100%;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--detail-primary);
+  color: var(--detail-primary-ink);
+  font-size: 14px;
+  font-weight: 760;
+  text-decoration: none;
+}
+.detailBackdrop :global(.campaign-detail__footer).applicationPrompt > .applicationAction:hover { filter: brightness(1.07); }
+.detailBackdrop :global(.campaign-detail__footer).applicationPrompt > .applicationAction span { font-size: 19px; line-height: 1; }
+.detailBackdrop :global(.campaign-detail__footer).applicationPrompt > .applicationSecondaryAction {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  color: var(--detail-accent);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.detailBackdrop :global(.campaign-application) {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 19px;
+  border: 1px solid var(--detail-border);
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--detail-subtle) 66%, var(--detail-surface));
+  color: var(--detail-ink);
+  text-align: left;
+}
+
+.detailBackdrop :global(.campaign-application h2) { margin: 0; color: var(--detail-ink); font-size: 22px; font-weight: 740; letter-spacing: -0.04em; }
+.detailBackdrop :global(.campaign-application > p) { margin: 0; color: var(--detail-muted); font-size: 13px; line-height: 1.55; }
+.detailBackdrop :global(.campaign-application fieldset) { min-width: 0; margin: 0; padding: 0; border: 0; }
+.detailBackdrop :global(.campaign-application legend),
+.detailBackdrop :global(.campaign-application__pitch span) { display: block; margin-bottom: 9px; color: var(--detail-ink); font-size: 13px; font-weight: 750; line-height: 1.45; }
+
+.detailBackdrop :global(.campaign-application__account) {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--detail-control-border);
+  border-radius: 12px;
+  background: var(--detail-surface);
+  color: var(--detail-ink);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.detailBackdrop :global(.campaign-application__account:has(input:checked)) {
+  border-color: var(--detail-accent);
+  background: color-mix(in srgb, var(--detail-accent) 10%, var(--detail-surface));
+}
+
+.detailBackdrop :global(.campaign-application__account input) { width: 19px; height: 19px; flex: none; accent-color: var(--detail-primary); }
+.detailBackdrop :global(.campaign-application__pitch) { display: block; margin: 0; }
+
+.detailBackdrop :global(.campaign-application__pitch textarea) {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px 13px;
+  border: 1px solid var(--detail-control-border);
+  border-radius: 12px;
+  background: var(--detail-surface);
+  color: var(--detail-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.detailBackdrop :global(.campaign-application > p[role="status"]),
+.detailBackdrop :global(.campaign-application > p[role="alert"]) {
+  padding: 11px 12px;
+  border: 1px solid color-mix(in srgb, var(--detail-danger) 34%, var(--detail-border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--detail-danger) 8%, var(--detail-surface));
+  color: var(--detail-danger);
+  font-size: 12px;
+}
+
+.detailBackdrop :global(.campaign-application button) {
+  min-height: 50px;
+  margin-top: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--detail-primary);
+  color: var(--detail-primary-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 780;
+  cursor: pointer;
+}
+
+.detailBackdrop :global(.campaign-application button:disabled) { background: var(--detail-disabled-bg); color: var(--detail-disabled-ink); cursor: not-allowed; }
+.detailBackdrop :global(.campaign-application fieldset:disabled) { opacity: 0.78; }
+
+.detailBackdrop :global(.campaign-detail a:focus-visible),
+.detailBackdrop :global(.campaign-detail button:focus-visible),
+.detailBackdrop :global(.campaign-detail input:focus-visible),
+.detailBackdrop :global(.campaign-detail textarea:focus-visible) {
+  outline: 3px solid var(--detail-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 860px) {
+  .detailBackdrop { padding-inline: 18px; }
+  .detailBackdrop :global(.campaign-detail) { padding: 23px; }
+  .detailBody { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .applicationAside { position: static; }
+  .applicationPrompt { min-height: 0; }
+}
+
+@media (max-width: 560px) {
+  .detailBackdrop { padding: 0 0 max(22px, env(safe-area-inset-bottom)); }
+  .detailBackdrop :global(.campaign-detail) { width: 100%; padding: 18px 16px 27px; border-radius: 0; border-inline: 0; }
+  .detailBackdrop :global(.campaign-detail__header) { padding: 3px 0 22px; }
+  .backToBoard { min-height: 42px; gap: 7px; font-size: 12px; }
+  .detailBackdrop :global(.campaign-detail h1) { font-size: clamp(30px, 8vw, 38px); }
+  .detailBody { gap: 13px; padding-top: 16px; }
+  .detailGroups { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .widePanel { grid-column: auto; }
+  .detailBackdrop :global(.campaign-detail__section) { padding: 17px 15px; border-radius: 17px; }
+  .termsOverview { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .compensationValue { padding: 0 0 15px; border-right: 0; border-bottom: 1px solid var(--detail-border); }
+  .ugcRows { grid-template-columns: minmax(0, 1fr); }
+  .ugcRows .detailRow + .detailRow { padding-left: 0; border-left: 0; }
+  .detailBackdrop :global(.campaign-detail__gallery img) { width: 40vw; height: 40vw; }
+  .detailBackdrop :global(.campaign-detail__footer) { padding: 15px; border-radius: 18px; }
+  .applicationPrompt { min-height: 0; gap: 0; }
+  .detailBackdrop :global(.campaign-detail__footer).applicationPrompt > .applicationAction { margin-top: 22px; }
+  .detailBackdrop :global(.campaign-application) { padding: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backToBoard,
+  .detailBackdrop :global(.campaign-detail__footer > button) { transition: none; }
+}

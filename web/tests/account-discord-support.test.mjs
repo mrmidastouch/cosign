@@ -5,18 +5,18 @@ import test from "node:test";
 const desks = readFileSync(new URL("../src/components/desks/desk-views.tsx", import.meta.url), "utf8");
 const creatorOffice = readFileSync(new URL("../src/components/desks/creator-office.tsx", import.meta.url), "utf8");
 const nativeDesks = readFileSync(new URL("../../ios/Cosign/Sources/RoleDeskViews.swift", import.meta.url), "utf8");
-const nativePreview = readFileSync(new URL("../../ios/Cosign/Sources/CosignProductPreviewView.swift", import.meta.url), "utf8");
+const nativeSupport = readFileSync(new URL("../../ios/Cosign/Sources/SupportTicketsView.swift", import.meta.url), "utf8");
 const supportAction = desks.match(/function DiscordSupportAction\(\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
 
-test("Creator and Brand web desks show public Discord support while keeping private tickets gated", () => {
-  for (const [role, heading] of [["Creator", "creator-support-heading"], ["Brand", "brand-support-heading"]]) {
-    const section = desks.match(new RegExp(
-      `<section className="role-desk__section desk-support-entry" aria-labelledby="${heading}">([\\s\\S]*?)</section>`,
-    ))?.[1] ?? "";
-    assert.ok(section, `${role} desk includes an account help section`);
-    assert.match(section, /<DiscordSupportAction\/>/);
-    assert.match(section, /Do not post passwords, payment details, private messages, or confidential campaign information/);
-    assert.match(section, /ready\.support && <>[\s\S]*?href="\/app\/support"/,
+test("Creator and Brand web desks link to public support and gate private tickets", () => {
+  const creatorSupport = desks.match(/<footer className=\{creatorDeskStyles\.support\} aria-label="Support links">([\s\S]*?)<\/footer>/)?.[1] ?? "";
+  const brandSupport = desks.match(/<footer className=\{brandDeskStyles\.helpFooter\} aria-label="Support">([\s\S]*?)<\/footer>/)?.[1] ?? "";
+  assert.ok(creatorSupport, "Creator Desk includes support links");
+  assert.ok(brandSupport, "Brand Desk includes account help");
+  assert.match(creatorSupport, /<DiscordSupportAction\/>/);
+  assert.match(brandSupport, /<DiscordSupportAction\/>/);
+  for (const [role, support] of [["Creator", creatorSupport], ["Brand", brandSupport]]) {
+    assert.match(support, /ready\.support && <>\s*<Link href="\/app\/support">Private support(?: ticket)?<\/Link>\s*<Link href="\/app\/support\?mode=bug">Report a bug<\/Link>\s*<\/>/,
       `${role} private support tickets remain behind the support feature gate`);
   }
   assert.match(supportAction, /href="https:\/\/discord\.gg\/GXcPAjk84h"/);
@@ -24,23 +24,28 @@ test("Creator and Brand web desks show public Discord support while keeping priv
 });
 
 test("Creator Office links to Discord support even when private support tickets are disabled", () => {
-  assert.match(creatorOffice, /<Link href="\/support"><span><strong>Discord support<\/strong>/);
+  assert.match(creatorOffice, /^\s*<Link href="\/support">[^\n]*<strong>Cosign community<\/strong>/m);
   assert.match(creatorOffice, /ready\.support && <Link href="\/app\/support">/);
 });
 
-test("native Creator and Brand desks share an always-visible, privacy-conscious Discord support card", () => {
-  const card = nativeDesks.match(/struct DeskDiscordSupportCard: View \{([\s\S]*?)\n\}/)?.[1] ?? "";
-  assert.match(card, /Link\(destination: CosignSupportLinks\.discordInviteURL\)/);
-  assert.match(card, /\.frame\(maxWidth: \.infinity, minHeight: 44/);
-  assert.match(card, /Do not post passwords, payment details, private messages, or confidential campaign information/);
-  assert.match(card, /\.accessibilityHint\("Opens the public Cosign Discord invite"\)/);
-
-  const creatorDesk = nativeDesks.match(/struct CreatorDeskView: View \{([\s\S]*?)\nprivate struct CreatorOfficeView: View \{/)?.[1] ?? "";
-  const brandDesk = nativeDesks.match(/struct BrandDeskView: View \{([\s\S]*)/)?.[1] ?? "";
+test("native Creator and Brand Help sections link to public support and gate private tickets", () => {
   const creatorOffice = nativeDesks.match(/private struct CreatorOfficeView: View \{([\s\S]*?)\nstruct BrandDeskView: View \{/)?.[1] ?? "";
-  assert.match(creatorDesk, /DeskDiscordSupportCard\(dark: dark, ink: ink, muted: muted, surface: surface\)/);
-  assert.match(brandDesk, /DeskDiscordSupportCard\(dark: dark, ink: ink, muted: muted, surface: surface\)/);
+  const brandDesk = nativeDesks.match(/struct BrandDeskView: View \{([\s\S]*)/)?.[1] ?? "";
+  const brandSupport = brandDesk.match(/private var supportSection: some View \{([\s\S]*?)\n    \}/)?.[1] ?? "";
+  const publicSupportDetail = /Public community\. Keep account, campaign, and payment details private\./;
+  const discordPrivacyHint = /\.accessibilityHint\("Opens Discord\. Keep account, campaign, and payment details private\."\)/;
+  const privateSupportLink = /NavigationLink \{\s*SupportTicketsView\(appearance: appearance\)\s*\} label: \{\s*(?:supportA|a)ctionRow\(\s*"Contact support",\s*detail: SupportTicketsAvailability\.previewReady\s*\? "Send a private support ticket and check replies\."\s*: "View in-app support availability\."/;
+
   assert.match(creatorOffice, /Link\(destination: CosignSupportLinks\.discordInviteURL\)[\s\S]*?actionRow\("Discord support"/);
-  assert.match(creatorOffice, /if supportReady\s*\{[\s\S]*?SupportTicketsView/);
-  assert.match(nativePreview, /case \.desk:[\s\S]*?if workspace == \.brand \{\s*discordSupportCard\.padding\(\.top, 12\)/);
+  assert.match(creatorOffice, publicSupportDetail);
+  assert.match(creatorOffice, discordPrivacyHint);
+  assert.match(creatorOffice, privateSupportLink);
+
+  assert.match(brandSupport, /sectionHeading\("Help"\)/);
+  assert.match(brandSupport, /Link\(destination: CosignSupportLinks\.discordInviteURL\)/);
+  assert.match(brandSupport, publicSupportDetail);
+  assert.match(brandSupport, discordPrivacyHint);
+  assert.match(brandSupport, privateSupportLink);
+  assert.match(nativeSupport, /if !SupportTicketsAvailability\.previewReady \{\s*unavailablePanel\s*\} else/);
+  assert.match(nativeSupport, /guard SupportTicketsAvailability\.previewReady else \{[^]*?return\s*\}\s*do \{\s*let client = try CosignBackend\.client/);
 });

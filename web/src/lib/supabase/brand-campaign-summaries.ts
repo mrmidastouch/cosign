@@ -28,6 +28,12 @@ export type BrandCampaignSummary = {
   reimbursement_terms: string | null;
   applicant_count: number;
   pending_review_count: number;
+  // Optional for compatibility while older Staging schemas are rolled forward.
+  edit_campaigns_visible?: boolean;
+  edit_ugc_creator_requirements_visible?: boolean;
+  review_applications_visible?: boolean;
+  budget_visible?: boolean;
+  view_campaigns_visible?: boolean;
 };
 
 export type BrandCampaignCursor = { updatedAt: string; campaignId: string };
@@ -54,8 +60,8 @@ type PendingDatabase = Omit<Database, "public"> & {
 
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-// This RPC enforces active Brand membership on the server before reading any
-// private draft or applicant counts. Its migration is hosted for now.
+// This RPC enforces active Brand membership and per-campaign permissions on
+// the server before returning draft, applicant, or budget summary data.
 export async function listBrandCampaignSummaries(
   client: SupabaseClient<Database>,
   workspaceId: string,
@@ -92,4 +98,22 @@ export async function listBrandCampaignSummaries(
       ? { updatedAt: last.updated_at, campaignId: last.campaign_id }
       : null,
   };
+}
+
+export async function findAssignedBrandCampaignSummary(
+  client: SupabaseClient<Database>, workspaceId: string, campaignId: string,
+): Promise<BrandCampaignSummary | null> {
+  if (!uuidPattern.test(campaignId)) return null;
+  const target = campaignId.toLowerCase();
+  let cursor: BrandCampaignCursor | null = null;
+  // A non-owner can have at most 100 campaign assignments. An older or partial
+  // response cannot establish campaign-specific permission.
+  for (let pageIndex = 0; pageIndex < 2; pageIndex++) {
+    const page = await listBrandCampaignSummaries(client, workspaceId, cursor, 50);
+    const match = page.campaigns.find((row) => row.campaign_id.toLowerCase() === target);
+    if (match) return match.view_campaigns_visible === true ? match : null;
+    if (!page.nextCursor) return null;
+    cursor = page.nextCursor;
+  }
+  return null;
 }

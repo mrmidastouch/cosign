@@ -1,7 +1,7 @@
 import { createPublicMetadata } from "@/lib/public-seo";
 import "./globals.css";
 
-const description = "A shared home for creator and brand work across TikTok Shop, UGC, and Meta Ads.";
+const description = "Campaign briefs, creator partnerships, and delivery for TikTok Shop, UGC, and Meta Ads.";
 export const metadata = createPublicMetadata(
   "Cosign | Creator and brand campaign work",
   description,
@@ -10,7 +10,7 @@ export const metadata = createPublicMetadata(
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body>{children}</body>
     </html>
   );

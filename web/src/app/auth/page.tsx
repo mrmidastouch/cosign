@@ -6,27 +6,24 @@ import { PublicStatusPage } from "@/components/public-status-page";
 import { ONBOARDING_INTRO_COOKIE_NAME } from "@/lib/onboarding-intro";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
-  emailAuthPreviewReady, emailSignInReady, passwordRecoveryPreviewReady,
-  socialAuthPreviewReady, supportTicketsPreviewReady,
+  emailSignInReady, emailSignupReady, passwordRecoveryReady,
+  socialAuthReady, supportTicketsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { getOptionalSiteOrigin } from "@/lib/site-origin";
 import { resolveEmailAuthReturnTo } from "@/lib/supabase/email-auth";
-import { emailAuthCallbackErrorMessage } from "@/lib/supabase/email-auth-routing.mjs";
-import { accountlessDemoPreviewReady } from "@/lib/accountless-demo-preview";
+import {
+  emailAuthCallbackErrorMessage, isSupportSignupReturnPath, onboardingRoleReturnTo,
+} from "@/lib/supabase/email-auth-routing.mjs";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-type PageProps = { searchParams: Promise<{ next?: string; mode?: string; error?: string }> };
+type PageProps = { searchParams: Promise<{ next?: string; mode?: string; error?: string; role?: string; reauth?: string; ref?: string }> };
 
 export default async function EmailAuthPage({ searchParams }: PageProps) {
   const query = await searchParams;
-  const accountlessPreviewReady = accountlessDemoPreviewReady();
   if (!emailSignInReady()) {
-    return <PublicStatusPage title="Account access" intro="Sign-in and sign-up aren’t connected in this website preview yet." sections={[
-      ...(accountlessPreviewReady ? [{ heading: "Product preview", body: "You can explore the read-only Creator and Brand workspaces without an account. Example content is labeled; nothing is saved or sent." }] : []),
-      { heading: "Shared account", body: "Once account access is configured, the same Cosign account will work on the website and iOS app." },
-    ]} />;
+    return <PublicStatusPage title="Account access" intro="Sign-in and account creation aren’t available yet." sections={[]} />;
   }
   let siteOrigin: string | null = null;
   try {
@@ -35,33 +32,41 @@ export default async function EmailAuthPage({ searchParams }: PageProps) {
     // Invalid origins keep signup and social callbacks unavailable while
     // preserving existing-account sign-in.
   }
-  const signupReady = emailAuthPreviewReady() && siteOrigin !== null;
+  const signupReady = emailSignupReady() && siteOrigin !== null;
   const socialAuthProviders = {
-    apple: socialAuthPreviewReady("apple"),
-    google: socialAuthPreviewReady("google"),
+    apple: socialAuthReady("apple"),
+    google: socialAuthReady("google"),
   };
   const initialMode = query.mode === "signin" ? "signin"
     : query.mode === "signup" ? "signup" : "intro";
-  const initialError = query.error === "social_sign_in_failed"
+  const initialProviderError = query.error === "social_sign_in_failed"
     ? "Sign-in didn’t finish. Try again when you’re ready."
-    : emailAuthCallbackErrorMessage(query.error);
+    : null;
+  const initialError = emailAuthCallbackErrorMessage(query.error);
   const defaultReturnTo = initialMode === "signin" ? "/app" : "/onboarding";
-  const requestedReturnTo = resolveEmailAuthReturnTo(query.next, defaultReturnTo);
-  const returnTo = (requestedReturnTo === "/app/support" || requestedReturnTo === "/app/support?mode=bug")
+  const signupRoleReturnTo = initialMode === "signup" ? onboardingRoleReturnTo(query.role) : null;
+  const requestedReturnTo = resolveEmailAuthReturnTo(
+    query.next ?? signupRoleReturnTo ?? undefined, defaultReturnTo,
+  );
+  const returnTo = isSupportSignupReturnPath(requestedReturnTo)
       && !supportTicketsPreviewReady() ? "/app" : requestedReturnTo;
+  const reauthRequired = query.reauth === "1";
+  const referralCode = query.ref && /^[A-Z0-9]{10}$/i.test(query.ref)
+    ? query.ref.toUpperCase() : null;
 
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (!error && data.user) redirect(returnTo);
+  if (!error && data.user && !reauthRequired && !initialError && !initialProviderError) redirect(returnTo);
   const introCompleted = (await cookies()).get(ONBOARDING_INTRO_COOKIE_NAME)?.value === "1";
 
   return <ConnectedEmailAuth siteOrigin={siteOrigin}
-    accountlessPreviewReady={accountlessPreviewReady}
     signupReady={signupReady}
     socialAuthProviders={socialAuthProviders}
     initialMode={initialMode}
     initialError={initialError}
+    initialProviderError={initialProviderError}
+    reauthRequired={reauthRequired}
     confirmationLinkFailed={query.error === "email_confirmation_link_failed"}
     introCompleted={introCompleted}
-    recoveryReady={passwordRecoveryPreviewReady()} returnTo={returnTo} />;
+    recoveryReady={passwordRecoveryReady()} returnTo={returnTo} referralCode={referralCode} />;
 }

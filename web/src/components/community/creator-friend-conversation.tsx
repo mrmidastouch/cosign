@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { ContentSafetyReport } from "@/components/support/content-safety-report";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CreatorFriendMessageSession, type CreatorFriendMessageAttempt } from "@/lib/creator-friend-message-session";
 import { mergeFriendMessageHistory } from "@/lib/creator-friend-message-history";
+import { AuthenticatedOwnerFence, type OwnerScopedRead } from "@/lib/authenticated-owner-fence";
 import {
+  confirmCreatorFriendMessage, getCreatorFriendMessageNotice,
   listCreatorFriendMessagePage, sendCreatorFriendMessage,
-  type CreatorFriendMessage, type CreatorFriendMessageCursor,
+  type CreatorFriendMessage, type CreatorFriendMessageCursor, type CreatorFriendMessageNotice,
 } from "@/lib/supabase/creator-friend-messages";
+import { subscribeToMyNotificationChanges } from "@/lib/supabase/in-app-notifications";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
 
-type LoadState = "loading" | "ready" | "error";
+type LoadState = "loading" | "ready" | "error" | "unavailable";
 type FriendHeader = {
   profileId: string;
   handle: string;
@@ -18,33 +23,60 @@ type FriendHeader = {
   portraitUrl: string | null;
 };
 
-function messageFailure(cause: unknown, uncertain: boolean): string {
-  const code = typeof cause === "object" && cause !== null && "code" in cause
+type MessagePreview = {
+  messageId: string | null;
+  body: string;
+  status: "sending" | "sent" | "unconfirmed";
+};
+
+function errorCode(cause: unknown) {
+  return typeof cause === "object" && cause !== null && "code" in cause
     ? cause.code : null;
+}
+
+function isAccessDenied(cause: unknown): boolean {
+  const code = errorCode(cause);
+  return code === "42501" || code === "28000";
+}
+
+function messageFailure(cause: unknown, uncertain: boolean): string {
+  const code = errorCode(cause);
   if (code === "54000") return "You’ve sent several messages recently. Wait a moment, then try again.";
-  if (code === "42501" || code === "28000") return "This friend conversation is no longer available.";
   if (code === "22023") return "Write a message of 1–4,000 characters.";
   if (code === "23505") return "This message conflicts with a previous send.";
   return uncertain
     ? "The send result is uncertain. Retry the same message to confirm it."
-    : "Messages could not load. Check your connection and try again.";
+    : "The message could not be sent. Your draft is still here.";
 }
 
-export function CreatorFriendConversation({ threadId, userId, friend }: {
-  threadId: string; userId: string; friend: FriendHeader;
+const conversationReadFailure = "Messages could not load. Check your connection and try again.";
+
+export function CreatorFriendConversation({
+  threadId, userId, friend, reportsReady = false, messageNotice = null,
+}: {
+  threadId: string; userId: string; friend: FriendHeader; reportsReady?: boolean;
+  messageNotice?: { notificationId: string; messageId: string } | null;
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
+  const expectedOwnerId = userId.toLowerCase();
+  const noticeKey = messageNotice
+    ? `${messageNotice.notificationId.toLowerCase()}:${messageNotice.messageId.toLowerCase()}` : null;
+  const ownerFence = useRef(new AuthenticatedOwnerFence());
+  const [authSessionOwnerId, setAuthSessionOwnerId] = useState<string | null | undefined>(undefined);
+  const authMatchesOwner = authSessionOwnerId?.toLowerCase() === expectedOwnerId;
   const storageKey = `cosign:creator-friend-message:${userId}:${threadId}`;
   const draftKey = storageKey + ":draft";
   const session = useMemo(() => new CreatorFriendMessageSession(
-    (attempt) => sendCreatorFriendMessage(client, attempt),
-    async (id) => (await listCreatorFriendMessagePage(client, id, { limit: 30 })).messages,
+    (attempt) => runWithOwnerAccess(client, userId,
+      (ownerClient) => sendCreatorFriendMessage(ownerClient, attempt)),
+    (attempt) => runWithOwnerAccess(client, userId,
+      (ownerClient) => confirmCreatorFriendMessage(ownerClient, attempt)),
     () => crypto.randomUUID(),
     (attempt) => {
       if (attempt) window.sessionStorage.setItem(storageKey, JSON.stringify(attempt));
       else window.sessionStorage.removeItem(storageKey);
     },
-  ), [client, storageKey]);
+  ), [client, storageKey, userId]);
   const [messages, setMessages] = useState<CreatorFriendMessage[]>([]);
   const [cursor, setCursor] = useState<CreatorFriendMessageCursor | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -52,21 +84,98 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [body, setBody] = useState("");
+  const [messagePreview, setMessagePreview] = useState<MessagePreview | null>(null);
   const [notice, setNotice] = useState("");
+  const [linkedNoticeMessage, setLinkedNoticeMessage] = useState<CreatorFriendMessageNotice | null>(null);
+  const [linkedNoticeState, setLinkedNoticeState] = useState<"idle" | "loading" | "ready" | "unavailable" | "error">("idle");
+  const [linkedNoticeRetry, setLinkedNoticeRetry] = useState(0);
   const [pending, setPending] = useState(false);
   const [stale, setStale] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const mainRef = useRef<HTMLElement>(null);
+  const linkedNoticeMessageRef = useRef<HTMLLIElement>(null);
+  const activeNoticeKeyRef = useRef(noticeKey);
+  activeNoticeKeyRef.current = noticeKey;
+  const initializedNoticeKeyRef = useRef(noticeKey);
+  const requestedNoticeKeyRef = useRef<string | null>(null);
+  const noticeGenerationRef = useRef(0);
+  const focusedNoticeKeyRef = useRef<string | null>(null);
   const messagesRef = useRef<CreatorFriendMessage[]>([]);
+  const conversationKey = `${userId.toLowerCase()}:${threadId.toLowerCase()}:${friend.profileId.toLowerCase()}`;
+  const activeConversationKeyRef = useRef(conversationKey);
+  activeConversationKeyRef.current = conversationKey;
   const loadStateRef = useRef<LoadState>("loading");
   const hasLoadedOlderRef = useRef(false);
   const receivedDuringVisitRef = useRef(0);
+  const sendLockRef = useRef<{ conversationKey: string; token: symbol } | null>(null);
   const updateLoadState = useCallback((next: LoadState) => {
     loadStateRef.current = next;
     setLoadState(next);
   }, []);
+  const canUpdateConversation = useCallback((ownerRead: OwnerScopedRead) =>
+    loadStateRef.current !== "unavailable"
+    && activeConversationKeyRef.current === conversationKey
+    && ownerFence.current.isCurrent(ownerRead, expectedOwnerId), [conversationKey, expectedOwnerId]);
+  const revokeConversationAccess = useCallback(() => {
+    // Close this mounted thread before an in-flight read or send can restore it.
+    updateLoadState("unavailable");
+    messagesRef.current = [];
+    setMessages([]);
+    setCursor(null);
+    setBody("");
+    setMessagePreview(null);
+    setPending(false);
+    setAnnouncement("");
+  }, [updateLoadState]);
+
+  useEffect(() => {
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      const nextOwnerId = session?.user.id ?? null;
+      const changed = ownerFence.current.setOwner(nextOwnerId);
+      setAuthSessionOwnerId(nextOwnerId);
+      if (!changed || loadStateRef.current === "unavailable") return;
+
+      // This route can stay mounted while the signed-in account changes.
+      // Clear the prior owner's friend details and transcript immediately;
+      // every private read/send below is also pinned to the route owner's token.
+      messagesRef.current = [];
+      setMessages([]);
+      setCursor(null);
+      setBody("");
+      setMessagePreview(null);
+      setPending(false);
+      setBusy(false);
+      setNotice("");
+      setStale(false);
+      setLoadingMore(false);
+      setRefreshing(false);
+      setAnnouncement("");
+      setLinkedNoticeMessage(null);
+      setLinkedNoticeState("idle");
+      requestedNoticeKeyRef.current = null;
+      noticeGenerationRef.current += 1;
+      focusedNoticeKeyRef.current = null;
+      receivedDuringVisitRef.current = 0;
+      hasLoadedOlderRef.current = false;
+      updateLoadState(nextOwnerId?.toLowerCase() === expectedOwnerId ? "loading" : "error");
+    });
+    return () => subscription.unsubscribe();
+  }, [client, expectedOwnerId, updateLoadState]);
 
   const refresh = useCallback(async () => {
-    const page = await listCreatorFriendMessagePage(client, threadId, { limit: 30 });
+    const ownerRead = ownerFence.current.begin(expectedOwnerId);
+    if (!ownerRead || !canUpdateConversation(ownerRead)) return null;
+    let page;
+    try {
+      page = await runWithOwnerAccess(client, userId,
+        (ownerClient) => listCreatorFriendMessagePage(ownerClient, threadId, { limit: 30 }));
+    } catch (cause) {
+      if (!canUpdateConversation(ownerRead)) return null;
+      if (!isAccessDenied(cause)) throw cause;
+      revokeConversationAccess();
+      return null;
+    }
+    if (!canUpdateConversation(ownerRead)) return null;
     const previous = messagesRef.current;
     const known = new Set(previous.map((message) => message.message_id));
     const incoming = page.messages.filter((message) =>
@@ -81,18 +190,33 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
     const merged = mergeFriendMessageHistory(page.messages, previous);
     messagesRef.current = merged;
     setMessages(merged);
+    setMessagePreview((current) => current?.messageId
+      && merged.some((message) => message.message_id === current.messageId)
+      ? null : current);
     if (!hasLoadedOlderRef.current) setCursor(page.nextCursor);
     setStale(false);
+    updateLoadState("ready");
     return page;
-  }, [client, friend.displayName, threadId]);
+  }, [canUpdateConversation, client, expectedOwnerId, friend.displayName,
+    revokeConversationAccess, threadId, updateLoadState, userId]);
 
   useEffect(() => {
+    if (!authMatchesOwner || loadStateRef.current === "unavailable") return;
     let active = true;
     messagesRef.current = [];
     updateLoadState("loading");
     hasLoadedOlderRef.current = false;
     receivedDuringVisitRef.current = 0;
     setMessages([]);
+    setCursor(null);
+    setBody("");
+    setMessagePreview(null);
+    setPending(false);
+    setBusy(false);
+    setNotice("");
+    setStale(false);
+    setLoadingMore(false);
+    setRefreshing(false);
     setAnnouncement("");
     try {
       const saved = window.sessionStorage.getItem(storageKey);
@@ -103,6 +227,7 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
         }
         session.restorePending(attempt);
         setBody(attempt.body);
+        setMessagePreview({ messageId: attempt.messageId, body: attempt.body, status: "unconfirmed" });
         setPending(true);
         setNotice("An unconfirmed message is saved with its original ID. Retry to check its status.");
       } else {
@@ -112,71 +237,240 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
     } catch {
       try { window.sessionStorage.removeItem(storageKey); } catch { /* Storage may be unavailable. */ }
     }
-    void refresh().then(() => {
-      if (active) updateLoadState("ready");
-    }, () => { if (active) updateLoadState("error"); });
+    void refresh().catch(() => {
+      if (active && loadStateRef.current !== "unavailable") updateLoadState("error");
+    });
     return () => { active = false; };
-  }, [draftKey, friend.profileId, refresh, session, storageKey, threadId, updateLoadState]);
+  }, [authMatchesOwner, draftKey, friend.profileId, refresh, session, storageKey, threadId, updateLoadState]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.visibilityState !== "visible" || document.hasFocus() === false) return;
-      void refresh().catch(() => setStale(true));
+    if (initializedNoticeKeyRef.current === noticeKey) return;
+    initializedNoticeKeyRef.current = noticeKey;
+    requestedNoticeKeyRef.current = null;
+    noticeGenerationRef.current += 1;
+    focusedNoticeKeyRef.current = null;
+    setLinkedNoticeMessage(null);
+    setLinkedNoticeState("idle");
+  }, [noticeKey]);
+
+  useEffect(() => {
+    if (!messageNotice || !noticeKey || !authMatchesOwner || loadState !== "ready") return;
+    const requestKey = `${noticeKey}:${linkedNoticeRetry}`;
+    if (requestedNoticeKeyRef.current === requestKey) return;
+    const ownerRead = ownerFence.current.begin(expectedOwnerId);
+    if (!ownerRead) return;
+    requestedNoticeKeyRef.current = requestKey;
+    const generation = ++noticeGenerationRef.current;
+    const isCurrent = () => generation === noticeGenerationRef.current
+      && activeNoticeKeyRef.current === noticeKey
+      && canUpdateConversation(ownerRead);
+    setLinkedNoticeState("loading");
+    void runWithOwnerAccess(client, userId, (ownerClient) => getCreatorFriendMessageNotice(ownerClient, {
+      notificationId: messageNotice.notificationId,
+      profileId: friend.profileId,
+      messageId: messageNotice.messageId,
+    })).then((result) => {
+      if (!isCurrent()) return;
+      if (!result) {
+        setLinkedNoticeMessage(null);
+        setLinkedNoticeState("unavailable");
+        return;
+      }
+      setLinkedNoticeMessage(result);
+      setLinkedNoticeState("ready");
+    }).catch(() => {
+      if (!isCurrent()) return;
+      setLinkedNoticeMessage(null);
+      setLinkedNoticeState("error");
+    });
+  }, [authMatchesOwner, canUpdateConversation, client, expectedOwnerId, friend.profileId,
+    linkedNoticeRetry, loadState, messageNotice, noticeKey, userId]);
+
+  // Effects reset the old lookup after a URL change. Hide its result during
+  // the render before that reset, without remounting an in-flight send.
+  const currentNotice = initializedNoticeKeyRef.current === noticeKey;
+  const visibleLinkedNoticeMessage = currentNotice ? linkedNoticeMessage : null;
+
+  useEffect(() => {
+    if (!noticeKey || linkedNoticeState !== "ready" || !visibleLinkedNoticeMessage
+        || focusedNoticeKeyRef.current === noticeKey) return;
+    const target = linkedNoticeMessageRef.current;
+    if (!target) return;
+    focusedNoticeKeyRef.current = noticeKey;
+    target.scrollIntoView({
+      block: "center",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+    target.focus({ preventScroll: true });
+  }, [visibleLinkedNoticeMessage, linkedNoticeState, messages, noticeKey]);
+
+  const conversationUnavailable = loadState === "unavailable";
+  useEffect(() => {
+    if (!authMatchesOwner || conversationUnavailable) return;
+    let active = true;
+    let debounceTimer: number | null = null;
+    const refreshVisibleThread = () => {
+      if (!active || document.visibilityState !== "visible"
+          || navigator.onLine === false || debounceTimer !== null) return;
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        void refresh().catch(() => { if (active) setStale(true); });
+      }, 140);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshVisibleThread();
+    };
+    const unsubscribe = subscribeToMyNotificationChanges(
+      client, userId, refreshVisibleThread, refreshVisibleThread,
+      refreshVisibleThread,
+    );
+    // Keep a low-frequency recovery path for reconnects or missed broadcasts.
+    const fallbackTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && document.hasFocus() !== false
+          && navigator.onLine !== false) {
+        refreshVisibleThread();
+      }
     }, 15000);
-    const onResume = () => {
-      if (document.visibilityState === "visible") void refresh().catch(() => setStale(true));
-    };
-    document.addEventListener("visibilitychange", onResume);
-    window.addEventListener("focus", onResume);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", refreshVisibleThread);
+    window.addEventListener("pageshow", refreshVisibleThread);
+    window.addEventListener("online", refreshVisibleThread);
     return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onResume);
-      window.removeEventListener("focus", onResume);
+      active = false;
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      window.clearInterval(fallbackTimer);
+      unsubscribe();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", refreshVisibleThread);
+      window.removeEventListener("pageshow", refreshVisibleThread);
+      window.removeEventListener("online", refreshVisibleThread);
     };
-  }, [refresh]);
+  }, [authMatchesOwner, client, conversationUnavailable, refresh, userId]);
+
+  useEffect(() => {
+    if (!messagePreview) return;
+    const transcript = mainRef.current;
+    if (!transcript) return;
+    transcript.scrollTo({
+      top: transcript.scrollHeight,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, [messagePreview]);
 
   async function loadMore() {
-    if (!cursor || loadingMore) return;
+    const ownerRead = ownerFence.current.begin(expectedOwnerId);
+    if (!ownerRead || !canUpdateConversation(ownerRead) || !cursor || loadingMore) return;
     setLoadingMore(true);
     try {
-      const page = await listCreatorFriendMessagePage(client, threadId, {
-        before: cursor, limit: 30,
-      });
+      const page = await runWithOwnerAccess(client, userId,
+        (ownerClient) => listCreatorFriendMessagePage(ownerClient, threadId, {
+          before: cursor, limit: 30,
+        }));
+      if (!canUpdateConversation(ownerRead)) return;
       const merged = mergeFriendMessageHistory(messagesRef.current, page.messages);
       messagesRef.current = merged;
       setMessages(merged);
+      setMessagePreview((current) => current?.messageId
+        && merged.some((message) => message.message_id === current.messageId) ? null : current);
       hasLoadedOlderRef.current = true;
       setCursor(page.nextCursor);
       setNotice("");
     } catch (cause) {
-      setNotice(messageFailure(cause, false));
-    } finally { setLoadingMore(false); }
+      if (!canUpdateConversation(ownerRead)) return;
+      if (isAccessDenied(cause)) revokeConversationAccess();
+      else setNotice(conversationReadFailure);
+    } finally {
+      if (canUpdateConversation(ownerRead)) setLoadingMore(false);
+    }
   }
 
   async function send(retry: boolean) {
-    if (busy) return;
+    // The page has already resolved this friend thread; the send RPC rechecks
+    // authorization, so delivery and its optimistic preview do not depend on history.
+    const ownerRead = ownerFence.current.begin(expectedOwnerId);
+    if (!ownerRead || !canUpdateConversation(ownerRead) || !authMatchesOwner || busy
+        || sendLockRef.current?.conversationKey === conversationKey) return;
+    const sendToken = Symbol("creator-friend-message-send");
+    // React state commits after this handler yields. Reserve the conversation
+    // synchronously so Enter + a fast button tap cannot start overlapping sends.
+    sendLockRef.current = { conversationKey, token: sendToken };
     setBusy(true);
     setNotice("");
+    const savedAttempt = retry ? session.pendingAttempt : null;
+    const messageBody = savedAttempt?.body ?? body.trim();
+    setMessagePreview({
+      messageId: savedAttempt?.messageId ?? null,
+      body: messageBody,
+      status: "sending",
+    });
     try {
-      if (retry) await session.retryPending();
-      else await session.sendNew(friend.profileId, threadId, body);
+      const sendRequest = retry
+        ? session.retryPending()
+        : session.sendNew(friend.profileId, threadId, body);
+      const attempt = session.pendingAttempt;
+      if (attempt) {
+        setMessagePreview({ messageId: attempt.messageId, body: attempt.body, status: "sending" });
+      }
+      const messageId = await sendRequest;
+      if (!canUpdateConversation(ownerRead)) return;
       setPending(false);
       setBody("");
+      setMessagePreview(messagesRef.current.some((message) => message.message_id === messageId)
+        ? null : { messageId, body: messageBody, status: "sent" });
       try { window.sessionStorage.removeItem(draftKey); } catch { /* The confirmed message remains server-backed. */ }
-      try { await refresh(); }
-      catch { setStale(true); setNotice("Message sent. Refresh the conversation to see it."); }
+      try {
+        const page = await refresh();
+        if (!canUpdateConversation(ownerRead)) return;
+        if (page && !messagesRef.current.some((message) => message.message_id === messageId)) {
+          if (page.nextCursor) {
+            setMessagePreview((current) => current?.messageId === messageId ? null : current);
+            setNotice("Message sent. Load older messages to see it.");
+          } else {
+            setNotice("Message sent. Refresh the conversation to see it.");
+          }
+        }
+      }
+      catch {
+        if (!canUpdateConversation(ownerRead)) return;
+        setStale(true);
+        setNotice("Message sent. Refresh the conversation to see it.");
+      }
     } catch (cause) {
-      const uncertain = session.pendingAttempt !== null;
+      if (!canUpdateConversation(ownerRead)) return;
+      if (isAccessDenied(cause)) {
+        revokeConversationAccess();
+        return;
+      }
+      const attempt = session.pendingAttempt;
+      const uncertain = attempt !== null;
       setPending(uncertain);
+      setMessagePreview(uncertain && attempt
+        ? { messageId: attempt.messageId, body: attempt.body, status: "unconfirmed" }
+        : null);
       setNotice(messageFailure(cause, uncertain));
-    } finally { setBusy(false); }
+    } finally {
+      if (sendLockRef.current?.token === sendToken) sendLockRef.current = null;
+      if (canUpdateConversation(ownerRead)) setBusy(false);
+    }
   }
+
+  if (conversationUnavailable) return <div className="friend-chat">
+    <header className="friend-chat__header">
+      <Link href="/app/creator/community" aria-label="Back to Creator community">‹</Link>
+      <h1>Friend conversation</h1>
+    </header>
+    <div className="friend-chat__main">
+      <p className="friend-chat__status" role="alert">This friend conversation is no longer available.</p>
+    </div>
+  </div>;
 
   const initials = friend.displayName.trim().split(/\s+/).slice(0, 2)
     .map((part) => part[0] ?? "").join("").toUpperCase() || "?";
+  const linkedNoticeIsInHistory = visibleLinkedNoticeMessage !== null
+    && messages.some((message) => message.message_id === visibleLinkedNoticeMessage.message_id);
 
   return <div className="friend-chat">
-    <header className="friend-chat__header">
+    {authMatchesOwner ? <header className="friend-chat__header">
       <Link href={`/app/creator/community/friends/${encodeURIComponent(friend.profileId)}`}
         aria-label={`Back to ${friend.displayName}’s profile`}>‹</Link>
       <span className="friend-chat__avatar" aria-hidden="true">
@@ -185,49 +479,125 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
       <div><h1>{friend.displayName}</h1><span>@{friend.handle} · Friend</span></div>
       <button type="button" className="friend-chat__refresh" disabled={refreshing}
         onClick={() => {
+          const ownerRead = ownerFence.current.begin(expectedOwnerId);
+          if (!ownerRead || !canUpdateConversation(ownerRead)) return;
           setRefreshing(true);
-          void refresh().then(() => setNotice(""), () => setNotice(messageFailure(null, false)))
-            .finally(() => setRefreshing(false));
+          void refresh().then(() => {
+            if (canUpdateConversation(ownerRead)) setNotice("");
+          }, () => {
+            if (canUpdateConversation(ownerRead)) setNotice(conversationReadFailure);
+          }).finally(() => {
+            if (canUpdateConversation(ownerRead)) setRefreshing(false);
+          });
         }}>{refreshing ? "Updating…" : "Refresh"}</button>
-    </header>
-    <p className="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</p>
-    <main className="friend-chat__main">
-      <p className="friend-chat__privacy">Private between you and {friend.displayName}. Deal information and analytics are not shared here.</p>
-      {stale && <p className="friend-chat__stale" role="status">Showing the last loaded messages. Reconnect to refresh.</p>}
-      {loadState === "loading" && <p className="friend-chat__status" role="status">Loading your conversation…</p>}
-      {loadState === "error" && <div className="friend-chat__status" role="alert">
+    </header> : <header className="friend-chat__header">
+      <Link href="/app/creator/community" aria-label="Back to Creator community">‹</Link>
+      <div><h1>Friend conversation</h1><span>Private to the signed-in Creator</span></div>
+    </header>}
+    {authMatchesOwner && <p className="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</p>}
+    <main ref={mainRef} className="friend-chat__main">
+      {authMatchesOwner ? <p className="friend-chat__privacy">Private between you and {friend.displayName}. Deal information and analytics are not shared here.</p>
+        : <p className="friend-chat__status" role="status">
+          {authSessionOwnerId === undefined ? "Checking conversation access…"
+            : authSessionOwnerId === null
+              ? <>Sign in with the conversation owner account. <Link href="/auth?mode=signin">Sign in</Link></>
+              : <>This conversation belongs to a different signed-in account. <Link href="/auth?mode=signin">Switch account</Link></>}
+        </p>}
+      {authMatchesOwner && stale && <p className="friend-chat__stale" role="status">Showing the last loaded messages. Reconnect to refresh.</p>}
+      {authMatchesOwner && loadState === "loading" && <p className="friend-chat__status" role="status">Loading your conversation…</p>}
+      {authMatchesOwner && loadState === "error" && <div className="friend-chat__status" role="alert">
         <p>This friend conversation could not load.</p>
         <button type="button" onClick={() => {
+          const ownerRead = ownerFence.current.begin(expectedOwnerId);
+          if (!ownerRead || !canUpdateConversation(ownerRead)) return;
           updateLoadState("loading");
-          void refresh().then(() => updateLoadState("ready"), () => updateLoadState("error"));
+          void refresh().catch(() => {
+            if (canUpdateConversation(ownerRead)) updateLoadState("error");
+          });
         }}>Try again</button>
       </div>}
-      {loadState === "ready" && <>
+      {authMatchesOwner && currentNotice && messageNotice && linkedNoticeState === "loading"
+        && <p className="friend-chat__status" role="status">Opening the message from your notification…</p>}
+      {authMatchesOwner && currentNotice && messageNotice && linkedNoticeState === "unavailable"
+        && <p className="friend-chat__notice" role="status">This message is no longer available for this conversation.</p>}
+      {authMatchesOwner && currentNotice && messageNotice && linkedNoticeState === "error"
+        && <div className="friend-chat__notice" role="alert">
+          <p>The linked message couldn’t be confirmed. Your conversation is still available.</p>
+          <button type="button" onClick={() => setLinkedNoticeRetry((value) => value + 1)}>
+            Retry message lookup
+          </button>
+        </div>}
+      {authMatchesOwner && loadState !== "ready" && messagePreview && <ol className="friend-chat__messages"
+        aria-label={`Message status with ${friend.displayName}`}>
+        <li className="friend-chat__message is-mine" role="status">
+          <span>You · {messagePreview.status === "sending" ? "Sending…"
+            : messagePreview.status === "sent" ? "Sent · syncing" : "Not confirmed · retry available"}</span>
+          <p>{messagePreview.body}</p>
+        </li>
+      </ol>}
+      {authMatchesOwner && loadState === "ready" && <>
         {cursor && <button type="button" className="friend-chat__older"
           disabled={loadingMore} onClick={() => void loadMore()}>
           {loadingMore ? "Loading…" : "Load older messages"}
         </button>}
-        {messages.length === 0 && <p className="friend-chat__status">
+        {messages.length === 0 && !messagePreview && <p className="friend-chat__status">
           This is the start of your conversation. Say hello when you’re ready.
         </p>}
         <ol className="friend-chat__messages" aria-label={`Messages with ${friend.displayName}`}
           aria-live="off">
+          {visibleLinkedNoticeMessage && !linkedNoticeIsInHistory && <li
+            key={`notice:${visibleLinkedNoticeMessage.message_id}`}
+            ref={linkedNoticeMessageRef}
+            tabIndex={-1}
+            className="friend-chat__message friend-chat__message--notification-target">
+            <span>Opened from notification · {friend.displayName}</span>
+            <p>{visibleLinkedNoticeMessage.body}</p>
+            <time dateTime={visibleLinkedNoticeMessage.sent_at}>
+              {new Date(visibleLinkedNoticeMessage.sent_at).toLocaleString()}
+            </time>
+            {reportsReady && <ContentSafetyReport userId={userId}
+              target={{ kind: "friend_message", id: visibleLinkedNoticeMessage.message_id, contextId: threadId }} />}
+          </li>}
           {[...messages].reverse().map((message) => <li key={message.message_id}
-            className={message.sent_by_me ? "friend-chat__message is-mine" : "friend-chat__message"}>
-            <span>{message.sent_by_me ? "You" : friend.displayName}</span>
+            ref={visibleLinkedNoticeMessage?.message_id === message.message_id ? linkedNoticeMessageRef : undefined}
+            tabIndex={visibleLinkedNoticeMessage?.message_id === message.message_id ? -1 : undefined}
+            className={[
+              "friend-chat__message",
+              message.sent_by_me ? "is-mine" : "",
+              visibleLinkedNoticeMessage?.message_id === message.message_id
+                ? "friend-chat__message--notification-target" : "",
+            ].filter(Boolean).join(" ")}>
+            <span>{message.sent_by_me ? "You" : friend.displayName}
+              {visibleLinkedNoticeMessage?.message_id === message.message_id ? " · Opened from notification" : ""}</span>
             <p>{message.body}</p>
             <time dateTime={message.sent_at}>{new Date(message.sent_at).toLocaleString()}</time>
+            {reportsReady && !message.sent_by_me && <ContentSafetyReport userId={userId}
+              target={{ kind: "friend_message", id: message.message_id, contextId: threadId }} />}
           </li>)}
+          {messagePreview && <li className="friend-chat__message is-mine" role="status">
+            <span>You · {messagePreview.status === "sending" ? "Sending…"
+              : messagePreview.status === "sent" ? "Sent" : "Not confirmed · retry available"}</span>
+            <p>{messagePreview.body}</p>
+          </li>}
         </ol>
       </>}
     </main>
-    {loadState === "ready" && <div className="friend-chat__bottom">
+    {authMatchesOwner && <div className="friend-chat__bottom">
       {notice && <p className="friend-chat__notice" role="status">{notice}</p>}
-      <form onSubmit={(event) => { event.preventDefault(); void send(pending); }}>
+      <form aria-busy={busy || loadState === "loading"}
+        onSubmit={(event) => { event.preventDefault(); void send(pending); }}>
         <label className="visually-hidden" htmlFor="friend-chat-body">Message {friend.displayName}</label>
-        <textarea id="friend-chat-body" value={body} maxLength={8000}
+        <textarea id="friend-chat-body" value={body} maxLength={4000}
           aria-describedby="friend-chat-count"
           disabled={pending || busy} rows={2} placeholder="Write a message"
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.shiftKey || event.repeat
+                || event.nativeEvent.isComposing
+                || window.matchMedia("(pointer: coarse)").matches
+                || (!pending && !body.trim())) return;
+            event.preventDefault();
+            void send(pending);
+          }}
           onChange={(event) => {
             const value = event.target.value;
             if (Array.from(value).length > 4000) {
@@ -245,6 +615,9 @@ export function CreatorFriendConversation({ threadId, userId, friend }: {
           {busy ? "Sending…" : pending ? "Retry same message" : "Send"}
         </button>
       </form>
+      {!pending && <p className="friend-chat__keyboard-hint" aria-hidden="true">
+        Enter to send · Shift+Enter for a new line
+      </p>}
     </div>}
   </div>;
 }

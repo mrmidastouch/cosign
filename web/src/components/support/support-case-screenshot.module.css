@@ -1,0 +1,16 @@
+.panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding-block: 14px;
+  border-top: 1px solid var(--support-border, var(--border));
+}
+
+.panel h3, .panel p { margin: 0; }
+.panel h3 { font-size: 16px; }
+.panel label { font-size: 14px; }
+.panel input[type="file"] { min-width: 0; width: min(100%, 440px); min-height: 44px; font: inherit; }
+.panel button { width: fit-content; max-width: 100%; }
+.consent { display: flex; align-items: flex-start; gap: 9px; min-height: 44px; }
+.consent input { width: 18px; height: 18px; flex: 0 0 auto; }
+.preview { display: block; max-width: 100%; max-height: 560px; object-fit: contain; border-radius: 8px; }

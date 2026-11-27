@@ -13,6 +13,7 @@ import type {
 } from "@/lib/supabase/onboarding";
 import { SignupIdentityMismatchError, SignupRoleConflictError } from "@/lib/supabase/onboarding";
 import type { OnboardingAppearance } from "./appearance-mode";
+import styles from "./onboarding-entry.module.css";
 
 type IdentityResult = { profileId: string };
 type IdentityStepProps<T extends IdentityResult> = {
@@ -68,14 +69,11 @@ function IdentityStep<T extends IdentityResult>({
   }
 
   return (
-    <main className={`identity-step identity-step--${appearance}`} aria-labelledby="identity-title">
+    <main className={`identity-step identity-step--${appearance} ${styles.identity}`} aria-labelledby="identity-title">
       <div className="identity-step__inner">
-        <Image className="identity-step__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
+        <Image className="identity-step__wordmark" src="/cosign-wordmark-aligned.png" alt="Cosign" width={2100} height={540} priority />
         <p className="identity-step__step">Getting started · {brand ? "Brand" : "Creator"}</p>
         <h1 id="identity-title">{brand ? "Tell us about your brand" : "Tell us about you"}</h1>
-        <p className="identity-step__intro">
-          {brand ? "Start with your company name and public Cosign handle." : "Start with your name and public Cosign handle."}
-        </p>
         <form onSubmit={handleSubmit} noValidate>
           <div className="identity-step__field">
             <label htmlFor="identity-name">{brand ? "Brand or company name" : "Display name"}</label>

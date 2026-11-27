@@ -18,6 +18,7 @@ function mockClient(rows) {
       const query = {
         select(columns) { call.columns = columns; return query; },
         eq(column, value) { call[column] = value; return query; },
+        ilike(column, value) { call[`ilike_${column}`] = value; return query; },
         not(column, operator, value) { call.not = [column, operator, value]; return query; },
         async maybeSingle() { return rows[table] ?? { data: null, error: null }; },
       };
@@ -32,7 +33,7 @@ test("missing or unpublished handle exposes no details", async () => {
   assert.deepEqual(client.calls, [{
     table: "profiles",
     columns: "id,kind,handle,display_name,avatar_path,bio,published_at",
-    handle: "unpublished",
+    ilike_handle: "unpublished",
     not: ["published_at", "is", null],
   }]);
   assert.equal(await getPublishedProfile(client, " bad "), null);
@@ -71,6 +72,32 @@ test("published Creator uses explicit public columns and fixed detail ID", async
     args: { p_handle: "creator" },
   });
   assert.deepEqual(profile.details.featured_accounts, []);
+});
+
+test("public profile lookup is case-insensitive, exact, and uses the stored handle for account details", async () => {
+  const client = mockClient({
+    profiles: { data: {
+      id: "profile-id", kind: "creator", handle: "Mixed%_*\\Case", display_name: "Creator",
+      avatar_path: null, bio: "Bio", published_at: "2026-09-25T00:00:00Z",
+    }, error: null },
+    creator_profile_details: { data: {
+      experience: "experienced", campaign_types: ["ugc"], niches: ["Beauty"],
+      creative_signature: ["Warm"], work_example_urls: [],
+    }, error: null },
+  });
+
+  const profile = await getPublishedProfile(client, "mIxEd%_*\\cAsE");
+  assert.equal(profile.handle, "Mixed%_*\\Case");
+  assert.deepEqual(client.calls[0], {
+    table: "profiles",
+    columns: "id,kind,handle,display_name,avatar_path,bio,published_at",
+    ilike_handle: "mIxEd\\%\\_\\*\\\\cAsE",
+    not: ["published_at", "is", null],
+  });
+  assert.deepEqual(client.calls[2], {
+    rpc: "list_public_creator_featured_accounts",
+    args: { p_handle: "Mixed%_*\\Case" },
+  });
 });
 
 test("published Brand requires finalized details; database failures are not 404s", async () => {

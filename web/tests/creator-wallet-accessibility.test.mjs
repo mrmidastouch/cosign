@@ -4,6 +4,8 @@ import test from "node:test";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 const component = readFileSync(new URL("../src/components/desks/creator-wallet.tsx", import.meta.url), "utf8");
+const activity = readFileSync(new URL("../src/components/desks/creator-wallet-activity.tsx", import.meta.url), "utf8");
+const moduleCss = readFileSync(new URL("../src/components/desks/creator-wallet.module.css", import.meta.url), "utf8");
 const route = readFileSync(new URL("../src/app/app/creator/office/wallet/page.tsx", import.meta.url), "utf8");
 
 function contrastRatio(first, second) {
@@ -39,27 +41,42 @@ test("Creator Wallet text and focus colors retain contrast in both themes", () =
 
   const heroText = contrastRatio("#e6dcf8", "#6949a4");
   const heroLabel = contrastRatio("#f1eaff", "#6949a4");
-  const ctaText = contrastRatio("#403361", "#e4dcf7");
   assert.ok(heroText >= 4.5, "hero supporting text meets WCAG AA at the lightest gradient stop");
   assert.ok(heroLabel >= 4.5, "hero label meets WCAG AA at the lightest gradient stop");
-  assert.ok(ctaText >= 4.5, "disabled withdrawal CTA text meets WCAG AA");
-  assert.match(css, /\.creator-wallet__available button:focus-visible\s*\{[^}]*outline-color:\s*#fff/i);
-  assert.ok(contrastRatio("#ffffff", "#6949a4") >= 3,
-    "CTA focus outline contrasts with the lightest gradient stop");
+  assert.match(moduleCss, /\.shell :is\(\.refreshButton, \.loadMore, \.recordLink, \.errorState button\):focus-visible\s*\{[^}]*outline: 3px solid/i);
 });
 
-test("unavailable withdrawals expose a disabled control and its reason", () => {
-  assert.match(component, /<button type="button" disabled aria-describedby="creator-wallet-withdrawal-reason">/);
-  assert.match(component, /id="creator-wallet-withdrawal-reason"/);
-  assert.match(component, /No verified balance is available to show\./);
-  assert.match(component, /No transaction or withdrawal records are shown until Cosign can verify them\./);
-  assert.match(component, /The minimum withdrawal is \$15 once withdrawals become available\./);
+test("Creator Wallet distinguishes owned ledger balances, historical payouts, and private obligations", () => {
+  assert.match(component, /listCreatorDealPage\(client, \{ before, limit: 20 \}\)/);
+  assert.match(component, /getDealPaymentPreflight\(client, deal\.deal_id\)/);
+  assert.match(component, /payment\.obligation_id !== null/);
+  assert.match(component, /<h2 id="creator-wallet-records-title">Payment obligations<\/h2>/);
+  assert.match(component, /ownerMatches && <CreatorWalletActivity/);
+  assert.match(activity, /Available balance/);
+  assert.match(activity, /Reserved for withdrawals/);
+  assert.match(activity, /Lifetime campaign earnings/);
+  assert.match(activity, /New withdrawals are currently unavailable on the website/);
+  assert.match(activity, /listCreatorWalletActivity\(owner, history, before\)/);
+  assert.match(component, /The Brand reported sending payment\. Cosign has not confirmed receipt\./);
+  assert.match(component, /A Brand’s transfer report doesn’t confirm receipt\. Only verified provider updates do/);
+  assert.match(component, /Load earlier records/);
+  assert.match(component, /No payment obligations yet/);
+  assert.doesNotMatch(activity, /Funds are ready to withdraw|Withdraw now/i);
+});
+
+test("Creator Wallet renders a localized, accessible status update time when one is recorded", () => {
+  assert.match(component, /function formatStatusDate\(statusAt: string \| null \| undefined\)/);
+  assert.match(component, /new Intl\.DateTimeFormat\(undefined, \{ dateStyle: "medium", timeStyle: "short" \}\)/);
+  assert.match(component, /const statusDate = formatStatusDate\(payment\.status_at\)/);
+  assert.match(component, /<time dateTime=\{statusDate\.iso\} aria-label=\{`Payment status updated \$\{statusDate\.label\}`\}>/);
+  assert.match(component, /Updated \{statusDate\.label\}/);
+  assert.match(moduleCss, /\.statusDate\s*\{[^}]*font-variant-numeric: tabular-nums/);
 });
 
 test("Creator Wallet stays private and requires an authenticated, completed Creator Desk", () => {
   assert.match(route, /export const dynamic = "force-dynamic";/);
   assert.match(route, /robots: \{ index: false, follow: false \}/);
   assert.match(route, /if \(!creatorDeskPreviewReady\(\)\) notFound\(\);/);
-  assert.match(route, /if \(authError \|\| !auth\.user\) await redirectToSignIn\(\)/);
+  assert.match(route, /if \(authError \|\| !auth\.user\) return redirectToSignIn\(\)/);
   assert.match(route, /if \(!resume \|\| resume\.kind !== "creator_ready"\) notFound\(\);/);
 });

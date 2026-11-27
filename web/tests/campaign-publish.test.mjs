@@ -49,6 +49,26 @@ test("read failure preserves the pinned publication before any resend", async ()
   assert.equal(session.hasPendingResult, true);
 });
 
+test("a failed read after replay preserves the exact confirmed receipt", async () => {
+  const attempts = [];
+  const cleared = [];
+  const session = new CampaignPublishSession(async (attempt) => {
+    attempts.push({ ...attempt });
+    if (attempts.length === 1) throw new Error("response lost");
+    return 2;
+  }, async () => ({ state: "published", publishedVersion: 3 }), () => "publish-key",
+  (attempt, clearedId) => { if (!attempt) cleared.push(clearedId); });
+  await assert.rejects(session.publish(2), /response lost/);
+  await assert.rejects(session.retryPending(async () => { throw { code: "42501" }; }),
+    { code: "42501" });
+  assert.equal(session.hasPendingResult, true);
+  assert.deepEqual(cleared, []);
+  await session.retryPending(async (confirmed) => assert.equal(confirmed, 2));
+  assert.equal(session.hasPendingResult, false);
+  assert.deepEqual(attempts, [attempts[0], attempts[0], attempts[0]]);
+  assert.deepEqual(cleared, ["publish-key"]);
+});
+
 test("definitive server rejection permits a corrected new attempt", async () => {
   let id = 0;
   const session = new CampaignPublishSession(async (attempt) => {
@@ -75,12 +95,12 @@ test("publish service requires the server's exact version and direct read stays 
       assert.equal(table, "campaigns");
       return { select: (columns) => {
         assert.equal(columns, "state,published_version");
-        return { eq: (field, id) => {
-          assert.deepEqual([field, id], ["id", "campaign-id"]);
-          return { maybeSingle: async () => ({
+        return {
+          eq(field, id) { calls.push({ filter: [field, id] }); return this; },
+          maybeSingle: async () => ({
             data: { state: "published", published_version: 2 }, error: null,
-          }) };
-        } };
+          }),
+        };
       } };
     },
   };
@@ -90,9 +110,13 @@ test("publish service requires the server's exact version and direct read stays 
   assert.deepEqual(calls, [{ operation: "publish_public_campaign", args: {
     p_campaign_id: "campaign-id", p_expected_version: 2, p_request_id: "request-id",
   } }]);
-  assert.deepEqual(await loadOwnCampaignPublication(client, "campaign-id"), {
+  assert.deepEqual(await loadOwnCampaignPublication(client, "campaign-id", "workspace-id"), {
     state: "published", publishedVersion: 2,
   });
+  assert.deepEqual(calls.slice(-2), [
+    { filter: ["id", "campaign-id"] },
+    { filter: ["brand_workspace_id", "workspace-id"] },
+  ]);
   await assert.rejects(publishPublicCampaign(client, {
     campaignId: "campaign-id", expectedVersion: 3, requestId: "other",
   }), /not confirmed/);

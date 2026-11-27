@@ -45,15 +45,15 @@ test("role checks retry the original role", () => {
 
 test("Brand review read failure retries the saved review instead of restarting role choice", () => {
   const draft = { profile_id: "profile-b", revision: 4, current_screen: "BR-ONB-003" };
-  const target = { kind: "brand_review", draft, brandName: "Lumen Skin" };
+  const target = { kind: "brand_review", draft, brandName: "Lumen Skin", workspaceId: "brand-b" };
   const calls = [];
   retryOnboardingCheck(target,
     (role) => calls.push({ role }),
     (workspaceId) => calls.push({ workspaceId }),
-    (savedDraft, brandName) => calls.push({ savedDraft, brandName }),
+    (savedDraft, brandName, workspaceId) => calls.push({ savedDraft, brandName, workspaceId }),
   );
-  assert.deepEqual(calls, [{ savedDraft: draft, brandName: "Lumen Skin" }]);
+  assert.deepEqual(calls, [{ savedDraft: draft, brandName: "Lumen Skin", workspaceId: "brand-b" }]);
   assert.deepEqual(backFromOnboardingCheck(target), {
-    kind: "brand_intent", draft, brandName: "Lumen Skin",
+    kind: "brand_intent", draft, brandName: "Lumen Skin", workspaceId: "brand-b",
   });
 });

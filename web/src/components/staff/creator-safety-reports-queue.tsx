@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CreatorSafetyReportError,
-  listCreatorSafetyReports,
+  listCreatorSafetyReportsWithContent,
   transitionCreatorSafetyReport,
   type CreatorReportFilter,
   type CreatorSafetyReport,
@@ -12,6 +12,9 @@ import {
   type ReportCursor,
 } from "@/lib/supabase/creator-safety-reports";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { OwnerSessionMismatchError, runWithOwnerAccess } from "@/lib/supabase/owner-access";
+import { observeStaffSession } from "@/lib/supabase/staff-session";
+import styles from "./staff-workspace.module.css";
 
 const filters: Array<{ value: CreatorReportFilter; label: string }> = [
   { value: "open", label: "Open" },
@@ -19,6 +22,13 @@ const filters: Array<{ value: CreatorReportFilter; label: string }> = [
   { value: "resolved", label: "Reviewed" },
   { value: "all", label: "All reports" },
 ];
+const contentLabel = {
+  profile: "Profile",
+  campaign: "Campaign brief",
+  deal_message: "Deal message",
+  campaign_message: "Campaign room message",
+  friend_message: "Friend message",
+};
 
 function reportTime(value: string): string {
   const timestamp = Date.parse(value);
@@ -27,12 +37,15 @@ function reportTime(value: string): string {
     : "Time unavailable";
 }
 
-export function CreatorSafetyReportsQueue({ initial, appearance = "system" }: {
+export function CreatorSafetyReportsQueue({ ownerId, initial, appearance = "system" }: {
+  ownerId: string;
   initial: CreatorSafetyReportPage;
   appearance?: "light" | "dark" | "system";
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const [reports, setReports] = useState(initial.reports);
+  const [ownerReady, setOwnerReady] = useState(false);
+  const [sessionChanged, setSessionChanged] = useState(false);
   const [filter, setFilter] = useState<CreatorReportFilter>("open");
   const [hasMore, setHasMore] = useState(initial.hasMore);
   const [cursor, setCursor] = useState<ReportCursor | null>(initial.nextCursor);
@@ -41,12 +54,37 @@ export function CreatorSafetyReportsQueue({ initial, appearance = "system" }: {
   const [pending, setPending] = useState<CreatorSafetyReportAttempt | null>(null);
   const [message, setMessage] = useState<{ kind: "status" | "error"; text: string } | null>(null);
   const pendingRef = useRef<CreatorSafetyReportAttempt | null>(null);
+  const ownerMatchesRef = useRef(false);
+  const sessionChangedRef = useRef(false);
+  const ownerGeneration = useRef(0);
 
-  async function load(nextFilter: CreatorReportFilter, nextCursor: ReportCursor | null = null, append = false) {
+  const invalidateOwner = useCallback(() => {
+    if (!ownerMatchesRef.current && sessionChangedRef.current) return;
+    ownerMatchesRef.current = false;
+    sessionChangedRef.current = true;
+    ownerGeneration.current += 1;
+    pendingRef.current = null;
+    setOwnerReady(false);
+    setSessionChanged(true);
+    setReports([]);
+    setFilter("open");
+    setHasMore(false);
+    setCursor(null);
+    setLoading(false);
+    setBusyID(null);
+    setPending(null);
+    setMessage(null);
+  }, []);
+
+  const load = useCallback(async (nextFilter: CreatorReportFilter, nextCursor: ReportCursor | null = null, append = false) => {
+    if (!ownerMatchesRef.current) return;
+    const requestGeneration = ownerGeneration.current;
     setLoading(true);
     setMessage(null);
     try {
-      const page = await listCreatorSafetyReports(client, nextFilter, nextCursor);
+      const page = await runWithOwnerAccess(client, ownerId, (ownerClient) =>
+        listCreatorSafetyReportsWithContent(ownerClient, nextFilter, nextCursor));
+      if (requestGeneration !== ownerGeneration.current || !ownerMatchesRef.current) return;
       setReports((current) => append
         ? [...current, ...page.reports.filter((item) =>
           !current.some((existing) => existing.report_id === item.report_id))]
@@ -55,17 +93,24 @@ export function CreatorSafetyReportsQueue({ initial, appearance = "system" }: {
       setCursor(page.nextCursor);
       setHasMore(page.hasMore);
     } catch (cause) {
+      if (requestGeneration !== ownerGeneration.current) return;
+      if (cause instanceof OwnerSessionMismatchError) {
+        invalidateOwner();
+        return;
+      }
       const error = cause instanceof CreatorSafetyReportError
         ? cause : new CreatorSafetyReportError("retryable");
       if (error.operation === "unavailable") setReports([]);
       setMessage({ kind: "error", text: error.message });
     } finally {
-      setLoading(false);
+      if (requestGeneration === ownerGeneration.current) setLoading(false);
     }
-  }
+  }, [client, invalidateOwner, ownerId]);
 
   async function update(report: CreatorSafetyReport, nextState: "reviewing" | "resolved") {
-    if (busyID || (pendingRef.current && pendingRef.current.reportId !== report.report_id)) return;
+    if (!ownerMatchesRef.current || busyID
+        || (pendingRef.current && pendingRef.current.reportId !== report.report_id)) return;
+    const requestGeneration = ownerGeneration.current;
     const attempt = pendingRef.current ?? {
       reportId: report.report_id,
       expectedVersion: report.version,
@@ -77,7 +122,9 @@ export function CreatorSafetyReportsQueue({ initial, appearance = "system" }: {
     setBusyID(report.report_id);
     setMessage(null);
     try {
-      const result = await transitionCreatorSafetyReport(client, attempt);
+      const result = await runWithOwnerAccess(client, ownerId, (ownerClient) =>
+        transitionCreatorSafetyReport(ownerClient, attempt));
+      if (requestGeneration !== ownerGeneration.current || !ownerMatchesRef.current) return;
       pendingRef.current = null;
       setPending(null);
       setReports((current) => current.flatMap((item) => {
@@ -87,6 +134,11 @@ export function CreatorSafetyReportsQueue({ initial, appearance = "system" }: {
       }));
       setMessage({ kind: "status", text: "Report status updated." });
     } catch (cause) {
+      if (requestGeneration !== ownerGeneration.current) return;
+      if (cause instanceof OwnerSessionMismatchError) {
+        invalidateOwner();
+        return;
+      }
       const error = cause instanceof CreatorSafetyReportError
         ? cause : new CreatorSafetyReportError("retryable");
       if (error.operation !== "retryable") {
@@ -96,20 +148,41 @@ export function CreatorSafetyReportsQueue({ initial, appearance = "system" }: {
       if (error.operation === "unavailable") setReports([]);
       if (error.operation === "conflict") {
         await load(filter);
+        if (requestGeneration !== ownerGeneration.current || !ownerMatchesRef.current) return;
         setMessage({ kind: "error", text: "Another staff member updated this report. The queue has been refreshed." });
       } else {
         setMessage({ kind: "error", text: error.message });
       }
     } finally {
-      setBusyID(null);
+      if (requestGeneration === ownerGeneration.current) setBusyID(null);
     }
   }
 
-  return <main className={`staff-reports staff-reports--${appearance}`} aria-labelledby="staff-reports-title">
-    <p className="eyebrow">Private operator tools</p>
+  useEffect(() => observeStaffSession(client, ownerId, (access) => {
+    if (access !== "ready") {
+      if (ownerMatchesRef.current || access === "changed") invalidateOwner();
+      return;
+    }
+    const needsReload = sessionChangedRef.current;
+    ownerMatchesRef.current = true;
+    sessionChangedRef.current = false;
+    setOwnerReady(true);
+    setSessionChanged(false);
+    if (needsReload) void load("open");
+  }), [client, invalidateOwner, load, ownerId]);
+
+  if (!ownerReady) return <main className={`staff-reports staff-reports--${appearance} ${styles.reports}`}>
+    <h1 id="staff-reports-title">Staff review access</h1>
+    <p role="status">{sessionChanged
+      ? "This staff session changed. Sign in with the staff account that opened this queue."
+      : "Checking your staff sign-in…"}</p>
+    {sessionChanged && <a href="/auth?mode=signin">Sign in with staff account</a>}
+  </main>;
+
+  return <main className={`staff-reports staff-reports--${appearance} ${styles.reports}`} aria-labelledby="staff-reports-title">
     <h1 id="staff-reports-title">Creator safety reports</h1>
     <p className="staff-reports__intro">
-      Review reports submitted by Creators. These controls update triage status only; they do not suspend accounts or remove content.
+      Review private safety reports and update their triage status.
     </p>
     <div className="staff-reports__policy">
       Report details are private. Open only the cases needed for your work. Enforcement and appeals require a separate published policy.
@@ -149,10 +222,16 @@ export function CreatorSafetyReportsQueue({ initial, appearance = "system" }: {
               </span>
             </header>
             <dl className="staff-report__parties">
-              <div><dt>Reported by</dt><dd>{report.reporter_handle ? "@" + report.reporter_handle : "Creator unavailable"}</dd></div>
-              <div><dt>About</dt><dd>{report.target_handle ? "@" + report.target_handle : "Creator unavailable"}</dd></div>
+              <div><dt>Reported by</dt><dd>{report.reporter_handle ? "@" + report.reporter_handle : "Account unavailable"}</dd></div>
+              <div><dt>About</dt><dd>{report.target_handle ? "@" + report.target_handle : "Account unavailable"}</dd></div>
               <div><dt>Received</dt><dd>{reportTime(report.created_at)}</dd></div>
             </dl>
+            {report.content && <dl className="staff-report__parties">
+              <div><dt>{contentLabel[report.content.kind]}</dt><dd><code>{report.content.id}</code></dd></div>
+              {"contextId" in report.content && <div><dt>Conversation reference</dt>
+                <dd><code>{report.content.contextId}</code></dd></div>}
+              {"version" in report.content && <div><dt>Brief version</dt><dd>{report.content.version}</dd></div>}
+            </dl>}
             <p className="staff-report__details">{report.details || "No additional details were supplied."}</p>
             {report.state !== "resolved" && <div className="staff-report__actions">
               <button type="button" className="staff-report__primary"

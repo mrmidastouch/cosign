@@ -1,26 +1,34 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CreatorQuestList } from "@/components/desks/creator-quest-list";
-import { creatorDeskPreviewReady } from "@/lib/onboarding-preview-gate";
+import { loadMyCreatorQuests } from "@/lib/creator-quests";
+import { boardPreviewReady, creatorDealsPreviewReady, creatorDeskPreviewReady } from "@/lib/onboarding-preview-gate";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
+import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Daily quests · Creator Office",
+  title: "Quests · Creator Office",
   robots: { index: false, follow: false },
 };
 
 export default async function CreatorQuestListPage() {
   if (!creatorDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
-  const { data: auth, error: authError } = await client.auth.getUser();
+  const { data: auth, error: authError } = await getRequestAuthResponse(client);
   if (authError || !auth.user) await redirectToSignIn();
 
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();
-  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
-  return <CreatorQuestList appearance={appearance}/>;
+  const [appearance, quests] = await Promise.all([
+    loadAppearance(client).catch(() => null),
+    loadMyCreatorQuests(client),
+  ]);
+  return <CreatorQuestList quests={quests} appearance={appearance ?? "system"} identityName={resume.displayName} actionsReady={{
+    board: boardPreviewReady(),
+    deals: creatorDealsPreviewReady(),
+  }}/>;
 }

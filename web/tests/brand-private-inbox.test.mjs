@@ -103,6 +103,7 @@ test("Brand Inbox workspace choices use only current membership and readable pro
 
 test("conversation context rejects a deal from another workspace", async () => {
   const makeClient = (actualWorkspace) => ({
+    rpc: async () => ({ data: [], error: null }),
     from: (table) => {
       assert.equal(table, "deals");
       return { select: () => ({ eq: () => ({ single: async () => ({
@@ -118,7 +119,11 @@ test("conversation context rejects a deal from another workspace", async () => {
     makeClient(secondId), workspaceId, dealId,
   ), /unavailable/);
 
-  const client = { from: (table) => {
+  const calls = [];
+  const client = { rpc: async (name, args) => {
+    calls.push({ name, args });
+    return { data: [], error: null };
+  }, from: (table) => {
     if (table === "deals") return makeClient(workspaceId).from(table);
     if (table === "profiles") return { select: () => ({
       eq: () => ({ maybeSingle: async () => ({
@@ -134,5 +139,31 @@ test("conversation context rejects a deal from another workspace", async () => {
   } };
   assert.deepEqual(await loadBrandDealConversationContext(
     client, workspaceId, dealId,
-  ), { creatorName: "Creator One", campaignTitle: "Real Shop" });
+  ), { campaignId, creatorName: "Creator One", campaignTitle: "Real Shop" });
+  assert.deepEqual(calls, [{ name: "list_deal_private_messages", args: {
+    p_deal_id: dealId, p_limit: 1,
+  } }]);
+});
+
+test("private conversation entry fails closed when the membership RPC denies access", async () => {
+  const tables = [];
+  const client = {
+    rpc: async (name) => {
+      assert.equal(name, "list_deal_private_messages");
+      return { data: null, error: { code: "42501" } };
+    },
+    from: (table) => {
+      tables.push(table);
+      if (table === "deals") return {
+        select: () => ({ eq: () => ({ single: async () => ({ data: {
+          campaign_id: campaignId, campaign_version: 1,
+          creator_profile_id: profileId, brand_workspace_id: workspaceId,
+        }, error: null }) }) }),
+      };
+      throw new Error("Context must not load after membership denial.");
+    },
+  };
+  await assert.rejects(loadBrandDealConversationContext(client, workspaceId, dealId),
+    (error) => error.code === "42501");
+  assert.deepEqual(tables, ["deals"]);
 });

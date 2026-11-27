@@ -1,25 +1,52 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { CreatorCircleOwnerFence } from "@/lib/creator-circle-owner-fence";
+import { readCircleMessageHistory } from "@/lib/circle-message-history";
+import { useProductAnalytics } from "@/components/analytics/product-analytics-provider";
+import { CreatorCircleNotice } from "./creator-circle-notice";
+import { CreatorCircleManagement } from "./creator-circle-management";
+import type { CircleInvitePolicy } from "@/lib/supabase/creator-circle-management";
+import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
+import type { CreatorCircleDestination } from "@/lib/creator-circle-destination";
 import {
   CreatorCircleActionSession, getCreatorCircleAccess, getCreatorCircleRoom,
   listCreatorCircleChannels, listCreatorCircleInvitations, listCreatorCircleMembers,
-  listCreatorCircleMessages, listCreatorCircles, type CircleFocus,
+  listCreatorCircleMessages, listCreatorCircles, listJoinedCreatorCircles, searchPublicCreatorCircles,
+  validCircleSearch, type CircleFocus, type JoinedCircleCursor, type JoinedCreatorCircle,
   type CreatorCircle, type CreatorCircleAccess, type CreatorCircleChannel,
   type CreatorCircleInvite, type CreatorCircleMember, type CreatorCircleMessage,
+  type CreatorCircleMessageCursor, type CreatorCircleMessagePage,
   type CreatorCircleResult, type CreatorCircleRoom, type CreatorCircleCommand,
 } from "@/lib/supabase/creator-circles";
 import { searchCreatorsForFriends } from "@/lib/supabase/creator-friends";
 import { circleInvitationTargetStatus } from "@/lib/circle-invitation-target";
 
-type Props = { client: SupabaseClient<Database>; initialInvitationId?: string | null };
+type Props = {
+  client: SupabaseClient<Database>; initialInvitationId?: string | null;
+  initialDestination?: CreatorCircleDestination | null;
+};
 type LoadState = "loading" | "ready" | "error";
+type PendingCircleMessage = {
+  circleId: string;
+  channelId: string;
+  body: string;
+  messageId: string | null;
+  status: "sending" | "sent" | "unconfirmed";
+};
 const focusLabels: Record<CircleFocus, string> = {
   shop: "Shop", ugc: "UGC", meta: "Meta", all: "All creator work", other: "Other",
 };
 const focusColors = ["violet", "blue", "gold", "rose", "green"];
+const memberCountLabel = (count: number) => `${count} ${count === 1 ? "member" : "members"}`;
+
+function isCircleReadDenied(cause: unknown): boolean {
+  return typeof cause === "object" && cause !== null && "code" in cause
+    && (cause.code === "42501" || cause.code === "28000");
+}
 
 function circleError(error: unknown, uncertain: boolean): string {
   if (uncertain) return "We couldn’t confirm that action yet. Retry the same action to check its result.";
@@ -45,52 +72,75 @@ function ProgressCard({ access }: { access: CreatorCircleAccess }) {
     ? Math.round(access.milestones_completed / access.milestones_total * 100) : 0;
   return <section className="circle-access" aria-labelledby="circle-access-title">
     <div className="circle-access__heading">
-      <div><p className="role-desk__eyebrow">Your circle access</p>
-        <h2 id="circle-access-title">Grow with other Creators</h2></div>
-      <strong>{access.milestones_completed}/{access.milestones_total || "—"} milestones</strong>
+      <h2 id="circle-access-title">Circle access</h2>
+      <strong>{access.configuration_available
+        ? `${access.milestones_completed}/${access.milestones_total} milestones` : "Unavailable"}</strong>
     </div>
-    <div className="circle-access__track" role="progressbar"
+    {access.configuration_available && <div className="circle-access__track" role="progressbar"
       aria-label="Creator rank milestones completed"
       aria-valuemin={0} aria-valuemax={Math.max(access.milestones_total, 1)}
       aria-valuenow={access.milestones_completed}>
       <span style={{ width: percentage + "%" }}/>
-    </div>
-    <p>Join at 25% of configured rank milestones. Create a Circle at 50%.</p>
+    </div>}
     {!access.configuration_available && <p className="circle-access__note" role="status">
-      Rank milestones have not been configured here yet, so Circle access is not available.
+      Rank milestones aren’t configured yet. Circle access is unavailable.
     </p>}
     {access.configuration_available && <div className="circle-access__gates">
       <span className={access.join_unlocked ? "is-unlocked" : ""}>
-        {access.join_unlocked ? "Join unlocked" : "Join at 25%"}
+        {access.join_unlocked ? "Joining unlocked" : "Join at 25%"}
       </span>
       <span className={access.create_unlocked ? "is-unlocked" : ""}>
-        {access.create_unlocked ? "Create unlocked" : "Create at 50%"}
+        {access.create_unlocked ? "Creating unlocked" : "Create at 50%"}
       </span>
     </div>}
   </section>;
 }
 
-export function CreatorCirclesPanel({ client, initialInvitationId = null }: Props) {
-  const actions = useMemo(() => new CreatorCircleActionSession(client), [client]);
+export function CreatorCirclesPanel({ client, initialInvitationId = null, initialDestination = null }: Props) {
+  const productAnalytics = useProductAnalytics();
+  const [authOwnerId, setAuthOwnerId] = useState<string | null | undefined>(undefined);
+  const ownerFence = useRef(new CreatorCircleOwnerFence());
+  const actions = useMemo(() => new CreatorCircleActionSession(client), [client, authOwnerId]);
+  const [loadedOwnerId, setLoadedOwnerId] = useState<string | null>(null);
   const [access, setAccess] = useState<CreatorCircleAccess | null>(null);
   const [circles, setCircles] = useState<CreatorCircle[]>([]);
+  const [directoryMode, setDirectoryMode] = useState<"discover" | "joined">("discover");
+  const [joined, setJoined] = useState<JoinedCreatorCircle[]>([]);
+  const [joinedCursor, setJoinedCursor] = useState<JoinedCircleCursor | null>(null);
+  const [joinedState, setJoinedState] = useState<LoadState | "page-error">("loading");
+  const joinedRead = useRef(0);
+  const [searchInput, setSearchInput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchRun, setSearchRun] = useState(0);
+  const searchField = useRef<HTMLInputElement>(null);
+  const [searchResult, setSearchResult] = useState<{ query: string; items: CreatorCircle[] | null } | null>(null);
   const [invites, setInvites] = useState<CreatorCircleInvite[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [reload, setReload] = useState(0);
   const [selectedCircleId, setSelectedCircleId] = useState<string | null>(null);
-  const [roomState, setRoomState] = useState<LoadState>("loading");
+  const selectedCircleRef = useRef(selectedCircleId);
+  selectedCircleRef.current = selectedCircleId;
+  const openedDestination = useRef(false);
+  const [decidedNoticeId, setDecidedNoticeId] = useState<string | null>(null);
+  const [roomState, setRoomState] = useState<LoadState | "unavailable">("loading");
+  const roomUnavailable = roomState === "unavailable";
+  const roomAccessGeneration = useRef(0);
   const [room, setRoom] = useState<CreatorCircleRoom | null>(null);
   const [channels, setChannels] = useState<CreatorCircleChannel[]>([]);
   const [members, setMembers] = useState<CreatorCircleMember[]>([]);
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const [messages, setMessages] = useState<CreatorCircleMessage[]>([]);
-  const [messageCursor, setMessageCursor] = useState<{
-    sentAt: string; messageId: string;
-  } | null>(null);
+  const [messageCursor, setMessageCursor] = useState<CreatorCircleMessageCursor | null>(null);
   const [messageState, setMessageState] = useState<LoadState>("loading");
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderMessagesError, setOlderMessagesError] = useState(false);
+  const [messageRefreshError, setMessageRefreshError] = useState(false);
+  const messageGeneration = useRef(0);
+  const messageReadSequence = useRef(0);
+  const oldestLoadedTime = useRef<number | null>(null);
+  const olderRead = useRef<Promise<CreatorCircleMessagePage> | null>(null);
   const [notice, setNotice] = useState("");
+  const [noticeIsError, setNoticeIsError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [retryPending, setRetryPending] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -98,7 +148,11 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
   const [inviteHandle, setInviteHandle] = useState("");
   const [inviteSearching, setInviteSearching] = useState(false);
   const [inviteMessage, setInviteMessage] = useState("");
+  const [inviteMessageIsError, setInviteMessageIsError] = useState(false);
   const [messageDraft, setMessageDraft] = useState("");
+  const [pendingMessage, setPendingMessage] = useState<PendingCircleMessage | null>(null);
+  const pendingMessageRef = useRef<PendingCircleMessage | null>(null);
+  pendingMessageRef.current = pendingMessage;
   const [pendingCommand, setPendingCommand] = useState<CreatorCircleCommand | null>(null);
   const pendingSuccess = useRef<{ message: string; callback?: (result: CreatorCircleResult) => void } | null>(null);
   const invitationTarget = circleInvitationTargetStatus({
@@ -108,18 +162,155 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
     loadState,
     invitationIds: invites.map((invite) => invite.invitation_id),
   });
+  const messageScope = selectedCircleId && selectedChannelId
+    ? `${selectedCircleId.toLowerCase()}:${selectedChannelId.toLowerCase()}` : "";
+  const currentMessageScope = useRef(messageScope);
+  currentMessageScope.current = messageScope;
+
+  const revokeCircleAccess = useCallback((circleId: string) => {
+    // Invalidate earlier pages before clearing the selected room and channel.
+    roomAccessGeneration.current += 1;
+    messageGeneration.current += 1;
+    messageReadSequence.current += 1;
+    setRoomState("unavailable");
+    setRoom(null);
+    setChannels([]); setMembers([]); setSelectedChannelId(null);
+    setMessages([]); setMessageCursor(null);
+    setMessageDraft(""); setPendingMessage(null);
+    setCircles((items) => items.filter((circle) => circle.circle_id !== circleId));
+    setJoined((items) => items.filter((circle) => circle.circle_id !== circleId));
+    setSearchResult((current) => current?.items
+      ? { ...current, items: current.items.filter((circle) => circle.circle_id !== circleId) } : current);
+  }, []);
 
   useEffect(() => {
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      const changed = ownerFence.current.setOwner(session?.user.id ?? null);
+      if (!changed) return;
+      const nextOwnerId = ownerFence.current.currentOwnerId;
+      setAuthOwnerId(nextOwnerId);
+      setLoadedOwnerId(null);
+      openedDestination.current = false;
+      setDecidedNoticeId(null);
+      messageGeneration.current += 1;
+      messageReadSequence.current += 1;
+      setAccess(null); setCircles([]); setInvites([]); setLoadState("loading");
+      joinedRead.current += 1;
+      setDirectoryMode("discover"); setJoined([]); setJoinedCursor(null); setJoinedState("loading");
+      setSearchInput(""); setSearchQuery(""); setSearchResult(null);
+      setSelectedCircleId(null); setRoomState("loading"); setRoom(null);
+      setChannels([]); setMembers([]); setSelectedChannelId(null);
+      setMessages([]); setMessageCursor(null); setMessageState("loading");
+      setLoadingOlder(false); setOlderMessagesError(false); setMessageRefreshError(false);
+      setMessageDraft(""); setPendingMessage(null);
+      setNotice(""); setNoticeIsError(false); setBusy(false); setRetryPending(false);
+      setPendingCommand(null); pendingSuccess.current = null;
+      setCreateOpen(false); setChannelName(""); setInviteHandle("");
+      setInviteSearching(false); setInviteMessage(""); setInviteMessageIsError(false);
+    });
+    return () => subscription.unsubscribe();
+  }, [client]);
+
+  useEffect(() => {
+    if (!initialDestination || !authOwnerId || authOwnerId !== loadedOwnerId || openedDestination.current) return;
+    openedDestination.current = true;
+    setSelectedCircleId(initialDestination.circleId);
+  }, [authOwnerId, initialDestination, loadedOwnerId]);
+
+  const refreshLatestMessages = useCallback(async (
+    circleId: string, channelId: string, generation: number,
+  ) => {
+    const scope = `${circleId.toLowerCase()}:${channelId.toLowerCase()}`;
+    const sameChannel = () => currentMessageScope.current === scope && messageGeneration.current === generation;
+    if (olderRead.current) await olderRead.current.catch(() => undefined);
+    if (!sameChannel()) return;
+    const request = ++messageReadSequence.current;
+    try {
+      const page = await readCircleMessageHistory(
+        (before) => listCreatorCircleMessages(client, circleId, channelId, before),
+        oldestLoadedTime.current,
+        () => sameChannel() && messageReadSequence.current === request,
+      );
+      if (!page || !sameChannel() || messageReadSequence.current !== request) return;
+      setMessages([...page.messages].reverse());
+      setMessageCursor(page.nextCursor);
+      setMessageRefreshError(false);
+      setMessageState("ready");
+      const echo = pendingMessageRef.current;
+      if (echo?.messageId && echo.circleId.toLowerCase() === circleId.toLowerCase()
+          && echo.channelId.toLowerCase() === channelId.toLowerCase()
+          && page.messages.some((message) => message.message_id === echo.messageId)) {
+        setPendingMessage(null);
+      }
+    } catch (cause) {
+      if (!sameChannel()) return;
+      if (isCircleReadDenied(cause)) revokeCircleAccess(circleId);
+      else if (messageReadSequence.current === request) setMessageRefreshError(true);
+    }
+  }, [client, revokeCircleAccess]);
+
+  useEffect(() => {
+    const echo = pendingMessage;
+    if (!echo?.messageId || echo.circleId.toLowerCase() !== selectedCircleId?.toLowerCase()
+        || echo.channelId.toLowerCase() !== selectedChannelId?.toLowerCase()) return;
+    if (messages.some((message) => message.message_id === echo.messageId)) setPendingMessage(null);
+  }, [messages, pendingMessage, selectedCircleId, selectedChannelId]);
+
+  useEffect(() => {
+    if (authOwnerId === undefined || authOwnerId === null) return;
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead) return;
     let active = true;
     setLoadState("loading");
     Promise.all([
       getCreatorCircleAccess(client), listCreatorCircles(client), listCreatorCircleInvitations(client),
     ]).then(([nextAccess, nextCircles, nextInvites]) => {
-      if (!active) return;
+      if (!active || !ownerFence.current.isCurrent(ownerRead)) return;
+      setLoadedOwnerId(ownerRead.ownerId);
       setAccess(nextAccess); setCircles(nextCircles); setInvites(nextInvites); setLoadState("ready");
-    }).catch(() => { if (active) setLoadState("error"); });
+    }).catch(() => {
+      if (active && ownerFence.current.isCurrent(ownerRead)) setLoadState("error");
+    });
     return () => { active = false; };
-  }, [client, reload]);
+  }, [authOwnerId, client, reload]);
+
+  useEffect(() => {
+    const owner = ownerFence.current.begin();
+    if (!searchQuery || !owner || authOwnerId !== owner.ownerId) return;
+    let active = true;
+    void runWithOwnerAccess(client, owner.ownerId, (scoped) => searchPublicCreatorCircles(scoped, searchQuery))
+      .then((items) => {
+        if (active && ownerFence.current.isCurrent(owner)) setSearchResult({ query: searchQuery, items });
+      }, () => {
+        if (active && ownerFence.current.isCurrent(owner)) setSearchResult({ query: searchQuery, items: null });
+      });
+    return () => { active = false; };
+  }, [authOwnerId, client, reload, searchQuery, searchRun]);
+
+  const loadJoined = useCallback(async (before?: JoinedCircleCursor) => {
+    const owner = ownerFence.current.begin();
+    if (!owner || authOwnerId !== owner.ownerId) return;
+    const read = ++joinedRead.current;
+    setJoinedState("loading");
+    try {
+      const page = await runWithOwnerAccess(client, owner.ownerId, (scoped) => listJoinedCreatorCircles(scoped, before));
+      if (read !== joinedRead.current || !ownerFence.current.isCurrent(owner)) return;
+      setJoined((items) => before ? [...items, ...page.rows.filter((circle) =>
+        !items.some((item) => item.circle_id === circle.circle_id))] : page.rows);
+      setJoinedCursor(page.next);
+      setJoinedState("ready");
+    } catch {
+      if (read !== joinedRead.current || !ownerFence.current.isCurrent(owner)) return;
+      if (!before) { setJoined([]); setJoinedCursor(null); }
+      setJoinedState(before ? "page-error" : "error");
+    }
+  }, [authOwnerId, client]);
+
+  useEffect(() => {
+    if (directoryMode !== "joined") return;
+    void loadJoined();
+    return () => { joinedRead.current += 1; };
+  }, [directoryMode, loadJoined, reload]);
 
   useEffect(() => {
     if (invitationTarget !== "available" || !initialInvitationId) return;
@@ -134,59 +325,166 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
   }, [initialInvitationId, invitationTarget]);
 
   useEffect(() => {
-    if (!selectedCircleId) {
+    if (roomUnavailable) return;
+    if (authOwnerId === undefined || authOwnerId === null || !selectedCircleId) {
       setRoom(null); setChannels([]); setMembers([]); setSelectedChannelId(null);
       setRoomState("loading"); return;
     }
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead) return;
     let active = true;
+    const roomAccess = roomAccessGeneration.current;
     setRoomState("loading");
     Promise.all([
       getCreatorCircleRoom(client, selectedCircleId),
       listCreatorCircleChannels(client, selectedCircleId),
       listCreatorCircleMembers(client, selectedCircleId),
     ]).then(([nextRoom, nextChannels, nextMembers]) => {
-      if (!active) return;
+      if (!active || roomAccessGeneration.current !== roomAccess || !ownerFence.current.isCurrent(ownerRead)) return;
       setRoom(nextRoom); setChannels(nextChannels); setMembers(nextMembers);
       const main = nextChannels.find((item) => item.kind === "main" && item.state === "active")
         ?? nextChannels.find((item) => item.state === "active");
-      setSelectedChannelId(main?.channel_id ?? null);
+      const notifiedChannel = initialDestination?.circleId === selectedCircleId
+        && initialDestination.notice?.kind === "mention" ? initialDestination.notice.channelId : null;
+      setSelectedChannelId((current) => nextChannels.find((item) =>
+        item.state === "active" && item.channel_id === (current ?? notifiedChannel))?.channel_id ?? main?.channel_id ?? null);
       setRoomState("ready");
-    }).catch(() => { if (active) setRoomState("error"); });
+    }).catch((cause) => {
+      if (!active || roomAccessGeneration.current !== roomAccess || !ownerFence.current.isCurrent(ownerRead)) return;
+      if (isCircleReadDenied(cause)) revokeCircleAccess(selectedCircleId);
+      else setRoomState("error");
+    });
     return () => { active = false; };
-  }, [client, selectedCircleId, reload]);
+  }, [authOwnerId, client, initialDestination, selectedCircleId, reload, revokeCircleAccess, roomUnavailable]);
 
   useEffect(() => {
-    if (!selectedCircleId || !selectedChannelId) {
-      setMessages([]); setMessageCursor(null); setMessageState("ready"); return;
+    if (!authOwnerId || loadedOwnerId !== authOwnerId || !selectedCircleId || !selectedChannelId) {
+      messageGeneration.current += 1;
+      setMessages([]); setMessageCursor(null); setMessageState("ready");
+      setLoadingOlder(false); setOlderMessagesError(false);
+      return;
     }
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead) return;
     let active = true;
+    const current = ++messageGeneration.current;
+    oldestLoadedTime.current = null;
+    olderRead.current = null;
     setMessageState("loading");
+    setMessages([]); setMessageCursor(null);
+    setLoadingOlder(false);
     setOlderMessagesError(false);
+    setMessageRefreshError(false);
+    const request = ++messageReadSequence.current;
     listCreatorCircleMessages(client, selectedCircleId, selectedChannelId)
-      .then((page) => { if (active) {
+      .then((page) => { if (active && messageGeneration.current === current
+          && ownerFence.current.isCurrent(ownerRead)) {
+        if (messageReadSequence.current !== request) return;
         setMessages([...page.messages].reverse()); setMessageCursor(page.nextCursor);
         setMessageState("ready");
       } })
-      .catch(() => { if (active) setMessageState("error"); });
+      .catch((cause) => {
+        if (!active || messageGeneration.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
+        if (isCircleReadDenied(cause)) revokeCircleAccess(selectedCircleId);
+        else if (messageReadSequence.current === request) setMessageState("error");
+      });
     return () => { active = false; };
-  }, [client, selectedCircleId, selectedChannelId, reload]);
+  }, [authOwnerId, client, loadedOwnerId, selectedCircleId, selectedChannelId, reload, revokeCircleAccess]);
+
+  useEffect(() => {
+    if (!authOwnerId || loadedOwnerId !== authOwnerId || !selectedCircleId || !selectedChannelId) return;
+    let active = true;
+    let debounceTimer: number | null = null;
+    let refreshInFlight = false;
+    let refreshAgain = false;
+    const circleId = selectedCircleId;
+    const channelId = selectedChannelId;
+    const generation = messageGeneration.current;
+    const refresh = async () => {
+      if (!active || document.visibilityState !== "visible") return;
+      if (refreshInFlight) { refreshAgain = true; return; }
+      refreshInFlight = true;
+      try { await refreshLatestMessages(circleId, channelId, generation); }
+      finally {
+        refreshInFlight = false;
+        if (active && refreshAgain) {
+          refreshAgain = false;
+          scheduleRefresh();
+        }
+      }
+    };
+    const scheduleRefresh = () => {
+      if (!active || document.visibilityState !== "visible" || debounceTimer !== null) return;
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        void refresh();
+      }, 180);
+    };
+    const topic = `circle:${circleId.toLowerCase()}:channel:${channelId.toLowerCase()}:messages`;
+    const realtime = client.channel(topic, { config: { private: true } });
+    realtime.on("broadcast", { event: "circle_messages_changed" }, scheduleRefresh);
+    realtime.subscribe((status) => {
+      if (status === "SUBSCRIBED") scheduleRefresh();
+    });
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") scheduleRefresh();
+    };
+    const recoveryTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && document.hasFocus() !== false) {
+        scheduleRefresh();
+      }
+    }, 60000);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", scheduleRefresh);
+    window.addEventListener("pageshow", scheduleRefresh);
+    window.addEventListener("online", scheduleRefresh);
+    return () => {
+      active = false;
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      window.clearInterval(recoveryTimer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", scheduleRefresh);
+      window.removeEventListener("pageshow", scheduleRefresh);
+      window.removeEventListener("online", scheduleRefresh);
+      void client.removeChannel(realtime);
+    };
+  }, [authOwnerId, client, loadedOwnerId, selectedCircleId, selectedChannelId, reload, refreshLatestMessages]);
 
   async function loadOlderMessages() {
-    if (!selectedCircleId || !selectedChannelId || !messageCursor || loadingOlder) return;
+    if (!authOwnerId || loadedOwnerId !== authOwnerId || !selectedCircleId || !selectedChannelId
+        || !messageCursor || loadingOlder || olderRead.current) return;
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead) return;
+    const current = messageGeneration.current;
+    const circleId = selectedCircleId;
+    const channelId = selectedChannelId;
     setLoadingOlder(true); setOlderMessagesError(false);
+    messageReadSequence.current += 1;
+    const request = listCreatorCircleMessages(client, circleId, channelId, messageCursor);
+    olderRead.current = request;
     try {
-      const page = await listCreatorCircleMessages(
-        client, selectedCircleId, selectedChannelId, messageCursor,
-      );
+      const page = await request;
+      if (messageGeneration.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
       setMessages((current) => [...page.messages].reverse().concat(current));
+      const oldest = page.messages.at(-1);
+      if (oldest) oldestLoadedTime.current = Date.parse(oldest.sent_at);
       setMessageCursor(page.nextCursor);
-    } catch {
-      setOlderMessagesError(true);
-    } finally { setLoadingOlder(false); }
+    } catch (cause) {
+      if (messageGeneration.current === current && ownerFence.current.isCurrent(ownerRead)) {
+        if (isCircleReadDenied(cause)) revokeCircleAccess(circleId);
+        else setOlderMessagesError(true);
+      }
+    } finally {
+      if (olderRead.current === request) olderRead.current = null;
+      if (messageGeneration.current === current && ownerFence.current.isCurrent(ownerRead)) {
+        setLoadingOlder(false);
+      }
+    }
   }
 
   function finishAction(result: CreatorCircleResult) {
     setRetryPending(false); setPendingCommand(null);
+    setNoticeIsError(false);
     setNotice(pendingSuccess.current?.message ?? "The Circle action was confirmed.");
     const callback = pendingSuccess.current?.callback;
     pendingSuccess.current = null;
@@ -199,38 +497,59 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
     callback?: (result: CreatorCircleResult) => void,
   ): Promise<boolean> {
     if (busy || retryPending) return false;
-    setBusy(true); setPendingCommand(command); setNotice("");
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead || loadedOwnerId !== ownerRead.ownerId) return false;
+    setBusy(true); setPendingCommand(command); setNotice(""); setNoticeIsError(false);
     pendingSuccess.current = { message: success, callback };
     try {
-      finishAction(await actions.run(command));
+      const result = await actions.run(command);
+      if (!ownerFence.current.isCurrent(ownerRead)) return false;
+      finishAction(result);
       return true;
     } catch (error) {
+      if (!ownerFence.current.isCurrent(ownerRead)) return false;
       const uncertain = actions.hasPendingResult;
       setRetryPending(uncertain);
+      setNoticeIsError(true);
       if (!uncertain) { setPendingCommand(null); pendingSuccess.current = null; }
       setNotice(circleError(error, uncertain));
       return false;
-    } finally { setBusy(false); }
+    } finally {
+      if (ownerFence.current.isCurrent(ownerRead)) setBusy(false);
+    }
   }
 
   async function retryAction() {
     if (busy || !retryPending) return;
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead || loadedOwnerId !== ownerRead.ownerId) return;
     setBusy(true);
-    try { finishAction(await actions.retryPending()); }
+    try {
+      const result = await actions.retryPending();
+      if (!ownerFence.current.isCurrent(ownerRead)) return;
+      finishAction(result);
+    }
     catch (error) {
+      if (!ownerFence.current.isCurrent(ownerRead)) return;
       const uncertain = actions.hasPendingResult;
       setRetryPending(uncertain);
+      setNoticeIsError(true);
       if (!uncertain) { setPendingCommand(null); pendingSuccess.current = null; }
       setNotice(circleError(error, uncertain));
-    } finally { setBusy(false); }
+    } finally {
+      if (ownerFence.current.isCurrent(ownerRead)) setBusy(false);
+    }
   }
 
   async function inviteFriend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!room || !selectedCircleId || inviteSearching || busy || retryPending) return;
-    setInviteSearching(true); setInviteMessage("");
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead || loadedOwnerId !== ownerRead.ownerId) return;
+    setInviteSearching(true); setInviteMessage(""); setInviteMessageIsError(false);
     try {
       const results = await searchCreatorsForFriends(client, inviteHandle);
+      if (!ownerFence.current.isCurrent(ownerRead)) return;
       const friend = results[0];
       if (!friend || friend.friendship_state !== "friends") {
         setInviteMessage("Circle invitations go to accepted Cosign friends. Connect in Friends first.");
@@ -241,44 +560,114 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
         setInviteHandle("");
       }
     } catch (error) {
+      if (!ownerFence.current.isCurrent(ownerRead)) return;
+      setInviteMessageIsError(true);
       setInviteMessage(error instanceof Error && error.message.includes("complete Cosign username")
         ? error.message : "That Creator could not be checked. Try again.");
-    } finally { setInviteSearching(false); }
+    } finally {
+      if (ownerFence.current.isCurrent(ownerRead)) setInviteSearching(false);
+    }
   }
 
-  const selectedCircle = circles.find((circle) => circle.circle_id === selectedCircleId) ?? null;
+  const selectedCircle = circles.find((circle) => circle.circle_id === selectedCircleId)
+    ?? joined.find((circle) => circle.circle_id === selectedCircleId)
+    ?? searchResult?.items?.find((circle) => circle.circle_id === selectedCircleId) ?? null;
+  const activeSearchResult = searchResult?.query === searchQuery ? searchResult : null;
+  const directoryCircles = directoryMode === "joined" ? joined : searchQuery ? (activeSearchResult?.items ?? []) : circles;
   const role = selectedCircle?.my_role ?? null;
   const canManage = role === "owner" || role === "moderator";
+  function reloadCircleManagement(policy: CircleInvitePolicy, refreshMembers: boolean) {
+    const currentId = selectedCircleRef.current;
+    const owner = ownerFence.current.begin();
+    if (!currentId || !owner || owner.ownerId !== loadedOwnerId) return;
+    setRoom((current) => current?.circle_id === currentId ? { ...current, invite_policy: policy } : current);
+    if (!refreshMembers) return;
+    void runWithOwnerAccess(client, owner.ownerId, (scoped) => Promise.all([
+      getCreatorCircleRoom(scoped, currentId),
+      listCreatorCircleMembers(scoped, currentId),
+    ])).then(([nextRoom, nextMembers]) => {
+      if (selectedCircleRef.current !== currentId || !ownerFence.current.isCurrent(owner)) return;
+      setRoom(nextRoom);
+      setMembers(nextMembers);
+    }).catch(() => { /* The next room read refreshes the member count. */ });
+  }
+  const isPendingJoin = (circleId: string) => busy
+    && pendingCommand?.operation === "join" && pendingCommand.circleId === circleId;
+  const isPendingInvitationAction = (invitationId: string, action: "accept" | "decline") => busy
+    && pendingCommand?.operation === "respond_invite"
+    && pendingCommand.invitationId === invitationId && pendingCommand.action === action;
+  const canInvite = Boolean(role) && room?.state === "active"
+    && (canManage || room.invite_policy === "members");
   const selectedChannel = channels.find((channel) => channel.channel_id === selectedChannelId) ?? null;
+  const visiblePendingMessage = pendingMessage
+      && pendingMessage.circleId.toLowerCase() === selectedCircleId?.toLowerCase()
+      && pendingMessage.channelId.toLowerCase() === selectedChannelId?.toLowerCase()
+    ? pendingMessage : null;
   const visibleChannels = channels.filter((channel) => channel.state === "active" || canManage);
   const canPost = room?.state === "active" && selectedChannel?.state === "active"
     && (selectedChannel?.kind !== "announcements" || canManage);
 
-  if (loadState === "loading" || !access) return <section className="community-section" aria-label="Creator Circles">
-    <p className="community-empty" role="status">Loading your Circle access…</p>
+  if (authOwnerId === undefined) return <section className="community-section" aria-label="Creator Circles">
+    <p className="community-empty" role="status">Checking your account…</p>
+  </section>;
+  if (authOwnerId === null) return <section className="community-section" aria-label="Creator Circles">
+    <div className="community-empty" role="status">
+      <strong>Sign in to view your Circles</strong>
+      <Link href="/auth?mode=signin">Sign in</Link>
+    </div>
   </section>;
   if (loadState === "error") return <section className="community-section" aria-label="Creator Circles">
     <div className="community-alert" role="alert"><p>Circle access and invitations could not load.</p>
       <button type="button" onClick={() => setReload((value) => value + 1)}>Try again</button></div>
   </section>;
+  if (loadState === "loading" || !access || loadedOwnerId !== authOwnerId) return <section className="community-section" aria-label="Creator Circles">
+    <p className="community-empty" role="status">Loading Circle access…</p>
+  </section>;
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedCircleId || !selectedChannelId || !messageDraft.trim() || !canPost) return;
-    const sent = await runAction({ operation: "send_message", circleId: selectedCircleId,
-      channelId: selectedChannelId, body: messageDraft.trim() }, "Message sent.");
+    if (!authOwnerId || loadedOwnerId !== authOwnerId || !selectedCircleId || !selectedChannelId
+        || !messageDraft.trim() || !canPost) return;
+    const ownerRead = ownerFence.current.begin();
+    if (!ownerRead) return;
+    const circleId = selectedCircleId;
+    const channelId = selectedChannelId;
+    const body = messageDraft.trim();
+    setPendingMessage({ circleId, channelId, body, messageId: null, status: "sending" });
+    const updateEcho = (messageId: string | null, status: PendingCircleMessage["status"]) => {
+      setPendingMessage((current) => current?.circleId === circleId
+          && current.channelId === channelId && current.body === body
+        ? { ...current, messageId, status } : current);
+    };
+    const sent = await runAction({ operation: "send_message", circleId,
+      channelId, body }, "Message sent.", (result) => {
+        updateEcho(result.messageId ?? null, "sent");
+        productAnalytics?.track("creator_circle_message_sent");
+      });
+    if (!ownerFence.current.isCurrent(ownerRead)) return;
     if (sent) setMessageDraft("");
+    else if (actions.hasPendingResult) updateEcho(null, "unconfirmed");
+    else setPendingMessage((current) => current?.circleId === circleId
+        && current.channelId === channelId && current.body === body ? null : current);
   }
 
   if (selectedCircleId) {
-    if (roomState === "loading" || !room) return <section className="community-section" aria-label="Circle room">
-      <button className="circle-back" type="button" onClick={() => setSelectedCircleId(null)}>← All circles</button>
-      <p className="community-empty" role="status">Loading Circle room…</p>
+    if (roomUnavailable) return <section className="community-section" aria-label="Circle room">
+      <button className="circle-back" type="button" onClick={() => {
+        setSelectedCircleId(null);
+        setRoomState("loading");
+        setReload((value) => value + 1);
+      }}>← All circles</button>
+      <div className="community-alert" role="alert"><p>This Circle is no longer available.</p></div>
     </section>;
     if (roomState === "error") return <section className="community-section" aria-label="Circle room">
       <button className="circle-back" type="button" onClick={() => setSelectedCircleId(null)}>← All circles</button>
       <div className="community-alert" role="alert"><p>This Circle room could not load.</p>
         <button type="button" onClick={() => setReload((value) => value + 1)}>Try again</button></div>
+    </section>;
+    if (roomState === "loading" || !room) return <section className="community-section" aria-label="Circle room">
+      <button className="circle-back" type="button" onClick={() => setSelectedCircleId(null)}>← All circles</button>
+      <p className="community-empty" role="status">Loading Circle room…</p>
     </section>;
     return <section className="community-section circle-room" aria-labelledby="circle-room-title">
       <button className="circle-back" type="button" onClick={() => setSelectedCircleId(null)}>← All circles</button>
@@ -286,19 +675,29 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
         <span className={"circle-mark circle-mark--" + focusColors[room.name.length % focusColors.length]}
           aria-hidden="true">{room.name.trim().slice(0, 1).toUpperCase()}</span>
         <div><h2 id="circle-room-title">{room.name}</h2>
-          <p>{focusLabel(room.focus, room.other_focus)} · {room.member_count} members ·
+          <p>{focusLabel(room.focus, room.other_focus)} · {memberCountLabel(room.member_count)} ·
             {" "}{room.visibility === "private" ? "Private" : "Public"}</p>
           <small>{room.purpose}</small></div>
       </header>
       {room.state === "closed" && <p className="circle-closed" role="status">
         This Circle is closed. You can read its history, but no one can post.
       </p>}
-      {notice && <div className="community-alert" role={retryPending ? "alert" : "status"}>
+      {notice && <div className="community-alert" role={noticeIsError ? "alert" : "status"}>
         <p>{notice}</p>
         {retryPending && <button type="button" disabled={busy} onClick={() => void retryAction()}>
           {busy ? "Checking…" : "Retry same action"}</button>}
-        <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>Refresh</button>
+        {noticeIsError && <button type="button" disabled={busy}
+          onClick={() => setReload((value) => value + 1)}>Refresh</button>}
       </div>}
+      {initialDestination?.circleId === room.circle_id && initialDestination.notice
+        && authOwnerId && authOwnerId === loadedOwnerId && decidedNoticeId !== initialDestination.notice.id &&
+        <CreatorCircleNotice key={`${authOwnerId}:${initialDestination.notice.id}`}
+          client={client} ownerId={authOwnerId} circleId={room.circle_id} notice={initialDestination.notice}
+          onDecided={(message) => {
+            setDecidedNoticeId(initialDestination.notice?.id ?? null);
+            setNotice(message); setNoticeIsError(false);
+            setReload((value) => value + 1);
+          }}/>}
       <div className="circle-room__grid">
         <div className="circle-room__conversation">
           <div className="circle-channel-tabs" role="tablist" aria-label="Circle channels">
@@ -327,21 +726,39 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
               </button>)}
           </div>
           <div id="circle-message-panel" role="tabpanel" tabIndex={0}
+            aria-busy={messageState === "loading" || loadingOlder}
             aria-labelledby={selectedChannelId ? "circle-channel-" + selectedChannelId : undefined}>
             {messageState === "loading" && <p className="community-empty" role="status">Loading messages…</p>}
             {messageState === "error" && <div className="community-alert" role="alert">
               <p>Messages could not load.</p>
               <button type="button" onClick={() => setReload((value) => value + 1)}>Try again</button>
             </div>}
-            {messageState === "ready" && messages.length === 0 && <p className="community-empty">
-              <strong>This section is ready.</strong> Start a useful conversation with the Circle.
+            {messageRefreshError && <p className="community-more-error" role="status">
+              New messages couldn’t load. <button type="button" onClick={() => {
+                if (selectedCircleId && selectedChannelId) {
+                  void refreshLatestMessages(selectedCircleId, selectedChannelId, messageGeneration.current);
+                }
+              }}>Try again</button>
             </p>}
+            {messageState === "ready" && !selectedChannelId && <p className="community-empty" role="status">
+              <strong>No active channels.</strong> A Circle manager can add one.
+            </p>}
+            {messageState === "ready" && selectedChannelId && messages.length === 0
+              && !visiblePendingMessage && <p className="community-empty" role="status">
+              <strong>No messages yet.</strong>{" "}{canPost
+              ? "Send the first message."
+                : "Posting isn’t available to you in this channel."}
+            </p>}
+            {olderMessagesError && <p id="circle-older-messages-error" className="community-more-error"
+              role="alert">Older messages couldn’t load.</p>}
             {messageCursor && <button className="circle-load-older" type="button"
-              disabled={loadingOlder} onClick={() => void loadOlderMessages()}>
+              disabled={loadingOlder}
+              aria-describedby={olderMessagesError ? "circle-older-messages-error" : undefined}
+              onClick={() => void loadOlderMessages()}>
               {loadingOlder ? "Loading older messages…" : olderMessagesError
-                ? "Try loading older messages" : "Load older messages"}
+                ? "Try again" : "Load older messages"}
             </button>}
-            {messages.length > 0 && <ol className="circle-messages">
+            {(messages.length > 0 || visiblePendingMessage) && <ol className="circle-messages">
               {messages.map((message) => <li className="circle-message" key={message.message_id}>
                 <div className="circle-message__identity">
                   <strong>{message.display_name}</strong><span>@{message.handle}</span>
@@ -371,6 +788,13 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
                   </div>
                 </details>}
               </li>)}
+              {visiblePendingMessage && <li className="circle-message" role="status">
+                <div className="circle-message__identity"><strong>You</strong>
+                  <span>{visiblePendingMessage.status === "sending" ? "Sending…"
+                    : visiblePendingMessage.status === "sent" ? "Sent · syncing"
+                      : "Not confirmed · retry available"}</span></div>
+                <p>{visiblePendingMessage.body}</p>
+              </li>}
             </ol>}
           </div>
           {canManage && room.state === "active" && <details className="circle-add-channel">
@@ -408,9 +832,23 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
           </form>}
         </div>
         <aside className="circle-room__people" aria-labelledby="circle-members-title">
+          {(!selectedCircle || canManage) && room.state === "active" && authOwnerId && authOwnerId === loadedOwnerId &&
+            <CreatorCircleManagement key={`${authOwnerId}:${room.circle_id}`}
+              circleId={room.circle_id} ownerId={authOwnerId} client={client}
+              onChanged={reloadCircleManagement}/>}
           <div className="circle-room__people-heading">
             <h3 id="circle-members-title">Members</h3><span>{room.member_count}</span>
           </div>
+          {role && role !== "owner" && <details className="community-report">
+            <summary>Report Circle</summary>
+            <CircleReportForm busy={busy || retryPending} onSubmit={(category, details, onComplete) =>
+              runAction({ operation: "report", circleId: room.circle_id, profileId: null,
+                messageId: null, category, details },
+              "Your private report was sent to the safety review queue.", onComplete)}/>
+          </details>}
+          {members.length === 0 && <p className="community-empty" role="status">
+            No Circle members are available.
+          </p>}
           <ul className="circle-members">
             {members.map((member) => <li key={member.profile_id}>
               <span className="circle-members__identity">
@@ -449,17 +887,21 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
               </details>
             </li>)}
           </ul>
-          {canManage && room.state === "active" && <form className="circle-invite-form"
+          {canInvite && <form className="circle-invite-form" aria-busy={inviteSearching}
             onSubmit={(event) => void inviteFriend(event)}>
             <label htmlFor="circle-invite-handle">Invite an accepted friend</label>
             <div><input id="circle-invite-handle" type="text" maxLength={81}
-              value={inviteHandle} onChange={(event) => setInviteHandle(event.target.value)}
-              placeholder="@username" autoComplete="off"/>
+              value={inviteHandle} disabled={inviteSearching || busy || retryPending}
+              onChange={(event) => {
+                setInviteHandle(event.target.value);
+                setInviteMessage(""); setInviteMessageIsError(false);
+              }} placeholder="@username" autoComplete="off"/>
               <button className="community-secondary" type="submit"
                 disabled={inviteSearching || busy || retryPending}>
                 {inviteSearching ? "Checking…" : "Invite"}</button></div>
-            <small>Invitations go only to your accepted Cosign friends.</small>
-            {inviteMessage && <p role="status">{inviteMessage}</p>}
+            <small>Invitations go only to accepted Cosign friends.</small>
+            {inviteMessage && <p role={inviteMessageIsError ? "alert" : "status"}>
+              {inviteMessage}</p>}
           </form>}
           {role === "owner" && room.state === "active" && <button className="community-destructive circle-close"
             type="button" disabled={busy || retryPending}
@@ -484,24 +926,23 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
 
   return <section className="community-section creator-circles" aria-labelledby="creator-circles-heading">
     <div className="role-desk__section-title creator-circles__heading">
-      <div><p className="role-desk__eyebrow">Creator to Creator</p>
-        <h2 id="creator-circles-heading">Creator circles</h2></div>
+      <h2 id="creator-circles-heading">Discover Circles</h2>
       {access.create_unlocked && <button className="community-primary" type="button"
         onClick={() => setCreateOpen(true)}>Create a circle</button>}
     </div>
-    <p className="community-copy">
-      Small communities for sharing useful ideas, support, and progress with other Creators.
-    </p>
+    <div className="circle-overview-grid">
     <ProgressCard access={access}/>
-    {notice && <div className="community-alert" role={retryPending ? "alert" : "status"}>
+    <div className="circle-discovery">
+    {notice && <div className="community-alert" role={noticeIsError ? "alert" : "status"}>
       <p>{notice}</p>
       {retryPending && <button type="button" disabled={busy} onClick={() => void retryAction()}>
         {busy ? "Checking…" : "Retry same action"}</button>}
-      <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>Refresh</button>
+      {noticeIsError && <button type="button" disabled={busy}
+        onClick={() => setReload((value) => value + 1)}>Refresh</button>}
     </div>}
     {invitationTarget === "unavailable" && <p className="community-empty" role="status">
-      <strong>This invitation isn’t available right now.</strong>
-      It may have changed since you opened it. Check your current invitations below.
+      <strong>This invitation is no longer available.</strong>
+      Check the current invitations below.
     </p>}
     {invites.length > 0 && <section className="circle-invitations" aria-labelledby="circle-invites-heading">
       <h3 id="circle-invites-heading">Invitations for you</h3>
@@ -509,6 +950,8 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
         {invites.map((invite) => <li key={invite.invitation_id}
           id={`circle-invitation-${invite.invitation_id}`} tabIndex={-1}
           aria-labelledby={`circle-invitation-name-${invite.invitation_id}`}
+          aria-busy={busy && pendingCommand?.operation === "respond_invite"
+            && pendingCommand.invitationId === invite.invitation_id}
           className={`circle-card${initialInvitationId === invite.invitation_id
             ? " circle-card--notification-target" : ""}`}>
           <span className="circle-mark circle-mark--violet" aria-hidden="true">
@@ -518,57 +961,142 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
             <small>{invite.purpose}</small></div>
           <div className="circle-card__actions">
             <button className="community-primary" type="button" disabled={busy || retryPending}
+              aria-label={isPendingInvitationAction(invite.invitation_id, "accept")
+                ? retryPending ? `Checking invitation to ${invite.circle_name}`
+                  : `Accepting invitation to ${invite.circle_name}`
+                : `Accept invitation to ${invite.circle_name}`}
               onClick={() => void runAction({ operation: "respond_invite",
                 invitationId: invite.invitation_id, action: "accept" }, "You joined the Circle.",
-                (result) => { if (result.circleId) setSelectedCircleId(result.circleId); })}>Accept</button>
+                (result) => { if (result.circleId) setSelectedCircleId(result.circleId); })}>
+              {isPendingInvitationAction(invite.invitation_id, "accept")
+                ? retryPending ? "Checking…" : "Accepting…" : "Accept"}
+            </button>
             <button className="community-secondary" type="button" disabled={busy || retryPending}
+              aria-label={isPendingInvitationAction(invite.invitation_id, "decline")
+                ? retryPending ? `Checking invitation to ${invite.circle_name}`
+                  : `Declining invitation to ${invite.circle_name}`
+                : `Decline invitation to ${invite.circle_name}`}
               onClick={() => void runAction({ operation: "respond_invite",
-                invitationId: invite.invitation_id, action: "decline" }, "Invitation declined.")}>Decline</button>
+                invitationId: invite.invitation_id, action: "decline" }, "Invitation declined.")}>
+              {isPendingInvitationAction(invite.invitation_id, "decline")
+                ? retryPending ? "Checking…" : "Declining…" : "Decline"}
+            </button>
           </div>
         </li>)}
       </ul>
     </section>}
-    {circles.length === 0 && <p className="community-empty">
-      <strong>No circles to show yet.</strong>
-      Public circles appear here. A private Circle appears after its owner invites you.
+    <div className="circle-directory-modes" role="group" aria-label="Circle directory view">
+      <button className="community-secondary" type="button" aria-pressed={directoryMode === "discover"}
+        onClick={() => setDirectoryMode("discover")}>Discover</button>
+      <button className="community-secondary" type="button" aria-pressed={directoryMode === "joined"}
+        onClick={() => {
+          if (directoryMode === "joined") return;
+          setJoined([]); setJoinedCursor(null); setJoinedState("loading"); setDirectoryMode("joined");
+        }}>Your Circles</button>
+    </div>
+    {directoryMode === "discover" && <>
+    <form className="community-search circle-directory-search" role="search" aria-label="Circle directory"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!validCircleSearch(searchInput)) return;
+        const query = searchInput.trim();
+        setSearchResult(null);
+        if (searchQuery === query) setSearchRun((value) => value + 1);
+        else setSearchQuery(query);
+      }}>
+      <label htmlFor="circle-directory-query">Search public Circles</label>
+      <div>
+        <input ref={searchField} id="circle-directory-query" type="search" placeholder="Circle name" minLength={2} maxLength={96}
+          value={searchInput} onChange={(event) => setSearchInput(event.target.value)}/>
+        <button type="submit" disabled={!validCircleSearch(searchInput)}>Search</button>
+      </div>
+      {searchQuery && <button className="circle-directory-clear" type="button" onClick={() => {
+        setSearchInput(""); setSearchQuery(""); setSearchResult(null);
+        searchField.current?.focus();
+      }}>Clear search</button>}
+    </form>
+    {searchQuery && (!activeSearchResult
+      ? <p className="community-empty" role="status">Searching public Circles…</p>
+      : activeSearchResult.items === null
+        ? <p className="community-empty" role="alert">Circle search couldn’t load. Try searching again.</p>
+        : <p className="circle-directory-count" role="status">{activeSearchResult.items.length === 0
+          ? "No public Circles found." : `${activeSearchResult.items.length} ${activeSearchResult.items.length === 1 ? "result" : "results"}`}</p>)}
+    {!searchQuery && circles.length === 0 && <p className="community-empty" role="status">
+      <strong>No Circles are available.</strong>
+      Public Circles appear here. Private Circles require an invitation.
     </p>}
-    {circles.length > 0 && <ul className="circle-card-list">
-      {circles.map((circle, index) => <li className="circle-card" key={circle.circle_id}>
+    </>}
+    {directoryMode === "joined" && <>
+      {joinedState === "loading" && <p className="community-empty" role="status">Loading your Circles…</p>}
+      {joinedState === "error" && <div className="community-alert" role="alert">
+        <p>Your Circles couldn’t load.</p><button type="button" onClick={() => void loadJoined()}>Try again</button>
+      </div>}
+      {joinedState === "ready" && joined.length === 0 && <p className="community-empty" role="status">You haven’t joined any Circles yet.</p>}
+    </>}
+    {directoryCircles.length > 0 && <ul className="circle-card-list">
+      {directoryCircles.map((circle, index) => <li className="circle-card" key={circle.circle_id}
+        aria-busy={isPendingJoin(circle.circle_id)}>
         <span className={"circle-mark circle-mark--" + focusColors[index % focusColors.length]}
           aria-hidden="true">{circle.name.trim().slice(0, 1).toUpperCase()}</span>
         <div className="circle-card__body">
           <h3>{circle.name}</h3>
           <p>{focusLabel(circle.focus, circle.other_focus)} · {circle.visibility === "private" ? "Private" : "Public"}</p>
           <small>{circle.purpose}</small>
-          <span className="circle-card__meta">{circle.member_count} members
+          <span className="circle-card__meta">{memberCountLabel(circle.member_count)}
             {circle.my_role ? " · " + circle.my_role : ""}
             {circle.my_state === "invited" ? " · Invitation pending" : ""}
+            {circle.my_state === "requested" ? " · Request pending" : ""}
+            {directoryMode === "joined" && "state" in circle && circle.state === "closed" ? " · Closed" : ""}
           </span>
         </div>
         <div className="circle-card__actions">
           {circle.my_state === "member"
             ? <button className="community-primary" type="button"
+              aria-label={`Open ${circle.name}`}
               onClick={() => setSelectedCircleId(circle.circle_id)}>Open circle</button>
+            : circle.my_state === "requested"
+              ? <span className="circle-card__locked">Request pending</span>
             : circle.my_state === "invited"
-              ? <button className="community-secondary" type="button" disabled>Invitation pending</button>
+              ? <button className="community-secondary" type="button" disabled
+                aria-label={`Invitation pending for ${circle.name}`}>Invitation pending</button>
               : circle.can_join
                 ? <button className="community-primary" type="button" disabled={busy || retryPending}
+                  aria-label={isPendingJoin(circle.circle_id)
+                    ? retryPending ? `Checking whether you joined ${circle.name}`
+                      : `Requesting access to ${circle.name}`
+                    : `Request to join ${circle.name}`}
                   onClick={() => void runAction({ operation: "join", circleId: circle.circle_id },
-                    "You joined the Circle.",
-                    (result) => { if (result.circleId) setSelectedCircleId(result.circleId); })}>Join circle</button>
+                    "Request sent.",
+                    (result) => {
+                      if (result.membershipState === "member" && result.circleId) {
+                        setNotice("You joined the Circle.");
+                        setSelectedCircleId(result.circleId);
+                      }
+                    })}>
+                  {isPendingJoin(circle.circle_id)
+                    ? retryPending ? "Checking…" : "Requesting…" : "Request to join"}
+                </button>
                 : circle.visibility === "public"
-                  ? <span className="circle-card__locked">Unlock at 25%</span>
+                  ? <span className="circle-card__locked">{access.configuration_available
+                    ? access.join_unlocked ? "Joining unavailable" : "Join at 25% of rank milestones"
+                    : "Join access unavailable"}</span>
                   : null}
         </div>
       </li>)}
     </ul>}
+    {directoryMode === "joined" && joinedState === "page-error" && <p role="alert">Couldn’t load more Circles.</p>}
+    {directoryMode === "joined" && joinedCursor && <button className="community-secondary circle-directory-more"
+      type="button" disabled={joinedState === "loading"} onClick={() => void loadJoined(joinedCursor)}>
+      {joinedState === "page-error" ? "Retry loading more Circles" : "Load more Circles"}
+    </button>}
+    </div>
+    </div>
     <details className="circle-safety-note">
       <summary>Safety and privacy</summary>
-      <p>Private circles are invitation-only. Invitations require an accepted, unblocked friendship.
-        Circle messages stay inside their Circle. You can report a member or message for staff review.
-        Push delivery is not connected.</p>
+      <p>Private Circles require an accepted, unblocked friend invitation. Reports go privately to authorized safety reviewers.</p>
     </details>
     {createOpen && access.create_unlocked && <CircleCreateDialog
+      canCreatePrivate={access.private_create_unlocked === true}
       busy={busy || retryPending}
       onClose={() => setCreateOpen(false)}
       onSubmit={(command) => void runAction(command, "Circle created.",
@@ -577,8 +1105,9 @@ export function CreatorCirclesPanel({ client, initialInvitationId = null }: Prop
   </section>;
 }
 
-function CircleCreateDialog({ busy, onClose, onSubmit }: {
+function CircleCreateDialog({ busy, canCreatePrivate, onClose, onSubmit }: {
   busy: boolean;
+  canCreatePrivate: boolean;
   onClose: () => void;
   onSubmit: (command: Extract<CreatorCircleCommand, { operation: "create" }>) => void;
 }) {
@@ -598,12 +1127,10 @@ function CircleCreateDialog({ busy, onClose, onSubmit }: {
       event.preventDefault();
       onSubmit({ operation: "create", name: name.trim(), focus,
         otherFocus: focus === "other" ? otherFocus.trim() : null,
-        purpose: purpose.trim(), visibility, invitePolicy });
+        purpose: purpose.trim(), visibility: canCreatePrivate ? visibility : "public", invitePolicy });
     }}>
       <div className="circle-create-dialog__header">
-        <div><p className="role-desk__eyebrow">Creator to Creator</p>
-          <h2 id="circle-create-title">Create a circle</h2>
-          <p>Start a focused space for Creators to share practical help.</p></div>
+        <h2 id="circle-create-title">Create a circle</h2>
         <button className="circle-dialog-close" type="button"
           aria-label="Close create circle dialog" disabled={busy}
           onClick={() => ref.current?.close()}>×</button>
@@ -629,9 +1156,10 @@ function CircleCreateDialog({ busy, onClose, onSubmit }: {
           placeholder="What will members learn or do together?"/>
       </label>
       <label>Privacy
-        <select value={visibility} onChange={(event) => setVisibility(event.target.value as "public" | "private")}>
-          <option value="public">Public — eligible Creators can join</option>
-          <option value="private">Private — invitation only</option>
+        <select value={canCreatePrivate ? visibility : "public"} onChange={(event) => setVisibility(event.target.value as "public" | "private")}>
+          <option value="public">Public · approval required</option>
+          <option value="private" disabled={!canCreatePrivate}>{canCreatePrivate
+            ? "Private · invitation only" : "Private · top rank required"}</option>
         </select>
       </label>
       <label>Who can invite accepted friends?
@@ -641,14 +1169,6 @@ function CircleCreateDialog({ busy, onClose, onSubmit }: {
           <option value="members">Any Circle member</option>
         </select>
       </label>
-      <div className="circle-create-preview" aria-live="polite">
-        <strong>Preview</strong>
-        <span>{name.trim() || "Your circle name"}</span>
-        <small>{focusLabel(focus, focus === "other" ? otherFocus.trim() : null)}
-          {" · "}{visibility === "private" ? "Private · invitation only" : "Public"}
-          {" · "}{invitePolicy === "members" ? "Members can invite friends" : "Managers invite friends"}</small>
-        <p>{purpose.trim() || "Your Circle purpose will appear here."}</p>
-      </div>
       <div className="circle-create-dialog__actions">
         <button className="community-secondary" type="button" disabled={busy}
           onClick={() => ref.current?.close()}>Cancel</button>

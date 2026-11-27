@@ -1,0 +1,213 @@
+.controls {
+  display: grid;
+  gap: 12px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+
+.action,
+.request {
+  min-width: 0;
+  gap: 15px;
+  padding: clamp(15px, 2.3vw, 21px);
+  border: 1px solid var(--account-line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--account-surface) 94%, var(--account-accent));
+}
+
+.action {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: start;
+}
+
+.actions:has(.exportDownload) .action { grid-row: span 3; }
+
+.actionFooter {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.actionIntro {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.actionIcon,
+.requestIcon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--account-accent) 24%, var(--account-line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--account-surface) 78%, var(--account-accent));
+  color: var(--account-accent);
+}
+
+.actionIcon svg,
+.requestIcon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.action h3,
+.request h3 {
+  margin: 0;
+  color: var(--account-ink);
+  font-size: 16px;
+  line-height: 1.35;
+  letter-spacing: -.02em;
+}
+
+.action p,
+.request p,
+.note,
+.state,
+.error,
+.message {
+  margin: 5px 0 0;
+  color: var(--account-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.action button,
+.confirmation button,
+.state button,
+.cancel {
+  min-height: 44px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 15px;
+  border: 1px solid color-mix(in srgb, var(--account-accent) 34%, var(--account-line));
+  border-radius: 999px;
+  background: var(--account-accent);
+  color: var(--account-on-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 740;
+  cursor: pointer;
+}
+
+.action button:disabled,
+.confirmation button:disabled,
+.state button:disabled,
+.cancel:disabled { cursor: wait; opacity: .58; }
+
+.action button:focus-visible,
+.exportDownload:focus-visible,
+.confirmation button:focus-visible,
+.confirmation input:focus-visible,
+.state button:focus-visible,
+.cancel:focus-visible,
+.review summary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--account-accent) 62%, white);
+  outline-offset: 3px;
+}
+
+.danger { border-color: color-mix(in srgb, #b74a66 25%, var(--account-line)); }
+.danger .actionIcon { color: #a6415c; border-color: color-mix(in srgb, #b74a66 24%, var(--account-line)); background: color-mix(in srgb, var(--account-surface) 92%, #b74a66); }
+.danger button,
+.confirmation button,
+.cancel {
+  background: color-mix(in srgb, #a93654 90%, var(--account-ink));
+  border-color: #a93654;
+  color: #fff;
+}
+
+.request {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 20px;
+  background: color-mix(in srgb, var(--account-surface) 96%, var(--account-accent));
+}
+
+.requestSummary {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.requestIcon { border-radius: 50%; }
+.requestIcon svg { width: 18px; height: 18px; }
+.cancelled .requestIcon { color: #8b6572; border-color: #e3d5da; background: #f7f0f2; }
+.requestCopy { min-width: 0; }
+.requestCopy h3 { font-size: 17px; }
+.requestCopy p { margin-top: 4px; }
+.requestCopy p:first-of-type { color: var(--account-muted); }
+.confirmation { min-width: 0; display: grid; gap: 9px; }
+.confirmation label { color: var(--account-muted); font-size: 12px; line-height: 1.5; }
+.confirmation label strong { color: var(--account-ink); overflow-wrap: anywhere; }
+.confirmation input {
+  min-height: 44px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--account-line);
+  border-radius: 10px;
+  background: var(--account-surface);
+  color: var(--account-ink);
+  font: inherit;
+  font-size: 13px;
+}
+.confirmation p { margin: 0; font-size: 11px; }
+.cancel { grid-column: 2; }
+
+.review {
+  padding: 12px 14px;
+  border: 1px solid var(--account-line);
+  border-radius: 12px;
+  background: var(--account-surface);
+  color: var(--account-muted);
+  font-size: 12px;
+}
+
+.review summary { width: fit-content; cursor: pointer; color: var(--account-ink); font-weight: 700; }
+.reviewTitle { color: var(--account-ink); font-size: 13px; }
+.review ul { display: grid; gap: 6px; margin: 10px 0 0; padding-left: 20px; line-height: 1.5; }
+.error { color: var(--account-error); }
+.error a,
+.state a { color: var(--account-accent); font-weight: 720; text-underline-offset: 3px; }
+.message { color: var(--account-success); }
+.note { padding-top: 4px; font-size: 12px; }
+.state { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
+.state button { background: transparent; color: var(--account-accent); }
+
+.action .exportDownload {
+  min-height: 32px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--account-accent);
+  font-size: 13px;
+  font-weight: 760;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 620px) {
+  .actions { grid-template-columns: 1fr; }
+  .request { grid-template-columns: minmax(0, 1fr); }
+  .action,
+  .actions:has(.exportDownload) .action { grid-row: auto; grid-template-rows: auto; gap: 13px; }
+  .cancel { grid-column: 1; }
+}

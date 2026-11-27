@@ -1,11 +1,36 @@
 import { getSupabaseConfig } from "./supabase/config";
 import { getSiteOrigin } from "./site-origin";
 import { brandBillingPreviewAllowed } from "./brand-billing-preview.mjs";
+import { authEmailDeliveryReady, authFlowAvailable, isAuthPreviewEnvironment } from "./auth-availability.mjs";
+import { accountLifecyclePreviewAllowed } from "./account-lifecycle-preview.mjs";
+import { brandWorkEmailVerificationTargetAllowed } from "./supabase/brand-work-email-verification";
+import { tiktokConnectionPreviewAllowed } from "./tiktok-web-connection.mjs";
+import { instagramConnectionPreviewAllowed } from "./instagram-web-connection.mjs";
+import { creatorWalletWithdrawalPreviewAllowed } from "./creator-wallet-withdrawal-preview";
 
 export function onboardingPreviewReady(): boolean {
   if (process.env.COSIGN_ENABLE_ONBOARDING_PREVIEW !== "true") return false;
   try {
     getSupabaseConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Work-email challenges are an explicit non-production preview. The public
+// flag controls the client action, while this server check keeps the token
+// landing page from reading a production session when the preview is closed.
+export function brandWorkEmailVerificationPreviewReady(): boolean {
+  if (process.env.NEXT_PUBLIC_COSIGN_ENABLE_BRAND_WORK_EMAIL_VERIFICATION_PREVIEW !== "true"
+      || !["development", "staging"].includes(process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV ?? "")) return false;
+  try {
+    const config = getSupabaseConfig();
+    if (!brandWorkEmailVerificationTargetAllowed(
+      process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV,
+      config.url,
+    )) return false;
+    getSiteOrigin();
     return true;
   } catch {
     return false;
@@ -20,6 +45,24 @@ export function creatorDeskPreviewReady(): boolean {
   try {
     getSupabaseConfig();
     return true;
+  } catch {
+    return false;
+  }
+}
+
+export function partnerWorkspaceReady(): boolean {
+  return process.env.COSIGN_ENABLE_PARTNER_WORKSPACE === "true";
+}
+
+export function creatorWalletWithdrawalPreviewReady(): boolean {
+  if (!creatorDeskPreviewReady()) return false;
+  try {
+    return creatorWalletWithdrawalPreviewAllowed(
+      process.env.COSIGN_ENABLE_CREATOR_WALLET_WITHDRAWAL_PREVIEW,
+      process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV,
+      getSiteOrigin(),
+      getSupabaseConfig().url,
+    );
   } catch {
     return false;
   }
@@ -42,8 +85,40 @@ export function brandDeskPreviewReady(): boolean {
   }
 }
 
-// Email signup needs a registered callback URL and confirmed mail template.
-// Keep its route closed until that separate configuration has been checked.
+// Web TikTok Login Kit is available only in an explicit local/Staging preview
+// against Cosign's exact non-production Supabase project. Provider credentials,
+// callback configuration, and the Edge Function still fail closed server-side.
+export function tiktokConnectionPreviewReady(): boolean {
+  try {
+    const config = getSupabaseConfig();
+    return tiktokConnectionPreviewAllowed({
+      enabled: process.env.COSIGN_ENABLE_TIKTOK_CONNECTION_PREVIEW,
+      backendEnvironment: process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV,
+      siteOrigin: getSiteOrigin(),
+      supabaseURL: config.url,
+    });
+  } catch {
+    return false;
+  }
+}
+
+// Instagram Business Login uses a short-lived, owner-bound server attempt.
+// The web preview is restricted to the exact non-production Supabase project.
+export function instagramConnectionPreviewReady(): boolean {
+  try {
+    const config = getSupabaseConfig();
+    return instagramConnectionPreviewAllowed({
+      enabled: process.env.COSIGN_ENABLE_INSTAGRAM_CONNECTION_PREVIEW,
+      backendEnvironment: process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV,
+      siteOrigin: getSiteOrigin(),
+      supabaseURL: config.url,
+    });
+  } catch {
+    return false;
+  }
+}
+
+// Existing accounts can sign in when the public Supabase client is configured.
 export function emailSignInReady(): boolean {
   try {
     getSupabaseConfig();
@@ -53,13 +128,65 @@ export function emailSignInReady(): boolean {
   }
 }
 
+export function dealReviewsPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_DEAL_REVIEWS_PREVIEW === "true"
+    && authPreviewEnvironmentReady() && emailSignInReady();
+}
+
+export function creatorPerformanceAvailability() {
+  let youtube = false;
+  try {
+    const origin = getSiteOrigin();
+    youtube = process.env.COSIGN_YOUTUBE_ENABLED === "true" && origin.startsWith("https://")
+      && (process.env.COSIGN_YOUTUBE_ALLOWED_WEB_ORIGINS ?? "").split(",").some((value) => value.trim() === origin);
+  } catch { /* Without a configured origin, provider actions stay closed. */ }
+  return {
+    tiktok: tiktokConnectionPreviewReady() && process.env.COSIGN_TIKTOK_VIDEO_LIST_ENABLED === "true",
+    youtube,
+    instagram: instagramConnectionPreviewReady(),
+  };
+}
+
+export function dealCompletionDisputesPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_DEAL_COMPLETION_DISPUTES_PREVIEW === "true"
+    && authPreviewEnvironmentReady() && emailSignInReady();
+}
+
+export function contentReportsPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_CONTENT_REPORTS_PREVIEW === "true"
+    && authPreviewEnvironmentReady() && emailSignInReady();
+}
+
 // Social providers stay hidden from the active flow until their provider,
 // project redirect allowlist, and website callback have been verified.
 export function socialAuthPreviewReady(provider: "apple" | "google"): boolean {
   const flag = provider === "apple"
     ? "COSIGN_ENABLE_APPLE_AUTH_PREVIEW"
     : "COSIGN_ENABLE_GOOGLE_AUTH_PREVIEW";
-  if (process.env[flag] !== "true") return false;
+  return authFlowAvailable(
+    process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV,
+    {
+      previewEnabled: process.env[flag] === "true",
+      callbackConfigurationReady: authCallbackConfigurationReady(),
+    },
+  );
+}
+
+function authPreviewEnvironmentReady(): boolean {
+  return isAuthPreviewEnvironment(process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV ?? "");
+}
+
+function productionAuthCallbackReady(flag: string): boolean {
+  return authFlowAvailable(
+    process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV,
+    {
+      productionEnabled: process.env[flag] === "true",
+      callbackConfigurationReady: authCallbackConfigurationReady(),
+    },
+  );
+}
+
+function authCallbackConfigurationReady(): boolean {
   try {
     getSupabaseConfig();
     getSiteOrigin();
@@ -69,21 +196,62 @@ export function socialAuthPreviewReady(provider: "apple" | "google"): boolean {
   }
 }
 
+function authEmailDeliveryConfigured(): boolean {
+  return authEmailDeliveryReady(
+    process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV,
+    process.env.COSIGN_AUTH_EMAIL_DELIVERY_VERIFIED === "true",
+  );
+}
+
+// Production auth flows use explicit launch flags. Preview flags never open
+// production signup, recovery, or social-provider callbacks.
+export function emailSignupReady(): boolean {
+  const productionReady = productionAuthCallbackReady("COSIGN_ENABLE_EMAIL_SIGNUP")
+    && authEmailDeliveryConfigured()
+    && onboardingPreviewReady();
+  return productionReady || (
+    authPreviewEnvironmentReady()
+    && authEmailDeliveryConfigured()
+    && emailAuthPreviewReady()
+  );
+}
+
+export function passwordRecoveryReady(): boolean {
+  return (productionAuthCallbackReady("COSIGN_ENABLE_EMAIL_RECOVERY")
+      && authEmailDeliveryConfigured())
+    || (authPreviewEnvironmentReady()
+      && authEmailDeliveryConfigured()
+      && passwordRecoveryPreviewReady());
+}
+
+export function socialAuthReady(provider: "apple" | "google"): boolean {
+  const flag = provider === "apple" ? "COSIGN_ENABLE_APPLE_AUTH" : "COSIGN_ENABLE_GOOGLE_AUTH";
+  // Existing provider-linked accounts can authenticate independently of the
+  // onboarding preview. Supabase's signup setting remains the separate gate
+  // for creating new accounts.
+  const productionReady = productionAuthCallbackReady(flag);
+  return productionReady || socialAuthPreviewReady(provider);
+}
+
+// Email callbacks also serve password recovery. Keep callback readiness
+// separate from signup so existing users can reset passwords while new account
+// creation remains closed.
+export function emailAuthCallbackPreviewReady(): boolean {
+  return authCallbackConfigurationReady();
+}
+
 export function emailAuthPreviewReady(): boolean {
-  if (process.env.COSIGN_ENABLE_EMAIL_AUTH_PREVIEW !== "true"
+  if (!authPreviewEnvironmentReady()
+      || process.env.COSIGN_ENABLE_EMAIL_AUTH_PREVIEW !== "true"
       || !onboardingPreviewReady()) return false;
-  try {
-    getSiteOrigin();
-    return true;
-  } catch {
-    return false;
-  }
+  return emailAuthCallbackPreviewReady();
 }
 
 // Recovery additionally needs the reset-email redirect URL in Supabase Auth.
 export function passwordRecoveryPreviewReady(): boolean {
-  return process.env.COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW === "true"
-    && emailAuthPreviewReady();
+  return authPreviewEnvironmentReady()
+    && process.env.COSIGN_ENABLE_EMAIL_RECOVERY_PREVIEW === "true"
+    && emailAuthCallbackPreviewReady();
 }
 
 // The preference table is hosted, but the settings surface still needs an
@@ -91,6 +259,29 @@ export function passwordRecoveryPreviewReady(): boolean {
 export function appearanceSettingsPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_APPEARANCE_SETTINGS_PREVIEW === "true"
     && onboardingPreviewReady();
+}
+
+// Account export and deletion use owner-authorized database RPCs. Keep the
+// controls closed unless the explicit Staging/local flag, backend, and trusted
+// origin are configured; production remains unavailable through this preview.
+export function accountLifecyclePreviewReady(): boolean {
+  if (process.env.COSIGN_ENABLE_ACCOUNT_LIFECYCLE_PREVIEW !== "true") return false;
+  try {
+    const config = getSupabaseConfig();
+    return accountLifecyclePreviewAllowed({
+      enabled: process.env.COSIGN_ENABLE_ACCOUNT_LIFECYCLE_PREVIEW,
+      backendEnvironment: process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV,
+      siteOrigin: getSiteOrigin(),
+      supabaseURL: config.url,
+    });
+  } catch {
+    return false;
+  }
+}
+
+export function brandOwnershipTransferPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_BRAND_OWNERSHIP_TRANSFER_PREVIEW === "true"
+    && accountLifecyclePreviewReady();
 }
 
 // Support tickets remain separately gated until their local migration is
@@ -113,11 +304,10 @@ export function boardPreviewReady(): boolean {
 }
 
 // Public Brand campaign cards depend on the handle-scoped anonymous RPC and
-// the gated Creator campaign-detail route. Keep the profile section closed
-// until the migration and a real published-campaign read have been checked.
+// public campaign detail, not the separate signed-in Creator Board preview.
 export function publicBrandCampaignsPreviewReady(): boolean {
   return process.env.COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW === "true"
-    && boardPreviewReady();
+    && emailSignInReady();
 }
 
 // Keep Brand campaign management separately gated until a real member account
@@ -130,6 +320,11 @@ export function brandCampaignPreviewReady(): boolean {
   } catch {
     return false;
   }
+}
+
+export function brandCampaignReportsPreviewReady(): boolean {
+  return process.env.COSIGN_ENABLE_BRAND_CAMPAIGN_REPORTS_PREVIEW === "true"
+    && brandCampaignPreviewReady();
 }
 
 // Creator discovery is backed by migration thirty-six. Keep this Brand route
@@ -158,10 +353,9 @@ export function brandApplicantDeepLinkPreviewReady(): boolean {
     && brandCampaignPreviewReady();
 }
 
-// Creator Deals uses a role-scoped server read. Keep its route closed until
-// that read is exercised with a real Creator account.
+// Creator Deals uses a role-scoped server read and is now available to
+// authenticated, completed Creator accounts.
 export function creatorDealsPreviewReady(): boolean {
-  if (process.env.COSIGN_ENABLE_CREATOR_DEALS_PREVIEW !== "true") return false;
   try {
     getSupabaseConfig();
     return true;
@@ -170,11 +364,10 @@ export function creatorDealsPreviewReady(): boolean {
   }
 }
 
-// The exact-deal Creator workspace stays separately gated until live access
-// and its detail route are verified.
+// Deal details use the same authenticated Creator route and server access
+// checks as My deals.
 export function creatorDealWorkspacePreviewReady(): boolean {
-  return process.env.COSIGN_ENABLE_CREATOR_DEAL_WORKSPACE_PREVIEW === "true"
-    && creatorDealsPreviewReady();
+  return creatorDealsPreviewReady();
 }
 
 // Creator Community needs the private relationship migration, real-account

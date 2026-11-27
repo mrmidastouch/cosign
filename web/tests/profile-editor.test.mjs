@@ -4,6 +4,7 @@ import {
   ProfileEditorError,
   loadMyBrandProfileForEdit,
   loadMyCreatorProfileForEdit,
+  readConfirmedProfile,
   saveMyBrandProfile,
   saveMyCreatorProfile,
 } from "../src/lib/supabase/profile-editor.ts";
@@ -12,6 +13,15 @@ import { profileEditorRetryPath } from "../src/lib/profile-editor-route.ts";
 const creatorId = "21000000-0000-0000-0000-000000000001";
 const brandId = "21000000-0000-0000-0000-000000000002";
 const requestId = "30000000-0000-0000-0000-000000000001";
+
+test("profile save confirmation uses the current profile and declines stale or failed reads", async () => {
+  const saved = { profile_revision: 4, handle: "saved" };
+  const superseding = { profile_revision: 5, handle: "newer" };
+  assert.equal(await readConfirmedProfile(async () => saved, 4), saved);
+  assert.equal(await readConfirmedProfile(async () => superseding, 4), superseding);
+  assert.equal(await readConfirmedProfile(async () => saved, 5), null);
+  assert.equal(await readConfirmedProfile(async () => { throw new Error("read failed"); }, 4), null);
+});
 
 test("profile retry returns to the same Brand workspace after a failed read", () => {
   assert.equal(profileEditorRetryPath("brand", brandId),
