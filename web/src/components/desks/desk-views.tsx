@@ -342,7 +342,7 @@ export function CreatorDeskView({ userId, name, deals, campaigns, unreadCount,
   </div></DeskLiveRefresh>;
 }
 
-export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, campaigns, creators, creatorPortraits,
+export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, campaigns, campaignsHasMore, creators, creatorPortraits,
   unreadCount, campaignLoadFailed, creatorLoadFailed, notificationLoadFailed,
   ready, avatarUrl = null, appearance }: {
   userId: string;
@@ -351,6 +351,7 @@ export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, 
   workspaceId: string;
   workspaceOwner: boolean;
   campaigns: BrandCampaignSummary[];
+  campaignsHasMore: boolean;
   creators: DiscoverableCreator[];
   creatorPortraits: Record<string, string>;
   unreadCount: number | null;
@@ -393,6 +394,7 @@ export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, 
         </Link>}
       </div>
 
+      {campaignsHasMore && <p className={brandDeskStyles.moreActions}>Showing your most recently updated campaigns. {ready.campaigns && <Link href={campaignsHref}>View all campaigns</Link>}</p>}
       <div className={brandDeskStyles.content}>
       <section className={brandDeskStyles.section} aria-labelledby="brand-review-heading">
         <div className={brandDeskStyles.sectionHeading}><h2 id="brand-review-heading">Needs your attention</h2>
@@ -401,12 +403,12 @@ export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, 
           role="brand" workspaceId={workspaceId}/> :
           actionCampaigns.length === 0
             ? <div className={brandDeskStyles.caughtUp} role="status">
-                <div><h3>{campaigns.length === 0 ? "No campaigns yet" : "Nothing to review"}</h3>
-                  <p>{campaigns.length === 0
+                <div><h3>{campaignsHasMore ? "Nothing to review in this view" : campaigns.length === 0 ? "No campaigns yet" : "Nothing to review"}</h3>
+                  <p>{campaignsHasMore ? "Older campaigns may have work awaiting review." : campaigns.length === 0
                     ? workspaceOwner ? "Your campaigns will appear here after you publish one." : "Assigned campaigns will appear here."
                     : "New applications and drafts will appear here."}</p></div>
-                {ready.campaigns && <Link href={campaigns.length === 0 && workspaceOwner ? createCampaignHref : campaignsHref}>
-                  {campaigns.length === 0 && workspaceOwner ? "Create a campaign" : "View campaigns"}<span aria-hidden="true">→</span>
+                {ready.campaigns && <Link href={campaigns.length === 0 && !campaignsHasMore && workspaceOwner ? createCampaignHref : campaignsHref}>
+                  {campaigns.length === 0 && !campaignsHasMore && workspaceOwner ? "Create a campaign" : "View campaigns"}<span aria-hidden="true">→</span>
                 </Link>}
               </div>
             : <ul className={brandDeskStyles.actionList}>
@@ -484,7 +486,7 @@ export function BrandDeskView({ userId, brandName, workspaceId, workspaceOwner, 
         <div className={brandDeskStyles.sectionHeading}><h2 id="brand-campaign-list-heading">Campaigns</h2>
           {ready.campaigns && <Link href={campaignsHref}>Manage <span aria-hidden="true">→</span></Link>}</div>
         {campaignLoadFailed ? null : activeCampaigns.length === 0
-          ? <p className={brandDeskStyles.emptyLine}>Published campaigns will appear here.</p>
+          ? <p className={brandDeskStyles.emptyLine}>{campaignsHasMore ? "No published campaigns in this view." : "Published campaigns will appear here."}</p>
           : <ul className={brandDeskStyles.activeList}>{activeCampaigns.slice(0, 5).map((campaign) => <li key={campaign.campaign_id}>
               <span className={brandDeskStyles.activeCopy}><strong>{campaign.title || "Untitled campaign"}</strong>
                 <small>{brandCampaignKind[campaign.campaign_type]} · {brandCampaignState[campaign.campaign_state]}

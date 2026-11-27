@@ -71,8 +71,7 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
   const [profileResult, campaignResult, notificationResult, creatorResult, membership] = await Promise.all([
     client.from("profiles").select("avatar_path")
       .eq("id", resume.profileId).maybeSingle(),
-    listBrandCampaignSummaries(client, resume.workspaceId, null, 20)
-      .then((page) => page.campaigns).catch(() => null),
+    listBrandCampaignSummaries(client, resume.workspaceId, null, 20).catch(() => null),
     brandNotificationsPreviewReady()
       ? countMyUnreadNotifications(client, "brand").catch(() => null)
       : Promise.resolve(null),
@@ -95,7 +94,8 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
     workspaceId={resume.workspaceId}
     workspaceOwner={workspaceOwner}
     avatarUrl={avatarUrl}
-    campaigns={(campaignResult ?? []).filter((campaign) => workspaceOwner || campaign.view_campaigns_visible === true)}
+    campaigns={(campaignResult?.campaigns ?? []).filter((campaign) => workspaceOwner || campaign.view_campaigns_visible === true)}
+    campaignsHasMore={campaignResult !== null && campaignResult.nextCursor !== null}
     creators={creatorResult?.creators ?? []}
     creatorPortraits={creatorResult?.portraits ?? {}}
     creatorLoadFailed={creatorResult?.loadFailed ?? false}
