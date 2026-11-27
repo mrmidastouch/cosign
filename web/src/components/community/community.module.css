@@ -571,3 +571,16 @@
 @supports not (backdrop-filter: blur(1px)) {
   .theme .header { background: var(--community-surface); }
 }
+
+/* Keep the Friend actions on the same reading edge as the name on phones. */
+@media (max-width: 480px) {
+  .theme :global(.community-person__more) {
+    grid-column: 2;
+    width: 100%;
+    justify-self: stretch;
+  }
+  .theme :global(.community-person__more > summary) {
+    justify-content: flex-start;
+    padding-inline: 0;
+  }
+}
