@@ -210,3 +210,6 @@
 @media (prefers-reduced-motion: reduce) {
   .discord { transition: none; }
 }
+
+.privateHelp a { color: var(--page-accent); }
+.privateHelp a:hover, .privateHelp a:focus-visible { color: var(--page-accent-strong); }

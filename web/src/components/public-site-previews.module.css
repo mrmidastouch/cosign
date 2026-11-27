@@ -284,3 +284,9 @@
   .journeyScreen { display: grid; grid-template-columns: minmax(0, 1fr) 128px; align-items: center; gap: 12px; }
   .journeyScreen figcaption { padding: 0; }
 }
+
+.creatorProductPreview > img, .brandProductPreview > img {
+  border: 0;
+  border-radius: 3px;
+  box-shadow: none;
+}

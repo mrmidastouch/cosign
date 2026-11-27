@@ -480,3 +480,10 @@
   .creatorPage :global(.page-hero h1), .brandPage :global(.page-hero h1) { font-size: clamp(42px, 10vw, 58px); }
   .creatorPage :global(.hero-lede), .brandPage :global(.hero-lede) { font-size: 16px; }
 }
+
+/* Let the campaign photography stand on its own without a second frame. */
+.creatorPage .previewSlot, .brandPage .previewSlot {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
