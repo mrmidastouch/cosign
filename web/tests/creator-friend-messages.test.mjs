@@ -59,6 +59,19 @@ test("friend message history uses a validated keyset cursor and page bound", asy
   }]), threadId), /not confirmed/);
 });
 
+test("friend history rejects duplicate, out-of-order, and repeated cursor rows", async () => {
+  const newer = { message_id: messageId, body: "Newer", sent_at: "2026-11-27T12:00:00.123999Z", sent_by_me: true };
+  const older = { message_id: secondMessageId, body: "Older", sent_at: "2026-11-27T12:00:00.123001Z", sent_by_me: false };
+  const page = await listCreatorFriendMessagePage(fakeClient([{ data: [newer, older], error: null }]), threadId);
+  assert.deepEqual(page.messages, [newer, older]);
+  for (const rows of [[older, newer], [newer, newer]]) {
+    await assert.rejects(listCreatorFriendMessagePage(fakeClient([{ data: rows, error: null }]), threadId), /not confirmed/);
+  }
+  await assert.rejects(listCreatorFriendMessagePage(fakeClient([{ data: [newer], error: null }]), threadId, {
+    before: { sentAt: newer.sent_at, messageId: newer.message_id },
+  }), /not confirmed/);
+});
+
 test("send validates body locally and confirms the exact message ID", async () => {
   const client = fakeClient([{ data: messageId, error: null }]);
   assert.equal(await sendCreatorFriendMessage(client, {
