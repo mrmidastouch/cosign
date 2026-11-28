@@ -48,6 +48,7 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
   const [error, setError] = useState<string | null>(null);
   const [logoName, setLogoName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const actionInFlight = useRef(false);
   const pendingLogo = useRef<{ plan: ProfileMediaUploadPlan; file: File } | null>(null);
   const [customYearsSelected, setCustomYearsSelected] = useState(
     draft.years_in_business !== null && draft.years_in_business >= 5,
@@ -69,7 +70,7 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
   }
 
   async function selectLogo(file: File | undefined) {
-    if (!file || busy) return;
+    if (!file || actionInFlight.current) return;
     try {
       pendingLogo.current = { plan: createProfileMediaUploadPlan(draft.profile_id, "brand", file), file };
     } catch (cause) {
@@ -82,7 +83,8 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
 
   async function uploadPendingLogo() {
     const pending = pendingLogo.current;
-    if (!pending || busy) return;
+    if (!pending || actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     setIssues((old) => ({ ...old, logo_path: "" }));
@@ -94,13 +96,14 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Couldn’t upload the logo. Retry with the same file.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (actionInFlight.current) return;
     const current = fieldsRef.current;
     const validation = validateBrandStep(current, "BR-ONB-001");
     if (customYearsSelected && (current.years_in_business === null || current.years_in_business < 5)) {
@@ -110,6 +113,7 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
     setError(null);
     if (validation.length) return;
 
+    actionInFlight.current = true;
     setBusy(true);
     try {
       const next: BrandDraftFields = {
@@ -128,12 +132,14 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
     } catch {
       setError("Couldn’t save this step. Check for changes on another device, then retry.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function goBack() {
-    if (busy) return;
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -142,11 +148,15 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
     } catch {
       setError("Couldn’t save changes. Retry before leaving this step.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function retryDraftSave() {
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
+    setBusy(true);
     try {
       if (autosave.status === "conflict") {
         await autosave.applyChangesToLatestDraft();
@@ -161,6 +171,7 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
       setError(null);
     }
     catch { setError("Draft save failed. Retry the save."); }
+    finally { actionInFlight.current = false; setBusy(false); }
   }
 
   const selectedYear = fields.years_in_business;

@@ -40,6 +40,7 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onReload, onS
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const actionInFlight = useRef(false);
 
   function update(next: CreatorDraftFields, field: string) {
     fieldsRef.current = next;
@@ -58,6 +59,9 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onReload, onS
   }
 
   async function retryDraftSave() {
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
+    setBusy(true);
     try {
       if (autosave.status === "conflict") {
         await autosave.applyChangesToLatestDraft();
@@ -68,17 +72,21 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onReload, onS
       setError(null);
     } catch {
       setError("Draft save failed. Retry again.");
+    } finally {
+      actionInFlight.current = false;
+      setBusy(false);
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (actionInFlight.current) return;
     const current = fieldsRef.current;
     const validation = validateCreatorStep(current, "CON-ONB-002");
     setIssues(Object.fromEntries(validation.map(({ field, message }) => [field, message])));
     setError(null);
     if (validation.length) return;
+    actionInFlight.current = true;
     setBusy(true);
     try {
       const next: CreatorDraftFields = {
@@ -92,12 +100,14 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onReload, onS
     } catch {
       setError("Couldn’t save. Retry to continue.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function goBack() {
-    if (busy) return;
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -105,6 +115,7 @@ export function CreatorExperienceStep({ appearance, draft, onSave, onReload, onS
     } catch {
       setError("Couldn’t save. Retry before going back.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
