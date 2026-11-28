@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isOrderedMessagePage } from "../message-page-order.ts";
 import type { Database } from "./database.types";
 
 export type CircleFocus = "shop" | "ugc" | "meta" | "all" | "other";
@@ -383,6 +384,9 @@ export async function listCreatorCircleMessages(
     || !Number.isInteger(row.version) || row.version < 1
     || typeof row.is_redacted !== "boolean"
     || (row.is_redacted && row.body !== "[Message removed]"))) {
+    throw new Error("Circle messages were not confirmed by the server.");
+  }
+  if (!isOrderedMessagePage(data, before ?? null)) {
     throw new Error("Circle messages were not confirmed by the server.");
   }
   const nextCursor = data.length === 50 ? {

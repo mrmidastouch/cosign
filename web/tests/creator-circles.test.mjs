@@ -195,7 +195,7 @@ test("Circle message history uses a validated before cursor to load older messag
   const messages = Array.from({ length: 50 }, (_, index) => ({
     message_id: `dddddddd-dddd-4ddd-8ddd-${String(index + 1).padStart(12, "0")}`,
     profile_id: circleId, handle: "creator", display_name: "Creator", avatar_path: null,
-    body: "Message " + index, sent_at: new Date(Date.UTC(2026, 8, 26, 0, index)).toISOString(),
+    body: "Message " + index, sent_at: new Date(Date.UTC(2026, 8, 26, 0, 49 - index)).toISOString(),
     version: 1, is_redacted: false,
   }));
   const client = fakeClient([{ data: messages, error: null }]);
@@ -210,4 +210,7 @@ test("Circle message history uses a validated before cursor to load older messag
     sentAt: messages[0].sent_at, messageId: "bad-id",
   }), /cursor/);
   assert.equal(client.calls.length, 1);
+  await assert.rejects(listCreatorCircleMessages(fakeClient([{ data: [messages[0], messages[0]], error: null }]), circleId, channelId), /not confirmed/);
+  await assert.rejects(listCreatorCircleMessages(fakeClient([{ data: [messages[1], messages[0]], error: null }]), circleId, channelId), /not confirmed/);
+  await assert.rejects(listCreatorCircleMessages(fakeClient([{ data: [messages[49]], error: null }]), circleId, channelId, page.nextCursor), /not confirmed/);
 });
