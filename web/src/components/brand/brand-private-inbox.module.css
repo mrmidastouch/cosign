@@ -519,6 +519,11 @@
   white-space: nowrap;
 }
 
+.theme :global(.brand-inbox__room .brand-inbox__body strong) {
+  overflow: visible;
+  white-space: normal;
+}
+
 .theme :global(.brand-inbox__identity-line) {
   min-width: 0;
   display: flex;
@@ -635,7 +640,7 @@
   .theme :global(.brand-inbox__empty-mark) { width: 42px; height: 42px; border-radius: 13px; }
   .theme :global(.brand-inbox__campaign + .brand-inbox__campaign) { margin-top: 18px; padding-top: 14px; }
   .theme :global(.brand-inbox__row) { min-height: 72px; grid-template-columns: 39px minmax(0, 1fr); gap: 9px; padding: 10px 6px; }
-  .theme :global(.brand-inbox__avatar) { width: 39px; height: 39px; border-radius: 12px; }
+  .theme :global(.brand-inbox__avatar) { align-self: start; width: 39px; height: 39px; border-radius: 12px; }
   .theme :global(.brand-inbox__row-arrow) { display: none; }
   .theme :global(.brand-inbox__activity) { font-size: 10px; }
   .theme :global(.brand-inbox__body strong) { font-size: 13px; }
@@ -707,3 +712,20 @@
 .chooser :global(a) { border-color: var(--inbox-border); border-radius: 16px; background: var(--inbox-surface); color: var(--inbox-ink); }
 .chooser :global(a:hover) { border-color: color-mix(in srgb, var(--inbox-accent) 40%, var(--inbox-border)); }
 .chooser :global(a:focus-visible) { outline: 3px solid var(--inbox-accent); outline-offset: 3px; }
+
+.theme:global(.role-desk--brand) {
+  --inbox-canvas: var(--surface);
+  --inbox-surface: var(--desk-card-surface);
+  --inbox-soft: var(--surface-soft);
+  --inbox-wash: var(--desk-active-surface);
+  --inbox-ink: var(--ink);
+  --inbox-muted: var(--muted);
+  --inbox-border: var(--desk-line);
+  --inbox-accent: var(--desk-accent-ink);
+  background: var(--inbox-canvas);
+}
+.theme :global(.brand-campaigns__header) {
+  background: var(--inbox-canvas);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
