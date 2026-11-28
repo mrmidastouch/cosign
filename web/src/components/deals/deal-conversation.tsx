@@ -250,8 +250,16 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
     } else if (hasNewMessages && isNearLatest) {
       pendingScrollRef.current = "smooth";
     }
-    const mergedMessages = mergeDealMessages(existingMessages, page.messages);
-    const olderHistoryLoaded = existingMessages.length > page.messages.length;
+    const historyGap = existingMessages.length > 0
+      && !page.messages.some((message) => existingIds.has(message.message_id));
+    const mergedMessages = historyGap ? page.messages : mergeDealMessages(existingMessages, page.messages);
+    if (historyGap) {
+      olderLockRef.current = null;
+      olderScrollRef.current = null;
+      setLoadingMore(false);
+      setOlderLoadError(false);
+    }
+    const olderHistoryLoaded = !historyGap && existingMessages.length > page.messages.length;
     const nextCursor = olderHistoryLoaded
       ? cursorRef.current ?? page.nextCursor
       : page.nextCursor;

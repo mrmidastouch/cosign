@@ -243,7 +243,15 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     const sameHistory = messagesRoomKey.current === requestedRoomKey
       && messagesChannel.current === channel;
     const existing = sameHistory ? messagesRef.current : [];
-    const merged = mergeCampaignRoomMessages(existing, page.messages);
+    const existingIds = new Set(existing.map((message) => message.message_id));
+    const historyGap = existing.length > 0
+      && !page.messages.some((message) => existingIds.has(message.message_id));
+    const merged = historyGap ? page.messages : mergeCampaignRoomMessages(existing, page.messages);
+    if (historyGap) {
+      olderLockRef.current = null;
+      hasOlderHistory.current = false;
+      setLoadingMore(false);
+    }
     reconcileEcho(channel, merged);
     const nextCursor = sameHistory && hasOlderHistory.current
       ? cursorRef.current : page.nextCursor;
