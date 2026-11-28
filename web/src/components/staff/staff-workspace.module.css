@@ -996,3 +996,37 @@
   background-position: right 17px center, right 12px center;
   background-size: 5px 5px; background-repeat: no-repeat;
 }
+
+/* Keep the report queue readable and consistent with Staff workspace surfaces. */
+.reports:global(.staff-reports) {
+  --staff-canvas: #f1f4ef; --staff-surface: #fff; --staff-subtle: #e8eee9;
+  --staff-ink: #202723; --staff-muted: #56645b; --staff-border: #cad8ce;
+  --staff-accent: #285842; --staff-primary: #285842;
+  --staff-policy: #e8eee9; --staff-policy-ink: #2b4c37;
+  --staff-review-bg: #e1ece0; --staff-review-ink: #31593b;
+  width: 100%; max-width: none;
+  padding-inline: max(18px, calc((100% - 984px) / 2));
+}
+.reports:global(.staff-reports--dark) {
+  --staff-canvas: #141d18; --staff-surface: #202b23; --staff-subtle: #29392d;
+  --staff-ink: #f1f5ed; --staff-muted: #bac9bd; --staff-border: #405247;
+  --staff-accent: #b7e5c6; --staff-primary: #285842;
+  --staff-policy: #29392d; --staff-policy-ink: #dbe9d8;
+  --staff-review-bg: #344936; --staff-review-ink: #d9efd0;
+}
+@media (prefers-color-scheme: dark) {
+  .reports:global(.staff-reports--system) {
+    --staff-canvas: #141d18; --staff-surface: #202b23; --staff-subtle: #29392d;
+    --staff-ink: #f1f5ed; --staff-muted: #bac9bd; --staff-border: #405247;
+    --staff-accent: #b7e5c6; --staff-primary: #285842;
+    --staff-policy: #29392d; --staff-policy-ink: #dbe9d8;
+    --staff-review-bg: #344936; --staff-review-ink: #d9efd0;
+  }
+}
+.reports :global(.staff-reports__toolbar select) {
+  appearance: none; -webkit-appearance: none; min-height: 44px; padding: 0 34px 0 12px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--staff-muted) 50%), linear-gradient(135deg, var(--staff-muted) 50%, transparent 50%);
+  background-position: right 17px center, right 12px center; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.reports :global(.staff-report) { border-radius: 8px; box-shadow: none; }
+.reports :global(.staff-report__actions .staff-report__primary:hover) { background: #1d4a30; }
