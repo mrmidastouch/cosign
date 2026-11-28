@@ -86,7 +86,7 @@
 }
 
 .shell { background: #f1f3f6; color: #1d2c37; }
-.card { border-color: #ccd8e1; border-radius: 4px; box-shadow: none; }
+.card { border-color: #ccd8e1; border-radius: 4px; background: #fff; box-shadow: none; }
 .description { color: #586b78; }
-.primary { border-color: #31516b; border-radius: 6px; background: #31516b; }
-.secondary { border-color: #ccd8e1; border-radius: 6px; color: #243e51; }
+.primary { border-color: #31516b; border-radius: 6px; background: #31516b; color: #fff; }
+.secondary { border-color: #ccd8e1; border-radius: 6px; background: #fff; color: #243e51; }
