@@ -6,6 +6,7 @@ import { ApplicationPassSession } from "@/lib/application-pass-session";
 import { ApplicationAcceptSession } from "@/lib/application-accept-session";
 import { ApplicationReviewSession } from "@/lib/application-review-session";
 import { applyApplicantStateToList } from "@/lib/brand-applicant-list-state";
+import { applicantBoundary, refreshApplicantPages } from "@/lib/brand-applicant-page-refresh";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { subscribeToMyNotificationChanges } from "@/lib/supabase/in-app-notifications";
@@ -243,6 +244,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
   const openedDeepLink = useRef<string | null>(null);
   const generation = useRef(0);
   const ownerGeneration = useRef(0);
+  const loadedThrough = useRef<{ key: string; cursor: ApplicantCursor | null } | null>(null);
   const normalizedUserId = userId.toLowerCase();
   const [verifiedOwnerId, setVerifiedOwnerId] = useState<string | null>(null);
   const [ownerSessionState, setOwnerSessionState] = useState<"checking" | "ready" | "unavailable">("checking");
@@ -301,6 +303,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
       setVerifiedOwnerId(null);
       setApplicants([]);
       setCursor(null);
+      loadedThrough.current = null;
       setStatus("loading");
       setListAccessDenied(false);
       setLoadedQueryKey("");
@@ -387,16 +390,21 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     const current = ++generation.current;
     setStatus("loading");
     setListAccessDenied(false);
-    setCursor(null);
-    listBrandApplicantPage(client, campaignId, {
-      // Keep applications pinned to the version each Creator actually saw.
-      // Filtering to the current published version hides earlier applicants
-      // as soon as the Brand edits and republishes the campaign.
-      version: null, filter, search,
-    }).then(async (page) => {
+    const through = loadedThrough.current?.key === queryKey ? loadedThrough.current.cursor : null;
+    if (loadedThrough.current?.key !== queryKey) setCursor(null);
+    const isCurrent = () => active && generation.current === current;
+    refreshApplicantPages(through, async (before) => {
+      // Include the version each Creator actually saw, not just the latest brief.
+      const page = await listBrandApplicantPage(client, campaignId, {
+        version: null, filter, search, before,
+      });
+      return { items: page.applicants, nextCursor: page.nextCursor };
+    }, isCurrent).then(async (page) => {
       if (!active || generation.current !== current) return;
-      setApplicants(page.applicants);
+      if (!page) return;
+      setApplicants(page.items);
       setCursor(page.nextCursor);
+      loadedThrough.current = { key: queryKey, cursor: applicantBoundary(page.items) };
       setLoadedQueryKey(queryKey);
       setStatus("ready");
       await reconcileSelectedApplicant();
@@ -457,8 +465,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
 
   liveRefresh.current = () => {
     if (!currentOwner) return;
-    // A notification invalidates the first page and its pagination cursor. A
-    // fresh query supersedes an in-flight list or load-more request by design.
+    // A fresh query supersedes an in-flight list or load-more request.
     setStatus("loading");
     setRetry((value) => value + 1);
   };
@@ -484,6 +491,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     setAcceptedDealIds({});
     setBusyApplicants(new Set());
     setCursor(null);
+    loadedThrough.current = null;
     setLoadedQueryKey("");
     setListAccessDenied(true);
     setStatus("error");
@@ -640,6 +648,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
         return [...previous, ...page.applicants.filter((item) => !seen.has(item.application_id))];
       });
       setCursor(page.nextCursor);
+      if (page.applicants.length) loadedThrough.current = { key: queryKey, cursor: applicantBoundary(page.applicants) };
       setStatus("ready");
       await reconcileSelectedApplicant();
     } catch (cause) {
