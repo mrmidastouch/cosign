@@ -17,8 +17,8 @@ test("staff Support loads only for the server-authenticated user and remounts by
 test("staff case lists wait for the verified staff session and use its captured token", () => {
   assert.match(queue, /const authMatchesRef = useRef\(false\)/);
   assert.match(queue, /runWithOwnerAccess\(client, userId,[\s\S]*?listSupportTickets\(ownerClient, nextFilter, before\)/);
-  assert.match(queue, /const pageCount = filter === nextFilter \? loadedPages\.current : 1/);
-  assert.match(queue, /refreshLoadedPages\(pageCount, read, \(item\) => item\.ticket_id, isCurrent\)/);
+  assert.match(queue, /const through = filter === nextFilter \? loadedThrough\.current : null/);
+  assert.match(queue, /refreshSupportQueue\(through, read, isCurrent\)/);
   assert.match(queue, /observeStaffSession\(client, userId, \(access\) => \{[\s\S]*?if \(access !== "ready"\)[\s\S]*?invalidateOwner\(\)/);
   assert.match(queue, /if \(needsReload\) void latestLoad\.current\("open"\)/);
   assert.match(queue, /if \(!ownerReady\)[\s\S]*?Checking your staff sign-in…/);

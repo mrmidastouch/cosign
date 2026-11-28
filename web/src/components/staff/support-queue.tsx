@@ -17,7 +17,7 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { OwnerSessionMismatchError, runWithOwnerAccess } from "@/lib/supabase/owner-access";
 import { observeStaffSession } from "@/lib/supabase/staff-session";
 import { listStaffAccess, type StaffAccessMember } from "@/lib/supabase/staff-access-management";
-import { refreshLoadedPages } from "@/lib/refresh-loaded-pages";
+import { refreshSupportQueue, supportQueueBoundary } from "@/lib/staff-support-queue-refresh";
 import {
   clearPendingSupportTicketAssignment,
   readPendingSupportTicketAssignment,
@@ -64,7 +64,7 @@ export function SupportQueue({ initial, initialLoadError = false, appearance = "
   const [tickets, setTickets] = useState(initial.items);
   const [filter, setFilter] = useState<SupportStatus | "all">("open");
   const [cursor, setCursor] = useState(initial.hasMore ? initial.nextCursor : null);
-  const loadedPages = useRef(1);
+  const loadedThrough = useRef(supportQueueBoundary(initial.items));
   const [selectedID, setSelectedID] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [ownerReady, setOwnerReady] = useState(false);
@@ -103,7 +103,7 @@ export function SupportQueue({ initial, initialLoadError = false, appearance = "
     setTickets([]);
     setFilter("open");
     setCursor(null);
-    loadedPages.current = 1;
+    loadedThrough.current = null;
     setSelectedID(null);
     setAssignmentManagers(null);
     setAssignment(null);
@@ -123,7 +123,7 @@ export function SupportQueue({ initial, initialLoadError = false, appearance = "
     const requestOwnerGeneration = ownerGeneration.current;
     const isCurrent = () => authMatchesRef.current && requestGeneration.current === generation
       && ownerGeneration.current === requestOwnerGeneration;
-    const pageCount = filter === nextFilter ? loadedPages.current : 1;
+    const through = filter === nextFilter ? loadedThrough.current : null;
     loadBusy.current = true;
     setLoading(true);
     setNotice(null);
@@ -133,7 +133,7 @@ export function SupportQueue({ initial, initialLoadError = false, appearance = "
           const result = await listSupportTickets(ownerClient, nextFilter, before);
           return { items: result.items, nextCursor: result.hasMore ? result.nextCursor : null };
         };
-        return append ? read(nextCursor) : refreshLoadedPages(pageCount, read, (item) => item.ticket_id, isCurrent);
+        return append ? read(nextCursor) : refreshSupportQueue(through, read, isCurrent);
       });
       if (!page || !isCurrent()) return;
       setTickets((current) => append
@@ -142,7 +142,7 @@ export function SupportQueue({ initial, initialLoadError = false, appearance = "
         : page.items);
       setFilter(nextFilter);
       setCursor(page.nextCursor);
-      loadedPages.current = append ? pageCount + 1 : pageCount;
+      if (page.items.length || !append) loadedThrough.current = supportQueueBoundary(page.items);
     } catch (cause) {
       if (requestGeneration.current !== generation
           || ownerGeneration.current !== requestOwnerGeneration) return;
@@ -157,7 +157,7 @@ export function SupportQueue({ initial, initialLoadError = false, appearance = "
         setTickets([]);
         setCursor(null);
         setSelectedID(null);
-        loadedPages.current = 1;
+        loadedThrough.current = null;
       }
       setNotice({ kind: "error", text: error.message });
     } finally {
