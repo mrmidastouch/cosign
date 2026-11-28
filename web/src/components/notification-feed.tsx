@@ -181,7 +181,7 @@ function NotificationFeedInstance({ role, userId, backHref, preferencesHref, app
           setRows((previous) => mergeNotificationPageRows(previous, items));
           setCursor(nextCursor);
           setRefreshFailed(false);
-          setState("ready");
+          setState((previous) => previous === "more_error" && nextCursor ? previous : "ready");
           hasLoaded.current = true;
         } else if (hasLoaded.current) {
           setRefreshFailed(true);
@@ -283,7 +283,12 @@ function NotificationFeedInstance({ role, userId, backHref, preferencesHref, app
       if (cause instanceof OwnerSessionMismatchError) feedActions.current?.invalidateOwner();
       else setState("more_error");
     } finally {
-      if (current === generation.current) loadingMore.current = false;
+      if (current === generation.current) {
+        loadingMore.current = false;
+        // Reconcile any live events (or a refresh superseded by this page)
+        // after the explicit page request has settled.
+        feedActions.current?.scheduleRefresh();
+      }
     }
   }
 
