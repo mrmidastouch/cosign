@@ -154,6 +154,11 @@
 .profile :global(.public-profile__social-accounts li span) { color: var(--profile-ink); font-size: 14px; overflow-wrap: anywhere; }
 .profile :global(.public-profile__links) { gap: 9px; }
 .profile :global(.public-profile__links a) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: stretch;
+  gap: 4px 16px;
   min-height: 70px;
   padding: 14px 16px;
   border-color: var(--profile-border);
@@ -163,7 +168,7 @@
   font-size: 13px;
   transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
 }
-.profile :global(.public-profile__links a::after) { content: "↗"; flex: none; color: var(--profile-accent); font-size: 17px; }
+.profile :global(.public-profile__links a::after) { content: "↗"; grid-column: 2; grid-row: 1 / span 2; color: var(--profile-accent); font-size: 17px; }
 .profile :global(.public-profile__links a:hover) { transform: translateY(-1px); border-color: var(--profile-accent); background: var(--profile-lavender); }
 .profile :global(.public-profile__links small) { color: var(--profile-muted); font-size: 11px; }
 .profile :global(.public-profile__muted),

@@ -115,6 +115,7 @@
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: clamp(18px, 2.4vw, 28px);
   margin-top: 22px;
 }
