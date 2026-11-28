@@ -1626,7 +1626,8 @@
   .reviewGrid { grid-template-columns: minmax(0, 1fr); border-radius: 16px; }
   .reviewQueue { max-height: 320px; padding: 16px; border-bottom: 1px solid var(--applicant-line); }
   .reviewQueueList { display: flex; overflow-x: auto; padding-bottom: 5px; }
-  .reviewQueueItem { flex: 0 0 min(75vw, 265px); }
+  .reviewQueueItem { flex: 0 0 min(75vw, 265px); grid-template-columns: 42px minmax(0, 1fr); }
+  .reviewQueueState { grid-column: 2; justify-self: start; }
   .reviewCreator { min-height: 0; padding: 20px 17px; border-right: 0; border-bottom: 1px solid var(--applicant-line); }
   .reviewBrief { min-height: 0; padding: 19px 17px; }
 }
