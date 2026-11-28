@@ -567,7 +567,7 @@
   .board :global(.creator-board__header) { min-height: 68px; padding-inline: 20px; }
   .board :global(.creator-board__main) { padding-top: 30px; }
   .controls { grid-template-columns: minmax(0, 1fr); gap: 15px; margin-top: 28px; }
-  .board :global(.creator-board__filters) { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; }
+  .board :global(.creator-board__filters) { flex-wrap: wrap; overflow: visible; }
   .board :global(.creator-board__results) { margin-top: 27px; }
   .hasProduct .campaignBody { grid-template-columns: minmax(0, 1fr) minmax(180px, 0.75fr); gap: 18px; }
   .productFrame { height: clamp(145px, 26vw, 190px); }
