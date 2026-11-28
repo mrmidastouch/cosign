@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   OnboardingValidationError,
   validateIdentity,
@@ -35,17 +35,19 @@ function IdentityStep<T extends IdentityResult>({
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const createInFlight = useRef(false);
   const brand = role === "brand";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (createInFlight.current) return;
     const input = { displayName: displayName.trim(), handle: handle.trim() };
     const validation = validateIdentity(input);
     setIssues(Object.fromEntries(validation.map(({ field, message }) => [field, message])));
     setError(null);
     if (validation.length) return;
 
+    createInFlight.current = true;
     setBusy(true);
     try {
       const identity = await onCreate(input);
@@ -64,6 +66,7 @@ function IdentityStep<T extends IdentityResult>({
         setError("Couldn’t save your identity. Try again.");
       }
     } finally {
+      createInFlight.current = false;
       setBusy(false);
     }
   }
