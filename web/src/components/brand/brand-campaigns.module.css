@@ -2078,8 +2078,8 @@
   .theme :global(.brand-campaigns__filter-count) { grid-column: 1; grid-row: auto; }
 
   .theme :global(.brand-campaigns__filter-count) { text-align: left; }
-  .theme :global(.brand-campaigns__filter-row) { overflow-x: auto; }
-  .theme :global(.brand-campaigns__filter-label) { position: sticky; left: 0; z-index: 1; background: var(--brand-canvas); }
+  .theme :global(.brand-campaigns__filter-row) { flex-wrap: wrap; overflow: visible; }
+  .theme :global(.brand-campaigns__filter-label) { flex-basis: 100%; }
 }
 
 @media (max-width: 680px) {
@@ -2128,4 +2128,8 @@
 }
 .theme :global(.brand-campaigns__card),
 .theme :global(.brand-campaigns__message) { border-radius: 5px; box-shadow: none; }
-.theme :global(.brand-campaigns__header) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.theme :global(.brand-campaigns__header) {
+  background: var(--brand-canvas);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

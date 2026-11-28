@@ -2,6 +2,8 @@
   background: var(--surface);
 }
 
+.root :global(.onboarding-sign-out button) { white-space: nowrap; }
+
 .root:global(.role-desk--brand.brand-desk-view) .main {
   display: block;
   width: min(100%, 1180px);
@@ -63,6 +65,16 @@
 
 .section {
   min-width: 0;
+  padding-top: 17px;
+  border-top: 1px solid var(--desk-line);
+}
+
+/* The shared Desk rules target this section as a direct main-grid child.
+   Here it sits inside the two-column content grid instead. */
+.root:global(.role-desk--brand.brand-desk-view) .content > :global(.brand-desk__creator-section) {
+  grid-column: auto;
+  min-width: 0;
+  margin: 0;
   padding-top: 17px;
   border-top: 1px solid var(--desk-line);
 }
