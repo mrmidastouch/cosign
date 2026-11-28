@@ -204,7 +204,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     initialSelected?: BrandApplicant;
   }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
-  const withOwner = <T,>(request: (ownerClient: typeof client) => Promise<T>) =>
+  const withOwner = <T,>(request: (ownerClient: typeof client, accessToken: string) => Promise<T>) =>
     runWithOwnerAccess(client, userId, request);
   const productAnalytics = useProductAnalytics();
   const [query, setQuery] = useState("");
@@ -569,8 +569,8 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     let active = true;
     setBrief(null);
     setBriefStatus("loading");
-    void loadBrandApplicantBrief(client, campaignId, workspaceId,
-      applicant.application_id, applicant.campaign_version, userId, canViewBudget).then((data) => {
+    void withOwner((ownerClient, token) => loadBrandApplicantBrief(ownerClient, campaignId, workspaceId,
+      applicant.application_id, applicant.campaign_version, userId, canViewBudget, token)).then((data) => {
       if (!active || currentOwnerGeneration !== ownerGeneration.current) return;
       briefCache.current.set(key, data);
       setBrief(data);

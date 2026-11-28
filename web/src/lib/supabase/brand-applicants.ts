@@ -350,7 +350,7 @@ export async function getBrandApplicantDetail(
 export async function loadBrandApplicantBrief(
   client: SupabaseClient<Database>, campaignId: string, workspaceId: string,
   applicationId: string, expectedVersion: number, expectedUserId: string,
-  includeBudget = true,
+  includeBudget = true, accessToken?: string,
 ): Promise<BrandApplicantBrief> {
   if (!uuid.test(campaignId) || !uuid.test(workspaceId) || !uuid.test(applicationId)
       || !uuid.test(expectedUserId) || !Number.isInteger(expectedVersion) || expectedVersion < 1) {
@@ -359,7 +359,7 @@ export async function loadBrandApplicantBrief(
   const normalizedCampaign = campaignId.toLowerCase();
   const normalizedWorkspace = workspaceId.toLowerCase();
   const normalizedApplication = applicationId.toLowerCase();
-  const { data: auth, error: authError } = await client.auth.getUser();
+  const { data: auth, error: authError } = await client.auth.getUser(accessToken);
   if (authError) throw authError;
   if (auth.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
     throw { code: "42501", message: "The application brief is unavailable." };

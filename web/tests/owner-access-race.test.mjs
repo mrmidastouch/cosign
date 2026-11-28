@@ -58,3 +58,34 @@ test("an account switch cannot change the token on an in-flight owner request or
     }
   }
 });
+
+test("owner-bound Auth verification uses the captured token without a persisted session", async () => {
+  const owner = "11111111-1111-4111-8111-111111111111";
+  let authorization;
+  const server = createServer((request, response) => {
+    authorization = request.headers.authorization;
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ id: owner, aud: "authenticated" }));
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const keys = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_COSIGN_BACKEND_ENV"];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  process.env.NEXT_PUBLIC_SUPABASE_URL = `http://127.0.0.1:${server.address().port}`;
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
+  process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "development";
+  const browserClient = { auth: {
+    getUser: async () => ({ data: { user: { id: owner } }, error: null }),
+    getSession: async () => ({ data: { session: { user: { id: owner }, access_token: "owner-token" } }, error: null }),
+  } };
+  try {
+    const result = await runWithOwnerAccess(browserClient, owner, (client, token) => client.auth.getUser(token));
+    assert.equal(result.data.user.id, owner);
+    assert.equal(authorization, "Bearer owner-token");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});

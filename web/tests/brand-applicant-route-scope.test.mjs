@@ -160,6 +160,19 @@ test("budget-authorized reviewers retain commercial terms and actor mismatches s
   assert.deepEqual(changedActor.reads, []);
 });
 
+test("the pinned brief verifies the captured owner token before scoped reads", async () => {
+  const { client, reads } = fixture();
+  let checkedToken;
+  client.auth.getUser = async (token) => {
+    checkedToken = token;
+    return { data: { user: { id: user } }, error: null };
+  };
+  const brief = await loadBrandApplicantBrief(client, campaign, workspace, application, 1, user, true, "captured-token");
+  assert.equal(checkedToken, "captured-token");
+  assert.equal(brief.campaign_version, 1);
+  assert.ok(reads.length > 0);
+});
+
 test("a review opened without budget never fetches financial details into its pinned brief", async () => {
   const { client, reads } = fixture({ budget: true });
   const brief = await loadBrandApplicantBrief(client, campaign, workspace, application, 1, user, false);

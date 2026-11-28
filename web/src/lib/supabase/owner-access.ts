@@ -53,7 +53,7 @@ export function createOwnerAccessClient(accessToken: string) {
 export async function runWithOwnerAccess<T>(
   client: SupabaseClient<Database>,
   expectedUserId: string,
-  request: (ownerClient: SupabaseClient<Database>) => Promise<T>,
+  request: (ownerClient: SupabaseClient<Database>, accessToken: string) => Promise<T>,
 ): Promise<T> {
   let accessToken: string;
   try {
@@ -62,7 +62,7 @@ export async function runWithOwnerAccess<T>(
     throw new OwnerSessionMismatchError();
   }
 
-  const result = await request(createOwnerAccessClient(accessToken));
+  const result = await request(createOwnerAccessClient(accessToken), accessToken);
   const current = await client.auth.getUser();
   if (current.error
       || current.data.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
