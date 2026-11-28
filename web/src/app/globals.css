@@ -3940,7 +3940,15 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
 
 @media (max-width: 360px) {
   body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav {
-    column-gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 6px;
+  }
+
+  body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav a {
+    grid-row: auto;
+    grid-column: auto;
+    justify-self: stretch;
   }
 }
 
