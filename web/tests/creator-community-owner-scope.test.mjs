@@ -32,7 +32,8 @@ test("Creator Friends clears account-scoped state and replaces retry state on au
   assert.match(component, /setBlocked\(\[\]\); setBlockedState\("loading"\)/);
   assert.match(component, /setFound\(null\); setFoundPortrait\(null\)/);
   assert.match(component, /setBusy\(false\); setRetryPending\(false\); setPendingCommand\(null\)/);
-  assert.match(component, /new CreatorFriendActionSession\(client\),\s*\};\s*\}, \[authOwnerId, client\]\)/);
+  assert.match(component, /new CreatorFriendActionSession\(client, undefined, \(request\) => \{[\s\S]*?runWithOwnerAccess\(client, authOwnerId, request\)/);
+  assert.match(component, /\}, \[authOwnerId, client\]\)/);
 });
 
 test("private list, portrait, search, and action completions are fenced to their Creator", () => {
@@ -41,4 +42,7 @@ test("private list, portrait, search, and action completions are fenced to their
   assert.match(component, /Sign in to view your Creator connections\./);
   assert.match(component, /href="\/auth\?mode=signin"/);
   assert.match(component, /if \(ownerFence\.current\.isCurrent\(ownerRead\)\) setBusy\(false\)/);
+  assert.match(component, /runWithOwnerAccess\(client, authOwnerId,\s*\(owner\) => services\.list\(owner/);
+  assert.match(component, /runWithOwnerAccess\(client, authOwnerId, \(owner\) => services\.blocked\(owner\)/);
+  assert.match(component, /runWithOwnerAccess\(client, authOwnerId, \(owner\) => services\.search\(owner/);
 });

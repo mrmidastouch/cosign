@@ -39,6 +39,28 @@ test("friend request retries preserve the same idempotency key", async () => {
   assert.equal(client.calls[1][1].p_request_id, requestId);
 });
 
+test("friend actions use the owner-scoped client and preserve retry identity across a session mismatch", async () => {
+  const browserClient = fakeClient([]);
+  const ownerClient = fakeClient([
+    { data: null, error: new Error("connection reset") },
+    { data: [{ connection_id: connectionId, state: "pending", version: 1 }], error: null },
+  ]);
+  let ownerMatches = true;
+  const scope = async (request) => {
+    if (!ownerMatches) throw new Error("session_owner_mismatch");
+    return request(ownerClient);
+  };
+  const session = new CreatorFriendActionSession(browserClient, () => requestId, scope);
+  await assert.rejects(session.run({ operation: "send", profileId }), /connection reset/);
+  ownerMatches = false;
+  await assert.rejects(session.retryPending(), /session_owner_mismatch/);
+  assert.equal(ownerClient.calls.length, 1, "a mismatched account cannot dispatch the retry");
+  ownerMatches = true;
+  assert.equal((await session.retryPending()).connectionId, connectionId);
+  assert.equal(browserClient.calls.length, 0, "the changing browser client is never used for the command");
+  assert.equal(ownerClient.calls[0][1].p_request_id, ownerClient.calls[1][1].p_request_id);
+});
+
 test("friend analytics consent reads only validated server state", async () => {
   const state = {
     shared_by_me: true, shared_with_me: false, my_version: 3, their_version: 0,

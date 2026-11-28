@@ -425,10 +425,13 @@ export class CreatorFriendActionSession {
   private sending = false;
   private readonly client: SupabaseClient<Database>;
   private readonly makeRequestId: () => string;
+  private readonly requestScope: (request: (client: SupabaseClient<Database>) => Promise<CreatorFriendResult>) => Promise<CreatorFriendResult>;
 
-  constructor(client: SupabaseClient<Database>, makeRequestId = () => crypto.randomUUID()) {
+  constructor(client: SupabaseClient<Database>, makeRequestId = () => crypto.randomUUID(),
+    requestScope?: (request: (client: SupabaseClient<Database>) => Promise<CreatorFriendResult>) => Promise<CreatorFriendResult>) {
     this.client = client;
     this.makeRequestId = makeRequestId;
+    this.requestScope = requestScope ?? ((request) => request(this.client));
   }
 
   get hasPendingResult(): boolean { return this.pending !== null; }
@@ -453,7 +456,7 @@ export class CreatorFriendActionSession {
     if (!attempt) throw new Error("There is no friend action to send.");
     this.sending = true;
     try {
-      const result = await performFriendCommand(this.client, attempt);
+      const result = await this.requestScope((scoped) => performFriendCommand(scoped, attempt));
       this.pending = null;
       return result;
     } catch (error) {

@@ -61,7 +61,10 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       blocked: (supabase) => listBlockedCreators(supabase),
       search: (supabase, handle) => searchCreatorsForFriends(supabase, handle),
       portrait: (supabase, profile) => signedCreatorFriendPortraitUrl(supabase, profile),
-      actions: new CreatorFriendActionSession(client),
+      actions: new CreatorFriendActionSession(client, undefined, (request) => {
+        if (!authOwnerId) return Promise.reject(new Error("session_owner_mismatch"));
+        return runWithOwnerAccess(client, authOwnerId, request);
+      }),
     };
   }, [authOwnerId, client]);
   const [section, setSection] = useState<"friends" | "circles">(
@@ -134,7 +137,8 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       ? runWithOwnerAccess(client, authOwnerId, (owner) => readCreatorFriendNotice(
         owner, target.eventId, target.connectionId, target.bucket)).catch(() => null)
       : Promise.resolve(null);
-    Promise.all([services.list(client, { bucket, limit: 20 }), targetRead]).then(([page, notifiedConnection]) => {
+    Promise.all([runWithOwnerAccess(client, authOwnerId,
+      (owner) => services.list(owner, { bucket, limit: 20 })), targetRead]).then(([page, notifiedConnection]) => {
       if (!active || generation.current !== current
           || !ownerFence.current.isCurrent(ownerRead)) return;
       const connections = notifiedConnection && !page.connections.some((row) => row.connection_id === notifiedConnection.connection_id)
@@ -187,7 +191,7 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
     if (!ownerRead || ownerRead.ownerId !== authOwnerId) return;
     let active = true;
     setBlockedState("loading");
-    services.blocked(client).then((items) => {
+    runWithOwnerAccess(client, authOwnerId, (owner) => services.blocked(owner)).then((items) => {
       if (active && ownerFence.current.isCurrent(ownerRead)) {
         setBlocked(items); setBlockedState("ready");
       }
@@ -212,7 +216,7 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
     setFound(null);
     setFoundPortrait(null);
     try {
-      const result = await services.search(client, draftHandle);
+      const result = await runWithOwnerAccess(client, authOwnerId, (owner) => services.search(owner, draftHandle));
       if (searchGeneration.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
       if (!result.length) {
         setSearchState("empty");
@@ -241,7 +245,8 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
     const current = generation.current;
     setState("more");
     try {
-      const page = await services.list(client, { bucket, before: cursor, limit: 20 });
+      const page = await runWithOwnerAccess(client, authOwnerId,
+        (owner) => services.list(owner, { bucket, before: cursor, limit: 20 }));
       if (generation.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
       setRows((previous) => {
         const known = new Set(previous.map((row) => row.connection_id));
