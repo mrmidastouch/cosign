@@ -20,6 +20,7 @@ import {
 import { subscribeToCampaignRoomMessageChanges } from "@/lib/supabase/message-invalidations";
 import { startVisibleOnlineRefreshPoll } from "@/lib/visible-online-refresh-poll";
 import type { DealMessage } from "@/lib/supabase/deal-messages";
+import { mergeDealMessageHistory } from "@/lib/deal-message-history";
 
 type Tab = "brief" | CampaignRoomChannel;
 type LoadState = "loading" | "ready" | "error";
@@ -72,17 +73,6 @@ function formatMessageDate(value: string): string {
       dateStyle: "medium", timeStyle: "short",
     }).format(date)
     : "Time unavailable";
-}
-
-function mergeCampaignRoomMessages(
-  existing: DealMessage[], incoming: DealMessage[],
-): DealMessage[] {
-  const byId = new Map<string, DealMessage>();
-  for (const message of existing) byId.set(message.message_id, message);
-  for (const message of incoming) byId.set(message.message_id, message);
-  return [...byId.values()].sort((left, right) =>
-    Date.parse(right.sent_at) - Date.parse(left.sent_at)
-      || right.message_id.localeCompare(left.message_id));
 }
 
 type CampaignRoomProps = {
@@ -246,7 +236,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     const existingIds = new Set(existing.map((message) => message.message_id));
     const historyGap = existing.length > 0
       && !page.messages.some((message) => existingIds.has(message.message_id));
-    const merged = historyGap ? page.messages : mergeCampaignRoomMessages(existing, page.messages);
+    const merged = historyGap ? page.messages : mergeDealMessageHistory(existing, page.messages);
     if (historyGap) {
       olderLockRef.current = null;
       hasOlderHistory.current = false;
@@ -406,7 +396,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
         (ownerClient) => listCampaignRoomPage(ownerClient, context.campaignId, channel, { before: cursor }));
       if (olderLockRef.current?.token !== token || !canApply(ownerRead)
           || currentRoomKey.current !== roomKey || currentTab.current !== channel) return;
-      const merged = mergeCampaignRoomMessages(messagesRef.current, page.messages);
+      const merged = mergeDealMessageHistory(messagesRef.current, page.messages);
       reconcileEcho(channel, merged);
       messagesRef.current = merged;
       hasOlderHistory.current = hasOlderHistory.current || page.messages.length > 0;

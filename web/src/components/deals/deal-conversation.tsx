@@ -18,6 +18,7 @@ import { subscribeToDealMessageChanges } from "@/lib/supabase/message-invalidati
 import { startVisibleOnlineRefreshPoll } from "@/lib/visible-online-refresh-poll";
 import { DealConversationOwnerFence, type DealConversationOwnerRead } from "@/lib/deal-conversation-owner-fence";
 import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
+import { mergeDealMessageHistory } from "@/lib/deal-message-history";
 
 type LoadState = "loading" | "ready" | "error";
 type MessagePreview = {
@@ -42,15 +43,6 @@ function sendError(cause: unknown, uncertain: boolean): string {
   return uncertain
     ? "The send result is uncertain. Retry the same message to confirm it."
     : "The message could not be sent.";
-}
-
-function mergeDealMessages(existing: DealMessage[], incoming: DealMessage[]): DealMessage[] {
-  const byId = new Map<string, DealMessage>();
-  for (const message of existing) byId.set(message.message_id, message);
-  for (const message of incoming) byId.set(message.message_id, message);
-  return [...byId.values()].sort((left, right) =>
-    Date.parse(right.sent_at) - Date.parse(left.sent_at)
-      || right.message_id.localeCompare(left.message_id));
 }
 
 export function DealConversation({ dealId, userId, backHref = "/deals",
@@ -252,7 +244,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
     }
     const historyGap = existingMessages.length > 0
       && !page.messages.some((message) => existingIds.has(message.message_id));
-    const mergedMessages = historyGap ? page.messages : mergeDealMessages(existingMessages, page.messages);
+    const mergedMessages = historyGap ? page.messages : mergeDealMessageHistory(existingMessages, page.messages);
     if (historyGap) {
       olderLockRef.current = null;
       olderScrollRef.current = null;
@@ -511,7 +503,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
         (ownerClient) => listDealMessagePage(ownerClient, dealId, { before: cursor }));
       if (olderLockRef.current?.token !== token || currentRouteKey.current !== requestedRouteKey
           || !ownerFence.current.isCurrent(ownerRead, expectedOwnerId)) return;
-      const mergedMessages = mergeDealMessages(messagesRef.current, page.messages);
+      const mergedMessages = mergeDealMessageHistory(messagesRef.current, page.messages);
       const list = messageListRef.current;
       if (list) olderScrollRef.current = { height: list.scrollHeight, top: list.scrollTop };
       messagesRef.current = mergedMessages;
