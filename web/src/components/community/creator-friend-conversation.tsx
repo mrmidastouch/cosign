@@ -81,6 +81,7 @@ export function CreatorFriendConversation({
   const [cursor, setCursor] = useState<CreatorFriendMessageCursor | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [loadingMore, setLoadingMore] = useState(false);
+  const [historyReset, setHistoryReset] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [body, setBody] = useState("");
@@ -133,6 +134,7 @@ export function CreatorFriendConversation({
     setPending(false);
     setAnnouncement("");
     setUnseenMessages(0);
+    setHistoryReset(false);
   }, [updateLoadState]);
 
   useEffect(() => {
@@ -155,6 +157,7 @@ export function CreatorFriendConversation({
       setNotice("");
       setStale(false);
       setLoadingMore(false);
+      setHistoryReset(false);
       olderLockRef.current = null;
       setRefreshing(false);
       setAnnouncement("");
@@ -208,6 +211,7 @@ export function CreatorFriendConversation({
       olderScrollRef.current = null;
       hasLoadedOlderRef.current = false;
       setLoadingMore(false);
+      setHistoryReset(Boolean(page.nextCursor));
     }
     messagesRef.current = merged;
     setMessages(merged);
@@ -240,6 +244,7 @@ export function CreatorFriendConversation({
     setNotice("");
     setStale(false);
     setLoadingMore(false);
+    setHistoryReset(false);
     olderLockRef.current = null;
     setRefreshing(false);
     setAnnouncement("");
@@ -418,6 +423,7 @@ export function CreatorFriendConversation({
       setMessagePreview((current) => current?.messageId
         && merged.some((message) => message.message_id === current.messageId) ? null : current);
       hasLoadedOlderRef.current = true;
+      setHistoryReset(false);
       setCursor(page.nextCursor);
       setNotice("");
     } catch (cause) {
@@ -588,6 +594,9 @@ export function CreatorFriendConversation({
         </li>
       </ol>}
       {authMatchesOwner && loadState === "ready" && <>
+        {historyReset && cursor && <p className="friend-chat__status" role="status">
+          New messages arrived. Load older messages to continue through the conversation.
+        </p>}
         {cursor && <button type="button" className="friend-chat__older"
           disabled={loadingMore} onClick={() => void loadMore()}>
           {loadingMore ? "Loading…" : "Load older messages"}
