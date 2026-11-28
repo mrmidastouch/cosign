@@ -99,10 +99,12 @@ export async function PublicPrimaryAction({
   fallbackHref,
   fallbackLabel,
   signupRole,
+  secondaryClassName,
 }: {
   fallbackHref: string;
   fallbackLabel: string;
   signupRole?: "creator" | "brand";
+  secondaryClassName?: string;
 }) {
   const signedIn = await publicUserAuthenticated();
   const canStart = signedIn === false && await publicEmailSignupReady();
@@ -116,8 +118,11 @@ export async function PublicPrimaryAction({
     signedIn === true,
   );
   return (
-    <Link className="primary-link" href={destination}>
-      {label}
-    </Link>
+    <>
+      <Link className="primary-link" href={destination}>{label}</Link>
+      {secondaryClassName && destination !== fallbackHref && <Link className={secondaryClassName} href={fallbackHref}>
+        {fallbackLabel} <span aria-hidden="true">→</span>
+      </Link>}
+    </>
   );
 }
