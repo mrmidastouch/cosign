@@ -57,19 +57,24 @@ export function CreatorYouTubePerformanceSection({
   const refreshInFlight = useRef(false);
   const connectInFlight = useRef<symbol | null>(null);
   const connectGeneration = useRef(0);
+  const refreshToken = useRef<symbol | null>(null);
+  const selectionToken = useRef<symbol | null>(null);
 
-  async function currentOwner() {
+  async function currentOwner(isCurrent: () => boolean = () => true) {
     const { data, error } = await client.auth.getUser();
+    if (!isCurrent()) throw new Error("stale_session");
     if (error || data.user?.id.toLowerCase() !== userId.toLowerCase()) {
       router.replace(`/auth?mode=signin&next=${encodeURIComponent(window.location.pathname)}`);
       throw new Error("auth_required");
     }
   }
 
-  async function reload() {
+  async function reload(generation = connectGeneration.current) {
     const next = await runWithOwnerAccess(client, userId, loadMyCreatorYouTubePerformance);
+    if (generation !== connectGeneration.current) return false;
     setAccounts(next);
     setLoadFailed(false);
+    return true;
   }
 
   async function selectionReceipt(state: string, channelID: string) {
@@ -89,14 +94,16 @@ export function CreatorYouTubePerformanceSection({
     });
   }
 
-  async function resolveSelectionMismatch(storageKey: string) {
+  async function resolveSelectionMismatch(storageKey: string, generation = connectGeneration.current) {
     window.sessionStorage.removeItem(storageKey);
     setChannelOptions(null);
     setPendingChannel(null);
     setLoadFailed(true);
     setFeedback({ kind: "error", text: "Another channel was connected in another tab. Review your connected account before continuing." });
     router.replace(cleanOAuthQuery(), { scroll: false });
-    await reload().catch(() => setLoadFailed(true));
+    await reload(generation).catch(() => {
+      if (generation === connectGeneration.current) setLoadFailed(true);
+    });
   }
 
   async function connect() {
@@ -107,7 +114,7 @@ export function CreatorYouTubePerformanceSection({
     setBusyConnectionID("connect");
     setFeedback(null);
     try {
-      await currentOwner();
+      await currentOwner(() => generation === connectGeneration.current && connectInFlight.current === token);
       if (generation !== connectGeneration.current || connectInFlight.current !== token) return;
       const data = await runWithOwnerAccess(client, userId, async (ownerClient) => {
         const response = await ownerClient.functions.invoke("youtube-connection", {
@@ -133,7 +140,10 @@ export function CreatorYouTubePerformanceSection({
   }
 
   async function refresh(connectionID: string) {
-    if (!available || busyConnectionID || connectInFlight.current || refreshInFlight.current || !uuidPattern.test(connectionID)) return;
+    if (!available || busyConnectionID || connectInFlight.current || selectionInFlight.current || refreshInFlight.current || !uuidPattern.test(connectionID)) return;
+    const token = Symbol("youtube-report-refresh");
+    const generation = connectGeneration.current;
+    refreshToken.current = token;
     refreshInFlight.current = true;
     setBusyConnectionID(connectionID);
     setBusyRefreshKind("report");
@@ -141,21 +151,29 @@ export function CreatorYouTubePerformanceSection({
     try {
       const receipt = await runWithOwnerAccess(client, userId,
         (ownerClient) => refreshCreatorPerformance(ownerClient, "youtube", connectionID));
-      await reload();
+      if (generation !== connectGeneration.current || refreshToken.current !== token) return;
+      if (!await reload(generation) || refreshToken.current !== token) return;
       setFeedback({ kind: "status", text: `Updated the 28-day report for ${receipt.count} YouTube videos.` });
     } catch (error) {
+      if (generation !== connectGeneration.current || refreshToken.current !== token) return;
       setFeedback({ kind: "error", text: error instanceof Error && error.message === "auth_required"
         ? "Sign in again before refreshing YouTube analytics."
         : "YouTube analytics couldn’t refresh. Check access and try again." });
     } finally {
-      refreshInFlight.current = false;
-      setBusyRefreshKind(null);
-      setBusyConnectionID(null);
+      if (refreshToken.current === token) {
+        refreshToken.current = null;
+        refreshInFlight.current = false;
+        setBusyRefreshKind(null);
+        setBusyConnectionID(null);
+      }
     }
   }
 
   async function refreshDailyPosts(connectionID: string) {
-    if (!available || !dailyPostsAvailable || busyConnectionID || connectInFlight.current || refreshInFlight.current || !uuidPattern.test(connectionID)) return;
+    if (!available || !dailyPostsAvailable || busyConnectionID || connectInFlight.current || selectionInFlight.current || refreshInFlight.current || !uuidPattern.test(connectionID)) return;
+    const token = Symbol("youtube-posts-refresh");
+    const generation = connectGeneration.current;
+    refreshToken.current = token;
     refreshInFlight.current = true;
     setBusyConnectionID(connectionID);
     setBusyRefreshKind("posts");
@@ -165,6 +183,7 @@ export function CreatorYouTubePerformanceSection({
         ownerClient.functions.invoke("youtube-campaign-post-sync", {
           body: { action: "refresh_daily_posts", connection_id: connectionID },
         }));
+      if (generation !== connectGeneration.current || refreshToken.current !== token) return;
       const data = result.data;
       if (result.error || !data || data.ok !== true || data.platform !== "youtube"
           || !Number.isSafeInteger(data.post_count) || data.post_count < 0 || data.post_count > 200
@@ -176,11 +195,15 @@ export function CreatorYouTubePerformanceSection({
         ? "Public uploads refreshed. Older videos may be outside the available feed."
         : "Public uploads refreshed. Return to your daily quests to see verified progress." });
     } catch {
+      if (generation !== connectGeneration.current || refreshToken.current !== token) return;
       setFeedback({ kind: "error", text: "Public uploads couldn’t refresh. Check channel access and try again." });
     } finally {
-      refreshInFlight.current = false;
-      setBusyRefreshKind(null);
-      setBusyConnectionID(null);
+      if (refreshToken.current === token) {
+        refreshToken.current = null;
+        refreshInFlight.current = false;
+        setBusyRefreshKind(null);
+        setBusyConnectionID(null);
+      }
     }
   }
 
@@ -192,6 +215,11 @@ export function CreatorYouTubePerformanceSection({
       if (session?.user.id.toLowerCase() === expectedOwner) return;
       connectGeneration.current++;
       connectInFlight.current = null;
+      refreshToken.current = null;
+      refreshInFlight.current = false;
+      selectionToken.current = null;
+      selectionInFlight.current = false;
+      setBusyRefreshKind(null);
       setBusyConnectionID(null);
       setAccounts([]);
       setChannelOptions(null);
@@ -199,18 +227,20 @@ export function CreatorYouTubePerformanceSection({
       setFeedback(null);
       router.replace(`/auth?mode=signin&next=${encodeURIComponent(window.location.pathname)}`);
     });
-    return () => { active = false; connectGeneration.current++; connectInFlight.current = null; subscription.unsubscribe(); };
+    return () => { active = false; connectGeneration.current++; connectInFlight.current = null; refreshToken.current = null; selectionToken.current = null; subscription.unsubscribe(); };
   }, [client, router, userId]);
 
   useEffect(() => {
     if (!available || !completion || handledOAuthState.current === completion.state) return;
     handledOAuthState.current = completion.state;
     let active = true;
+    const generation = connectGeneration.current;
+    const isCurrent = () => active && generation === connectGeneration.current;
     void (async () => {
       let clearQuery = false;
       try {
-        await currentOwner();
-        if (!active) return;
+        await currentOwner(isCurrent);
+        if (!isCurrent()) return;
         if (completion.result === "cancelled") {
           setFeedback({ kind: "status", text: "Google sign-in was cancelled. Your existing connections are unchanged." });
           clearQuery = true;
@@ -226,23 +256,23 @@ export function CreatorYouTubePerformanceSection({
           if (pending) {
             try {
               const receipt = await selectionReceipt(completion.state, pending);
-              if (!active) return;
+              if (!isCurrent()) return;
               if (receipt.kind === "mismatch") {
-                await resolveSelectionMismatch(storageKey);
+                await resolveSelectionMismatch(storageKey, generation);
                 return;
               }
               if (receipt.kind === "matched") {
                 window.sessionStorage.removeItem(storageKey);
-                if (active) {
+                if (isCurrent()) {
                   setFeedback({ kind: "status", text: "YouTube connected. Continue Creator setup when you’re ready." });
                   clearQuery = true;
                   const next = await runWithOwnerAccess(client, userId, loadMyCreatorYouTubePerformance)
-                    .catch(() => { setLoadFailed(true); return null; });
-                  if (active && next) setAccounts(next);
+                    .catch(() => { if (isCurrent()) setLoadFailed(true); return null; });
+                  if (isCurrent() && next) setAccounts(next);
                 }
                 return;
               }
-            } catch { /* The saved selection remains the only permitted retry. */ }
+            } catch { if (!isCurrent()) return; /* Keep the saved selection for retry. */ }
           }
           const data = await runWithOwnerAccess(client, userId, async (ownerClient) => {
             const response = await ownerClient.functions.invoke("youtube-connection", {
@@ -254,15 +284,16 @@ export function CreatorYouTubePerformanceSection({
             if (response.error) throw response.error;
             return response.data;
           });
+          if (!isCurrent()) return;
           if (data?.expired === true) {
             window.sessionStorage.removeItem(storageKey);
-            if (active) setFeedback({ kind: "error", text: "The channel selection expired. Connect YouTube again to continue." });
+            if (isCurrent()) setFeedback({ kind: "error", text: "The channel selection expired. Connect YouTube again to continue." });
             clearQuery = true;
             return;
           }
           const options = parseYouTubeChannelOptions(data) as { id: string; name: string }[] | null;
           if (!options || (pending && !options.some((option) => option.id === pending))) throw new Error("invalid_options");
-          if (active) { setPendingChannel(pending); setChannelOptions(options); }
+          if (isCurrent()) { setPendingChannel(pending); setChannelOptions(options); }
         } else {
           const data = await runWithOwnerAccess(client, userId, async (ownerClient) => {
             const response = await ownerClient.functions.invoke("youtube-connection", {
@@ -273,7 +304,7 @@ export function CreatorYouTubePerformanceSection({
           });
           const receipt = parseYouTubeWebCompletion(data, completion.state);
           if (!receipt) throw new Error("invalid_completion");
-          if (!active) return;
+          if (!isCurrent()) return;
           clearQuery = true;
           setFeedback({ kind: "status", text: "YouTube connected. You can continue setup or refresh your report." });
           let refreshed = false;
@@ -286,9 +317,10 @@ export function CreatorYouTubePerformanceSection({
           } catch {
             // Keep the confirmed connection; the visible card provides a retry action.
           }
+          if (!isCurrent()) return;
           const next = await runWithOwnerAccess(client, userId, loadMyCreatorYouTubePerformance)
             .catch(() => null);
-          if (!active) return;
+          if (!isCurrent()) return;
           if (!next) { setLoadFailed(true); return; }
           setAccounts(next);
           setLoadFailed(false);
@@ -297,9 +329,9 @@ export function CreatorYouTubePerformanceSection({
             : "YouTube connected. Refresh the report when provider access is ready." });
         }
       } catch {
-        if (active) setFeedback({ kind: "error", text: "Cosign couldn’t confirm the YouTube connection. Refresh this page and try again." });
+        if (isCurrent()) setFeedback({ kind: "error", text: "Cosign couldn’t confirm the YouTube connection. Refresh this page and try again." });
       } finally {
-        if (active && clearQuery) router.replace(cleanOAuthQuery(), { scroll: false });
+        if (isCurrent() && clearQuery) router.replace(cleanOAuthQuery(), { scroll: false });
       }
     })();
     return () => {
@@ -309,14 +341,19 @@ export function CreatorYouTubePerformanceSection({
   }, [available, client, completion, router, userId]);
 
   async function selectChannel(channelID: string) {
-    if (!completion || completion.result !== "multiple_channels" || busyConnectionID || connectInFlight.current || selectionInFlight.current
+    if (!completion || completion.result !== "multiple_channels" || busyConnectionID || connectInFlight.current || refreshInFlight.current || selectionInFlight.current
         || !channelOptions?.some((option) => option.id === channelID)
         || (pendingChannel && pendingChannel !== channelID)) return;
+    const token = Symbol("youtube-select-channel");
+    const generation = connectGeneration.current;
+    const isCurrent = () => generation === connectGeneration.current && selectionToken.current === token;
+    selectionToken.current = token;
     selectionInFlight.current = true;
     const storageKey = `cosign:youtube-selection:${userId.toLowerCase()}:${completion.state}`;
     try { window.sessionStorage.setItem(storageKey, channelID); }
     catch {
       selectionInFlight.current = false;
+      selectionToken.current = null;
       setFeedback({ kind: "error", text: "Browser storage is unavailable. Enable it before choosing a channel." });
       return;
     }
@@ -334,27 +371,41 @@ export function CreatorYouTubePerformanceSection({
           return response.data;
         });
       } catch {
+        if (!isCurrent()) return;
         const receipt = await selectionReceipt(completion.state, channelID);
+        if (!isCurrent()) return;
         if (receipt.kind === "mismatch") {
-          await resolveSelectionMismatch(storageKey);
+          await resolveSelectionMismatch(storageKey, generation);
           return;
         }
         data = receipt.data;
       }
+      if (!isCurrent()) return;
       if (!parseYouTubeWebCompletion(data, completion.state)) throw new Error("invalid_completion");
       window.sessionStorage.removeItem(storageKey);
       setChannelOptions(null);
       setPendingChannel(null);
       setFeedback({ kind: "status", text: "YouTube connected. Continue Creator setup when you’re ready." });
       router.replace(cleanOAuthQuery(), { scroll: false });
-      await reload().catch(() => setLoadFailed(true));
+      await reload(generation).catch(() => { if (isCurrent()) setLoadFailed(true); });
     } catch {
+      if (!isCurrent()) return;
       setFeedback({ kind: "error", text: "The channel selection could not be confirmed. Retry the same channel or refresh this page." });
-    } finally { selectionInFlight.current = false; setBusyConnectionID(null); }
+    } finally {
+      if (selectionToken.current === token) {
+        selectionToken.current = null;
+        selectionInFlight.current = false;
+        setBusyConnectionID(null);
+      }
+    }
   }
 
   async function cancelChannelSelection() {
-    if (!completion || completion.result !== "multiple_channels" || busyConnectionID || connectInFlight.current || selectionInFlight.current) return;
+    if (!completion || completion.result !== "multiple_channels" || busyConnectionID || connectInFlight.current || refreshInFlight.current || selectionInFlight.current) return;
+    const token = Symbol("youtube-cancel-selection");
+    const generation = connectGeneration.current;
+    const isCurrent = () => generation === connectGeneration.current && selectionToken.current === token;
+    selectionToken.current = token;
     selectionInFlight.current = true;
     setBusyConnectionID("connect");
     setFeedback(null);
@@ -366,6 +417,7 @@ export function CreatorYouTubePerformanceSection({
         if (response.error) throw response.error;
         return response.data;
       });
+      if (!isCurrent()) return;
       if (result?.ok !== true) throw new Error("cancel_unconfirmed");
       window.sessionStorage.removeItem(`cosign:youtube-selection:${userId.toLowerCase()}:${completion.state}`);
       setChannelOptions(null);
@@ -373,8 +425,15 @@ export function CreatorYouTubePerformanceSection({
       setFeedback({ kind: "status", text: "Channel selection cancelled." });
       router.replace(cleanOAuthQuery(), { scroll: false });
     } catch {
+      if (!isCurrent()) return;
       setFeedback({ kind: "error", text: "The cancellation could not be confirmed. Refresh this page to check the connection." });
-    } finally { selectionInFlight.current = false; setBusyConnectionID(null); }
+    } finally {
+      if (selectionToken.current === token) {
+        selectionToken.current = null;
+        selectionInFlight.current = false;
+        setBusyConnectionID(null);
+      }
+    }
   }
 
   return <section className={styles.platformSection} aria-labelledby="youtube-performance-heading">
