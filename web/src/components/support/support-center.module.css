@@ -140,7 +140,7 @@
   flex-wrap: wrap;
   gap: 4px 9px;
   margin: 0 auto 24px;
-  padding: 0 0 0 12px;
+  padding: 12px 14px;
   border-left: 2px solid color-mix(in srgb, var(--support-link) 64%, var(--support-border));
   color: var(--support-muted);
   font-size: 12px;
@@ -247,6 +247,17 @@
   background: var(--support-input);
   color: var(--support-text);
   font-size: 14px;
+}
+
+.support :global(.support-center__compose select) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 38px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--support-muted) 50%),
+    linear-gradient(135deg, var(--support-muted) 50%, transparent 50%);
+  background-position: right 20px center, right 15px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }
 
 .support :global(.support-center__compose textarea),
