@@ -144,7 +144,7 @@
   cursor: pointer;
 }
 
-.primary { background: var(--analytics-accent); color: #fff; }
+.primary { background: var(--analytics-accent); color: var(--analytics-on-accent, #fff); }
 .secondary { border-color: var(--analytics-line); background: transparent; color: var(--analytics-ink); }
 .primary:disabled,
 .secondary:disabled { cursor: not-allowed; opacity: .55; }
