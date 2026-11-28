@@ -243,7 +243,8 @@
   gap: 16px;
 }
 
-.accountHeading > div { min-width: 0; }
+.accountHeading > div { min-width: 0; max-width: 100%; }
+.accountHeading :is(h2, h3) { overflow-wrap: anywhere; }
 .updated { margin: 4px 0 18px; color: var(--performance-muted); font-size: 12px; }
 
 .metrics {
@@ -383,4 +384,13 @@
   .metrics > div { padding: 14px 12px; }
   .metrics:has(> div:nth-child(2):last-child) > div { border-bottom: 0; }
   .videoRow { min-width: 0; }
+}
+
+@media (max-width: 420px) {
+  .metrics, .metrics:has(> div:nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); }
+  .metrics > div, .metrics:has(> div:nth-child(2):last-child) > div {
+    border-right: 0;
+    border-bottom: 1px solid var(--performance-line);
+  }
+  .metrics > div:last-child, .metrics:has(> div:nth-child(2):last-child) > div:last-child { border-bottom: 0; }
 }
