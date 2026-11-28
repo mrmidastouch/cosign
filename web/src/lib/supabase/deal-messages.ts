@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isOrderedMessagePage } from "../message-page-order.ts";
 import type { Database } from "./database.types";
 import type { CreatorDealStage } from "./creator-deals";
 
@@ -135,6 +136,7 @@ export async function listDealMessagePage(
     || typeof row.sent_by_me !== "boolean")) {
     throw new Error("Deal messages were not confirmed by the server.");
   }
+  if (!isOrderedMessagePage(data, before)) throw new Error("Deal messages were not confirmed by the server.");
   const messages = data.slice(0, limit);
   const last = messages.at(-1);
   return {

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CreatorFriendMessageAttempt } from "../creator-friend-message-session";
-import { compareIsoTimestamps } from "../iso-timestamp.ts";
+import { isOrderedMessagePage } from "../message-page-order.ts";
 import type { Database } from "./database.types";
 
 export type CreatorFriendThread = {
@@ -119,25 +119,7 @@ export async function listCreatorFriendMessagePage(
     || typeof row.sent_by_me !== "boolean")) {
     throw new Error("Friend messages were not confirmed by the server.");
   }
-  const seen = new Set<string>();
-  let previous: CreatorFriendMessageCursor | null = before;
-  for (const row of data) {
-    const id = row.message_id.toLowerCase();
-    if (seen.has(id)) throw new Error("Friend messages were not confirmed by the server.");
-    seen.add(id);
-    if (previous) {
-      const exact = compareIsoTimestamps(row.sent_at, previous.sentAt);
-      const milliseconds = Date.parse(row.sent_at) - Date.parse(previous.sentAt);
-      // When an otherwise valid timestamp is not RFC 3339, millisecond ties
-      // cannot establish the server's finer ordering; only reject clear inversions.
-      if (id === previous.messageId.toLowerCase()
-          || (exact !== null && (exact > 0 || (exact === 0 && id >= previous.messageId.toLowerCase())))
-          || (exact === null && milliseconds > 0)) {
-        throw new Error("Friend messages were not confirmed by the server.");
-      }
-    }
-    previous = { sentAt: row.sent_at, messageId: id };
-  }
+  if (!isOrderedMessagePage(data, before)) throw new Error("Friend messages were not confirmed by the server.");
   const messages = data.slice(0, limit);
   const last = messages.at(-1);
   return {

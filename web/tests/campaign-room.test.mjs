@@ -308,7 +308,8 @@ test("room page pins channel and cursor, and rejects malformed rows", async () =
   const calls = [];
   const client = { rpc: async (name, args) => {
     calls.push({ name, args });
-    return { data: [row, { ...row, message_id: secondId }], error: null };
+    const older = { ...row, message_id: secondId, sent_at: "2026-09-24T12:00:00Z" };
+    return { data: args.p_before_id ? [older] : [row, older], error: null };
   } };
   const page = await listCampaignRoomPage(client, campaignId, "announcement", { limit: 1 });
   assert.deepEqual(page.messages, [row]);
@@ -328,6 +329,8 @@ test("room page pins channel and cursor, and rejects malformed rows", async () =
   assert.equal(calls.length, 2);
   const malformed = { rpc: async () => ({ data: [{ ...row, sent_by_me: "yes" }], error: null }) };
   await assert.rejects(listCampaignRoomPage(malformed, campaignId, "main"), /not confirmed/);
+  const repeated = { rpc: async () => ({ data: [row], error: null }) };
+  await assert.rejects(listCampaignRoomPage(repeated, campaignId, "main", { before: page.nextCursor }), /not confirmed/);
 });
 
 test("room send requires server confirmation for the exact message ID and channel", async () => {

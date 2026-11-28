@@ -113,7 +113,8 @@ test("deal reader uses bounded cursor and validates the server response", async 
   const calls = [];
   const client = { rpc: async (name, args) => {
     calls.push({ name, args });
-    return { data: [message, { ...message, message_id: olderId }], error: null };
+    const older = { ...message, message_id: olderId, sent_at: "2026-09-24T12:00:00Z" };
+    return { data: args.p_before_id ? [older] : [message, older], error: null };
   } };
   const page = await listDealMessagePage(client, dealId, { limit: 1 });
   assert.deepEqual(page.messages, [message]);
@@ -132,6 +133,8 @@ test("deal reader uses bounded cursor and validates the server response", async 
     data: [{ ...message, sender_role: "staff" }], error: null,
   }) };
   await assert.rejects(listDealMessagePage(invalid, dealId), /not confirmed/);
+  const duplicate = { rpc: async () => ({ data: [message, message], error: null }) };
+  await assert.rejects(listDealMessagePage(duplicate, dealId), /not confirmed/);
 });
 
 test("deal sender pins client message ID and checks returned ID", async () => {
