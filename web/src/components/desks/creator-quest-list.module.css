@@ -307,6 +307,9 @@
 
 /* Present tasks as a ruled list with a consistent status and reward rail. */
 .topbar { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.shell:global(.role-desk--creator) .topbar {
+  padding-inline: max(var(--workspace-page-gutter), calc((100% - var(--workspace-page-width)) / 2 + var(--workspace-page-gutter)));
+}
 .back { border-radius: 8px; }
 .main { width: min(calc(100% - 48px), 1040px); padding-top: clamp(28px, 4vw, 48px); }
 .hero { margin-bottom: 26px; }

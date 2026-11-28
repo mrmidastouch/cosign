@@ -134,23 +134,24 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
       ? runWithOwnerAccess(client, authOwnerId, (owner) => readCreatorFriendNotice(
         owner, target.eventId, target.connectionId, target.bucket)).catch(() => null)
       : Promise.resolve(null);
-    Promise.all([services.list(client, { bucket, limit: 20 }), targetRead]).then(async ([page, notifiedConnection]) => {
-      const connections = notifiedConnection && !page.connections.some((row) => row.connection_id === notifiedConnection.connection_id)
-        ? [notifiedConnection, ...page.connections] : page.connections;
-      const entries = await Promise.all(connections.map(async (connection) => {
-        const image = await services.portrait(client, connection).catch(() => null);
-        return image ? [connection.profile_id, image] as const : null;
-      }));
+    Promise.all([services.list(client, { bucket, limit: 20 }), targetRead]).then(([page, notifiedConnection]) => {
       if (!active || generation.current !== current
           || !ownerFence.current.isCurrent(ownerRead)) return;
+      const connections = notifiedConnection && !page.connections.some((row) => row.connection_id === notifiedConnection.connection_id)
+        ? [notifiedConnection, ...page.connections] : page.connections;
       setRows(connections);
       setFriendNoticeAvailable(target ? Boolean(notifiedConnection) : null);
       setCursor(page.nextCursor);
-      setPortraits(Object.fromEntries(entries.filter(
-        (entry): entry is readonly [string, string] => entry !== null,
-      )));
+      setPortraits({});
       setLoadedOwnerId(ownerRead.ownerId);
       setState("ready");
+      for (const connection of connections) {
+        void services.portrait(client, connection).then((image) => {
+          if (image && active && generation.current === current && ownerFence.current.isCurrent(ownerRead)) {
+            setPortraits((previous) => ({ ...previous, [connection.profile_id]: image }));
+          }
+        }).catch(() => {});
+      }
     }).catch(() => {
       if (active && generation.current === current && ownerFence.current.isCurrent(ownerRead)) {
         setLoadedOwnerId(ownerRead.ownerId);
@@ -218,11 +219,13 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
         return;
       }
       const profile = result[0];
-      const portrait = await services.portrait(client, profile).catch(() => null);
-      if (searchGeneration.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
       setFound(profile);
-      setFoundPortrait(portrait);
       setSearchState("ready");
+      void services.portrait(client, profile).then((portrait) => {
+        if (searchGeneration.current === current && ownerFence.current.isCurrent(ownerRead)) {
+          setFoundPortrait(portrait);
+        }
+      }).catch(() => {});
     } catch (error) {
       if (searchGeneration.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
       setSearchMessage(error instanceof Error && error.message.includes("complete Cosign username")
@@ -234,28 +237,25 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
   async function loadMore() {
     const ownerRead = ownerFence.current.begin();
     if (!authOwnerId || !ownerRead || ownerRead.ownerId !== authOwnerId
-        || !cursor || state === "more") return;
+        || !cursor || (state !== "ready" && state !== "more_error")) return;
     const current = generation.current;
     setState("more");
     try {
       const page = await services.list(client, { bucket, before: cursor, limit: 20 });
-      const entries = await Promise.all(page.connections.map(async (connection) => {
-        const image = await services.portrait(client, connection).catch(() => null);
-        return image ? [connection.profile_id, image] as const : null;
-      }));
       if (generation.current !== current || !ownerFence.current.isCurrent(ownerRead)) return;
       setRows((previous) => {
         const known = new Set(previous.map((row) => row.connection_id));
         return [...previous, ...page.connections.filter((row) => !known.has(row.connection_id))];
       });
-      setPortraits((previous) => ({
-        ...previous,
-        ...Object.fromEntries(entries.filter(
-          (entry): entry is readonly [string, string] => entry !== null,
-        )),
-      }));
       setCursor(page.nextCursor);
       setState("ready");
+      for (const connection of page.connections) {
+        void services.portrait(client, connection).then((image) => {
+          if (image && generation.current === current && ownerFence.current.isCurrent(ownerRead)) {
+            setPortraits((previous) => ({ ...previous, [connection.profile_id]: image }));
+          }
+        }).catch(() => {});
+      }
     } catch {
       if (generation.current === current && ownerFence.current.isCurrent(ownerRead)) {
         setState("more_error");
@@ -326,8 +326,16 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
     }
   }
 
-  function showRequestBucket(nextBucket: Extract<Bucket, "incoming" | "sent">) {
+  function selectBucket(nextBucket: Bucket) {
+    if (nextBucket === bucket) return;
+    generation.current += 1;
+    setCursor(null);
+    setState("loading");
     setBucket(nextBucket);
+  }
+
+  function showRequestBucket(nextBucket: Extract<Bucket, "incoming" | "sent">) {
+    selectBucket(nextBucket);
     window.requestAnimationFrame(() => {
       const heading = document.getElementById("community-list-heading");
       if (!heading) return;
@@ -421,11 +429,11 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
             id={"community-subtab-" + item.key}
             aria-controls="community-connection-list"
             aria-pressed={bucket === item.key}
-            onClick={() => setBucket(item.key)} onKeyDown={(event) => {
+            onClick={() => selectBucket(item.key)} onKeyDown={(event) => {
               const next = nextFriendBucket(item.key, event.key);
               if (!next) return;
               event.preventDefault();
-              setBucket(next);
+              selectBucket(next);
               document.getElementById("community-subtab-" + next)?.focus();
             }}>
             {item.label}</button>)}
@@ -464,7 +472,7 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
         </ul>}
         {state === "more_error" && <p id="community-more-error" className="community-more-error"
           role="alert">The next page of connections couldn’t load.</p>}
-        {cursor && <button className="community-more" type="button"
+        {cursor && state !== "loading" && state !== "error" && <button className="community-more" type="button"
           disabled={state === "more" || busy || retryPending}
           aria-describedby={state === "more_error" ? "community-more-error" : undefined}
           onClick={() => void loadMore()}>
