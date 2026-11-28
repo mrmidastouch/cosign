@@ -55,6 +55,8 @@ export function CreatorYouTubePerformanceSection({
   const handledOAuthState = useRef<string | null>(null);
   const selectionInFlight = useRef(false);
   const refreshInFlight = useRef(false);
+  const connectInFlight = useRef<symbol | null>(null);
+  const connectGeneration = useRef(0);
 
   async function currentOwner() {
     const { data, error } = await client.auth.getUser();
@@ -98,11 +100,15 @@ export function CreatorYouTubePerformanceSection({
   }
 
   async function connect() {
-    if (!available || busyConnectionID) return;
+    if (!available || busyConnectionID || connectInFlight.current || refreshInFlight.current || selectionInFlight.current) return;
+    const token = Symbol("youtube-connect");
+    const generation = connectGeneration.current;
+    connectInFlight.current = token;
     setBusyConnectionID("connect");
     setFeedback(null);
     try {
       await currentOwner();
+      if (generation !== connectGeneration.current || connectInFlight.current !== token) return;
       const data = await runWithOwnerAccess(client, userId, async (ownerClient) => {
         const response = await ownerClient.functions.invoke("youtube-connection", {
           body: { action: "start", surface: "web" },
@@ -110,21 +116,24 @@ export function CreatorYouTubePerformanceSection({
         if (response.error) throw response.error;
         return response.data;
       });
+      if (generation !== connectGeneration.current || connectInFlight.current !== token) return;
       const { url } = getSupabaseConfig();
       const start = parseYouTubeWebAuthorization(data, url);
       if (!start) throw new Error("invalid_response");
       window.location.assign(start.authorizationURL);
     } catch (error) {
+      if (generation !== connectGeneration.current || connectInFlight.current !== token) return;
       const status = error instanceof Error && error.message === "auth_required";
       setFeedback({ kind: "error", text: status
         ? "Sign in again before connecting YouTube."
         : "YouTube couldn’t start its secure connection. Provider setup may still be pending." });
       setBusyConnectionID(null);
+      connectInFlight.current = null;
     }
   }
 
   async function refresh(connectionID: string) {
-    if (!available || busyConnectionID || refreshInFlight.current || !uuidPattern.test(connectionID)) return;
+    if (!available || busyConnectionID || connectInFlight.current || refreshInFlight.current || !uuidPattern.test(connectionID)) return;
     refreshInFlight.current = true;
     setBusyConnectionID(connectionID);
     setBusyRefreshKind("report");
@@ -146,7 +155,7 @@ export function CreatorYouTubePerformanceSection({
   }
 
   async function refreshDailyPosts(connectionID: string) {
-    if (!available || !dailyPostsAvailable || busyConnectionID || refreshInFlight.current || !uuidPattern.test(connectionID)) return;
+    if (!available || !dailyPostsAvailable || busyConnectionID || connectInFlight.current || refreshInFlight.current || !uuidPattern.test(connectionID)) return;
     refreshInFlight.current = true;
     setBusyConnectionID(connectionID);
     setBusyRefreshKind("posts");
@@ -181,13 +190,16 @@ export function CreatorYouTubePerformanceSection({
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
       if (session?.user.id.toLowerCase() === expectedOwner) return;
+      connectGeneration.current++;
+      connectInFlight.current = null;
+      setBusyConnectionID(null);
       setAccounts([]);
       setChannelOptions(null);
       setPendingChannel(null);
       setFeedback(null);
       router.replace(`/auth?mode=signin&next=${encodeURIComponent(window.location.pathname)}`);
     });
-    return () => { active = false; subscription.unsubscribe(); };
+    return () => { active = false; connectGeneration.current++; connectInFlight.current = null; subscription.unsubscribe(); };
   }, [client, router, userId]);
 
   useEffect(() => {
@@ -297,7 +309,7 @@ export function CreatorYouTubePerformanceSection({
   }, [available, client, completion, router, userId]);
 
   async function selectChannel(channelID: string) {
-    if (!completion || completion.result !== "multiple_channels" || busyConnectionID || selectionInFlight.current
+    if (!completion || completion.result !== "multiple_channels" || busyConnectionID || connectInFlight.current || selectionInFlight.current
         || !channelOptions?.some((option) => option.id === channelID)
         || (pendingChannel && pendingChannel !== channelID)) return;
     selectionInFlight.current = true;
@@ -342,7 +354,7 @@ export function CreatorYouTubePerformanceSection({
   }
 
   async function cancelChannelSelection() {
-    if (!completion || completion.result !== "multiple_channels" || busyConnectionID || selectionInFlight.current) return;
+    if (!completion || completion.result !== "multiple_channels" || busyConnectionID || connectInFlight.current || selectionInFlight.current) return;
     selectionInFlight.current = true;
     setBusyConnectionID("connect");
     setFeedback(null);
@@ -439,6 +451,8 @@ export function CreatorInstagramPerformanceSection({
   const [loadFailed, setLoadFailed] = useState(initialLoadFailed);
   const [busyConnectionID, setBusyConnectionID] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const refreshLock = useRef<symbol | null>(null);
+  const sessionGeneration = useRef(0);
 
   async function currentOwner() {
     const { data, error } = await client.auth.getUser();
@@ -448,28 +462,39 @@ export function CreatorInstagramPerformanceSection({
     }
   }
 
-  async function reload() {
+  async function reload(generation = sessionGeneration.current) {
     const next = await runWithOwnerAccess(client, userId, loadMyCreatorInstagramPerformance);
+    if (generation !== sessionGeneration.current) return false;
     setAccounts(next);
     setLoadFailed(false);
+    return true;
   }
 
   async function refresh(connectionID: string) {
-    if (!available || busyConnectionID || !uuidPattern.test(connectionID)) return;
+    if (!available || busyConnectionID || refreshLock.current || !uuidPattern.test(connectionID)) return;
+    const token = Symbol("instagram-performance-refresh");
+    const generation = sessionGeneration.current;
+    refreshLock.current = token;
     setBusyConnectionID(connectionID);
     setFeedback(null);
     try {
       await currentOwner();
+      if (generation !== sessionGeneration.current || refreshLock.current !== token) return;
       await runWithOwnerAccess(client, userId, (ownerClient) =>
         refreshCreatorPerformance(ownerClient, "instagram", connectionID));
-      await reload();
+      if (generation !== sessionGeneration.current || refreshLock.current !== token) return;
+      if (!await reload(generation) || refreshLock.current !== token) return;
       setFeedback({ kind: "status", text: "Instagram profile counts were updated." });
     } catch (error) {
+      if (generation !== sessionGeneration.current || refreshLock.current !== token) return;
       setFeedback({ kind: "error", text: error instanceof Error && error.message === "auth_required"
         ? "Sign in again before refreshing Instagram metrics."
         : "Instagram metrics couldn’t refresh. Check account access and try again." });
     } finally {
-      setBusyConnectionID(null);
+      if (refreshLock.current === token) {
+        refreshLock.current = null;
+        setBusyConnectionID(null);
+      }
     }
   }
 
@@ -478,11 +503,14 @@ export function CreatorInstagramPerformanceSection({
     const expectedOwner = userId.toLowerCase();
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
       if (!active || session?.user.id.toLowerCase() === expectedOwner) return;
+      sessionGeneration.current++;
+      refreshLock.current = null;
+      setBusyConnectionID(null);
       setAccounts([]);
       setFeedback(null);
       router.replace(`/auth?mode=signin&next=${encodeURIComponent(window.location.pathname)}`);
     });
-    return () => { active = false; subscription.unsubscribe(); };
+    return () => { active = false; sessionGeneration.current++; refreshLock.current = null; subscription.unsubscribe(); };
   }, [client, router, userId]);
 
   return <section className={styles.platformSection} aria-labelledby="instagram-performance-heading">
@@ -494,7 +522,12 @@ export function CreatorInstagramPerformanceSection({
     {!available && <p className={styles.status}>Instagram performance controls are unavailable right now.</p>}
     {loadFailed ? <section className={styles.stateCard} role="alert">
       <h3>Instagram metrics couldn’t load</h3><p>Your connection and saved metrics haven’t been changed.</p>
-      <button className={styles.secondary} type="button" onClick={() => void reload().catch(() => setLoadFailed(true))}>Try again</button>
+      <button className={styles.secondary} type="button" onClick={() => {
+        const generation = sessionGeneration.current;
+        void reload(generation).catch(() => {
+          if (generation === sessionGeneration.current) setLoadFailed(true);
+        });
+      }}>Try again</button>
     </section> : accounts.length === 0 ? <div className={styles.platformEmpty}>
       <p>{available ? "Connect a professional Instagram account to request its current profile counts." : "No Instagram account connected."}</p>
       {available && <Link className={styles.secondaryLink} href="/app/creator/profile/accounts">Open Social accounts</Link>}
