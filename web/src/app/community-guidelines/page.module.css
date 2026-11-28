@@ -4,6 +4,7 @@
 
 .heading {
   composes: heading from "../privacy/page.module.css";
+  max-width: none;
 }
 
 .status {
