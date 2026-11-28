@@ -360,7 +360,7 @@ export function SupportConversation({ ticket, staff, userId, onUpdated, onReload
       {messages.map((item) => <article className={"support-message support-message--" + item.author_role}
         key={item.message_id}>
         <div className="support-message__meta">
-          <strong>{item.author_role === "staff" ? "Cosign Support" : "You"}</strong>
+          <strong>{item.author_role === "staff" ? "Cosign Support" : staff ? "Requester" : "You"}</strong>
           <time dateTime={item.created_at}>{when(item.created_at)}</time>
         </div>
         <p>{item.body}</p>
