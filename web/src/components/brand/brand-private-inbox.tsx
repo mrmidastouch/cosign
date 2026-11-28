@@ -8,7 +8,7 @@ import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading"
 import styles from "./brand-private-inbox.module.css";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { createOwnerAccessClient, OwnerSessionMismatchError } from "@/lib/supabase/owner-access";
-import { isBrandInboxAccessError } from "@/lib/brand-inbox-refresh";
+import { isBrandInboxAccessError, oldestInboxPosition, oldestRoomPosition } from "@/lib/brand-inbox-refresh";
 import { refreshLoadedPages } from "@/lib/refresh-loaded-pages";
 import type { BrandCampaignCursor } from "@/lib/supabase/brand-campaign-summaries";
 import { listBrandCampaignRoomLinks, type BrandCampaignRoomLink } from "@/lib/supabase/campaign-room";
@@ -317,7 +317,8 @@ export function BrandPrivateInbox({ appearance = "system", userId, workspaceId, 
           const result = await listBrandPrivateInbox(ownerClient, workspaceId, { before });
           return { items: result.conversations, nextCursor: result.nextCursor };
         },
-        (row) => row.deal_id, () => current === generation.current,
+        (row) => row.deal_id.toLowerCase(), () => current === generation.current,
+        oldestInboxPosition(rows),
       ));
       if (!page || current !== generation.current) return;
       setRows(page.items);
@@ -342,7 +343,8 @@ export function BrandPrivateInbox({ appearance = "system", userId, workspaceId, 
           const result = await listBrandCampaignRoomLinks(ownerClient, workspaceId, before);
           return { items: result.rooms, nextCursor: result.nextCursor };
         },
-        (room) => room.campaign_id, () => current === roomGeneration.current,
+        (room) => room.campaign_id.toLowerCase(), () => current === roomGeneration.current,
+        oldestRoomPosition(rooms),
       ));
       if (!page || current !== roomGeneration.current) return;
       setRooms(page.items);
