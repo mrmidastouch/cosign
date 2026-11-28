@@ -135,6 +135,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
   const [cursor, setCursor] = useState<CampaignRoomCursor | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [loadingMore, setLoadingMore] = useState(false);
+  const [historyReset, setHistoryReset] = useState(false);
   const [liveRefreshFailed, setLiveRefreshFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const sendLockRef = useRef<{ roomKey: string; token: symbol } | null>(null);
@@ -241,6 +242,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
       olderLockRef.current = null;
       hasOlderHistory.current = false;
       setLoadingMore(false);
+      setHistoryReset(Boolean(page.nextCursor));
     }
     reconcileEcho(channel, merged);
     const nextCursor = sameHistory && hasOlderHistory.current
@@ -271,6 +273,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     setLoadState("loading");
     olderLockRef.current = null;
     setLoadingMore(false);
+    setHistoryReset(false);
     setLiveRefreshFailed(false);
     setArchived(context.archived);
     setBody("");
@@ -314,6 +317,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     hasOlderHistory.current = false;
     setMessages([]);
     setCursor(null);
+    setHistoryReset(false);
     setLoadState("loading");
     const initialRefresh = refresh(channel);
     const initialRefreshGeneration = refreshGeneration.current;
@@ -403,6 +407,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
       cursorRef.current = page.nextCursor;
       setMessages(merged);
       setCursor(page.nextCursor);
+      setHistoryReset(false);
       setNotice("");
     } catch (cause) {
       if (olderLockRef.current?.token !== token || !canApply(ownerRead)
@@ -495,6 +500,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     currentTab.current = next;
     olderLockRef.current = null;
     setLoadingMore(false);
+    setHistoryReset(false);
     refreshGeneration.current++;
     setTab(next);
     setNotice("");
@@ -626,6 +632,9 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
           Messages couldn’t refresh. We’ll try again when you return to this room.
         </p>}
         {loadState === "ready" && <>
+          {historyReset && cursor && <p className={styles.stateCard} role="status">
+            New messages arrived. Load older messages to continue through the conversation.
+          </p>}
           {cursor && <button type="button" className="deal-chat__older"
             disabled={loadingMore} aria-busy={loadingMore} onClick={() => void loadMore(tab)}>
             {loadingMore ? "Loading older messages…" : "Load older messages"}

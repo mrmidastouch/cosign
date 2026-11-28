@@ -82,6 +82,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
   const [stage, setStage] = useState<CreatorDealStage | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [loadingMore, setLoadingMore] = useState(false);
+  const [historyReset, setHistoryReset] = useState(false);
   const [busy, setBusy] = useState(false);
   const [body, setBody] = useState("");
   const [messagePreview, setMessagePreview] = useState<MessagePreview | null>(null);
@@ -141,6 +142,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
     setBody("");
     setMessagePreview(null);
     setOpenedNotice(null);
+    setHistoryReset(false);
   }, []);
 
   useEffect(() => {
@@ -157,6 +159,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
     setStage(null);
     setLoadState("loading");
     setLoadingMore(false);
+    setHistoryReset(false);
     olderLockRef.current = null;
     setBusy(false);
     setBody("");
@@ -194,6 +197,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
       setStage(null);
       setLoadState(nextOwnerId === expectedOwnerId ? "loading" : "error");
       setLoadingMore(false);
+      setHistoryReset(false);
       olderLockRef.current = null;
       setBusy(false);
       setBody("");
@@ -250,6 +254,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
       olderScrollRef.current = null;
       setLoadingMore(false);
       setOlderLoadError(false);
+      setHistoryReset(Boolean(page.nextCursor));
     }
     const olderHistoryLoaded = !historyGap && existingMessages.length > page.messages.length;
     const nextCursor = olderHistoryLoaded
@@ -510,6 +515,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
       cursorRef.current = page.nextCursor;
       setMessages(mergedMessages);
       setCursor(page.nextCursor);
+      setHistoryReset(false);
       setMessagePreview((current) => current?.messageId
         && page.messages.some((message) => message.message_id === current.messageId)
         ? null : current);
@@ -739,6 +745,9 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
         </li>
       </ol>}
       {conversationAvailable && loadState === "ready" && <>
+        {historyReset && cursor && <p className="deal-chat__status" role="status">
+          New messages arrived. Load older messages to continue through the conversation.
+        </p>}
         {olderLoadError && <div className="deal-chat__status" role="alert">
           <p>Older messages could not load.</p>
           <button type="button" disabled={loadingMore}
