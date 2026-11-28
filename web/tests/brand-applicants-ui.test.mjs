@@ -42,7 +42,7 @@ test("applicant queue and decision use the immutable applied brief version", () 
     "the queue includes applicants from earlier published versions");
   assert.match(screen, /Brief v\{applicant\.campaign_version\}/,
     "each applicant's pinned version is visible in the queue");
-  assert.match(screen, /applicant\.application_id, applicant\.campaign_version, userId, canViewBudget\)\.then/,
+  assert.match(screen, /withOwner\(\(ownerClient, token\) => loadBrandApplicantBrief\(ownerClient, campaignId, workspaceId,\s*applicant\.application_id, applicant\.campaign_version, userId, canViewBudget, token\)\)\.then/,
     "the selected application's exact brief version uses the same authenticated user and budget scope");
   assert.match(screen, /applicantBriefConfirmedForDecision\(\s*brief, briefStatus, campaignId, selected\.campaign_version/,
     "acceptance is enabled only for the brief pinned to that application");

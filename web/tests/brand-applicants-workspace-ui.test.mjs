@@ -93,7 +93,7 @@ test("Brands can mark a submitted application in review exactly once", () => {
   assert.match(screen, /async function sendReviewUpdate\(retryPending: boolean\)[\s\S]*?applicant\.application_state !== "submitted"/);
   assert.match(screen, /session\.markUnderReview\(applicant\.application_id, workspaceId,[\s\S]*?applicant\.campaign_version\)/);
   assert.match(screen,
-    /await session\.retryPending\(\)[\s\S]*?const currentState = await loadBrandApplicationState\([\s\S]*?application_state: currentState/,
+    /await session\.retryPending\(\)[\s\S]*?const currentState = await withOwner\(\(ownerClient\) => loadBrandApplicationState\(\s*ownerClient,[\s\S]*?application_state: currentState/,
     "the current status is read after the original mutation or retry receipt");
   assert.match(screen,
     /if \(!currentState \|\| currentState === "submitted" \|\| generation\.current !== listGeneration\) \{[\s\S]*?setDecisionRefreshRequired\(true\)/,

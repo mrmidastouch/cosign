@@ -87,7 +87,7 @@ test("staff queue is bound to its authenticated owner and refreshes while visibl
   assert.match(staffQueue, /window\.addEventListener\("focus", scheduleRefresh\)/);
   assert.match(staffQueue, /document\.addEventListener\("visibilitychange", onVisibilityChange\)/);
   assert.match(staffQueue, /disabled=\{loading \|\| sessionChanged\}/);
-  assert.match(staffQueue, /refreshLoadedPages\(pageCount, read, \(item\) => item\.ticket_id, isCurrent\)/);
+  assert.match(staffQueue, /refreshSupportQueue\(through, read, isCurrent\)/);
   assert.doesNotMatch(conversation, /listSupportTickets/);
   assert.match(conversation, /staff \? \(\) => \{\} : subscribeToMyNotificationChanges/);
 });
