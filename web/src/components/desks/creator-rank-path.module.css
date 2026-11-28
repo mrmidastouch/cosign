@@ -680,6 +680,13 @@
 .verifiedNote svg { width: 20px; height: 20px; padding: 3px; border: 1px solid color-mix(in srgb, var(--office-accent) 24%, var(--office-border)); border-radius: 50%; background: var(--office-wash); fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
 
 .progressPanel {
+  --office-chart-track: #769883;
+  --office-chart-active-start: #c1e9bc;
+  --office-chart-active-mid: #d9f4c7;
+  --office-chart-active-end: #f0ffd9;
+  --office-chart-tip-halo: #f0ffd9;
+  --office-chart-tip-outline: #315d42;
+  --office-chart-tip-core: #315d42;
   position: relative;
   isolation: isolate;
   min-width: 0;
@@ -724,7 +731,7 @@
 }
 
 .progressPanel .progressRing::before { inset: 8px; border-color: rgb(255 255 255 / 12%); background: linear-gradient(145deg, rgb(81 55 118 / 76%), rgb(59 40 92 / 86%)); box-shadow: inset 0 1px 8px rgb(14 9 29 / 24%); }
-.progressPanel .progressRingCenter strong { font-size: 25px; }
+.progressPanel .progressRingCenter strong { color: #fff; font-size: 25px; }
 .progressPanel .progressRingCenter small { color: #ded4f0; font-size: 7px; }
 .nextRankCopy { position: relative; z-index: 1; }
 .nextRankCopy .nextRankEyebrow { margin-bottom: 4px; color: #d7c8ff; font-size: 9px; }
