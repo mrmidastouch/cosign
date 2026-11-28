@@ -8,6 +8,7 @@ export async function readCircleMessageHistory(
   isCurrent: () => boolean,
 ): Promise<CreatorCircleMessagePage | null> {
   const confirmed: CreatorCircleMessage[] = [];
+  const seenCursors = new Set<string>();
   let before: CreatorCircleMessageCursor | undefined;
   for (;;) {
     const page = await readPage(before);
@@ -19,6 +20,9 @@ export async function readCircleMessageHistory(
         || Date.parse(page.nextCursor.sentAt) < oldestLoadedTime) {
       return { messages: confirmed, nextCursor: page.nextCursor };
     }
+    const cursorKey = `${page.nextCursor.sentAt}:${page.nextCursor.messageId.toLowerCase()}`;
+    if (seenCursors.has(cursorKey)) throw new Error("Circle history cursor did not advance.");
+    seenCursors.add(cursorKey);
     before = page.nextCursor;
   }
 }

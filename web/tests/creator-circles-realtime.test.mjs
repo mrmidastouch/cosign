@@ -32,6 +32,16 @@ test("Circle refresh replaces cached history with current authorized pages throu
   assert.match(component, /setMessages\(\[\.\.\.page\.messages\]\.reverse\(\)\)/);
 });
 
+test("Circle refresh stops and reports a stalled history cursor", async () => {
+  const cursor = { sentAt: "2026-10-02T09:02:00.000100Z", messageId: "same" };
+  let reads = 0;
+  await assert.rejects(readCircleMessageHistory(async () => {
+    reads += 1;
+    return { messages: [{ message_id: "same" }], nextCursor: cursor };
+  }, Date.parse(cursor.sentAt), () => true), /cursor did not advance/);
+  assert.equal(reads, 2);
+});
+
 test("Circle chat subscribes privately and refreshes only through authorized history reads", () => {
   assert.match(component, /const topic = `circle:\$\{circleId\.toLowerCase\(\)\}:channel:\$\{channelId\.toLowerCase\(\)\}:messages`;/);
   assert.match(component, /client\.channel\(topic, \{ config: \{ private: true \} \}\)/);
