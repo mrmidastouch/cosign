@@ -211,7 +211,7 @@ test("a refreshed filtered queue reconciles the open detail through its exact au
     "Both a refreshed first page and a loaded next page reconcile an open application.");
   assert.equal((source.match(/await reconcileSelectedApplicant\(\);/g) ?? []).length, 2);
   assert.match(source,
-    /getBrandApplicantDetail\(client, campaignId, applicationId\)/,
+    /withOwner\(\(ownerClient\) => getBrandApplicantDetail\(ownerClient, campaignId, applicationId\)\)/,
     "The exact application RPC refreshes filtered-out or paged-out detail.");
   assert.match(source, /requestContextRef\.current !== context/,
     "Responses from a previous owner, workspace, or campaign are discarded.");
@@ -226,7 +226,7 @@ test("a refreshed filtered queue reconciles the open detail through its exact au
     "A missing or cross-campaign detail closes the stale sheet.");
   assert.match(source, /current\.campaign_id !== campaignId\.toLowerCase\(\)/,
     "UUID case normalization does not reject the same campaign.");
-  assert.match(source, /if \(isBrandApplicantAccessError\(cause\)\) \{\s*clearApplicantAccess\(\);/,
+  assert.match(source, /if \(cause instanceof OwnerSessionMismatchError \|\| isBrandApplicantAccessError\(cause\)\) \{\s*clearApplicantAccess\(\);/,
     "Auth or membership revocation clears private rows and closes the sheet.");
   assert.match(source, /Could not refresh this application\. Showing the last confirmed details\./,
     "Transient errors retain the last confirmed details with an explicit status.");

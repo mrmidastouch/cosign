@@ -9,6 +9,7 @@ import { applyApplicantStateToList } from "@/lib/brand-applicant-list-state";
 import { applicantBoundary, refreshApplicantPages } from "@/lib/brand-applicant-page-refresh";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { OwnerSessionMismatchError, runWithOwnerAccess } from "@/lib/supabase/owner-access";
 import { subscribeToMyNotificationChanges } from "@/lib/supabase/in-app-notifications";
 import { useProductAnalytics } from "@/components/analytics/product-analytics-provider";
 import {
@@ -203,6 +204,8 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     initialSelected?: BrandApplicant;
   }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
+  const withOwner = <T,>(request: (ownerClient: typeof client) => Promise<T>) =>
+    runWithOwnerAccess(client, userId, request);
   const productAnalytics = useProductAnalytics();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
@@ -395,9 +398,9 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     const isCurrent = () => active && generation.current === current;
     refreshApplicantPages(through, async (before) => {
       // Include the version each Creator actually saw, not just the latest brief.
-      const page = await listBrandApplicantPage(client, campaignId, {
+      const page = await withOwner((ownerClient) => listBrandApplicantPage(ownerClient, campaignId, {
         version: null, filter, search, before,
-      });
+      }));
       return { items: page.applicants, nextCursor: page.nextCursor };
     }, isCurrent).then(async (page) => {
       if (!active || generation.current !== current) return;
@@ -410,7 +413,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
       await reconcileSelectedApplicant();
     }, (cause: unknown) => {
       if (!active || generation.current !== current) return;
-      if (isBrandApplicantAccessError(cause)) {
+      if (cause instanceof OwnerSessionMismatchError || isBrandApplicantAccessError(cause)) {
         clearApplicantAccess();
         return;
       }
@@ -509,7 +512,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     const currentOwnerGeneration = ownerGeneration.current;
     setSelectedRefreshFailed(false);
     try {
-      const current = await getBrandApplicantDetail(client, campaignId, applicationId);
+      const current = await withOwner((ownerClient) => getBrandApplicantDetail(ownerClient, campaignId, applicationId));
       if (activeApplicantId.current !== applicationId
           || generation.current !== currentGeneration
           || ownerGeneration.current !== currentOwnerGeneration
@@ -540,7 +543,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
           || generation.current !== currentGeneration
           || ownerGeneration.current !== currentOwnerGeneration
           || requestContextRef.current !== context) return;
-      if (isBrandApplicantAccessError(cause)) {
+      if (cause instanceof OwnerSessionMismatchError || isBrandApplicantAccessError(cause)) {
         clearApplicantAccess();
       } else if (selectedRef.current === selectionAtRequest) {
         setSelectedRefreshFailed(true);
@@ -574,7 +577,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
       setBriefStatus("ready");
     }, (cause: unknown) => {
       if (!active || currentOwnerGeneration !== ownerGeneration.current) return;
-      if (isBrandApplicantAccessError(cause)) clearApplicantAccess();
+      if (cause instanceof OwnerSessionMismatchError || isBrandApplicantAccessError(cause)) clearApplicantAccess();
       else setBriefStatus("error");
     });
     return () => { active = false; };
@@ -595,7 +598,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
         setConversationLookup("idle");
       } else {
         setConversationLookup("loading");
-        void getAcceptedApplicationDealId(client, selected.application_id, campaignId, workspaceId)
+        void withOwner((ownerClient) => getAcceptedApplicationDealId(ownerClient, selected.application_id, campaignId, workspaceId))
           .then((dealId) => {
             if (!active || currentOwnerGeneration !== ownerGeneration.current) return;
             if (dealId) {
@@ -604,8 +607,10 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
             } else {
               setConversationLookup("missing");
             }
-          }, () => {
-            if (active && currentOwnerGeneration === ownerGeneration.current) setConversationLookup("error");
+          }, (cause: unknown) => {
+            if (!active || currentOwnerGeneration !== ownerGeneration.current) return;
+            if (cause instanceof OwnerSessionMismatchError) clearApplicantAccess();
+            else setConversationLookup("error");
           });
       }
     } else {
@@ -639,9 +644,9 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     const currentOwnerGeneration = ownerGeneration.current;
     setStatus("more");
     try {
-      const page: ApplicantPage = await listBrandApplicantPage(client, campaignId, {
+      const page: ApplicantPage = await withOwner((ownerClient) => listBrandApplicantPage(ownerClient, campaignId, {
         version: null, filter, search, before: cursor,
-      });
+      }));
       if (current !== generation.current || currentOwnerGeneration !== ownerGeneration.current) return;
       setApplicants((previous) => {
         const seen = new Set(previous.map((item) => item.application_id));
@@ -653,7 +658,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
       await reconcileSelectedApplicant();
     } catch (cause) {
       if (current !== generation.current || currentOwnerGeneration !== ownerGeneration.current) return;
-      if (isBrandApplicantAccessError(cause)) clearApplicantAccess();
+      if (cause instanceof OwnerSessionMismatchError || isBrandApplicantAccessError(cause)) clearApplicantAccess();
       else setStatus("more_error");
     }
   }
@@ -694,9 +699,9 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     let session = passSessions.current.get(applicationId);
     if (!session) {
       session = new ApplicationPassSession(
-        (attempt) => passBrandApplication(client, attempt),
-        () => loadBrandApplicationState(client, applicationId, campaignId,
-          applicant.campaign_version),
+        (attempt) => withOwner((ownerClient) => passBrandApplication(ownerClient, attempt)),
+        () => withOwner((ownerClient) => loadBrandApplicationState(ownerClient, applicationId, campaignId,
+          applicant.campaign_version)),
       );
       passSessions.current.set(applicationId, session);
     }
@@ -708,9 +713,9 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     let session = acceptSessions.current.get(applicationId);
     if (!session) {
       session = new ApplicationAcceptSession(
-        (attempt) => acceptBrandApplication(client, attempt),
-        () => loadBrandApplicationState(client, applicationId, campaignId,
-          applicant.campaign_version),
+        (attempt) => withOwner((ownerClient) => acceptBrandApplication(ownerClient, attempt)),
+        () => withOwner((ownerClient) => loadBrandApplicationState(ownerClient, applicationId, campaignId,
+          applicant.campaign_version)),
       );
       acceptSessions.current.set(applicationId, session);
     }
@@ -722,9 +727,9 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
     let session = reviewSessions.current.get(applicationId);
     if (!session) {
       session = new ApplicationReviewSession(
-        (attempt) => markBrandApplicationUnderReview(client, attempt),
-        () => loadBrandApplicationState(client, applicationId, campaignId,
-          applicant.campaign_version),
+        (attempt) => withOwner((ownerClient) => markBrandApplicationUnderReview(ownerClient, attempt)),
+        () => withOwner((ownerClient) => loadBrandApplicationState(ownerClient, applicationId, campaignId,
+          applicant.campaign_version)),
       );
       reviewSessions.current.set(applicationId, session);
     }
@@ -769,10 +774,10 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
       // An exact receipt confirms the original update. A later decision can
       // already be current by the time the receipt arrives.
       const listGeneration = generation.current;
-      const currentState = await loadBrandApplicationState(
-        client, applicant.application_id, campaignId, applicant.campaign_version,
-      ).catch((cause: unknown) => {
-        if (isBrandApplicantAccessError(cause)) throw cause;
+      const currentState = await withOwner((ownerClient) => loadBrandApplicationState(
+        ownerClient, applicant.application_id, campaignId, applicant.campaign_version,
+      )).catch((cause: unknown) => {
+        if (cause instanceof OwnerSessionMismatchError || isBrandApplicantAccessError(cause)) throw cause;
         return null;
       });
       if (currentOwnerGeneration !== ownerGeneration.current) return;
@@ -793,7 +798,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
         ? { ...current, application_state: currentState } : current);
     } catch (cause) {
       if (currentOwnerGeneration !== ownerGeneration.current) return;
-      if (isBrandApplicantAccessError(cause)) {
+      if (cause instanceof OwnerSessionMismatchError || isBrandApplicantAccessError(cause)) {
         clearApplicantAccess();
         return;
       }
@@ -843,7 +848,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
       setPassUncertain(false);
     } catch (cause) {
       if (currentOwnerGeneration !== ownerGeneration.current) return;
-      if (isBrandApplicantAccessError(cause)) {
+      if (cause instanceof OwnerSessionMismatchError || isBrandApplicantAccessError(cause)) {
         clearApplicantAccess();
         return;
       }
@@ -900,7 +905,7 @@ export function BrandApplicants({ campaignId, workspaceId, userId, campaignVersi
       setAcceptUncertain(false);
     } catch (cause) {
       if (currentOwnerGeneration !== ownerGeneration.current) return;
-      if (isBrandApplicantAccessError(cause)) {
+      if (cause instanceof OwnerSessionMismatchError || isBrandApplicantAccessError(cause)) {
         clearApplicantAccess();
         return;
       }
