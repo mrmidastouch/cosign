@@ -64,6 +64,9 @@ export function SupportConversation({ ticket, staff, userId, onUpdated, onReload
   const currentRouteKey = useRef(routeKey);
   const loadGeneration = useRef(0);
   const loadingEarlier = useRef(false);
+  const pendingHistoryRefresh = useRef(false);
+  const scheduleHistoryRefresh = useRef<(() => void) | null>(null);
+  const failedLoadRef = useRef<{ cursor: SupportMessageCursor | null; append: boolean } | null>(null);
   const messagesRef = useRef<SupportMessage[]>([]);
   const cursorRef = useRef<SupportMessageCursor | null>(null);
   const observedVersion = useRef(ticket.version);
@@ -85,14 +88,21 @@ export function SupportConversation({ ticket, staff, userId, onUpdated, onReload
     setMessages(next);
   }
 
-  async function loadMessages(next: SupportMessageCursor | null = null, append = false) {
-    if (loadingEarlier.current) return;
+  async function loadMessages(next: SupportMessageCursor | null = null, append = false, retainEarlierError = false) {
+    if (loadingEarlier.current) {
+      if (!append) pendingHistoryRefresh.current = true;
+      return;
+    }
     const requestedRouteKey = routeKey;
     const requestedGeneration = ++loadGeneration.current;
     loadingEarlier.current = append;
     setLoading(true);
-    setLoadError(null);
-    setFailedLoad(null);
+    const preserveError = retainEarlierError && failedLoadRef.current?.append === true;
+    if (!preserveError) {
+      setLoadError(null);
+      failedLoadRef.current = null;
+      setFailedLoad(null);
+    }
     try {
       const page: SupportPage<SupportMessage, SupportMessageCursor> =
         await withOwner((ownerClient) =>
@@ -109,6 +119,13 @@ export function SupportConversation({ ticket, staff, userId, onUpdated, onReload
         : page.hasMore ? page.nextCursor : null;
       cursorRef.current = nextCursor;
       setCursor(nextCursor);
+      if (preserveError && !overlaps) {
+        // The refreshed head no longer touches the old history. Resume from
+        // its new cursor instead of skipping the intervening messages.
+        failedLoadRef.current = nextCursor ? { cursor: nextCursor, append: true } : null;
+        setFailedLoad(failedLoadRef.current);
+        if (!nextCursor) setLoadError(null);
+      }
     } catch (cause) {
       if (!authMatchesRef.current || currentRouteKey.current !== requestedRouteKey
           || loadGeneration.current !== requestedGeneration) return;
@@ -119,13 +136,20 @@ export function SupportConversation({ ticket, staff, userId, onUpdated, onReload
         cursorRef.current = null;
         setCursor(null);
       }
-      setLoadError(error.message);
-      setFailedLoad({ cursor: next, append });
+      if (!preserveError || error.operation === "unavailable") {
+        setLoadError(error.message);
+        failedLoadRef.current = { cursor: next, append };
+        setFailedLoad(failedLoadRef.current);
+      }
     } finally {
       if (currentRouteKey.current === requestedRouteKey
           && loadGeneration.current === requestedGeneration) {
         loadingEarlier.current = false;
         setLoading(false);
+        if (append && pendingHistoryRefresh.current) {
+          pendingHistoryRefresh.current = false;
+          scheduleHistoryRefresh.current?.();
+        }
       }
     }
   }
@@ -135,6 +159,8 @@ export function SupportConversation({ ticket, staff, userId, onUpdated, onReload
     return () => {
       loadGeneration.current += 1;
       loadingEarlier.current = false;
+      pendingHistoryRefresh.current = false;
+      failedLoadRef.current = null;
     };
   }, [routeKey]);
 
@@ -154,7 +180,7 @@ export function SupportConversation({ ticket, staff, userId, onUpdated, onReload
       if (!active || !authMatchesRef.current || currentRouteKey.current !== subscribedRouteKey
           || document.visibilityState !== "visible") return;
       try {
-        await loadMessages();
+        await loadMessages(null, false, true);
         // The Staff queue refreshes the loaded pages and owns the case state.
         if (staff || !active || !authMatchesRef.current
             || currentRouteKey.current !== subscribedRouteKey) return;
@@ -176,6 +202,7 @@ export function SupportConversation({ ticket, staff, userId, onUpdated, onReload
         void refreshCase();
       }, 150);
     };
+    scheduleHistoryRefresh.current = scheduleRefresh;
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") scheduleRefresh();
     };
@@ -209,6 +236,8 @@ export function SupportConversation({ ticket, staff, userId, onUpdated, onReload
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       active = false;
+      scheduleHistoryRefresh.current = null;
+      pendingHistoryRefresh.current = false;
       if (refreshTimer !== null) window.clearTimeout(refreshTimer);
       window.clearInterval(fallbackTimer);
       unsubscribe();

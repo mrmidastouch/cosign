@@ -37,7 +37,7 @@ test("support form keeps account-scoped reads and attaches screenshots to saved 
 
 test("conversation load failures stay separate from reply success and retain the failed page cursor", () => {
   assert.match(conversation, /const \[loadError, setLoadError\] = useState<string \| null>\(null\)/);
-  assert.match(conversation, /setFailedLoad\(\{ cursor: next, append \}\)/);
+  assert.match(conversation, /failedLoadRef\.current = \{ cursor: next, append \};\s*setFailedLoad\(failedLoadRef\.current\)/);
   assert.match(conversation, /role="region"[\s\S]*?aria-busy=\{loading\}/);
   assert.match(conversation, /loadError && <div className="support-notice support-notice--error" role="alert">/);
   assert.match(conversation, /loadMessages\(failedLoad\?\.cursor \?\? null, failedLoad\?\.append \?\? false\)/);
@@ -61,7 +61,7 @@ test("requester support conversations refresh privately and retain paged history
   assert.match(conversation, /if \(staff \|\| !active[\s\S]*?withOwner\(\(ownerClient\) => getMySupportTicket\(ownerClient, ticket\.ticket_id\)\)/);
   assert.match(conversation, /mergeSupportMessageHistory\(existing, page\.items\)/);
   assert.match(conversation, /!append && overlaps \? cursorRef\.current\s*: page\.hasMore \? page\.nextCursor : null/);
-  assert.match(conversation, /if \(loadingEarlier\.current\) return;[\s\S]*?loadingEarlier\.current = append/);
+  assert.match(conversation, /if \(loadingEarlier\.current\) \{\s*if \(!append\) pendingHistoryRefresh\.current = true;\s*return;\s*\}[\s\S]*?loadingEarlier\.current = append/);
   assert.match(component, /Replies appear here\./);
 });
 
