@@ -126,7 +126,7 @@ export function DealCompletionDisputesQueue({ initial, session, appearance }: {
     }, false);
   }
 
-  return <div className={`role-desk role-desk--${appearance} staff-workspace staff-console ${styles.console}`}>
+  return <div className={`role-desk role-desk--${appearance} staff-workspace staff-console ${styles.console} ${styles.disputes}`}>
     <main className="role-desk__main staff-console__main">
       <Link href="/staff">Staff console</Link>
       <h1>Completion disputes</h1>
