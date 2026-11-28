@@ -61,6 +61,7 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const actionInFlight = useRef(false);
   const linkedPlatforms = PLATFORMS.map((platform) => ({
     ...platform,
     accounts: connections.filter((connection) => platform.keys.includes(connection.platform)),
@@ -74,6 +75,9 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
   }
 
   async function retryDraftSave() {
+    if (busy || actionInFlight.current) return;
+    actionInFlight.current = true;
+    setBusy(true);
     try {
       if (autosave.status === "conflict") {
         await autosave.applyChangesToLatestDraft();
@@ -84,11 +88,14 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
       setError(null);
     } catch {
       setError("Draft save failed. Retry again.");
+    } finally {
+      actionInFlight.current = false;
+      setBusy(false);
     }
   }
 
   async function selectPhoto(file: File | undefined) {
-    if (!file || busy) return;
+    if (!file || busy || actionInFlight.current) return;
     try {
       pendingPhoto.current = { plan: createProfileMediaUploadPlan(draft.profile_id, "creator", file), file };
     } catch (cause) {
@@ -101,7 +108,8 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
 
   async function uploadPendingPhoto() {
     const pending = pendingPhoto.current;
-    if (!pending || busy) return;
+    if (!pending || busy || actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -112,13 +120,15 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Couldn’t upload your photo. Retry with the same file.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -131,12 +141,14 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
     } catch {
       setError("Couldn’t save. Retry to continue.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function goBack() {
-    if (busy) return;
+    if (busy || actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -145,12 +157,14 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
     } catch {
       setError("Couldn’t save. Retry before going back.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function connectYouTube() {
-    if (busy) return;
+    if (busy || actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -158,6 +172,7 @@ export function CreatorAccountsStep({ appearance, displayName, handle, connectio
       onConnectYouTube();
     } catch {
       setError("Couldn’t save your draft. Retry before connecting an account.");
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
