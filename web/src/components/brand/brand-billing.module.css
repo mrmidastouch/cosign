@@ -230,6 +230,9 @@
   gap: 16px;
 }
 
+.theme .fundingHeading > div { min-width: 0; }
+.theme .fundingHeading p { overflow-wrap: anywhere; }
+
 .theme .fundingHeading .sectionLabel {
   margin-bottom: 7px;
 }
@@ -515,6 +518,11 @@
   }
   .theme .paymentStages > div { padding-left: 0; border-left: 0; }
   .theme .paymentStages > div:nth-child(even) { padding-left: 14px; border-left: 1px solid var(--billing-border); }
+}
+
+@media (max-width: 420px) {
+  .theme .paymentStages { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .theme .paymentStages > div:nth-child(even) { padding-left: 0; border-left: 0; }
 }
 
 .failure,

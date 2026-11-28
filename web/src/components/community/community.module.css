@@ -641,6 +641,10 @@
 .theme :global(#community-panel-friends .community-list) { gap: 0; }
 .theme :global(#community-panel-friends .community-person--request) { box-shadow: none; }
 .theme :global(#community-panel-friends .community-person__identity) { overflow-wrap: anywhere; }
+.theme :global(#community-panel-friends .community-person__identity strong) {
+  overflow: visible;
+  white-space: normal;
+}
 .theme :global(#community-panel-friends .community-actions) { flex-wrap: wrap; }
 .theme :global(#community-panel-friends .community-safety) {
   margin-top: 22px;
@@ -682,5 +686,5 @@
     width: 100%;
   }
   .theme :global(#community-panel-friends .community-actions) { grid-column: 2; }
-  .theme :global(#community-panel-friends .community-actions > button) { width: auto; flex: 1 1 100px; }
+  .theme :global(#community-panel-friends .community-actions > button) { width: auto; min-width: 0; flex: 1 1 0; }
 }
