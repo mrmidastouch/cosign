@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import {
+  calendarRefreshBoundary,
   loadMyCreatorCampaignDeadlinePage,
   type CreatorCampaignDeadline,
   type CreatorCampaignDeadlineCursor,
@@ -179,7 +180,8 @@ function CreatorCampaignCalendarInstance({
           loadedPages.current, async (before) => {
             const current = await loadMyCreatorCampaignDeadlinePage(ownerClient, before);
             return { items: current.deadlines, nextCursor: current.nextCursor };
-          }, (deadline) => deadline.deal_id, isCurrent,
+          }, (deadline) => deadline.deal_id.toLowerCase(), isCurrent,
+          calendarRefreshBoundary(deadlines),
         );
         return refreshed && { deadlines: refreshed.items, nextCursor: refreshed.nextCursor };
       });

@@ -55,6 +55,19 @@ function compareDeadlines(
   return leftID < rightID ? -1 : leftID > rightID ? 1 : 0;
 }
 
+/** The calendar is ordered earliest first, so reverse its comparison for the shared refresh helper. */
+export function calendarRefreshBoundary(rows: readonly CreatorCampaignDeadline[]) {
+  const last = rows.at(-1);
+  return last ? {
+    cursor: { due_at: last.due_at, deal_id: last.deal_id },
+    compare: (left: CreatorCampaignDeadlineCursor, right: CreatorCampaignDeadlineCursor) => {
+      const order = compareDeadlines(left, right);
+      if (order === null) throw new Error("Invalid calendar cursor timestamp.");
+      return -order;
+    },
+  } : undefined;
+}
+
 function parseDeadline(value: unknown): CreatorCampaignDeadline | null {
   if (!isRecord(value)) return null;
   const {
