@@ -25,6 +25,9 @@
 }
 
 .topbar > a:first-child img { width: 116px; height: auto; }
+.shell:global(.role-desk--creator) :global(.role-desk__header).topbar {
+  padding-inline: max(var(--workspace-page-gutter), calc((100% - var(--workspace-page-width)) / 2 + var(--workspace-page-gutter)));
+}
 
 .shell:global(.role-desk--dark) {
   --performance-canvas: #0e0d12;

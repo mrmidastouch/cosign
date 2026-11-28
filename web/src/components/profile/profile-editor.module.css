@@ -688,6 +688,15 @@
   margin-bottom: 0;
 }
 
+.accountsMain :global(.creator-accounts__section h2 > .profile-editor__hint) {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--editor-muted);
+  font-size: 12px;
+  font-weight: 650;
+  vertical-align: middle;
+}
+
 @media (min-width: 801px) {
   .accountsMain > :global(.creator-accounts__section):nth-of-type(1) {
     grid-column: span 8;
