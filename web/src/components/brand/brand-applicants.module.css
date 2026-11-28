@@ -1641,6 +1641,8 @@
   .listControls { margin-top: -3px; }
   .decisionRefresh button { width: 100%; }
   .reviewAction { width: 100%; }
+  .applicantReviewHeading { align-items: flex-start; flex-direction: column; }
+  .applicantReviewHeading :global(.brand-applicants__identity) { width: 100%; }
 }
 
 /* Keep the review workspace consistent with the rest of the Brand desk. */
