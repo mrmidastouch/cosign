@@ -21,7 +21,7 @@ test("Creator landing shows its own editorial image and labels the example brief
 });
 
 test("the homepage opens a public published-campaign directory before account setup", () => {
-  assert.match(home, /href="\/campaigns">\s*Browse campaigns/);
+  assert.match(home, /<PublicPrimaryAction fallbackHref="\/campaigns" fallbackLabel="Browse campaigns"/);
   assert.match(publicCampaigns, /createPublicMetadata\(\s*"Creator campaigns \| Cosign"/);
   assert.match(publicCampaigns, /<ConnectedCreatorBoard appearance="dark" browseOnly publicBrowse \/>/);
   assert.match(publicCampaignDetail, /<CampaignDetailPage \{\.\.\.props\} publicRoute \/>/);
