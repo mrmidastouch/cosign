@@ -918,8 +918,7 @@ function BrandOutreachComposer({ workspaceId, userId, creator, services, inboxRe
   useEffect(() => {
     const heading = headingRef.current;
     if (!heading) return;
-    heading.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "auto" : "smooth", block: "start" });
+    heading.closest("section")?.scrollIntoView({ behavior: "auto", block: "start" });
     heading.focus({ preventScroll: true });
   }, []);
 

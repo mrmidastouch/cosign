@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import { brandCampaignEditorMode } from "@/lib/brand-campaign-editor-access";
+import { oldestBrandCampaign, refreshBrandCampaignPages } from "@/lib/brand-campaign-page-refresh";
 import { CampaignDraftCreateSession } from "@/lib/campaign-draft-save";
 import {
   clearBrandCampaignCreateAttempt, getOrCreateBrandCampaignCreateAttempt,
@@ -301,9 +302,12 @@ export function BrandCampaigns({ appearance = "system", workspaceId, userId, bra
     const current = ++generation.current;
     setState("refreshing");
     try {
-      const page = await services.list(workspaceId, null);
-      if (current !== generation.current) return;
-      setCampaigns(page.campaigns);
+      const page = await refreshBrandCampaignPages(oldestBrandCampaign(campaigns), async (before) => {
+        const result = await services.list(workspaceId, before);
+        return { items: result.campaigns, nextCursor: result.nextCursor };
+      }, () => current === generation.current);
+      if (!page || current !== generation.current) return;
+      setCampaigns(page.items);
       setCursor(page.nextCursor);
       setState("ready");
     } catch {

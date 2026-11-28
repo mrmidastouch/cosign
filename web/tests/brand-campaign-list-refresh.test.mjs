@@ -13,9 +13,10 @@ test("manual refresh keeps the current list and guards stale responses", () => {
   const refresh = source.match(/async function refreshCampaigns\(\) \{([\s\S]*?)\n  \}/)?.[1] ?? "";
   assert.match(refresh, /state === "loading" \|\| state === "more" \|\| state === "refreshing"/);
   assert.match(refresh, /const current = \+\+generation\.current/);
-  assert.match(refresh, /services\.list\(workspaceId, null\)/);
-  assert.match(refresh, /if \(current !== generation\.current\) return/);
-  assert.match(refresh, /setCampaigns\(page\.campaigns\)/);
+  assert.match(refresh, /refreshBrandCampaignPages\(oldestBrandCampaign\(campaigns\)/);
+  assert.match(refresh, /services\.list\(workspaceId, before\)/);
+  assert.match(refresh, /if \(!page \|\| current !== generation\.current\) return/);
+  assert.match(refresh, /setCampaigns\(page\.items\)/);
   assert.match(refresh, /campaigns\.length > 0 \? "refresh_error" : "error"/);
   assert.match(source, /Couldn’t refresh campaigns\. Showing the last loaded results\./);
   assert.match(source, /onClick=\{\(\) => void refreshCampaigns\(\)\}>Retry refresh/);

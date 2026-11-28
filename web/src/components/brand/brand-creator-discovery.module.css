@@ -313,9 +313,9 @@
 
 .theme :global(.brand-creators__list li) {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: 64px minmax(0, 1fr);
   grid-template-rows: auto;
-  align-items: center;
+  align-items: start;
   gap: 12px 20px;
   min-width: 0;
   min-height: 150px;
@@ -328,7 +328,7 @@
 }
 
 .theme :global(.brand-creators__list li.brand-creators__profile--fit) {
-  grid-template-columns: 64px minmax(0, 1fr) 62px auto;
+  grid-template-columns: 64px minmax(0, 1fr) 62px;
 }
 
 .theme :global(.brand-creators__avatar) {
@@ -673,17 +673,17 @@
 }
 
 .theme :global(.brand-creators__actions) {
-  grid-column: 3;
-  grid-row: 1;
+  grid-column: 1 / -1;
+  grid-row: 2;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 7px;
   padding: 0;
   border: 0;
 }
 
-.theme :global(.brand-creators__profile--fit .brand-creators__actions) { grid-column: 4; }
+.theme :global(.brand-creators__profile--fit .brand-creators__actions) { grid-column: 1 / -1; }
 
 .theme :global(.brand-creators__actions a),
 .theme :global(.brand-creators__actions > button) {
@@ -811,7 +811,7 @@
 }
 
 .theme :global(.brand-outreach__heading) { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
-.theme :global(.brand-outreach__heading h2) { margin: 0; color: var(--creator-ink); font-size: 20px; letter-spacing: -.035em; }
+.theme :global(.brand-outreach__heading h2) { margin: 0; color: var(--creator-ink); font-size: 20px; letter-spacing: -.035em; scroll-margin-top: 90px; }
 .theme :global(.brand-outreach__heading p) { max-width: 66ch; margin: 6px 0 0; color: var(--creator-muted); font-size: 13px; line-height: 1.5; }
 
 .theme :global(.brand-outreach__heading > button) {
@@ -959,7 +959,7 @@
     grid-template-columns: 48px minmax(0, 1fr) 58px;
     grid-template-rows: auto auto;
   }
-  .theme :global(.brand-creators__avatar) { width: 48px; height: 48px; border-radius: 15px; font-size: 18px; }
+  .theme :global(.brand-creators__avatar) { align-self: start; width: 48px; height: 48px; border-radius: 15px; font-size: 18px; }
   .theme :global(.brand-creators__fit-score) { width: 56px; min-height: 64px; }
   .theme :global(.brand-creators__fit-score-graphic) { width: 44px; }
   .theme :global(.brand-creators__fit-score-graphic .brand-creators__fit-ring) { width: 44px; }
@@ -976,14 +976,15 @@
   .theme :global(.brand-creators__fit-dialog-heading h2) { font-size: 18px; }
   .theme :global(.brand-creators__actions a),
   .theme :global(.brand-creators__actions > button) { min-height: 44px; flex: 1 1 90px; }
+  .theme :global(.brand-creators__actions a) { flex-grow: 1.4; white-space: nowrap; }
   .theme :global(.brand-creators__actions) {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
     grid-row: 2;
     min-width: 0;
     flex-wrap: wrap;
     justify-content: flex-start;
   }
-  .theme :global(.brand-creators__profile--fit .brand-creators__actions) { grid-column: 2 / -1; }
+  .theme :global(.brand-creators__profile--fit .brand-creators__actions) { grid-column: 1 / -1; }
   .theme :global(.brand-outreach__heading) { align-items: flex-start; }
   .theme :global(.brand-outreach__actions) { align-items: stretch; flex-direction: column; }
   .theme :global(.brand-outreach__actions button) { width: 100%; }
@@ -1023,4 +1024,4 @@
 }
 .theme :global(.brand-creators__search > div),
 .theme :global(.brand-creators__list li) { border-radius: 5px; box-shadow: none; }
-.theme :global(.brand-campaigns__header) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.theme :global(.brand-campaigns__header) { background: var(--creator-canvas); backdrop-filter: none; -webkit-backdrop-filter: none; }
