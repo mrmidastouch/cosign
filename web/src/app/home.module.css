@@ -257,6 +257,7 @@
 }
 
 @media (max-width: 420px) {
+  .site:not(.howSite) .heroTitle { font-size: 36px; }
   .howSite .heroActions { display: grid; grid-template-columns: max-content max-content; gap: 6px 24px; }
   .howSite .heroActions :global(.primary-link) { grid-column: 1 / -1; justify-self: start; }
 }
