@@ -489,13 +489,16 @@
 .theme :global(.circle-channel-tabs button) { min-height: 44px; padding-inline: 15px; border-radius: 11px; color: var(--community-muted); font-size: 12px; }
 .theme :global(.circle-channel-tabs button[aria-selected="true"]) { background: var(--community-surface); color: var(--community-accent); box-shadow: 0 3px 10px rgb(32 23 54 / 9%); }
 .theme :global(.circle-room__conversation [role="tabpanel"]) { min-height: 290px; padding: 16px 3px; }
-.theme :global(.circle-messages) { gap: 12px; }
-.theme :global(.circle-message) { padding: 13px 14px; border-color: var(--community-divider); border-radius: 16px 16px 16px 5px; background: var(--community-chat-message); }
+.theme :global(.circle-messages) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.theme :global(.circle-message) { min-width: 0; grid-template-columns: minmax(0, 1fr); padding: 13px 14px; border-color: var(--community-divider); border-radius: 16px 16px 16px 5px; background: var(--community-chat-message); }
+.theme :global(.circle-message__identity > *) { min-width: 0; overflow-wrap: anywhere; }
 .theme :global(.circle-message__identity strong) { color: var(--community-chat-sender); font-size: 12px; }
 .theme :global(.circle-message__identity span), .theme :global(.circle-message time) { color: var(--community-muted); font-size: 11px; }
 .theme :global(.circle-message p) { color: var(--community-ink); font-size: 13px; line-height: 1.55; }
 .theme :global(.circle-members > li) { border-color: var(--community-divider); border-radius: 14px; background: var(--community-subtle); }
-.theme :global(.circle-members__identity strong) { color: var(--community-ink); font-size: 12px; }
+.theme :global(.circle-members__identity) { grid-template-columns: minmax(0, 1fr); }
+.theme :global(.circle-members__identity strong) { overflow: visible; color: var(--community-ink); font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+.theme :global(.circle-members__identity small) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .theme :global(.circle-members__identity small), .theme :global(.circle-role) { color: var(--community-muted); }
 .theme :global(.circle-member-actions button) { border-color: var(--community-control-border); background: var(--community-control); color: var(--community-accent); font-size: 11px; }
 .theme :global(.circle-add-channel), .theme :global(.circle-invite-form), .theme :global(.circle-composer) { border-color: var(--community-divider); }
