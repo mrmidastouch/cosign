@@ -208,6 +208,7 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
   const [creatorUserId, setCreatorUserId] = useState<string | null>(ownerUserId?.toLowerCase() ?? null);
   const [applicationStatusError, setApplicationStatusError] = useState(false);
   const generation = useRef(0);
+  const pageInFlight = useRef(false);
   const statusReads = useRef(new CreatorBoardApplicationStatusReads());
   // Strict Mode replays mount effects in development; share only in-flight
   // public page reads across the replay so settled data can still refresh.
@@ -328,6 +329,7 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
   useEffect(() => {
     let active = true;
     const current = ++generation.current;
+    pageInFlight.current = false;
     const query = { kind, search, limit: 20 };
     const queryKey = JSON.stringify(query);
     let pageRequest: Promise<BoardPage> | undefined = initialPage
@@ -398,7 +400,8 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
   }, [services, kind, search, retry, browseOnly, ownerUserId, publicBrowse, initialPage]);
 
   async function loadMore() {
-    if (!cursor || state === "more") return;
+    if (!cursor || state === "more" || pageInFlight.current) return;
+    pageInFlight.current = true;
     const current = generation.current;
     setState("more");
     try {
@@ -449,6 +452,8 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
       }
     } catch {
       if (current === generation.current) setState("more_error");
+    } finally {
+      if (current === generation.current) pageInFlight.current = false;
     }
   }
 
