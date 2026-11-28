@@ -3,6 +3,13 @@ export type DailyCreatorQuest = {
   target: number; progress: number; reward_credits: number; completed: boolean;
 };
 export type DailyCreatorQuests = {local_date: string; time_zone: string; ends_at: string; quests: DailyCreatorQuest[]};
+/** A transient server refresh must not erase a mounted owner's verified day. */
+export function reconcileDailyQuestSnapshot(
+  previous: DailyCreatorQuests | null, incoming: DailyCreatorQuests | null,
+  failed: boolean, sameOwner: boolean, enabled: boolean,
+): DailyCreatorQuests | null {
+  return failed && sameOwner && enabled ? previous : incoming;
+}
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 }

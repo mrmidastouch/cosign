@@ -666,6 +666,8 @@
     grid-column: 2;
     grid-row: 2;
     min-width: 0;
+    width: fit-content;
+    max-width: 100%;
   }
   .theme :global(#community-panel-friends .community-person__more) {
     grid-column: 3;

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CreatorQuestList } from "@/components/desks/creator-quest-list";
-import { loadMyDailyCreatorQuests } from "@/lib/daily-creator-quests";
+import { refreshMyDailyCreatorQuests } from "@/lib/daily-creator-quests";
 import { loadMyCreatorQuests } from "@/lib/creator-quests";
 import { boardPreviewReady, creatorCommunityPreviewReady, creatorDealsPreviewReady, creatorDeskPreviewReady, creatorPerformanceAvailability } from "@/lib/onboarding-preview-gate";
 import { loadAppearance } from "@/lib/supabase/appearance";
@@ -24,12 +24,14 @@ export default async function CreatorQuestListPage() {
 
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();
-  const [appearance, quests, dailyQuests] = await Promise.all([
+  const [appearance, quests, dailyResult] = await Promise.all([
     loadAppearance(client).catch(() => null),
     loadMyCreatorQuests(client),
-    process.env.COSIGN_DAILY_QUESTS_ENABLED === "true" ? loadMyDailyCreatorQuests(client) : Promise.resolve(null),
+    process.env.COSIGN_DAILY_QUESTS_ENABLED === "true" ? refreshMyDailyCreatorQuests(client) : Promise.resolve(null),
   ]);
-  return <CreatorQuestList userId={auth.user.id} quests={quests} dailyQuests={dailyQuests}
+  return <CreatorQuestList userId={auth.user.id} quests={quests}
+    dailyQuests={dailyResult?.kind === "ready" ? dailyResult.quests : null}
+    dailySnapshotFailed={dailyResult?.kind === "failed"}
     dailyFeatureEnabled={process.env.COSIGN_DAILY_QUESTS_ENABLED === "true"}
     appearance={appearance ?? "system"} identityName={resume.displayName} actionsReady={{
     board: boardPreviewReady(),

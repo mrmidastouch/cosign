@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDailyCreatorQuests, loadMyDailyCreatorQuests, refreshMyDailyCreatorQuests } from '../src/lib/daily-creator-quests.ts';
+import { parseDailyCreatorQuests, loadMyDailyCreatorQuests, refreshMyDailyCreatorQuests, reconcileDailyQuestSnapshot } from '../src/lib/daily-creator-quests.ts';
 const quest = (key, category = 'recurring') => ({task_key: key, title: 'Verified task', category, target: 2, progress: 1, reward_credits: 5, completed: false, verification_available: true});
 const snapshot = () => ({state: 'ready', awards_enabled: true, local_date: '2026-11-27', time_zone: 'UTC', ends_at: '2026-11-28T00:00:00Z', quests: [quest('one'), quest('two'), quest('three', 'side')]});
 test('accepts bounded, verified target progress', () => { assert.equal(parseDailyCreatorQuests(snapshot())?.quests[0].progress, 1); });
@@ -26,4 +26,16 @@ test('refresh distinguishes a temporary read failure from disabled or unverifiab
   const unverified = snapshot(); unverified.quests[0].verification_available = false;
   assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: unverified, error: null})})).kind, 'unavailable');
   assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: snapshot(), error: null})})).kind, 'ready');
+});
+
+
+test('server refresh failure retains only the same owner’s verified snapshot', () => {
+  const oldDay = parseDailyCreatorQuests(snapshot());
+  assert.ok(oldDay);
+  assert.equal(reconcileDailyQuestSnapshot(oldDay, null, true, true, true), oldDay);
+  assert.equal(reconcileDailyQuestSnapshot(oldDay, null, true, false, true), null, 'account changes clear old data');
+  assert.equal(reconcileDailyQuestSnapshot(oldDay, null, true, true, false), null, 'disabled feature clears old data');
+  assert.equal(reconcileDailyQuestSnapshot(oldDay, null, false, true, true), null, 'explicit unavailable clears old data');
+  const newDay = { ...oldDay, ends_at: '2026-11-29T05:00:00Z' };
+  assert.equal(reconcileDailyQuestSnapshot(oldDay, newDay, false, true, true), newDay);
 });

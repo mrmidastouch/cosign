@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
-import { refreshMyDailyCreatorQuests, type DailyCreatorQuests } from "@/lib/daily-creator-quests";
+import { reconcileDailyQuestSnapshot, refreshMyDailyCreatorQuests, type DailyCreatorQuests } from "@/lib/daily-creator-quests";
 import type { CreatorQuest } from "@/lib/creator-quests";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
@@ -77,10 +77,11 @@ function QuestCard({ quest, actionsReady }: { quest: CreatorQuest; actionsReady:
   </li>;
 }
 
-export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQuests, dailyFeatureEnabled = false, appearance, actionsReady, identityName }: {
+export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQuests, dailyFeatureEnabled = false, dailySnapshotFailed = false, appearance, actionsReady, identityName }: {
   userId: string;
   dailyQuests?: DailyCreatorQuests | null;
   dailyFeatureEnabled?: boolean;
+  dailySnapshotFailed?: boolean;
   quests: CreatorQuest[] | null;
   appearance: "light" | "dark" | "system";
   actionsReady: QuestActionReadiness;
@@ -96,12 +97,20 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
   const refreshedExpiredEnd = useRef<string | null>(null);
   const ownerGeneration = useRef(0);
   const snapshotGeneration = useRef(0);
+  const snapshotOwner = useRef(userId.toLowerCase());
   const themeClass = appearance === "dark" ? styles.dark : appearance === "system" ? styles.system : styles.light;
 
   useEffect(() => {
     snapshotGeneration.current += 1;
-    setDailyQuests(initialDailyQuests ?? null);
-  }, [initialDailyQuests]);
+    const owner = userId.toLowerCase();
+    const sameOwner = snapshotOwner.current === owner;
+    snapshotOwner.current = owner;
+    // A failed server refresh is not an explicit disabled response. Retain
+    // the mounted owner's last verified snapshot, including its expired state.
+    setDailyQuests((previous) => reconcileDailyQuestSnapshot(
+      previous, initialDailyQuests ?? null, dailySnapshotFailed, sameOwner, dailyFeatureEnabled,
+    ));
+  }, [initialDailyQuests, dailySnapshotFailed, dailyFeatureEnabled, userId]);
 
   useEffect(() => {
     let active = true;
