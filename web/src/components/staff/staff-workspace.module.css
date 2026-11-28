@@ -1,12 +1,12 @@
 .console {
-  --ops-canvas: #f7f6fb;
+  --ops-canvas: #f1f4ef;
   --ops-surface: #fff;
-  --ops-soft: #f0eff6;
-  --ops-ink: #17151c;
-  --ops-muted: #676370;
-  --ops-border: #e8e5ee;
-  --ops-accent: #5e49c2;
-  --ops-active: #eae5f8;
+  --ops-soft: #e8eee9;
+  --ops-ink: #202723;
+  --ops-muted: #56645b;
+  --ops-border: #cad8ce;
+  --ops-accent: #285842;
+  --ops-active: #dfece2;
   min-height: 100svh;
   padding-bottom: 48px;
   background: var(--ops-canvas);
@@ -14,26 +14,26 @@
 }
 
 .console:global(.role-desk--dark) {
-  --ops-canvas: #0e0d12;
-  --ops-surface: #24212c;
-  --ops-soft: #201d27;
-  --ops-ink: #f4f0fa;
-  --ops-muted: #c0baca;
-  --ops-border: #45404f;
-  --ops-accent: #d2c5ff;
-  --ops-active: #342a4b;
+  --ops-canvas: #141d18;
+  --ops-surface: #202b23;
+  --ops-soft: #19251d;
+  --ops-ink: #f1f5ed;
+  --ops-muted: #bac9bd;
+  --ops-border: #405247;
+  --ops-accent: #b7e5c6;
+  --ops-active: #304b39;
 }
 
 @media (prefers-color-scheme: dark) {
   .console:global(.role-desk--system) {
-    --ops-canvas: #0e0d12;
-    --ops-surface: #24212c;
-    --ops-soft: #201d27;
-    --ops-ink: #f4f0fa;
-    --ops-muted: #c0baca;
-    --ops-border: #45404f;
-    --ops-accent: #d2c5ff;
-    --ops-active: #342a4b;
+    --ops-canvas: #141d18;
+    --ops-surface: #202b23;
+    --ops-soft: #19251d;
+    --ops-ink: #f1f5ed;
+    --ops-muted: #bac9bd;
+    --ops-border: #405247;
+    --ops-accent: #b7e5c6;
+    --ops-active: #304b39;
   }
 }
 
@@ -45,6 +45,8 @@
   background: color-mix(in srgb, var(--ops-surface) 92%, transparent);
   backdrop-filter: blur(14px);
 }
+
+.console :global(.role-desk__role) { color: var(--ops-muted); }
 
 .console :global(.staff-workspace__switch) {
   border-color: var(--ops-border);
@@ -102,14 +104,14 @@
 
 .console :global(.staff-console__card) {
   display: flex;
-  min-height: 190px;
+  min-height: 154px;
   flex-direction: column;
   align-items: flex-start;
   padding: 18px;
   border-color: var(--ops-border);
-  border-radius: 18px;
+  border-radius: 8px;
   background: var(--ops-surface);
-  box-shadow: 0 8px 24px rgb(36 29 59 / 4%);
+  box-shadow: none;
 }
 
 .console :global(.staff-console__card h3) {
@@ -332,9 +334,9 @@
   margin-top: 22px;
   padding: clamp(16px, 3vw, 24px);
   border: 1px solid var(--ops-border);
-  border-radius: 18px;
+  border-radius: 8px;
   background: var(--ops-surface);
-  box-shadow: 0 8px 24px rgb(36 29 59 / 4%);
+  box-shadow: none;
 }
 
 .staffPanel h2,
