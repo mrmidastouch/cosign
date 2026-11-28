@@ -89,6 +89,10 @@ export function CreatorPerformance({
   const [sessionOwner, setSessionOwner] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const redirecting = useRef(false);
+  const sessionGeneration = useRef(0);
+  const restoreNeeded = useRef(false);
+  const restoring = useRef(false);
+  const actionLock = useRef<symbol | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -97,11 +101,42 @@ export function CreatorPerformance({
       if (!active) return;
       if (session?.user.id.toLowerCase() === expectedOwner) {
         redirecting.current = false;
+        if (restoreNeeded.current) {
+          if (restoring.current) return;
+          restoring.current = true;
+          setSessionChecked(false);
+          const generation = sessionGeneration.current;
+          // Auth callbacks must return before starting another Supabase call.
+          queueMicrotask(() => {
+            void runWithOwnerAccess(client, userId, loadMyCreatorPerformance).then((next) => {
+              if (!active || generation !== sessionGeneration.current) return;
+              setAccounts(next);
+              setLoadFailed(false);
+              restoreNeeded.current = false;
+              restoring.current = false;
+              setSessionOwner(expectedOwner);
+              setSessionChecked(true);
+            }, () => {
+              if (!active || generation !== sessionGeneration.current) return;
+              setLoadFailed(true);
+              restoring.current = false;
+              setSessionOwner(expectedOwner);
+              setSessionChecked(true);
+            });
+          });
+          return;
+        }
         setSessionOwner(session.user.id);
         setSessionChecked(true);
         return;
       }
+      sessionGeneration.current++;
+      restoreNeeded.current = true;
+      restoring.current = false;
+      actionLock.current = null;
       setAccounts([]);
+      setFeedback(null);
+      setBusyConnectionID(null);
       setSessionOwner(null);
       setSessionChecked(true);
       if (redirecting.current) return;
@@ -111,6 +146,8 @@ export function CreatorPerformance({
     });
     return () => {
       active = false;
+      sessionGeneration.current++;
+      actionLock.current = null;
       subscription.unsubscribe();
     };
   }, [client, router, userId]);
@@ -133,22 +170,30 @@ export function CreatorPerformance({
     }
   }
 
-  async function reloadAccounts() {
+  async function reloadAccounts(generation: number) {
     const next = await runWithOwnerAccess(client, userId, loadMyCreatorPerformance);
+    if (generation !== sessionGeneration.current) return false;
     setAccounts(next);
     setLoadFailed(false);
+    restoreNeeded.current = false;
+    return true;
   }
 
   async function enablePerformance() {
-    if (!available.tiktok || busyConnectionID) return;
+    if (!available.tiktok || busyConnectionID || actionLock.current) return;
+    const token = Symbol("tiktok-performance-connect");
+    const generation = sessionGeneration.current;
+    actionLock.current = token;
     setBusyConnectionID("connect");
     setFeedback(null);
     try {
       await currentOwner();
+      if (generation !== sessionGeneration.current || actionLock.current !== token) return;
       const { data, error } = await runWithOwnerAccess(client, userId, (ownerClient) =>
         ownerClient.functions.invoke("tiktok-connection", {
           body: { action: "start_performance", surface: "web" },
         }));
+      if (generation !== sessionGeneration.current || actionLock.current !== token) return;
       if (error) throw error;
       const { url } = getSupabaseConfig();
       const start = parseTikTokWebAuthorizationURL(
@@ -157,23 +202,30 @@ export function CreatorPerformance({
       if (!start) throw new Error("invalid_response");
       window.location.assign(start.authorizationURL);
     } catch (error) {
+      if (generation !== sessionGeneration.current || actionLock.current !== token) return;
       setFeedback({ kind: "error", text: error instanceof Error && error.message === "auth_required"
         ? "Sign in again before connecting TikTok."
         : "TikTok couldn’t start the performance permission flow. Try again later." });
       setBusyConnectionID(null);
+      actionLock.current = null;
     }
   }
 
   async function refreshPerformance(connectionID: string) {
-    if (!available.tiktok || busyConnectionID) return;
+    if (!available.tiktok || busyConnectionID || actionLock.current) return;
+    const token = Symbol("tiktok-performance-refresh");
+    const generation = sessionGeneration.current;
+    actionLock.current = token;
     setBusyConnectionID(connectionID);
     setFeedback(null);
     try {
       await currentOwner();
+      if (generation !== sessionGeneration.current || actionLock.current !== token) return;
       const { data, error } = await runWithOwnerAccess(client, userId, (ownerClient) =>
         ownerClient.functions.invoke("creator-performance", {
           body: { action: "refresh", connection_id: connectionID },
         }));
+      if (generation !== sessionGeneration.current || actionLock.current !== token) return;
       if (error) throw error;
       if (!data || typeof data !== "object" || data.ok !== true || data.platform !== "tiktok"
           || data.reporting_period !== "lifetime_snapshot"
@@ -182,7 +234,7 @@ export function CreatorPerformance({
           || typeof data.refreshed_at !== "string" || !Number.isFinite(Date.parse(data.refreshed_at))) {
         throw new Error("invalid_response");
       }
-      await reloadAccounts();
+      if (!await reloadAccounts(generation) || actionLock.current !== token) return;
       setFeedback({
         kind: "status",
         text: data.feed_coverage_complete
@@ -190,6 +242,7 @@ export function CreatorPerformance({
           : `Updated ${data.video_count} recent TikTok videos. More posts may be outside the latest-100 feed window.`,
       });
     } catch (error) {
+      if (generation !== sessionGeneration.current || actionLock.current !== token) return;
       const code = errorCode(error);
       setFeedback({
         kind: "error",
@@ -200,7 +253,10 @@ export function CreatorPerformance({
             : "Performance data couldn’t refresh. Try again in a moment.",
       });
     } finally {
-      setBusyConnectionID(null);
+      if (actionLock.current === token) {
+        actionLock.current = null;
+        setBusyConnectionID(null);
+      }
     }
   }
 
@@ -232,7 +288,10 @@ export function CreatorPerformance({
         <p>Your TikTok connection status and metrics haven’t been changed.</p>
         <button className={styles.secondary} type="button" onClick={() => {
           setLoadFailed(true);
-          void reloadAccounts().catch(() => setLoadFailed(true));
+          const generation = sessionGeneration.current;
+          void reloadAccounts(generation).catch(() => {
+            if (generation === sessionGeneration.current) setLoadFailed(true);
+          });
         }}>Try again</button>
       </section> : accounts.length === 0 ? <section className={`${styles.stateCard} ${styles.disconnected}`}>
         <h2>No TikTok account connected</h2>
