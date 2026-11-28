@@ -113,6 +113,7 @@ export function CreatorFriendConversation({
   const receivedDuringVisitRef = useRef(0);
   const sendLockRef = useRef<{ conversationKey: string; token: symbol } | null>(null);
   const olderLockRef = useRef<{ conversationKey: string; token: symbol } | null>(null);
+  const refreshGenerationRef = useRef(0);
   const updateLoadState = useCallback((next: LoadState) => {
     loadStateRef.current = next;
     setLoadState(next);
@@ -173,17 +174,18 @@ export function CreatorFriendConversation({
   const refresh = useCallback(async () => {
     const ownerRead = ownerFence.current.begin(expectedOwnerId);
     if (!ownerRead || !canUpdateConversation(ownerRead)) return null;
+    const refreshGeneration = ++refreshGenerationRef.current;
     let page;
     try {
       page = await runWithOwnerAccess(client, userId,
         (ownerClient) => listCreatorFriendMessagePage(ownerClient, threadId, { limit: 30 }));
     } catch (cause) {
-      if (!canUpdateConversation(ownerRead)) return null;
+      if (!canUpdateConversation(ownerRead) || refreshGeneration !== refreshGenerationRef.current) return null;
       if (!isAccessDenied(cause)) throw cause;
       revokeConversationAccess();
       return null;
     }
-    if (!canUpdateConversation(ownerRead)) return null;
+    if (!canUpdateConversation(ownerRead) || refreshGeneration !== refreshGenerationRef.current) return null;
     const previous = messagesRef.current;
     const known = new Set(previous.map((message) => message.message_id));
     const incoming = page.messages.filter((message) =>
