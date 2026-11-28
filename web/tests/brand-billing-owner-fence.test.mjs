@@ -55,6 +55,6 @@ test("mounted Billing rechecks the loaded deal pages when it can refresh safely"
     assert.ok(component.includes(`removeEventListener("${event}", recheck)`));
   }
   assert.match(component, /fetchPage\(null, false\)\.finally/);
-  assert.match(component, /refreshLoadedPages\(pageCount, read, \(deal\) => deal\.deal_id, isCurrent\)/);
+  assert.match(component, /refreshBrandBillingPages\(pageCount,\s*previous\?\.rows\.map\(\(row\) => row\.deal\.deal_id\) \?\? \[\], read, isCurrent\)/);
   assert.match(component, /isBrandInboxAccessError\(error\)\) \{\s*const empty = emptyBillingPage\(workspaceId\);[\s\S]*?setState\("access_denied"\)/);
 });

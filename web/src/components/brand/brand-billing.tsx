@@ -7,7 +7,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { AuthenticatedOwnerFence } from "@/lib/authenticated-owner-fence";
 import { isBrandInboxAccessError } from "@/lib/brand-inbox-refresh";
-import { refreshLoadedPages } from "@/lib/refresh-loaded-pages";
+import { refreshBrandBillingPages } from "@/lib/brand-billing-page-refresh";
 import { startVisibleOnlineRefreshPoll } from "@/lib/visible-online-refresh-poll";
 import { captureOwnerAccessToken, createOwnerAccessClient } from "@/lib/supabase/owner-access";
 import {
@@ -337,7 +337,8 @@ function DealPaymentRecords({ workspaceId, ownerId, prefix }: {
           });
       const read = (cursor: BrandBillingCursor | null) => listBrandBillingDeals(ownerClient, workspaceId, cursor);
       const [page, summaryState] = await Promise.all([
-        append ? read(before) : refreshLoadedPages(pageCount, read, (deal) => deal.deal_id, isCurrent),
+        append ? read(before) : refreshBrandBillingPages(pageCount,
+          previous?.rows.map((row) => row.deal.deal_id) ?? [], read, isCurrent),
         previousSummary,
       ]);
       if (!page || !isCurrent()) return;
