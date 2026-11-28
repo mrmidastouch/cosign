@@ -255,3 +255,8 @@
   .howSite .heroProduct { padding: 0; }
   .howSite .campaignStages { width: calc(100% - 40px); padding-block: 52px 70px; }
 }
+
+@media (max-width: 420px) {
+  .howSite .heroActions { display: grid; grid-template-columns: max-content max-content; gap: 6px 24px; }
+  .howSite .heroActions :global(.primary-link) { grid-column: 1 / -1; justify-self: start; }
+}
