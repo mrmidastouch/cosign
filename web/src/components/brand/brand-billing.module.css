@@ -450,6 +450,9 @@
 }
 
 .theme .recordButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   flex: 0 0 auto;
   padding: 0 14px;
@@ -460,6 +463,8 @@
   font: inherit;
   font-size: 12px;
   font-weight: 730;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -489,7 +494,7 @@
   .theme .summaryRow { padding-block: 8px 12px; }
   .theme .summaryRow + .summaryRow { padding-top: 14px; }
   .theme .records { margin-top: 18px; }
-  .theme .recordsHeading { align-items: flex-start; }
+  .theme .recordsHeading { align-items: flex-start; flex-direction: column; gap: 10px; }
   .theme .recordsNote { margin-top: 8px; }
   .theme .obligationSummary { margin-top: 15px; padding-top: 14px; }
   .theme .summaryCurrencies { grid-template-columns: 1fr; gap: 8px; }

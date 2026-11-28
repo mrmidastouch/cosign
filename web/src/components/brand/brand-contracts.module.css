@@ -861,3 +861,22 @@
 @media (prefers-reduced-motion: reduce) {
   .theme :global(*) { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+.theme:global(.role-desk--brand) {
+  --contracts-canvas: var(--surface);
+  --contracts-surface: var(--desk-card-surface);
+  --contracts-soft: var(--surface-soft);
+  --contracts-wash: var(--desk-active-surface);
+  --contracts-ink: var(--ink);
+  --contracts-muted: var(--muted);
+  --contracts-border: var(--desk-line);
+  --contracts-purple: var(--desk-accent-ink);
+  --contracts-purple-deep: var(--desk-accent-strong);
+  background: var(--contracts-canvas);
+}
+.theme :global(.brand-campaigns__header) {
+  background: var(--contracts-canvas);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.theme :global(.brand-contracts__card) { border-radius: 8px; box-shadow: none; background: var(--contracts-surface); }
