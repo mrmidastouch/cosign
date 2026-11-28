@@ -80,7 +80,7 @@
 .dateBlock { min-height: 58px; display: grid; align-content: center; justify-items: center; gap: 1px; border-radius: 12px; background: color-mix(in srgb, var(--calendar-accent) 11%, var(--calendar-soft)); color: var(--calendar-accent-deep); }
 .dateBlock > span { font-size: 10px; font-weight: 780; letter-spacing: .08em; }
 .dateBlock > strong { font-size: 23px; font-weight: 720; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.copy { min-width: 0; display: grid; gap: 4px; }
+.copy { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .copy > strong { overflow-wrap: anywhere; font-size: 15px; font-weight: 690; letter-spacing: -.02em; line-height: 1.35; }
 .copy > span, .copy > small { color: var(--calendar-muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .copy > small { font-size: 11px; }
