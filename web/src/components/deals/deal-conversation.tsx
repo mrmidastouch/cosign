@@ -127,6 +127,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
   const messageEndRef = useRef<HTMLDivElement>(null);
   const pendingScrollRef = useRef<ScrollBehavior | null>(null);
   const sendLockRef = useRef<{ routeKey: string; token: symbol } | null>(null);
+  const olderLockRef = useRef<{ routeKey: string; token: symbol } | null>(null);
   const refreshGeneration = useRef(0);
   const stageRefreshGeneration = useRef(0);
   currentRouteKey.current = routeKey;
@@ -164,6 +165,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
     setStage(null);
     setLoadState("loading");
     setLoadingMore(false);
+    olderLockRef.current = null;
     setBusy(false);
     setBody("");
     setPending(false);
@@ -200,6 +202,7 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
       setStage(null);
       setLoadState(nextOwnerId === expectedOwnerId ? "loading" : "error");
       setLoadingMore(false);
+      olderLockRef.current = null;
       setBusy(false);
       setBody("");
       setPending(false);
@@ -488,14 +491,17 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
 
   async function loadMore() {
     const ownerRead = ownerFence.current.begin(expectedOwnerId);
-    if (!ownerRead || accessLostRef.current || !cursor || loadingMore) return;
+    if (!ownerRead || accessLostRef.current || !cursor || loadingMore
+        || olderLockRef.current?.routeKey === routeKey) return;
     const requestedRouteKey = routeKey;
+    const token = Symbol("deal-older-messages");
+    olderLockRef.current = { routeKey: requestedRouteKey, token };
     setLoadingMore(true);
     setOlderLoadError(false);
     try {
       const page = await runWithOwnerAccess(client, expectedOwnerId,
         (ownerClient) => listDealMessagePage(ownerClient, dealId, { before: cursor }));
-      if (currentRouteKey.current !== requestedRouteKey
+      if (olderLockRef.current?.token !== token || currentRouteKey.current !== requestedRouteKey
           || !ownerFence.current.isCurrent(ownerRead, expectedOwnerId)) return;
       const mergedMessages = mergeDealMessages(messagesRef.current, page.messages);
       const list = messageListRef.current;
@@ -508,14 +514,17 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
         && page.messages.some((message) => message.message_id === current.messageId)
         ? null : current);
     } catch (cause) {
-      if (currentRouteKey.current === requestedRouteKey
+      if (olderLockRef.current?.token === token && currentRouteKey.current === requestedRouteKey
           && ownerFence.current.isCurrent(ownerRead, expectedOwnerId)) {
         if (lostConversationAccess(cause)) clearRevokedConversation();
         else setOlderLoadError(true);
       }
     } finally {
-      if (currentRouteKey.current === requestedRouteKey
-          && ownerFence.current.isCurrent(ownerRead, expectedOwnerId)) setLoadingMore(false);
+      if (olderLockRef.current?.token === token) {
+        olderLockRef.current = null;
+        if (currentRouteKey.current === requestedRouteKey
+            && ownerFence.current.isCurrent(ownerRead, expectedOwnerId)) setLoadingMore(false);
+      }
     }
   }
 

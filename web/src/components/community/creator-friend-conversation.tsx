@@ -228,6 +228,7 @@ export function CreatorFriendConversation({
     setNotice("");
     setStale(false);
     setLoadingMore(false);
+    olderLockRef.current = null;
     setRefreshing(false);
     setAnnouncement("");
     setUnseenMessages(0);
@@ -395,7 +396,7 @@ export function CreatorFriendConversation({
         (ownerClient) => listCreatorFriendMessagePage(ownerClient, threadId, {
           before: cursor, limit: 30,
         }));
-      if (!canUpdateConversation(ownerRead)) return;
+      if (olderLockRef.current?.token !== token || !canUpdateConversation(ownerRead)) return;
       const merged = mergeFriendMessageHistory(messagesRef.current, page.messages);
       if (mainRef.current) {
         olderScrollRef.current = { height: mainRef.current.scrollHeight, top: mainRef.current.scrollTop };
@@ -408,12 +409,14 @@ export function CreatorFriendConversation({
       setCursor(page.nextCursor);
       setNotice("");
     } catch (cause) {
-      if (!canUpdateConversation(ownerRead)) return;
+      if (olderLockRef.current?.token !== token || !canUpdateConversation(ownerRead)) return;
       if (isAccessDenied(cause)) revokeConversationAccess();
       else setNotice(conversationReadFailure);
     } finally {
-      if (olderLockRef.current?.token === token) olderLockRef.current = null;
-      if (canUpdateConversation(ownerRead)) setLoadingMore(false);
+      if (olderLockRef.current?.token === token) {
+        olderLockRef.current = null;
+        if (canUpdateConversation(ownerRead)) setLoadingMore(false);
+      }
     }
   }
 

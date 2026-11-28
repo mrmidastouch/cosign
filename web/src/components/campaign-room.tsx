@@ -148,6 +148,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
   const [liveRefreshFailed, setLiveRefreshFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const sendLockRef = useRef<{ roomKey: string; token: symbol } | null>(null);
+  const olderLockRef = useRef<{ roomKey: string; channel: CampaignRoomChannel; token: symbol } | null>(null);
   const [body, setBody] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
@@ -270,6 +271,8 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     setMessages([]);
     setCursor(null);
     setLoadState("loading");
+    olderLockRef.current = null;
+    setLoadingMore(false);
     setLiveRefreshFailed(false);
     setArchived(context.archived);
     setBody("");
@@ -385,12 +388,16 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
   async function loadMore(channel: CampaignRoomChannel) {
     const ownerRead = ownerFence.begin(userId);
     if (!ownerRead || !canApply(ownerRead)) return;
-    if (!cursor || loadingMore) return;
+    if (!cursor || loadingMore || (olderLockRef.current?.roomKey === roomKey
+        && olderLockRef.current.channel === channel)) return;
+    const token = Symbol("campaign-room-older-messages");
+    olderLockRef.current = { roomKey, channel, token };
     setLoadingMore(true);
     try {
       const page = await runWithOwnerAccess(client, userId,
         (ownerClient) => listCampaignRoomPage(ownerClient, context.campaignId, channel, { before: cursor }));
-      if (!canApply(ownerRead) || currentRoomKey.current !== roomKey || currentTab.current !== channel) return;
+      if (olderLockRef.current?.token !== token || !canApply(ownerRead)
+          || currentRoomKey.current !== roomKey || currentTab.current !== channel) return;
       const merged = mergeCampaignRoomMessages(messagesRef.current, page.messages);
       reconcileEcho(channel, merged);
       messagesRef.current = merged;
@@ -400,10 +407,15 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
       setCursor(page.nextCursor);
       setNotice("");
     } catch (cause) {
-      if (!canApply(ownerRead) || currentRoomKey.current !== roomKey || closeDeniedRoom(cause)) return;
+      if (olderLockRef.current?.token !== token || !canApply(ownerRead)
+          || currentRoomKey.current !== roomKey || closeDeniedRoom(cause)) return;
       if (currentTab.current === channel) setNotice("Older messages could not load. Try again.");
     } finally {
-      if (canApply(ownerRead)) setLoadingMore(false);
+      if (olderLockRef.current?.token === token) {
+        olderLockRef.current = null;
+        if (canApply(ownerRead) && currentRoomKey.current === roomKey
+            && currentTab.current === channel) setLoadingMore(false);
+      }
     }
   }
 
@@ -483,6 +495,8 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     if (next === tab) return;
     setBody(next === "brief" ? "" : readRoomDraft(next));
     currentTab.current = next;
+    olderLockRef.current = null;
+    setLoadingMore(false);
     refreshGeneration.current++;
     setTab(next);
     setNotice("");

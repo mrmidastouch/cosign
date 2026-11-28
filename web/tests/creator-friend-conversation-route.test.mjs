@@ -17,9 +17,9 @@ test("late friend message loads, sends, refreshes, and retries cannot overwrite 
   assert.match(conversation, /activeConversationKeyRef\.current === conversationKey\s*&& ownerFence\.current\.isCurrent\(ownerRead, expectedOwnerId\)/);
   const loadMore = conversation.match(/async function loadMore\(\) \{([\s\S]*?)\n  \}\n\n  async function send/)?.[1];
   assert.ok(loadMore, "pagination handler exists");
-  assert.match(loadMore, /await runWithOwnerAccess[\s\S]*?if \(!canUpdateConversation\(ownerRead\)\) return;\s*const merged/);
-  assert.match(loadMore, /catch \(cause\) \{\s*if \(!canUpdateConversation\(ownerRead\)\) return;/);
-  assert.match(loadMore, /finally \{\s*if \(olderLockRef\.current\?\.token === token\) olderLockRef\.current = null;\s*if \(canUpdateConversation\(ownerRead\)\) setLoadingMore\(false\);/);
+  assert.match(loadMore, /await runWithOwnerAccess[\s\S]*?if \(olderLockRef\.current\?\.token !== token \|\| !canUpdateConversation\(ownerRead\)\) return;\s*const merged/);
+  assert.match(loadMore, /catch \(cause\) \{\s*if \(olderLockRef\.current\?\.token !== token \|\| !canUpdateConversation\(ownerRead\)\) return;/);
+  assert.match(loadMore, /finally \{\s*if \(olderLockRef\.current\?\.token === token\) \{\s*olderLockRef\.current = null;\s*if \(canUpdateConversation\(ownerRead\)\) setLoadingMore\(false\);/);
 
   assert.ok(send, "send handler exists");
   assert.match(send, /await sendRequest;\s*if \(!canUpdateConversation\(ownerRead\)\) return;/);

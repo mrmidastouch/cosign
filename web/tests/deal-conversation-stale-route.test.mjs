@@ -34,9 +34,9 @@ test("late sends and pagination results cannot overwrite a different deal route"
   const loadMore = conversation.match(/async function loadMore\(\) \{([\s\S]*?)\n  \}\n\n  async function reloadHistory/)?.[1];
   assert.ok(loadMore, "pagination handler exists");
   assert.match(loadMore, /const ownerRead = ownerFence\.current\.begin\(expectedOwnerId\);/);
-  assert.match(loadMore, /if \(currentRouteKey\.current !== requestedRouteKey\s*\|\| !ownerFence\.current\.isCurrent\(ownerRead, expectedOwnerId\)\) return;/);
-  assert.match(loadMore, /catch \(cause\) \{\s*if \(currentRouteKey\.current === requestedRouteKey\s*&& ownerFence\.current\.isCurrent\(ownerRead, expectedOwnerId\)\) \{\s*if \(lostConversationAccess\(cause\)\) clearRevokedConversation\(\);\s*else setOlderLoadError\(true\);/);
-  assert.match(loadMore, /finally \{\s*if \(currentRouteKey\.current === requestedRouteKey\s*&& ownerFence\.current\.isCurrent\(ownerRead, expectedOwnerId\)\) setLoadingMore\(false\);/);
+  assert.match(loadMore, /if \(olderLockRef\.current\?\.token !== token \|\| currentRouteKey\.current !== requestedRouteKey\s*\|\| !ownerFence\.current\.isCurrent\(ownerRead, expectedOwnerId\)\) return;/);
+  assert.match(loadMore, /catch \(cause\) \{\s*if \(olderLockRef\.current\?\.token === token && currentRouteKey\.current === requestedRouteKey\s*&& ownerFence\.current\.isCurrent\(ownerRead, expectedOwnerId\)\) \{\s*if \(lostConversationAccess\(cause\)\) clearRevokedConversation\(\);\s*else setOlderLoadError\(true\);/);
+  assert.match(loadMore, /finally \{\s*if \(olderLockRef\.current\?\.token === token\) \{\s*olderLockRef\.current = null;\s*if \(currentRouteKey\.current === requestedRouteKey\s*&& ownerFence\.current\.isCurrent\(ownerRead, expectedOwnerId\)\) setLoadingMore\(false\);/);
 });
 
 test("auth changes clear private conversation state and prevent old-owner rendering", () => {
