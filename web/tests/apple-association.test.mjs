@@ -13,4 +13,11 @@ test("Apple association serves the signed app and its public link routes as JSON
   for (const path of ["/profiles/*", "/campaigns/????????-????-????-????-????????????", "/support", "/app/support"]) {
     assert.ok(app.components.some((component) => component["/"] === path), `${path} must be associated`);
   }
+  const ticket = "????????-????-????-????-????????????";
+  assert.ok(app.components.some((component) => component["/"] === "/app/support" && component["?"] === `ticket=${ticket}`));
+  assert.ok(app.components.some((component) => component["/"] === "/app/support"
+    && component["?"]?.mode === "contact" && component["?"]?.ticket === ticket));
+  assert.ok(app.components.some((component) => component["/"] === "/auth/tiktok/callback"));
+  assert.ok(app.components.some((component) => component["/"] === "/auth"
+    && component["?"]?.mode === "signup" && component["?"]?.ref === "*"));
 });
