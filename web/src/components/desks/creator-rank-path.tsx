@@ -33,7 +33,7 @@ function RankPathChart({
   const tipX = 64 + ringRadius * Math.cos(endRadians);
   const tipY = 64 + ringRadius * Math.sin(endRadians);
   const progressAngle = progressRatio * 360;
-  const progressBackground = `conic-gradient(from -90deg, var(--office-chart-active-start) 0deg, var(--office-chart-active-mid) ${progressAngle * 0.58}deg, var(--office-chart-active-end) ${progressAngle}deg, var(--office-chart-track) ${progressAngle}deg 360deg)`;
+  const progressBackground = `conic-gradient(from 0deg, var(--office-chart-active-start) 0deg, var(--office-chart-active-mid) ${progressAngle * 0.58}deg, var(--office-chart-active-end) ${progressAngle}deg, var(--office-chart-track) ${progressAngle}deg 360deg)`;
   const valueText = `${number.format(creditsInProgress)} of ${number.format(progressRange)} Credits toward ${nextRank.display_name}; ${number.format(creditsToNextRank)} Credits remain. Current balance: ${number.format(balance)} Credits.`;
   const centerValue = compactNumber.format(creditsToNextRank);
 
