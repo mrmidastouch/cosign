@@ -198,7 +198,17 @@ export function CreatorFriendConversation({
         `${receivedDuringVisitRef.current} received since opening this chat.`,
       );
     }
-    const merged = mergeFriendMessageHistory(page.messages, previous);
+    const overlaps = page.messages.some((message) => known.has(message.message_id));
+    const historyGap = previous.length > 0 && !overlaps;
+    const merged = historyGap ? page.messages : mergeFriendMessageHistory(page.messages, previous);
+    if (historyGap) {
+      // The new head no longer touches loaded history. Restart paging from it
+      // rather than presenting a discontinuous conversation or an old cursor.
+      olderLockRef.current = null;
+      olderScrollRef.current = null;
+      hasLoadedOlderRef.current = false;
+      setLoadingMore(false);
+    }
     messagesRef.current = merged;
     setMessages(merged);
     setMessagePreview((current) => current?.messageId
