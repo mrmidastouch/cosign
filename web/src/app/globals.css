@@ -3938,7 +3938,7 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
   }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 370px) {
   body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
