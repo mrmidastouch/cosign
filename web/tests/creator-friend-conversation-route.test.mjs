@@ -19,7 +19,7 @@ test("late friend message loads, sends, refreshes, and retries cannot overwrite 
   assert.ok(loadMore, "pagination handler exists");
   assert.match(loadMore, /await runWithOwnerAccess[\s\S]*?if \(!canUpdateConversation\(ownerRead\)\) return;\s*const merged/);
   assert.match(loadMore, /catch \(cause\) \{\s*if \(!canUpdateConversation\(ownerRead\)\) return;/);
-  assert.match(loadMore, /finally \{\s*if \(canUpdateConversation\(ownerRead\)\) setLoadingMore\(false\);/);
+  assert.match(loadMore, /finally \{\s*if \(olderLockRef\.current\?\.token === token\) olderLockRef\.current = null;\s*if \(canUpdateConversation\(ownerRead\)\) setLoadingMore\(false\);/);
 
   assert.ok(send, "send handler exists");
   assert.match(send, /await sendRequest;\s*if \(!canUpdateConversation\(ownerRead\)\) return;/);

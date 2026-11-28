@@ -112,6 +112,7 @@ export function CreatorFriendConversation({
   const hasLoadedOlderRef = useRef(false);
   const receivedDuringVisitRef = useRef(0);
   const sendLockRef = useRef<{ conversationKey: string; token: symbol } | null>(null);
+  const olderLockRef = useRef<{ conversationKey: string; token: symbol } | null>(null);
   const updateLoadState = useCallback((next: LoadState) => {
     loadStateRef.current = next;
     setLoadState(next);
@@ -153,6 +154,7 @@ export function CreatorFriendConversation({
       setNotice("");
       setStale(false);
       setLoadingMore(false);
+      olderLockRef.current = null;
       setRefreshing(false);
       setAnnouncement("");
       setUnseenMessages(0);
@@ -383,7 +385,10 @@ export function CreatorFriendConversation({
 
   async function loadMore() {
     const ownerRead = ownerFence.current.begin(expectedOwnerId);
-    if (!ownerRead || !canUpdateConversation(ownerRead) || !cursor || loadingMore) return;
+    if (!ownerRead || !canUpdateConversation(ownerRead) || !cursor || loadingMore
+        || olderLockRef.current?.conversationKey === conversationKey) return;
+    const token = Symbol("creator-friend-older-messages");
+    olderLockRef.current = { conversationKey, token };
     setLoadingMore(true);
     try {
       const page = await runWithOwnerAccess(client, userId,
@@ -407,6 +412,7 @@ export function CreatorFriendConversation({
       if (isAccessDenied(cause)) revokeConversationAccess();
       else setNotice(conversationReadFailure);
     } finally {
+      if (olderLockRef.current?.token === token) olderLockRef.current = null;
       if (canUpdateConversation(ownerRead)) setLoadingMore(false);
     }
   }
