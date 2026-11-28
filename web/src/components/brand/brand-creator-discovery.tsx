@@ -53,6 +53,7 @@ type DiscoveryServices = {
   subscribeOwner: (listener: (ownerId: string | null) => void) => () => void;
   list: (before: CreatorDiscoveryCursor | null, search: string,
     kind: CampaignType | null) => Promise<DiscoveryResult>;
+  portrait?: (creator: DiscoverableCreator) => Promise<string | null>;
   listCampaigns: () => Promise<BrandCampaignSummary[]>;
   listOutreachCampaigns: () => Promise<OutreachCatalog | null>;
   loadPrivateCampaignAccess: (creatorProfileId: string) => Promise<boolean>;
@@ -275,23 +276,20 @@ export function ConnectedBrandCreatorDiscovery({ appearance = "system", workspac
         return () => data.subscription.unsubscribe();
       },
       list: async (before, search, kind) => {
-        const page = await listDiscoverableCreators(client, workspaceId, {
-          before, search, campaignType: kind,
-        });
-        const portraits: Record<string, string> = {};
-        await Promise.all(page.creators.map(async (creator) => {
-          const url = await signedCreatorPortraitUrl(client, creator).catch(() => null);
-          if (url) portraits[creator.creator_profile_id] = url;
-        }));
-        return { ...page, portraits };
+        const page = await runWithOwnerAccess(client, userId, (owner) =>
+          listDiscoverableCreators(owner, workspaceId, { before, search, campaignType: kind }));
+        return { ...page, portraits: {} };
       },
+      portrait: (creator) => signedCreatorPortraitUrl(client, creator),
       listCampaigns: async () => {
-        const page = await listBrandCampaignSummaries(client, workspaceId, null, 50);
+        const page = await runWithOwnerAccess(client, userId, (owner) =>
+          listBrandCampaignSummaries(owner, workspaceId, null, 50));
         return page.campaigns.filter((campaign) => campaign.campaign_state === "published" && campaign.published_version !== null);
       },
       listOutreachCampaigns: () => runWithOwnerAccess(client, userId, (ownerClient) =>
         listBrandOutreachCampaigns(ownerClient, workspaceId, userId)),
-      loadPrivateCampaignAccess: (creatorProfileId) => loadCreatorPrivateCampaignAccess(client, workspaceId, creatorProfileId),
+      loadPrivateCampaignAccess: (creatorProfileId) => runWithOwnerAccess(client, userId, (owner) =>
+        loadCreatorPrivateCampaignAccess(owner, workspaceId, creatorProfileId)),
       loadPublishedCampaign: async (campaignId) => {
         const snapshot = await loadCampaignSnapshot(client, campaignId, "published");
         if (!snapshot || snapshot.campaign.visibility !== "public"
@@ -504,6 +502,13 @@ export function BrandCreatorDiscovery({ appearance = "system", workspaceId, user
       setCursor(page.nextCursor);
       setResultCriteriaKey(currentCriteriaKey);
       setState("ready");
+      if (services.portrait) for (const creator of page.creators) {
+        void services.portrait(creator).then((url) => {
+          if (url && isCurrentOwner()) setPortraits((previous) => ({
+            ...previous, [creator.creator_profile_id]: url,
+          }));
+        }).catch(() => {});
+      }
     }, () => {
       if (isCurrentOwner()) {
         setResultCriteriaKey(currentCriteriaKey);
@@ -530,6 +535,13 @@ export function BrandCreatorDiscovery({ appearance = "system", workspaceId, user
       setPortraits((previous) => ({ ...previous, ...page.portraits }));
       setCursor(page.nextCursor);
       setState("ready");
+      if (services.portrait) for (const creator of page.creators) {
+        void services.portrait(creator).then((url) => {
+          if (url && current === generation.current && ownerFence.current.isCurrent(ownerRead, userId)) {
+            setPortraits((previous) => ({ ...previous, [creator.creator_profile_id]: url }));
+          }
+        }).catch(() => {});
+      }
     } catch {
       if (current === generation.current && ownerFence.current.isCurrent(ownerRead, userId)) setState("more_error");
     }

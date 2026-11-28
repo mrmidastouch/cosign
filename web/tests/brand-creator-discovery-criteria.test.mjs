@@ -17,7 +17,7 @@ test("search, format, retry, and workspace changes hide stale Creator results im
 });
 
 test("discovery keeps server-backed paging and rejects late results from old criteria", () => {
-  assert.match(component, /listDiscoverableCreators\(client, workspaceId, \{\s*before, search, campaignType: kind/);
+  assert.match(component, /runWithOwnerAccess\(client, userId, \(owner\) =>\s*listDiscoverableCreators\(owner, workspaceId, \{\s*before, search, campaignType: kind/);
   assert.match(component, /services\.list\(null, search, kind\)/);
   assert.match(component, /services\.list\(cursor, search, kind\)/);
   assert.match(component, /current !== generation\.current/);
