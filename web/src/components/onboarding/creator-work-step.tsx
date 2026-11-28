@@ -35,6 +35,7 @@ export function CreatorWorkStep({ appearance, draft, onSave, onReload, onSaved, 
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const actionInFlight = useRef(false);
 
   function updateExample(index: number, value: string) {
     const clearedPlaceholderIndexes: number[] = [];
@@ -62,6 +63,9 @@ export function CreatorWorkStep({ appearance, draft, onSave, onReload, onSaved, 
   }
 
   async function retryDraftSave() {
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
+    setBusy(true);
     try {
       if (autosave.status === "conflict") {
         await autosave.applyChangesToLatestDraft();
@@ -72,16 +76,20 @@ export function CreatorWorkStep({ appearance, draft, onSave, onReload, onSaved, 
       setError(null);
     } catch {
       setError("Draft save failed. Retry again.");
+    } finally {
+      actionInFlight.current = false;
+      setBusy(false);
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (actionInFlight.current) return;
     const validation = validateCreatorStep(fieldsRef.current, "CON-ONB-004");
     setIssues(Object.fromEntries(validation.map(({ field, message }) => [field, message])));
     setError(null);
     if (validation.length) return;
+    actionInFlight.current = true;
     setBusy(true);
     try {
       const next: CreatorDraftFields = {
@@ -97,17 +105,19 @@ export function CreatorWorkStep({ appearance, draft, onSave, onReload, onSaved, 
     } catch {
       setError("Couldn’t save. Retry to continue.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function goBack() {
-    if (busy) return;
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     try { onBack(await autosave.flush()); }
     catch { setError("Couldn’t save. Retry before going back."); }
-    finally { setBusy(false); }
+    finally { actionInFlight.current = false; setBusy(false); }
   }
 
   const filledCount = fields.work_example_urls.filter(isUsableCreatorWorkExampleURL).length;

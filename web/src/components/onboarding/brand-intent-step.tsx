@@ -43,6 +43,7 @@ export function BrandIntentStep({ appearance, draft, onSave, onReload, onSaved, 
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const actionInFlight = useRef(false);
 
   function update(next: BrandDraftFields) {
     fieldsRef.current = next;
@@ -62,13 +63,14 @@ export function BrandIntentStep({ appearance, draft, onSave, onReload, onSaved, 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (actionInFlight.current) return;
     const current = fieldsRef.current;
     const validation = validateBrandStep(current, "BR-ONB-002");
     setIssues(Object.fromEntries(validation.map(({ field, message }) => [field, message])));
     setError(null);
     if (validation.length) return;
 
+    actionInFlight.current = true;
     setBusy(true);
     try {
       const next: BrandDraftFields = {
@@ -84,12 +86,14 @@ export function BrandIntentStep({ appearance, draft, onSave, onReload, onSaved, 
     } catch {
       setError("Couldn’t save this step. Check for changes on another device, then retry.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function goBack() {
-    if (busy) return;
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -97,11 +101,15 @@ export function BrandIntentStep({ appearance, draft, onSave, onReload, onSaved, 
     } catch {
       setError("Couldn’t save changes. Retry before leaving this step.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function retryDraftSave() {
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
+    setBusy(true);
     try {
       if (autosave.status === "conflict") {
         await autosave.applyChangesToLatestDraft();
@@ -112,6 +120,7 @@ export function BrandIntentStep({ appearance, draft, onSave, onReload, onSaved, 
       setError(null);
     }
     catch { setError("Draft save failed. Retry the save."); }
+    finally { actionInFlight.current = false; setBusy(false); }
   }
 
   return (
