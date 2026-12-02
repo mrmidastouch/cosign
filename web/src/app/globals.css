@@ -328,7 +328,8 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .public-status__
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .account-deletion__notice {
   border-color: var(--cosign-public-border-strong);
-  background: rgba(38, 31, 52, 0.82);
+  border-left-color: var(--cosign-public-accent);
+  background: var(--cosign-public-surface);
   color: var(--cosign-public-ink);
 }
 
