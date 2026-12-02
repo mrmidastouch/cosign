@@ -105,6 +105,37 @@ test("YouTube Analytics report accepts valid rows regardless of provider column 
   }]);
 });
 
+test("YouTube Analytics accepts an omitted rows field only for a valid empty report", () => {
+  const empty = { columnHeaders: headers.map((name) => ({ name })) };
+  assert.deepEqual(youtubePerformanceInternals.parseReport(empty, "2026-10-01", "2026-10-28"), []);
+  assert.throws(() => youtubePerformanceInternals.parseReport({ ...empty, rows: null }, "2026-10-01", "2026-10-28"), { message: "provider_response_invalid" });
+  assert.throws(() => youtubePerformanceInternals.parseReport({ columnHeaders: [] }, "2026-10-01", "2026-10-28"), { message: "provider_response_invalid" });
+});
+
+test("authenticated refresh stores a valid empty YouTube report", async () => {
+  const bundle = await encryptedBundle();
+  let stored = false;
+  const handler = createYouTubePerformanceHandler({
+    env: environment(), now: () => fixedNow,
+    fetcher: async (input, init = {}) => {
+      const url = new URL(input);
+      if (url.pathname === "/auth/v1/user") return providerResponse({ id: ownerID });
+      if (url.pathname === "/rest/v1/rpc/begin_youtube_performance_sync") return providerResponse(credentialsMaterial(bundle));
+      if (url.hostname === "youtubeanalytics.googleapis.com") return providerResponse({ columnHeaders: headers.map((name) => ({ name })) });
+      if (url.pathname === "/rest/v1/rpc/record_youtube_performance_snapshot") {
+        assert.deepEqual(JSON.parse(init.body).p_rows, []);
+        stored = true;
+        return providerResponse(0);
+      }
+      assert.fail(`unexpected request: ${url.href}`);
+    },
+  });
+  const response = await handler(authorizedRequest());
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).video_count, 0);
+  assert.equal(stored, true);
+});
+
 test("YouTube Analytics report rejects duplicate video rows instead of double-counting them", () => {
   assert.throws(() => youtubePerformanceInternals.parseReport({
     columnHeaders: headers.map((name) => ({ name })),

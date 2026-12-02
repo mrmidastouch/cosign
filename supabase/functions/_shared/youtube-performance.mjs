@@ -97,7 +97,7 @@ function safeCount(value) {
 function parseReport(payload, periodStart, periodEnd) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)
       || !Array.isArray(payload.columnHeaders) || payload.columnHeaders.length !== requiredHeaders.length
-      || !Array.isArray(payload.rows) || payload.rows.length > 200) {
+      || (payload.rows !== undefined && (!Array.isArray(payload.rows) || payload.rows.length > 200))) {
     throw new Error("provider_response_invalid");
   }
   const names = payload.columnHeaders.map((header) => header?.name);
@@ -105,7 +105,8 @@ function parseReport(payload, periodStart, periodEnd) {
       || requiredHeaders.some((name) => !names.includes(name))) throw new Error("provider_response_invalid");
   const index = Object.fromEntries(requiredHeaders.map((name) => [name, names.indexOf(name)]));
   const videoIDs = new Set();
-  return payload.rows.map((row) => {
+  // YouTube omits rows entirely when a valid report has no data.
+  return (payload.rows ?? []).map((row) => {
     if (!Array.isArray(row) || row.length !== names.length) throw new Error("provider_response_invalid");
     const videoID = row[index.video];
     const views = safeCount(row[index.views]);
