@@ -494,6 +494,7 @@ function YouTubeVideoResults({ videos }: { videos: CreatorYouTubePerformanceAcco
     <div className={styles.videoListHeading}>
       <h3>Video results</h3><span aria-live="polite">Showing {shown} of {videos.length}</span>
     </div>
+    {videos.length === 200 && <p className={styles.empty}>This report includes up to 200 videos.</p>}
     {videos.slice(0, shown).map((video) => <a className={styles.videoRow}
       key={`${video.video_id}:${video.period_end}`} href={video.video_url} target="_blank" rel="noreferrer">
       <span><strong>Video {video.video_id.slice(-5)}</strong>
