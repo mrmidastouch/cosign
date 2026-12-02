@@ -3357,6 +3357,18 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
 }
 
 @media (max-width: 360px) {
+  .role-desk--brand .role-desk__header--workspace {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .role-desk--brand .role-desk__header--workspace .role-desk__role {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .role-desk--brand .role-desk__header--workspace .role-desk__header-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
   .role-desk--creator .role-desk__header img,
   .role-desk--brand .role-desk__header img { width: 84px; }
   .role-desk__header--workspace .role-desk__profile-action:not(.role-desk__profile-action--text) {
