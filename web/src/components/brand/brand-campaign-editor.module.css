@@ -875,10 +875,10 @@
   min-height: 42px;
   flex: none;
   padding: 0 15px;
-  border: 1px solid var(--editor-purple);
+  border: 1px solid var(--desk-accent-ink);
   border-radius: 10px;
-  background: var(--editor-purple);
-  color: #fff;
+  background: var(--desk-accent-ink);
+  color: var(--surface);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
