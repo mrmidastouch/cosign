@@ -480,20 +480,32 @@ export function CreatorYouTubePerformanceSection({
           ? "Google access expired. Reconnect this channel, then refresh the report."
           : "YouTube hasn’t returned video metrics for the current reporting period yet."}
       </p> : <>
-        <div className={styles.videoList}><div className={styles.videoListHeading}>
-          <h3>Video results</h3><span>{account.videos.length} of up to 200</span></div>
-          {account.videos.slice(0, 12).map((video) => <a className={styles.videoRow}
-            key={`${video.video_id}:${video.period_end}`} href={video.video_url} target="_blank" rel="noreferrer">
-            <span><strong>Video {video.video_id.slice(-5)}</strong>
-              <small>{video.period_start} to {video.period_end} · updated {formatDate(video.retrieved_at)}</small></span>
-            <span className={styles.videoMetrics}>{wholeNumber.format(video.view_count)} views · {wholeNumber.format(video.like_count)} net likes</span>
-            <span aria-hidden="true">↗</span>
-          </a>)}
-        </div>
+        <YouTubeVideoResults videos={account.videos}/>
       </>}
     </article>)}</div>}
     <p className={styles.platformFootnote}>Metrics are per video, not a channel-wide total. Cosign cannot upload or change your videos.</p>
   </section>;
+}
+
+function YouTubeVideoResults({ videos }: { videos: CreatorYouTubePerformanceAccount["videos"] }) {
+  const [visibleCount, setVisibleCount] = useState(12);
+  const shown = Math.min(visibleCount, videos.length);
+  return <div className={styles.videoList}>
+    <div className={styles.videoListHeading}>
+      <h3>Video results</h3><span aria-live="polite">Showing {shown} of {videos.length}</span>
+    </div>
+    {videos.slice(0, shown).map((video) => <a className={styles.videoRow}
+      key={`${video.video_id}:${video.period_end}`} href={video.video_url} target="_blank" rel="noreferrer">
+      <span><strong>Video {video.video_id.slice(-5)}</strong>
+        <small>{video.period_start} to {video.period_end} · updated {formatDate(video.retrieved_at)}</small></span>
+      <span className={styles.videoMetrics}>{wholeNumber.format(video.view_count)} views · {wholeNumber.format(video.like_count)} net likes</span>
+      <span aria-hidden="true">↗</span>
+    </a>)}
+    {shown < videos.length && <button className={styles.secondary} type="button"
+      onClick={() => setVisibleCount((count) => Math.min(count + 12, videos.length))}>
+      Show more videos
+    </button>}
+  </div>;
 }
 
 export function CreatorInstagramPerformanceSection({
