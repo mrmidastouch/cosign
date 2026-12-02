@@ -68,9 +68,9 @@ export function BrandCampaignOverview({
         <div className={styles.heading}>
           <div className={styles.headingTitle}>
             <h1 id="campaign-title">{data.title || "Untitled campaign"}</h1>
-            <span className={`${styles.kind} ${styles[`kind_${data.kind}`]}`}>{data.kindLabel}</span>
           </div>
           <div className={styles.headingActions}>
+            <span className={`${styles.kind} ${styles[`kind_${data.kind}`]}`}>{data.kindLabel}</span>
             <span className={`${styles.status} ${data.acceptingApplications ? styles.statusOpen : ""}`}>
               <span aria-hidden="true" />{data.state === "published" ? data.intakeLabel : data.stateLabel}
             </span>

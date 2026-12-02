@@ -51,13 +51,13 @@
 
 .heading {
   display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 22px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
   padding: 14px 0 20px;
 }
 
-.headingTitle { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.headingTitle { min-width: 0; max-width: 100%; }
 
 .heading h1 {
   margin: 0;
@@ -88,7 +88,7 @@
 .kind_ugc { background: var(--desk-ugc-bg); color: var(--desk-ugc-ink); }
 .kind_meta_ads { background: var(--desk-meta-bg); color: var(--desk-meta-ink); }
 
-.headingActions { display: flex; flex: none; align-items: center; gap: 12px; }
+.headingActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; }
 
 .status {
   border: 1px solid var(--desk-line);
@@ -132,15 +132,16 @@
   justify-content: center;
   padding: 0 14px;
   border-radius: 8px;
-  background: #6d4ed0;
-  color: #fff;
+  border: 1px solid var(--desk-line);
+  background: var(--desk-active-surface);
+  color: var(--desk-active-ink);
   font-size: 13px;
   font-weight: 660;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.reviewLink:hover { background: #5f43bb; text-decoration: none; }
+.reviewLink:hover { border-color: var(--desk-accent-ink); text-decoration: none; }
 
 .tabs {
   display: flex;
@@ -302,7 +303,7 @@
   .workspace { padding: 24px 18px 120px; }
   .heading { align-items: start; flex-direction: column; gap: 13px; padding-bottom: 16px; }
   .heading h1 { font-size: 30px; }
-  .headingActions { width: 100%; justify-content: space-between; }
+  .headingActions { width: 100%; }
   .tabs { column-gap: 19px; }
   .tabs a { min-height: 44px; font-size: 13px; }
   .overview { padding-top: 20px; }
@@ -319,7 +320,7 @@
 @media (max-width: 380px) {
   .workspace { padding-inline: 14px; }
   .heading h1 { font-size: 27px; }
-  .headingActions { align-items: start; flex-direction: column; }
+  .headingActions { align-items: center; }
   .reviewLink { min-height: 40px; }
   .details dl, .overviewWithMedia .details dl { grid-template-columns: minmax(0, 1fr); }
   .stat,
