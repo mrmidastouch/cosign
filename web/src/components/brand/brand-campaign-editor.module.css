@@ -762,6 +762,17 @@
 .theme:global(.campaign-editor--dark),
 .theme:global(.campaign-editor--system) { background: var(--editor-canvas); }
 
+/* Keep editor surfaces consistent with the surrounding Brand workspace. */
+.theme:global(.role-desk--brand.campaign-editor) {
+  --editor-canvas: var(--surface);
+  --editor-surface: var(--desk-card-surface);
+  --editor-soft: var(--desk-subtle-surface);
+  --editor-wash: var(--desk-active-surface);
+  --editor-ink: var(--ink);
+  --editor-muted: var(--desk-muted-ink);
+  --editor-border: var(--desk-line);
+}
+
 .theme :global(.campaign-editor__top) {
   grid-template-columns: minmax(0, 1fr) auto auto;
   min-height: 70px;

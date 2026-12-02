@@ -3390,6 +3390,11 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
   .role-desk__header-actions .role-desk__notice { max-width: 88px; }
 }
 
+@media (max-width: 380px) {
+  .role-desk--brand .desk-nav { grid-template-columns: .9fr 1.15fr 1.1fr 1.1fr .9fr .85fr; }
+  .role-desk--brand .desk-nav__item { font-size: 9px; letter-spacing: -.02em; }
+}
+
 @supports not (backdrop-filter: blur(1px)) {
   .role-desk--creator .role-desk__header,
   .role-desk--brand .role-desk__header,
