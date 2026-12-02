@@ -194,7 +194,7 @@ function classifyFailure(error) {
   return "provider_error";
 }
 
-export function createYouTubePerformanceHandler({ env, fetcher = fetch, now = () => Date.now() }) {
+export function createYouTubePerformanceHandler({ env, fetcher = fetch, now = () => Date.now(), logger = console }) {
   const config = youtubeConnectionInternals.configuration(env);
   return async function handle(request) {
     const origin = request.headers.get("origin");
@@ -223,6 +223,7 @@ export function createYouTubePerformanceHandler({ env, fetcher = fetch, now = ()
     }
     if (!material || material.status !== "ready") return errorResponse(request, config, material?.status);
 
+    let stage = "decrypt_credentials";
     try {
       let bundle = await youtubeConnectionInternals.decryptTokenBundle(
         config, ownerID, material.channel_id, material.encrypted_tokens, material.nonce,
@@ -230,10 +231,12 @@ export function createYouTubePerformanceHandler({ env, fetcher = fetch, now = ()
       const accessExpiry = Date.parse(material.access_expires_at);
       if (!Number.isFinite(accessExpiry)) throw new Error("invalid_encrypted_tokens");
       if (accessExpiry <= now() + 60_000) {
+        stage = "refresh_credentials";
         const refreshed = await refreshToken({ config, fetcher, bundle, now });
         const encrypted = await youtubeConnectionInternals.encryptTokenBundle(
           config, ownerID, material.channel_id, refreshed.bundle,
         );
+        stage = "save_credentials";
         const saved = await rpc(config, fetcher, "refresh_youtube_performance_credentials", {
           p_creator_user_id: ownerID,
           p_connection_id: body.connection_id,
@@ -257,6 +260,7 @@ export function createYouTubePerformanceHandler({ env, fetcher = fetch, now = ()
       url.searchParams.set("dimensions", "video");
       url.searchParams.set("sort", "-views");
       url.searchParams.set("maxResults", "200");
+      stage = "request_report";
       const reportResponse = await fetcher(url, {
         headers: { authorization: `Bearer ${bundle.access_token}` },
         signal: AbortSignal.timeout(15_000),
@@ -266,10 +270,12 @@ export function createYouTubePerformanceHandler({ env, fetcher = fetch, now = ()
         if (reportResponse.status === 401 || reportResponse.status === 403) throw new Error("provider_scope_invalid");
         throw new Error("provider_request_failed");
       }
+      stage = "parse_report";
       const rows = parseReport(payload, period.start, period.end);
       const snapshotWriter = env.COSIGN_DAILY_QUEST_METRIC_EVIDENCE_ENABLED === "true"
         ? "record_youtube_performance_snapshot_with_daily_evidence"
         : "record_youtube_performance_snapshot";
+      stage = "save_snapshot";
       const savedCount = await rpc(config, fetcher, snapshotWriter, {
         p_creator_user_id: ownerID,
         p_connection_id: body.connection_id,
@@ -290,6 +296,8 @@ export function createYouTubePerformanceHandler({ env, fetcher = fetch, now = ()
       });
     } catch (error) {
       const failureCode = classifyFailure(error);
+      // Only fixed stage and category labels are logged; never log provider data or credentials.
+      logger.warn("youtube_performance_refresh_failed", { stage, failure_code: failureCode });
       await rpc(config, fetcher, "fail_youtube_performance_sync", {
         p_creator_user_id: ownerID,
         p_connection_id: body.connection_id,

@@ -315,9 +315,11 @@ test("expired YouTube access tokens refresh and persist encrypted credentials be
 test("a malformed provider report marks sync failed and never replaces the verified snapshot", async () => {
   const bundle = await encryptedBundle();
   const calls = [];
+  const warnings = [];
   const handler = createYouTubePerformanceHandler({
     env: environment(),
     now: () => fixedNow,
+    logger: { warn: (...args) => warnings.push(args) },
     fetcher: async (input, init = {}) => {
       const url = new URL(input);
       if (url.pathname === "/auth/v1/user") return providerResponse({ id: ownerID });
@@ -341,6 +343,7 @@ test("a malformed provider report marks sync failed and never replaces the verif
 
   const response = await handler(authorizedRequest());
   assert.equal(response.status, 502);
+  assert.deepEqual(warnings, [["youtube_performance_refresh_failed", { stage: "parse_report", failure_code: "provider_error" }]]);
   assert.deepEqual(await response.json(), { error: "performance_refresh_failed" });
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], "/rest/v1/rpc/fail_youtube_performance_sync");
