@@ -106,7 +106,7 @@ function focusFirstProfileIssue() {
 
 function ProfileShell({ role, title, backHref, appearance = "system", appearanceHref,
   recoveryReady = false, recoverySiteOrigin = null, supportEnabled = false, billingEnabled = false,
-  teamHref, workspaceId, navigationReady, identityName, hasUnsavedChanges = false, children }: {
+  teamHref, workspaceId, navigationReady, identityName, hasUnsavedChanges = false, warnBeforeUnload, children }: {
   role: "creator" | "brand";
   title: string;
   backHref: string;
@@ -121,8 +121,20 @@ function ProfileShell({ role, title, backHref, appearance = "system", appearance
   navigationReady?: Record<string, boolean>;
   identityName?: string;
   hasUnsavedChanges?: boolean;
+  warnBeforeUnload?: () => boolean;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    if (!hasUnsavedChanges || !warnBeforeUnload) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!warnBeforeUnload()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsavedChanges, warnBeforeUnload]);
+
   function confirmNavigation(event: MouseEvent<HTMLDivElement>) {
     if (!hasUnsavedChanges || event.defaultPrevented || event.button !== 0
         || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -421,6 +433,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
   const saveInFlightRef = useRef(false);
   const locked = phase !== "ready";
   const dirty = JSON.stringify(fields) !== JSON.stringify(savedFields);
+  const ownerGeneration = guard.capture();
 
   useEffect(() => {
     const attempt = readCreatorProfileSaveAttempt(pendingKey, initial.profile_id);
@@ -588,7 +601,8 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
   return <ProfileShell role="creator" title="Creator profile" backHref="/app/creator/desk"
     appearance={appearance} appearanceHref={appearanceHref} recoveryReady={recoveryReady}
     recoverySiteOrigin={recoverySiteOrigin} supportEnabled={supportEnabled} identityName={savedFields.display_name}
-    hasUnsavedChanges={dirty || avatarUploading}>
+    hasUnsavedChanges={dirty || avatarUploading}
+    warnBeforeUnload={phase === "ready" ? () => guard.isCurrent(ownerGeneration) : undefined}>
     <WorkspacePageHeading id="profile-editor-title" className={layout.pageHeading} title="Edit your profile"/>
     <div className={layout.visibilitySummary} role="group" aria-label="Public profile and verification">
       <div className={layout.visibilityItem}>
@@ -760,6 +774,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
   const saveInFlightRef = useRef(false);
   const locked = phase !== "ready";
   const dirty = JSON.stringify(fields) !== JSON.stringify(savedFields);
+  const ownerGeneration = guard.capture();
 
   useEffect(() => {
     const attempt = readBrandProfileSaveAttempt(pendingKey, initial.profile_id);
@@ -917,7 +932,8 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
     recoverySiteOrigin={recoverySiteOrigin} supportEnabled={supportEnabled}
     billingEnabled={billingEnabled}
     teamHref={`/app/brand/team?workspace=${encodeURIComponent(workspaceId)}`} workspaceId={workspaceId}
-    navigationReady={navigationReady} hasUnsavedChanges={dirty || avatarUploading}>
+    navigationReady={navigationReady} hasUnsavedChanges={dirty || avatarUploading}
+    warnBeforeUnload={phase === "ready" ? () => guard.isCurrent(ownerGeneration) : undefined}>
     <Link className={layout.pageBack} href={`/app/brand/desk?workspace=${encodeURIComponent(workspaceId)}`}>
       ← Back to Brand desk
     </Link>
