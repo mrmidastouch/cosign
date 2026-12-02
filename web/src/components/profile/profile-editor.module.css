@@ -40,6 +40,16 @@
   backdrop-filter: blur(18px) saturate(1.2);
 }
 
+/* Keep the editor usable when zoom or landscape leaves little vertical space. */
+@media (max-width: 800px) and (max-height: 400px) {
+  .shell:global(.role-desk) :global(.role-desk__header) { position: static; }
+  .shell:global(.role-desk) :global(.desk-nav) {
+    position: static;
+    transform: none;
+    margin: 0 auto 10px;
+  }
+}
+
 .shell .main {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
