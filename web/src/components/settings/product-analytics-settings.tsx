@@ -182,6 +182,9 @@ function AnalyticsPreferenceEditor({ userId, role, services, authSource }: {
         if (ownerFence.isCurrent(read, expectedUserId)) {
           setMessage("This preference changed on another device. We loaded the latest setting.");
         }
+      } else if (typeof error === "object" && error !== null && "code" in error && error.code === "PGRST202") {
+        setAttempt(null);
+        setMessage("This setting can’t be saved until this environment is updated. Your saved preference has not changed.");
       } else {
         setAttempt(saveAttempt);
         setMessage("We couldn’t confirm this change. Retry to send the same request, or reload the saved setting.");
