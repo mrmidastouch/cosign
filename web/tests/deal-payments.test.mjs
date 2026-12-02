@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   collectStripeTestPaymentIntent, stripeTestPaymentCollectionPreviewEnabled,
   approveDealCompletion, createDealPaymentObligation, getDealPaymentPreflight,
-  listDealPaymentCycles, listDealPaymentCycleWork, markDealCompletion, recordBrandPaymentSubmission,
+  listDealPaymentCycles, listDealPaymentCycleWork, isPaymentCycleReadyForTestCheckout, markDealCompletion, recordBrandPaymentSubmission,
   recordBrandPaymentSubmissionCancellation,
 } from "../src/lib/supabase/deal-payments.ts";
 
@@ -157,6 +157,23 @@ test("installment work must match the entire validated schedule", async () => {
     [rows[0], { ...rows[1], deal_id: obligationId }]]) {
     await assert.rejects(listDealPaymentCycleWork(client(invalid), dealId, cycles), /could not be confirmed/);
   }
+});
+
+test("test checkout requires a verified matching payable cycle and installment work", () => {
+  const cycle = { ...paymentCycles(2)[0], obligation_id: obligationId, cycle_state: "payment_due" };
+  const cycles = [cycle, paymentCycles(2)[1]];
+  const work = [{ work_titles: ["Video"] }, { work_titles: ["Caption"] }];
+  const details = preflight({ obligation_id: obligationId, amount_minor: 100 });
+  assert.equal(isPaymentCycleReadyForTestCheckout(cycles, work, details), true);
+  assert.equal(isPaymentCycleReadyForTestCheckout(null, null, details), false);
+  assert.equal(isPaymentCycleReadyForTestCheckout([], null, details), false);
+  assert.equal(isPaymentCycleReadyForTestCheckout(cycles, null, details), false);
+  assert.equal(isPaymentCycleReadyForTestCheckout(cycles, work, { ...details, amount_minor: 101 }), false);
+  assert.equal(isPaymentCycleReadyForTestCheckout(cycles, work, { ...details, contract_version: 4 }), false);
+  assert.equal(isPaymentCycleReadyForTestCheckout(cycles, work, { ...details, obligation_id: requestId }), false);
+  assert.equal(isPaymentCycleReadyForTestCheckout([{ ...cycle, cycle_state: "paid" }], null, details), false);
+  const single = { ...cycle, installment_count: 1, payment_schedule: "on_completion", due_on: null };
+  assert.equal(isPaymentCycleReadyForTestCheckout([single], null, details), true);
 });
 
 test("preflight reads the authorized server result and validates its shape", async () => {

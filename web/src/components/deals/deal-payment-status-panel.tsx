@@ -9,7 +9,7 @@ import {
   prepareStripeTestPaymentIntent, stripeTestPaymentCollectionPreviewEnabled,
   stripeTestPaymentIntentPreviewEnabled,
   StripeTestPaymentIntentError, type StripeTestPaymentIntentReceipt,
-  listDealPaymentCycles, listDealPaymentCycleWork,
+  listDealPaymentCycles, listDealPaymentCycleWork, isPaymentCycleReadyForTestCheckout,
   type DealPaymentCycle, type DealPaymentCycleWork, type DealPaymentHistoryEvent, type DealPaymentPreflight,
   type StripeTestPaymentCollectionSession,
 } from "@/lib/supabase/deal-payments";
@@ -184,9 +184,12 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
     initialStage ? { dealId, value: initialStage } : null,
   );
   const stage = loadedStage?.dealId === dealId ? loadedStage.value : initialStage ?? null;
-  const [loadedDetails, setDetails] = useState<DealPaymentPreflight | null>(null);
-  const details = loadedDetails?.deal_id === dealId ? loadedDetails : null;
-  const [paymentCycles, setPaymentCycles] = useState<DealPaymentCycle[] | null>(null);
+  const [loadedDetails, setDetails] = useState<{ userId: string; value: DealPaymentPreflight } | null>(null);
+  const details = loadedDetails?.userId === userId && loadedDetails.value.deal_id === dealId
+    ? loadedDetails.value : null;
+  const [loadedPaymentCycles, setPaymentCycles] = useState<{ dealId: string; userId: string; rows: DealPaymentCycle[] } | null>(null);
+  const paymentCycles = loadedPaymentCycles?.dealId === dealId && loadedPaymentCycles.userId === userId
+    ? loadedPaymentCycles.rows : null;
   const [loadedCycleWork, setCycleWork] = useState<{ dealId: string; userId: string; rows: DealPaymentCycleWork[] } | null>(null);
   const cycleWork = loadedCycleWork?.dealId === dealId && loadedCycleWork.userId === userId
     ? loadedCycleWork.rows : null;
@@ -271,8 +274,8 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
       setAccessDenied(false);
       setFailed(false);
       setStage({ dealId, value: nextStage });
-      setDetails(nextDetails);
-      setPaymentCycles(nextCycles);
+      setDetails({ userId, value: nextDetails });
+      setPaymentCycles(nextCycles ? { dealId, userId, rows: nextCycles } : null);
       setCycleWork(schedule.work ? { dealId, userId, rows: schedule.work } : null);
       if (nextCycles && nextCycles.length > 1 && !schedule.work) {
         setStripeTestCollectionSession(null);
@@ -550,22 +553,18 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
   const selectedPaymentCycle = details?.obligation_id
     ? paymentCycles?.find((cycle) => cycle.obligation_id === details.obligation_id)
     : undefined;
-  const cycleCanBePaid = paymentCycles === null
-    ? stage !== "in_progress"
-    : selectedPaymentCycle?.cycle_state === "payment_due";
+  const cycleCanBePaid = isPaymentCycleReadyForTestCheckout(paymentCycles, cycleWork, details);
   const paymentStageCanBePaid = stage === "payment_due" || stage === "payment_in_progress" ||
     (stage === "in_progress" && selectedPaymentCycle?.cycle_state === "payment_due");
 
-  const installmentWorkVerified = !paymentCycles || paymentCycles.length <= 1 || cycleWork !== null;
-
   const canPrepareStripeTestIntent = stripeTestPaymentIntentPreviewEnabled() &&
     !stripeTestPaymentCollectionPreviewEnabled() &&
-    role === "brand" && paymentStageCanBePaid && cycleCanBePaid && installmentWorkVerified &&
+    role === "brand" && paymentStageCanBePaid && cycleCanBePaid &&
     !!details?.obligation_id && details.funding_status === "not_received" &&
     details.submission_status === "not_reported";
 
   const canCollectStripeTestPayment = stripeTestPaymentCollectionPreviewEnabled() &&
-    role === "brand" && paymentStageCanBePaid && cycleCanBePaid && installmentWorkVerified &&
+    role === "brand" && paymentStageCanBePaid && cycleCanBePaid &&
     !!details?.obligation_id && details.funding_status === "not_received" &&
     details.submission_status === "not_reported";
 
@@ -600,7 +599,7 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
       if (!fresh) throw new StripeTestPaymentIntentError("unavailable");
       if (role !== "brand" ||
           !freshStageCanBePaid ||
-          (fresh.nextCycles && fresh.nextCycles.length > 1 && !fresh.nextWork) ||
+          !isPaymentCycleReadyForTestCheckout(fresh.nextCycles, fresh.nextWork, fresh.nextDetails) ||
           fresh.nextDetails.obligation_id !== obligationId ||
           fresh.nextDetails.amount_minor !== amountMinor ||
           fresh.nextDetails.currency_code !== currencyCode ||
@@ -674,7 +673,7 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
       if (!fresh) throw new StripeTestPaymentIntentError("collection_unavailable");
       if (role !== "brand" ||
           !freshStageCanBePaid ||
-          (fresh.nextCycles && fresh.nextCycles.length > 1 && !fresh.nextWork) ||
+          !isPaymentCycleReadyForTestCheckout(fresh.nextCycles, fresh.nextWork, fresh.nextDetails) ||
           fresh.nextDetails.obligation_id !== obligationId ||
           fresh.nextDetails.amount_minor !== amountMinor ||
           fresh.nextDetails.currency_code !== currencyCode ||
@@ -791,8 +790,10 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
   }
   const completionPhase = stage === "in_progress" || stage === completionStage;
   const disputeStage = stage === "brand_dispute";
-  const amount = details && details.amount_minor !== null && details.currency_code !== null
-    ? money(details.amount_minor, details.currency_code) : null;
+  const amount = paymentCycles?.length
+    ? money(paymentCycles[0].contract_total_amount_minor, paymentCycles[0].currency_code)
+    : details && details.amount_minor !== null && details.currency_code !== null
+      ? money(details.amount_minor, details.currency_code) : null;
 
   return <section id={role === "brand" ? "deal-payment" : undefined} className={styles.panel} aria-labelledby={`payment-heading-${dealId}`}>
     <div className={styles.heading}>
@@ -806,10 +807,13 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
     </p>}
     {failed && <p className={styles.error} role="alert">Couldn’t refresh this deal. Try again before making changes.</p>}
     {amount && <p className={styles.amount}>
-      <span>{paymentCycles && paymentCycles.length > 0 ? "Signed contract total" : "Signed flat fee"}</span>
+      <span>{paymentCycles?.length ? "Signed contract total" : details?.obligation_id ? "Current payment amount" : "Signed amount"}</span>
       <strong>{amount}</strong>
     </p>}
     {details && <p className={styles.detail}>{statusCopy(details, stage, role)}</p>}
+    {!loading && details?.obligation_id && !paymentCycles && <p className={styles.notice} role="status">
+      The signed payment schedule could not be verified. Refresh payment details to continue.
+    </p>}
     {paymentCycles && paymentCycles.length > 0 && <div className={styles.cycles}>
       <div className={styles.cycleHeading}>
         <strong>Signed payment schedule</strong>

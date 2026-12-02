@@ -564,6 +564,18 @@ export async function listDealPaymentCycleWork(
   return rows;
 }
 
+/** A payment action needs a verified schedule and, for installments, verified assigned work. */
+export function isPaymentCycleReadyForTestCheckout(
+  cycles: DealPaymentCycle[] | null, work: DealPaymentCycleWork[] | null,
+  details: DealPaymentPreflight | null,
+): boolean {
+  if (!cycles?.length || !details?.obligation_id || (cycles.length > 1 && !work)) return false;
+  const cycle = cycles.find((item) => item.obligation_id === details.obligation_id);
+  return !!cycle && cycle.cycle_state === "payment_due" &&
+    cycle.deal_id === details.deal_id && cycle.contract_version === details.contract_version &&
+    cycle.amount_minor === details.amount_minor && cycle.currency_code === details.currency_code;
+}
+
 function isBrandPaymentObligationSummary(value: unknown): value is BrandPaymentObligationSummary {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const row = value as Partial<BrandPaymentObligationSummary>;
