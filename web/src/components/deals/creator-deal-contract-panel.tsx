@@ -323,7 +323,19 @@ export function CreatorDealContractPanel({
     || status.contract_state === "completed_archive" || status.contract_state === "withdrawn_pre_start"
     || status.can_start
     || (stage === "signed_pre_start" && !status.lifecycle_enabled));
-  if (!visible && !failure && !(loading && (busy || stage === "signed_pre_start"))) return null;
+  if (!visible && !failure && !(loading && (busy || stage === "signed_pre_start"))) {
+    return <section className={styles.panel} aria-labelledby="deal-contract-heading">
+      <div className={styles.heading}>
+        <div><p className={styles.eyebrow}>Agreement</p><h2 id="deal-contract-heading">Contract</h2></div>
+        <button type="button" className={styles.refresh} onClick={() => void refresh()}
+          disabled={loading} aria-label="Refresh contract status">Refresh</button>
+      </div>
+      <p className={styles.notice} role="status">{loading ? "Loading agreement status…"
+        : status?.contract_state === "draft_generated" || status?.contract_state === "brand_review"
+          ? "The Brand is preparing the agreement. You can review it when it is sent."
+          : "Agreement details are not available yet."}</p>
+    </section>;
+  }
 
   return <section className={styles.panel} aria-labelledby="deal-contract-heading">
     <div className={styles.heading}>

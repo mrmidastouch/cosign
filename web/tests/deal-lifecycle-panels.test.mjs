@@ -9,7 +9,7 @@ const payment = read("../src/components/deals/deal-payment-status-panel.tsx");
 const paymentCss = read("../src/components/deals/deal-payment-status-panel.module.css");
 
 test("contract status failures remain visible with a retry path", () => {
-  assert.match(contract, /if \(!visible && !failure && !\(loading && \(busy \|\| stage === "signed_pre_start"\)\)\) return null/);
+  assert.match(contract, /The Brand is preparing the agreement\. You can review it when it is sent\./);
   assert.match(contract, /aria-label="Refresh contract status"/);
   assert.match(contract, /setFailure\(confirmedMessage \?\? "Contract status is unavailable\."\)/);
 });

@@ -746,7 +746,12 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
   }
 
   if (stage === null || !actionableStages.has(stage)) {
-    if (!loading && !failed) return null;
+    if (!loading && !failed) return role === "creator"
+      ? <section className={styles.panel} aria-label="Deal payment status">
+        <div className={styles.heading}><div><p className={styles.eyebrow}>Deal payment</p><h2>Payment</h2></div></div>
+        <p className={styles.detail}>Payment details will appear when they are available.</p>
+      </section>
+      : null;
     return <section className={styles.panel} aria-label="Deal payment status">
       <div className={styles.heading}>
         <div><p className={styles.eyebrow}>Deal payment</p><h2>Payment</h2></div>
