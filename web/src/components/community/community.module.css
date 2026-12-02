@@ -318,6 +318,7 @@
 .theme:global(.community-page) :global(.friend-chat) {
   height: min(760px, max(420px, calc(100svh - 220px)));
   min-height: 420px;
+  grid-template-columns: minmax(0, 1fr);
   border-color: var(--community-divider);
   border-radius: 14px;
   background: var(--community-chat-surface);
@@ -419,6 +420,7 @@
   cursor: pointer;
 }
 .theme:global(.community-page) :global(.friend-chat__bottom textarea) {
+  min-width: 0;
   min-height: 58px;
   border-color: var(--community-control-border);
   border-radius: 14px;
