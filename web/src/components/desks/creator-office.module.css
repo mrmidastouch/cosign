@@ -525,6 +525,11 @@
   :global(.creator-office.role-desk--creator) .officeLinks > .creator-office__training-locked { min-height: 62px; }
 }
 
+@media (max-width: 420px) {
+  :global(.creator-office.role-desk--creator) .officeIdentity.officeIdentityNoAvatar { grid-template-columns: minmax(0, 1fr); }
+  :global(.creator-office.role-desk--creator) .officeIdentityNoAvatar .officeTextLink { grid-column: 1; grid-row: 2; }
+}
+
 @media (min-width: 1024px) {
   :global(.creator-office.role-desk--creator) :global(main.role-desk__main).officeMain .officePageHeading {
     grid-column: 1 / -1;
