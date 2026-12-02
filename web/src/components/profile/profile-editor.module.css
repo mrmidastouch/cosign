@@ -138,6 +138,13 @@
   }
 }
 
+@media (min-width: 801px) and (max-width: 1050px) {
+  .shell:global(.role-desk--creator) .identity,
+  .shell:global(.role-desk--creator) .details {
+    grid-column: 1 / -1;
+  }
+}
+
 .chooser {
   width: min(calc(100% - 36px), 660px);
   margin: clamp(36px, 8vw, 92px) auto;
