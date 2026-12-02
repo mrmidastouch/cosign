@@ -81,6 +81,13 @@ type AccountsDatabase = Omit<Database, "public"> & {
         };
         Returns: number;
       };
+      set_my_creator_featured_accounts_web: {
+        Args: {
+          p_profile_id: string; p_expected_revision: number; p_request_id: string;
+          p_connection_ids: string[];
+        };
+        Returns: number;
+      };
       list_public_creator_featured_accounts: {
         Args: { p_handle: string };
         Returns: Array<Pick<MyAccountsRow,
@@ -153,9 +160,9 @@ function parseAccountsSnapshot(data: unknown): CreatorProfileAccounts {
   return { profile_revision: revision as number, connections };
 }
 
-function mapOperation(code: string | undefined): AccountSettingsOperation {
+function mapOperation(code: string | undefined, message?: string): AccountSettingsOperation {
   if (code === "22023") return "invalid";
-  if (code === "40001") return "conflict";
+  if (code === "40001" || (code === "P0001" && message === "profile_changed")) return "conflict";
   if (code === "42501") return "unavailable";
   return "retryable";
 }
@@ -181,13 +188,14 @@ export async function saveMyFeaturedCreatorAccounts(
       || new Set(attempt.connectionIds).size !== attempt.connectionIds.length) {
     throw new CreatorProfileAccountsError("invalid");
   }
-  const { data, error } = await accountsClient(client).rpc("set_my_creator_featured_accounts", {
+  // Do not fall back to the legacy RPC: stale revisions can retry indefinitely.
+  const { data, error } = await accountsClient(client).rpc("set_my_creator_featured_accounts_web", {
     p_profile_id: attempt.profileId,
     p_expected_revision: attempt.expectedRevision,
     p_request_id: attempt.requestId,
     p_connection_ids: [...attempt.connectionIds].sort(),
   });
-  if (error) throw new CreatorProfileAccountsError(mapOperation(error.code));
+  if (error) throw new CreatorProfileAccountsError(mapOperation(error.code, error.message));
   if (!Number.isSafeInteger(data) || data < attempt.expectedRevision) {
     throw new CreatorProfileAccountsError("retryable");
   }

@@ -69,7 +69,7 @@ test("featured-account save pins the revision, request ID, and canonical selecti
   });
   assert.equal(revision, 8);
   assert.deepEqual(client.calls, [{
-    name: "set_my_creator_featured_accounts",
+    name: "set_my_creator_featured_accounts_web",
     args: {
       p_profile_id: profileId, p_expected_revision: 7,
       p_request_id: requestId, p_connection_ids: [connectionA, connectionB],
@@ -77,11 +77,20 @@ test("featured-account save pins the revision, request ID, and canonical selecti
   }]);
 });
 
-test("stale featured-account edits surface a reload conflict", async () => {
-  const client = fakeClient({ data: null, error: { code: "40001" } });
-  await assert.rejects(saveMyFeaturedCreatorAccounts(client, {
-    profileId, expectedRevision: 2, requestId, connectionIds: [connectionA],
-  }), (error) => error instanceof CreatorProfileAccountsError && error.operation === "conflict");
+test("stale featured-account edits surface only the named reload conflict", async () => {
+  for (const failure of [{ code: "40001" }, { code: "P0001", message: "profile_changed" }]) {
+    const client = fakeClient({ data: null, error: failure });
+    await assert.rejects(saveMyFeaturedCreatorAccounts(client, {
+      profileId, expectedRevision: 2, requestId, connectionIds: [connectionA],
+    }), (error) => error instanceof CreatorProfileAccountsError && error.operation === "conflict");
+  }
+  for (const failure of [{ code: "P0001", message: "other" }, { code: "PGRST202" }]) {
+    const client = fakeClient({ data: null, error: failure });
+    await assert.rejects(saveMyFeaturedCreatorAccounts(client, {
+      profileId, expectedRevision: 2, requestId, connectionIds: [connectionA],
+    }), (error) => error instanceof CreatorProfileAccountsError && error.operation === "retryable");
+    assert.deepEqual(client.calls.map(({ name }) => name), ["set_my_creator_featured_accounts_web"]);
+  }
 });
 
 test("only active provider-verified account states can be newly featured", () => {
