@@ -264,8 +264,8 @@ a.workItem:hover { background: color-mix(in srgb, var(--desk-active-surface) 54%
 
 @media (max-width: 520px) {
   .nextAction { margin-top: 16px; }
-  .nextAction { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 10px; padding: 17px; }
-  .nextLink { justify-self: start; }
+  .nextAction { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 17px; }
+  .creatorRoot:global(.role-desk--creator.creator-desk-view) .nextAction { min-height: max-content; }
   .nextCopy h2 { font-size: 17px; }
   .nextCopy > p:last-child { font-size: 12px; }
   .workSection { gap: 25px; }

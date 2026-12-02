@@ -262,7 +262,7 @@ export function NotificationPreferencesSettings({ role, expectedUserId }: {
           <button type="button" role="switch" aria-checked={emailEnabled}
             aria-label="Email updates" disabled={editingDisabled}
             className={emailEnabled ? "notification-preferences__switch is-on" : "notification-preferences__switch"}
-            onClick={() => setEmailEnabled((value) => !value)}>
+            onClick={() => { setMessage(null); setEmailEnabled((value) => !value); }}>
             <span aria-hidden="true"/>
           </button>
         </div>
@@ -280,7 +280,7 @@ export function NotificationPreferencesSettings({ role, expectedUserId }: {
           <button type="button" role="switch" aria-checked={pushEnabled}
             aria-label="Push alerts" disabled={editingDisabled}
             className={pushEnabled ? "notification-preferences__switch is-on" : "notification-preferences__switch"}
-            onClick={() => setPushEnabled((value) => !value)}>
+            onClick={() => { setMessage(null); setPushEnabled((value) => !value); }}>
             <span aria-hidden="true"/>
           </button>
         </div>
@@ -306,9 +306,10 @@ export function NotificationPreferencesSettings({ role, expectedUserId }: {
                 aria-label={`${title} notifications`}
                 disabled={editingDisabled}
                 className={categories[key] ? "notification-preferences__switch is-on" : "notification-preferences__switch"}
-                onClick={() => setCategories((current) => ({
-                  ...current, [key]: !current[key],
-                }))}>
+                onClick={() => {
+                  setMessage(null);
+                  setCategories((current) => ({ ...current, [key]: !current[key] }));
+                }}>
                 <span aria-hidden="true"/>
               </button>
             </li>
