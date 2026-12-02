@@ -489,10 +489,15 @@ export function CreatorYouTubePerformanceSection({
 
 function YouTubeVideoResults({ videos }: { videos: CreatorYouTubePerformanceAccount["videos"] }) {
   const [visibleCount, setVisibleCount] = useState(12);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const shown = Math.min(visibleCount, videos.length);
+  function reveal(count: number) {
+    if (count >= videos.length) headingRef.current?.focus();
+    setVisibleCount(count);
+  }
   return <div className={styles.videoList}>
     <div className={styles.videoListHeading}>
-      <h3>Video results</h3><span aria-live="polite">Showing {shown} of {videos.length}</span>
+      <h3 ref={headingRef} tabIndex={-1}>Video results</h3><span aria-live="polite">Showing {shown} of {videos.length}</span>
     </div>
     {videos.length === 200 && <p className={styles.empty}>This report includes up to 200 videos.</p>}
     {videos.slice(0, shown).map((video) => <a className={styles.videoRow}
@@ -502,10 +507,16 @@ function YouTubeVideoResults({ videos }: { videos: CreatorYouTubePerformanceAcco
       <span className={styles.videoMetrics}>{wholeNumber.format(video.view_count)} views · {wholeNumber.format(video.like_count)} net likes</span>
       <span aria-hidden="true">↗</span>
     </a>)}
-    {shown < videos.length && <button className={styles.secondary} type="button"
-      onClick={() => setVisibleCount((count) => Math.min(count + 12, videos.length))}>
-      Show more videos
-    </button>}
+    {shown < videos.length && <div className={styles.videoListActions}>
+      <button className={styles.secondary} type="button"
+        onClick={() => reveal(Math.min(shown + 12, videos.length))}>
+        Show more videos
+      </button>
+      {videos.length - shown > 12 && <button className={styles.secondary} type="button"
+        onClick={() => reveal(videos.length)}>
+        Show all {videos.length} videos
+      </button>}
+    </div>}
   </div>;
 }
 
