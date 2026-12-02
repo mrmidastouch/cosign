@@ -4221,6 +4221,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
   .role-desk.role-desk--creator .desk-nav,
   .role-desk.role-desk--brand .desk-nav {
     position: static;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     transform: none;
     margin: 0 auto 10px;
   }
