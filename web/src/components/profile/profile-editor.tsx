@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
+import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { SignOutControl } from "@/components/auth/sign-out-control";
 import { BrandBillingTrigger } from "@/components/brand/brand-billing";
 import { PasswordRecoveryControl } from "@/components/profile/password-recovery-control";
@@ -106,7 +106,7 @@ function focusFirstProfileIssue() {
 
 function ProfileShell({ role, title, backHref, appearance = "system", appearanceHref,
   recoveryReady = false, recoverySiteOrigin = null, supportEnabled = false, billingEnabled = false,
-  teamHref, workspaceId, navigationReady, identityName, children }: {
+  teamHref, workspaceId, navigationReady, identityName, hasUnsavedChanges = false, children }: {
   role: "creator" | "brand";
   title: string;
   backHref: string;
@@ -120,9 +120,27 @@ function ProfileShell({ role, title, backHref, appearance = "system", appearance
   workspaceId?: string;
   navigationReady?: Record<string, boolean>;
   identityName?: string;
+  hasUnsavedChanges?: boolean;
   children: ReactNode;
 }) {
-  return <div className={`role-desk role-desk--${role} role-desk--${appearance} profile-editor-page profile-editor-page--${appearance} ${layout.shell}`}>
+  function confirmNavigation(event: MouseEvent<HTMLDivElement>) {
+    if (!hasUnsavedChanges || event.defaultPrevented || event.button !== 0
+        || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest("a[href]");
+    if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download")
+        || (link.target && link.target !== "_self")) return;
+    const destination = new URL(link.href, window.location.href);
+    if (destination.origin !== window.location.origin) return;
+    if (destination.pathname === window.location.pathname
+        && destination.search === window.location.search) return;
+    if (!window.confirm("Leave this page? Your unsaved profile changes will be lost.")) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  return <div onClickCapture={confirmNavigation} className={`role-desk role-desk--${role} role-desk--${appearance} profile-editor-page profile-editor-page--${appearance} ${layout.shell}`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark-aligned.png" alt="Cosign"/></Link>
       <span className="role-desk__role">{title}</span>
@@ -569,7 +587,8 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
 
   return <ProfileShell role="creator" title="Creator profile" backHref="/app/creator/desk"
     appearance={appearance} appearanceHref={appearanceHref} recoveryReady={recoveryReady}
-    recoverySiteOrigin={recoverySiteOrigin} supportEnabled={supportEnabled} identityName={savedFields.display_name}>
+    recoverySiteOrigin={recoverySiteOrigin} supportEnabled={supportEnabled} identityName={savedFields.display_name}
+    hasUnsavedChanges={dirty || avatarUploading}>
     <WorkspacePageHeading id="profile-editor-title" className={layout.pageHeading} title="Edit your profile"/>
     <div className={layout.visibilitySummary} role="group" aria-label="Public profile and verification">
       <div className={layout.visibilityItem}>
@@ -898,7 +917,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
     recoverySiteOrigin={recoverySiteOrigin} supportEnabled={supportEnabled}
     billingEnabled={billingEnabled}
     teamHref={`/app/brand/team?workspace=${encodeURIComponent(workspaceId)}`} workspaceId={workspaceId}
-    navigationReady={navigationReady}>
+    navigationReady={navigationReady} hasUnsavedChanges={dirty || avatarUploading}>
     <Link className={layout.pageBack} href={`/app/brand/desk?workspace=${encodeURIComponent(workspaceId)}`}>
       ← Back to Brand desk
     </Link>

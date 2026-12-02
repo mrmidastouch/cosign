@@ -391,6 +391,7 @@
   .theme :global(.notification-feed__header .notification-feed__preferences) { padding-inline: 10px; font-size: 11px; }
   .theme :global(.notification-feed__main) { padding: 20px 18px 82px; }
   .theme :global(.notification-feed__row) { align-items: flex-start; gap: 10px; padding: 14px 12px; }
+  .theme :global(.notification-feed__item:not(.has-unread) .notification-feed__dot) { display: none; }
   .theme :global(.notification-feed__body strong) { font-size: 14px; }
   .theme :global(.notification-feed__body > span) { font-size: 12px; }
   .theme:global(.notification-feed--workspace) :global(.notification-feed__header-inner) {
