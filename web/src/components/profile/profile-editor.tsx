@@ -670,6 +670,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
     <form className={`profile-editor__form ${layout.form}`} aria-busy={phase === "saving" || avatarUploading}
       onSubmit={(event) => { void submit(event); }}>
       {reviewStaleDraft && <StaleDraftReview current={savedFields} draft={fields} role="creator"
+        currentAvatarUrl={initialAvatarUrl} draftAvatarUrl={avatarUrl}
         onApply={(next) => {
           setFields(next);
           setReviewStaleDraft(false);
@@ -1051,6 +1052,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
     <form className={`profile-editor__form ${layout.form}`} aria-busy={phase === "saving" || avatarUploading}
       onSubmit={(event) => { void submit(event); }}>
       {reviewStaleDraft && <StaleDraftReview current={savedFields} draft={fields} role="brand"
+        currentAvatarUrl={initialAvatarUrl} draftAvatarUrl={avatarUrl}
         onApply={(next) => {
           setFields(next);
           setReviewStaleDraft(false);
@@ -1141,8 +1143,8 @@ const staleFieldLabels: Record<string, string> = {
   partnership_goal: "Partnership goal",
 };
 
-function StaleDraftReview<T extends CreatorFields | BrandFields>({ current, draft, role, onApply }: {
-  current: T; draft: T; role: "creator" | "brand"; onApply: (next: T) => void;
+function StaleDraftReview<T extends CreatorFields | BrandFields>({ current, draft, role, currentAvatarUrl, draftAvatarUrl, onApply }: {
+  current: T; draft: T; role: "creator" | "brand"; currentAvatarUrl: string | null; draftAvatarUrl: string | null; onApply: (next: T) => void;
 }) {
   const [choices, setChoices] = useState<Record<string, "current" | "draft">>({});
   const keys = profileDraftDifferences(current, draft, role);
@@ -1159,7 +1161,11 @@ function StaleDraftReview<T extends CreatorFields | BrandFields>({ current, draf
         <input type="radio" name={`draft-choice-${key}`} checked={choices[key] === choice}
           onChange={() => setChoices((previous) => ({ ...previous, [key]: choice }))}/>
         <span><strong>{choice === "current" ? "Current profile" : "Your restored edit"}</strong>
-          <span>{key === "avatar_path" ? ((choice === "current" ? current : draft).avatar_path ? "Photo selected" : "No photo") : describe((choice === "current" ? current : draft)[key as keyof T])}</span></span>
+          {key === "avatar_path" ? (() => {
+            const path = (choice === "current" ? current : draft).avatar_path;
+            const url = choice === "current" ? currentAvatarUrl : draftAvatarUrl;
+            return <DraftPhotoPreview key={url ?? path ?? "empty"} path={path} url={url}/>;
+          })() : <span>{describe((choice === "current" ? current : draft)[key as keyof T])}</span>}</span>
       </label>)}
     </fieldset>)}
     <button type="button" className="profile-editor__secondary" disabled={keys.some((key) => !choices[key])}
@@ -1167,6 +1173,13 @@ function StaleDraftReview<T extends CreatorFields | BrandFields>({ current, draf
         onApply(applyProfileDraftChoices(current, draft, keys, choices));
       }}>Continue with these choices</button>
   </section>;
+}
+
+function DraftPhotoPreview({ path, url }: { path: string | null; url: string | null }) {
+  const [failed, setFailed] = useState(false);
+  if (!path) return <span>No photo</span>;
+  if (!url || failed) return <span>Photo preview unavailable</span>;
+  return <img className={layout.draftPhoto} src={url} alt="" onError={() => setFailed(true)}/>;
 }
 
 function CopyProfileLink({ href }: { href: string }) {

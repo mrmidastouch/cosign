@@ -1030,3 +1030,4 @@
 .draftChoice input { flex: none; margin-top: 4px; }
 .draftChoice label > span { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
 .draftChoice label > span > span { color: var(--editor-muted); white-space: pre-wrap; }
+.draftPhoto { width: 80px; height: 80px; object-fit: cover; border: 1px solid var(--editor-border); border-radius: 10px; }
