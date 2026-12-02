@@ -594,6 +594,7 @@
 
 .saveArea :global(.profile-editor__save) {
   grid-column: 2;
+  grid-row: 1;
   width: auto;
   min-width: 190px;
   padding-inline: 24px;
@@ -617,7 +618,7 @@
 
 .publicActions {
   grid-column: 1;
-  grid-row: 2;
+  grid-row: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
