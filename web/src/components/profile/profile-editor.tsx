@@ -423,6 +423,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
   const [fields, setFields] = useState(() => toCreatorFields(initial));
   const [savedFields, setSavedFields] = useState(() => toCreatorFields(initial));
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl);
+  const avatarPreviewGeneration = useRef(0);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [revision, setRevision] = useState(initial.profile_revision);
   const [phase, setPhase] = useState<SavePhase>("ready");
@@ -450,8 +451,9 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
     if (attempt.avatar_path !== initial.avatar_path) {
       setAvatarUrl(null);
       const generation = guard.capture();
+      const previewGeneration = ++avatarPreviewGeneration.current;
       restoreProfileImage(attempt.avatar_path, `public-profile-media/${initial.profile_id}/`, ownerClient, (url) => {
-        if (guard.isCurrent(generation) && pendingRef.current?.requestId === attempt.requestId) setAvatarUrl(url);
+        if (guard.isCurrent(generation) && avatarPreviewGeneration.current === previewGeneration && pendingRef.current?.requestId === attempt.requestId) setAvatarUrl(url);
       });
     }
     setPhase("uncertain");
@@ -468,8 +470,9 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
           if (draft.fields.avatar_path !== initial.avatar_path) {
             setAvatarUrl(null);
             const generation = guard.capture();
+            const previewGeneration = ++avatarPreviewGeneration.current;
             restoreProfileImage(draft.fields.avatar_path, `public-profile-media/${initial.profile_id}/`, ownerClient, (url) => {
-              if (guard.isCurrent(generation)) setAvatarUrl(url);
+              if (guard.isCurrent(generation) && avatarPreviewGeneration.current === previewGeneration) setAvatarUrl(url);
             });
           }
           if (draft.revision !== initial.profile_revision) {
@@ -568,6 +571,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
         return;
       }
       setRevision(current.profile_revision);
+      avatarPreviewGeneration.current++;
       setAvatarUrl(currentAvatarUrl);
       const saved = toCreatorFields(current);
       setFields(saved);
@@ -676,11 +680,12 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
           setReviewStaleDraft(false);
           setPhase("ready");
           setFeedback({ kind: "status", text: "Review your choices, then save when ready." });
+          const previewGeneration = ++avatarPreviewGeneration.current;
           setAvatarUrl(next.avatar_path === initial.avatar_path ? initialAvatarUrl : null);
           if (next.avatar_path && next.avatar_path !== initial.avatar_path) {
             const generation = guard.capture();
             restoreProfileImage(next.avatar_path, `public-profile-media/${initial.profile_id}/`, ownerClient, (url) => {
-              if (guard.isCurrent(generation)) setAvatarUrl(url);
+              if (guard.isCurrent(generation) && avatarPreviewGeneration.current === previewGeneration) setAvatarUrl(url);
             });
           }
         }}/>}
@@ -689,7 +694,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
         <AvatarField profileId={fields.profile_id} kind="creator" path={fields.avatar_path}
           ownerClient={ownerClient} guard={guard}
           previewUrl={avatarUrl} required={false} busy={locked}
-          onChange={(path, preview) => { set("avatar_path", path || null); setAvatarUrl(preview || null); }}
+          onChange={(path, preview) => { avatarPreviewGeneration.current++; set("avatar_path", path || null); setAvatarUrl(preview || null); }}
           onUploadingChange={handleAvatarUploading}/>
         <Field label="Display name" htmlFor="creator-profile-name" issue={issues.displayName}>
           <input id="creator-profile-name" value={fields.display_name} disabled={locked} autoComplete="name"
@@ -824,6 +829,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
   const [fields, setFields] = useState(() => toBrandFields(initial));
   const [savedFields, setSavedFields] = useState(() => toBrandFields(initial));
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl);
+  const avatarPreviewGeneration = useRef(0);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [revision, setRevision] = useState(initial.profile_revision);
   const [phase, setPhase] = useState<SavePhase>("ready");
@@ -852,8 +858,9 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
     if (attempt.avatar_path !== initial.avatar_path) {
       setAvatarUrl(null);
       const generation = guard.capture();
+      const previewGeneration = ++avatarPreviewGeneration.current;
       restoreProfileImage(attempt.avatar_path, `brand-public-media/${initial.profile_id}/`, ownerClient, (url) => {
-        if (guard.isCurrent(generation) && pendingRef.current?.requestId === attempt.requestId) setAvatarUrl(url);
+        if (guard.isCurrent(generation) && avatarPreviewGeneration.current === previewGeneration && pendingRef.current?.requestId === attempt.requestId) setAvatarUrl(url);
       });
     }
     setPhase("uncertain");
@@ -870,8 +877,9 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
           if (draft.fields.avatar_path !== initial.avatar_path) {
             setAvatarUrl(null);
             const generation = guard.capture();
+            const previewGeneration = ++avatarPreviewGeneration.current;
             restoreProfileImage(draft.fields.avatar_path, `brand-public-media/${initial.profile_id}/`, ownerClient, (url) => {
-              if (guard.isCurrent(generation)) setAvatarUrl(url);
+              if (guard.isCurrent(generation) && avatarPreviewGeneration.current === previewGeneration) setAvatarUrl(url);
             });
           }
           if (draft.revision !== initial.profile_revision) {
@@ -960,6 +968,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
         return;
       }
       setRevision(current.profile_revision);
+      avatarPreviewGeneration.current++;
       setAvatarUrl(currentAvatarUrl);
       setContact({ contact_email: current.contact_email, work_email_verified: current.work_email_verified });
       const saved = toBrandFields(current);
@@ -1058,11 +1067,12 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
           setReviewStaleDraft(false);
           setPhase("ready");
           setFeedback({ kind: "status", text: "Review your choices, then save when ready." });
+          const previewGeneration = ++avatarPreviewGeneration.current;
           setAvatarUrl(next.avatar_path === initial.avatar_path ? initialAvatarUrl : null);
           if (next.avatar_path && next.avatar_path !== initial.avatar_path) {
             const generation = guard.capture();
             restoreProfileImage(next.avatar_path, `brand-public-media/${initial.profile_id}/`, ownerClient, (url) => {
-              if (guard.isCurrent(generation)) setAvatarUrl(url);
+              if (guard.isCurrent(generation) && avatarPreviewGeneration.current === previewGeneration) setAvatarUrl(url);
             });
           }
         }}/>}
@@ -1073,7 +1083,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
             <AvatarField profileId={fields.profile_id} kind="brand" path={fields.avatar_path}
               ownerClient={ownerClient} guard={guard}
               previewUrl={avatarUrl} required busy={locked}
-              onChange={(path, preview) => { set("avatar_path", path); setAvatarUrl(preview); }}
+              onChange={(path, preview) => { avatarPreviewGeneration.current++; set("avatar_path", path); setAvatarUrl(preview); }}
               onUploadingChange={handleAvatarUploading}/>
             <Field label="Company name" htmlFor="brand-profile-name" issue={issues.displayName}>
               <input id="brand-profile-name" value={fields.display_name} disabled={locked} autoComplete="organization"
