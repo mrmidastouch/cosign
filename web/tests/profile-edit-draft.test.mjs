@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { profileDraftKey, readProfileDraft, writeProfileDraft, clearProfileDraft } from '../src/lib/profile-edit-draft.ts';
+import { profileDraftKey, readProfileDraft, writeProfileDraft, clearProfileDraft, profileDraftDifferences, applyProfileDraftChoices } from '../src/lib/profile-edit-draft.ts';
 
 function memoryStorage() {
   const entries = new Map();
@@ -27,4 +27,16 @@ test('malformed or oversized storage cannot become an editable draft', () => {
     assert.equal(readProfileDraft(store, key, profile), null);
   }
   assert.equal(readProfileDraft({ getItem() { throw Error('denied'); } }, key, profile), null);
+});
+
+
+test('stale choices retain current fields until each difference is resolved', () => {
+  const current = { ...profile, bio: 'newer server edit', handle: 'new-handle' };
+  const draft = { ...profile, bio: 'unsaved edit', niches: ['Art'] };
+  const keys = profileDraftDifferences(current, draft, 'creator');
+  assert.deepEqual(keys, ['handle', 'bio', 'niches']);
+  assert.throws(() => applyProfileDraftChoices(current, draft, keys, { bio: 'draft' }));
+  assert.deepEqual(applyProfileDraftChoices(current, draft, keys, { handle: 'current', bio: 'draft', niches: 'draft' }),
+    { ...current, bio: 'unsaved edit', niches: ['Art'] });
+  assert.deepEqual(profileDraftDifferences({ ...current, about: 'x' }, { ...draft, about: 'x' }, 'brand'), ['handle', 'niches']);
 });

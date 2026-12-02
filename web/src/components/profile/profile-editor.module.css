@@ -1021,3 +1021,12 @@
   background: var(--editor-surface);
   color: var(--editor-ink);
 }
+
+.draftReview { display: grid; gap: 16px; }
+.draftReview > p { margin: 0; color: var(--editor-muted); line-height: 1.5; }
+.draftChoice { min-width: 0; display: grid; gap: 10px; margin: 0; padding: 14px; border: 1px solid var(--editor-border); border-radius: 12px; }
+.draftChoice legend { padding: 0 5px; color: var(--editor-ink); font-weight: 700; }
+.draftChoice label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.draftChoice input { flex: none; margin-top: 4px; }
+.draftChoice label > span { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.draftChoice label > span > span { color: var(--editor-muted); white-space: pre-wrap; }

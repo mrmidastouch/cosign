@@ -43,3 +43,18 @@ export function writeProfileDraft<T>(storage: Storage, key: string, revision: nu
 export function clearProfileDraft(storage: Storage, key: string): void {
   try { storage.removeItem(key); } catch { /* Storage may be unavailable. */ }
 }
+
+export function profileDraftDifferences<T extends object>(current: T, draft: T, role: "creator" | "brand"): Array<keyof T & string> {
+  return (Object.keys(draft) as Array<keyof T & string>).filter((key) => key !== "profile_id"
+    && !(role === "brand" && key === "bio") && JSON.stringify(draft[key]) !== JSON.stringify(current[key]));
+}
+
+export function applyProfileDraftChoices<T extends object>(current: T, draft: T,
+  keys: Array<keyof T & string>, choices: Record<string, "current" | "draft">): T {
+  if (keys.some((key) => choices[key] !== "current" && choices[key] !== "draft")) {
+    throw new Error("Choose a value for each difference.");
+  }
+  const next = { ...current };
+  for (const key of keys) if (choices[key] === "draft") next[key] = draft[key];
+  return next;
+}

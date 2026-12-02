@@ -14,7 +14,7 @@ import {
   readCreatorProfileSaveAttempt, storeProfileSaveAttempt, type ProfileSaveAttempt,
 } from "@/lib/profile-save-attempt";
 import { captureOwnerAccessToken, createOwnerAccessClient } from "@/lib/supabase/owner-access";
-import { profileDraftKey, readProfileDraft, writeProfileDraft, clearProfileDraft } from "@/lib/profile-edit-draft";
+import { profileDraftKey, readProfileDraft, writeProfileDraft, clearProfileDraft, profileDraftDifferences, applyProfileDraftChoices } from "@/lib/profile-edit-draft";
 import { CREATOR_NICHES, CREATIVE_SIGNATURE_TRAITS, creatorChoiceOptions, sameCreatorChoice } from "@/lib/creator-profile-options";
 import { validateCreatorStep, validateIdentity } from "@/lib/onboarding-validation";
 import {
@@ -435,6 +435,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
   const pendingKey = profileSaveStorageKey(expectedUserId, initial.profile_id);
   const draftKey = profileDraftKey(pendingKey);
   const [draftLoaded, setDraftLoaded] = useState(false);
+  const [reviewStaleDraft, setReviewStaleDraft] = useState(false);
   const pendingRef = useRef<ProfileSaveAttempt<CreatorProfileSave> | null>(null);
   const saveInFlightRef = useRef(false);
   const locked = phase !== "ready";
@@ -473,7 +474,8 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
           }
           if (draft.revision !== initial.profile_revision) {
             setPhase("conflict");
-            setFeedback({ kind: "error", text: "Your restored edit is based on an older profile. Review it before reloading the latest profile." });
+            setReviewStaleDraft(true);
+            setFeedback({ kind: "error", text: "Your restored edit is based on an older profile. Compare the differences before continuing." });
           } else {
             setFeedback({ kind: "status", text: "Your unsaved profile changes were restored." });
           }
@@ -667,6 +669,20 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
     </div>
     <form className={`profile-editor__form ${layout.form}`} aria-busy={phase === "saving" || avatarUploading}
       onSubmit={(event) => { void submit(event); }}>
+      {reviewStaleDraft && <StaleDraftReview current={savedFields} draft={fields} role="creator"
+        onApply={(next) => {
+          setFields(next);
+          setReviewStaleDraft(false);
+          setPhase("ready");
+          setFeedback({ kind: "status", text: "Review your choices, then save when ready." });
+          setAvatarUrl(next.avatar_path === initial.avatar_path ? initialAvatarUrl : null);
+          if (next.avatar_path && next.avatar_path !== initial.avatar_path) {
+            const generation = guard.capture();
+            restoreProfileImage(next.avatar_path, `public-profile-media/${initial.profile_id}/`, ownerClient, (url) => {
+              if (guard.isCurrent(generation)) setAvatarUrl(url);
+            });
+          }
+        }}/>}
       <section className={`profile-editor__section ${layout.identity}`} aria-labelledby="creator-identity-heading">
         <h2 id="creator-identity-heading">Identity</h2>
         <AvatarField profileId={fields.profile_id} kind="creator" path={fields.avatar_path}
@@ -820,6 +836,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
   const pendingKey = profileSaveStorageKey(expectedUserId, initial.profile_id, workspaceId);
   const draftKey = profileDraftKey(pendingKey);
   const [draftLoaded, setDraftLoaded] = useState(false);
+  const [reviewStaleDraft, setReviewStaleDraft] = useState(false);
   const pendingRef = useRef<ProfileSaveAttempt<BrandProfileSave> | null>(null);
   const saveInFlightRef = useRef(false);
   const locked = phase !== "ready";
@@ -858,7 +875,8 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
           }
           if (draft.revision !== initial.profile_revision) {
             setPhase("conflict");
-            setFeedback({ kind: "error", text: "Your restored edit is based on an older profile. Review it before reloading the latest profile." });
+            setReviewStaleDraft(true);
+            setFeedback({ kind: "error", text: "Your restored edit is based on an older profile. Compare the differences before continuing." });
           } else {
             setFeedback({ kind: "status", text: "Your unsaved profile changes were restored." });
           }
@@ -1032,6 +1050,20 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
     <WorkspacePageHeading id="profile-editor-title" title="Edit company profile"/>
     <form className={`profile-editor__form ${layout.form}`} aria-busy={phase === "saving" || avatarUploading}
       onSubmit={(event) => { void submit(event); }}>
+      {reviewStaleDraft && <StaleDraftReview current={savedFields} draft={fields} role="brand"
+        onApply={(next) => {
+          setFields(next);
+          setReviewStaleDraft(false);
+          setPhase("ready");
+          setFeedback({ kind: "status", text: "Review your choices, then save when ready." });
+          setAvatarUrl(next.avatar_path === initial.avatar_path ? initialAvatarUrl : null);
+          if (next.avatar_path && next.avatar_path !== initial.avatar_path) {
+            const generation = guard.capture();
+            restoreProfileImage(next.avatar_path, `brand-public-media/${initial.profile_id}/`, ownerClient, (url) => {
+              if (guard.isCurrent(generation)) setAvatarUrl(url);
+            });
+          }
+        }}/>}
       <section className={`profile-editor__section ${layout.wide}`} aria-labelledby="brand-identity-heading">
         <h2 id="brand-identity-heading">Company identity</h2>
         <div className={layout.brandIdentityGrid}>
@@ -1099,6 +1131,42 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
         onReload={() => { discardDraft(); window.location.reload(); }}/>
     </form>
   </ProfileShell>;
+}
+
+const staleFieldLabels: Record<string, string> = {
+  handle: "Handle", display_name: "Name", avatar_path: "Profile photo", bio: "About you",
+  experience: "Experience", campaign_types: "Campaign types", niches: "Niches",
+  creative_signature: "Creative signature", work_example_urls: "Work examples", website: "Website",
+  years_in_business: "Years in business", industry: "Industry", about: "About the brand",
+  partnership_goal: "Partnership goal",
+};
+
+function StaleDraftReview<T extends CreatorFields | BrandFields>({ current, draft, role, onApply }: {
+  current: T; draft: T; role: "creator" | "brand"; onApply: (next: T) => void;
+}) {
+  const [choices, setChoices] = useState<Record<string, "current" | "draft">>({});
+  const keys = profileDraftDifferences(current, draft, role);
+  function describe(value: unknown) {
+    if (Array.isArray(value)) return value.length ? value.join(", ") : "None";
+    return value == null || value === "" ? "None" : String(value);
+  }
+  return <section className={`profile-editor__section ${layout.wide} ${layout.draftReview}`} aria-labelledby="profile-draft-review-heading">
+    <h2 id="profile-draft-review-heading">Review your restored edits</h2>
+    <p>The saved profile changed while you were away. Choose which value to keep for each difference. Nothing is saved until you submit the profile.</p>
+    {keys.map((key) => <fieldset key={key} className={layout.draftChoice}>
+      <legend>{staleFieldLabels[key] ?? key}</legend>
+      {(["current", "draft"] as const).map((choice) => <label key={choice}>
+        <input type="radio" name={`draft-choice-${key}`} checked={choices[key] === choice}
+          onChange={() => setChoices((previous) => ({ ...previous, [key]: choice }))}/>
+        <span><strong>{choice === "current" ? "Current profile" : "Your restored edit"}</strong>
+          <span>{key === "avatar_path" ? ((choice === "current" ? current : draft).avatar_path ? "Photo selected" : "No photo") : describe((choice === "current" ? current : draft)[key as keyof T])}</span></span>
+      </label>)}
+    </fieldset>)}
+    <button type="button" className="profile-editor__secondary" disabled={keys.some((key) => !choices[key])}
+      onClick={() => {
+        onApply(applyProfileDraftChoices(current, draft, keys, choices));
+      }}>Continue with these choices</button>
+  </section>;
 }
 
 function CopyProfileLink({ href }: { href: string }) {
