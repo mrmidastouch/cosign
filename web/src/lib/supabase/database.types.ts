@@ -2290,6 +2290,18 @@ export type Database = {
         }
         Returns: string
       }
+      submit_content_safety_report_web: {
+        Args: {
+          p_kind: string
+          p_content_id: string
+          p_context_id: string | null
+          p_version: number | null
+          p_category: string
+          p_details: string
+          p_request_id: string
+        }
+        Returns: string
+      }
       list_safety_report_content: {
         Args: { p_report_ids: string[] }
         Returns: {

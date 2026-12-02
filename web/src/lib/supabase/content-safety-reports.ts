@@ -25,7 +25,7 @@ export async function getContentReportReceipt(client: SupabaseClient<Database>, 
 export async function submitContentSafetyReport(client: SupabaseClient<Database>, target: ContentReportTarget, input: {
   requestId: string; category: ReportCategory; details: string;
 }) {
-  const { data, error } = await client.rpc("submit_content_safety_report", {
+  const { data, error } = await client.rpc("submit_content_safety_report_web", {
     p_kind: target.kind,
     p_content_id: target.id,
     p_context_id: "contextId" in target ? target.contextId : null,

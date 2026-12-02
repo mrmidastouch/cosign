@@ -117,12 +117,14 @@ function ReportDialog({ label, target, userId, onClose }: {
     } catch (cause) {
       if (!mounted.current) return;
       const code = cause && typeof cause === "object" && "code" in cause ? cause.code : null;
+      const stale = code === "40001" || (code === "P0001" && typeof cause === "object"
+        && cause !== null && "message" in cause && cause.message === "content_report_campaign_changed");
       if (cause instanceof OwnerSessionMismatchError) { dialog.current?.close(); return; }
-      if (code === "40001" || code === "42501" || code === "54000" || code === "22023"
+      if (stale || code === "42501" || code === "54000" || code === "22023"
           || code === "23505" || code === "PGRST202") {
         saveRequest(null);
         setAttempt(null);
-        setError(code === "40001" ? "This campaign brief changed. Reload it before submitting a report."
+        setError(stale ? "This campaign brief changed. Reload it before submitting a report."
           : code === "54000" ? "You’ve reached the daily report limit. Try again tomorrow."
           : code === "42501" ? "This item is unavailable for reporting."
           : code === "PGRST202" ? "Reporting is temporarily unavailable." : "Check the report and try again.");
