@@ -164,6 +164,7 @@
 @media (max-width: 420px) {
   .topbar :global(.role-desk__role) { display: none; }
   .back { margin-left: auto; font-size: 12px; }
+  .heading { flex-basis: 100%; }
 }
 @media (max-width: 1023px) {
   .shell { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }

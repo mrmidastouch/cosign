@@ -57,3 +57,16 @@
   .panel { --desk-line: rgb(241 234 255 / 17%); --desk-surface: rgb(34 29 46 / 74%); --desk-ink: #f4efff; --desk-muted-ink: #b9b0ca; --desk-input: rgb(15 12 23 / 56%); }
   .document { background: rgb(15 12 23 / 34%); }
 }
+
+/* Use the deal workspace palette for agreement status and actions. */
+:global(.creator-workspace) .panel {
+  --desk-line: var(--workspace-border);
+  --desk-surface: var(--workspace-surface);
+  --desk-ink: var(--workspace-ink);
+  --desk-muted-ink: var(--workspace-muted);
+  --desk-input: var(--workspace-subtle);
+  --desk-accent: var(--workspace-accent);
+}
+:global(.creator-workspace) .notice { background: var(--workspace-subtle); color: var(--workspace-muted); }
+:global(.creator-workspace) .document { background: var(--workspace-subtle); }
+:global(.creator-workspace) .action { background: var(--workspace-accent); color: var(--workspace-canvas); }
