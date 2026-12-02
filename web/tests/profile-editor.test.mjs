@@ -147,7 +147,7 @@ test("stale revision errors are exposed as a profile conflict", async () => {
     (cause) => cause instanceof ProfileEditorError && cause.operation === "retryable");
 });
 
-test("older backends receive the same Brand save when the web wrapper is absent", async () => {
+test("a missing web wrapper never falls back to the retrying legacy profile RPC", async () => {
   const calls = [];
   const client = { rpc: async (name, args) => {
     calls.push({ name, args });
@@ -155,9 +155,17 @@ test("older backends receive the same Brand save when the web wrapper is absent"
   } };
   const attempt = { profile_id: brandId, expectedRevision: 2, requestId, handle: "brand", display_name: "Brand",
     avatar_path: "", website: null, years_in_business: 0, industry: "Beauty", about: null, campaign_types: ["ugc"], partnership_goal: null };
-  assert.equal(await saveMyBrandProfile(client, attempt), 3);
-  assert.deepEqual(calls.map(({ name }) => name), ["update_my_brand_profile_web", "update_my_brand_profile"]);
-  assert.deepEqual(calls[0].args, calls[1].args);
+  await assert.rejects(saveMyBrandProfile(client, attempt), (cause) =>
+    cause instanceof ProfileEditorError && cause.operation === "retryable");
+  assert.deepEqual(calls.map(({ name }) => name), ["update_my_brand_profile_web"]);
+  calls.length = 0;
+  const creatorAttempt = { profile_id: creatorId, expectedRevision: 2, requestId, handle: "creator",
+    display_name: "Creator", avatar_path: null, bio: null, experience: "Experienced", campaign_types: ["ugc"],
+    niches: ["beauty"], creative_signature: ["warm", "honest", "bold"],
+    work_example_urls: ["https://example.com/one", "https://example.com/two", "https://example.com/three"] };
+  await assert.rejects(saveMyCreatorProfile(client, creatorAttempt), (cause) =>
+    cause instanceof ProfileEditorError && cause.operation === "retryable");
+  assert.deepEqual(calls.map(({ name }) => name), ["update_my_creator_profile_web"]);
 });
 
 test("a database handle collision is exposed as an unavailable handle", async () => {

@@ -198,8 +198,8 @@ export async function saveMyCreatorProfile(
     p_creative_signature: attempt.creative_signature,
     p_work_example_urls: attempt.work_example_urls,
   };
-  let { data, error } = await editorClient(client).rpc("update_my_creator_profile_web", args);
-  if (error?.code === "PGRST202") ({ data, error } = await editorClient(client).rpc("update_my_creator_profile", args));
+  // The legacy RPC can retry a stale revision indefinitely on PostgREST.
+  const { data, error } = await editorClient(client).rpc("update_my_creator_profile_web", args);
   if (error) throw mapError(error);
   if (typeof data !== "number" || !Number.isSafeInteger(data)
       || data < attempt.expectedRevision) throw new ProfileEditorError("retryable");
@@ -228,8 +228,7 @@ export async function saveMyBrandProfile(
     p_campaign_types: attempt.campaign_types,
     p_partnership_goal: attempt.partnership_goal,
   };
-  let { data, error } = await editorClient(client).rpc("update_my_brand_profile_web", args);
-  if (error?.code === "PGRST202") ({ data, error } = await editorClient(client).rpc("update_my_brand_profile", args));
+  const { data, error } = await editorClient(client).rpc("update_my_brand_profile_web", args);
   if (error) throw mapError(error);
   if (typeof data !== "number" || !Number.isSafeInteger(data)
       || data < attempt.expectedRevision) throw new ProfileEditorError("retryable");
