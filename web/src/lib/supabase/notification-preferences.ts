@@ -27,7 +27,7 @@ export type NotificationPreferenceSave = {
 
 export class CombinedNotificationSaveUnavailable extends Error {
   constructor() {
-    super("Save email and the other preferences separately until this environment is updated.");
+    super("Notification settings can’t be saved until this environment is updated.");
     this.name = "CombinedNotificationSaveUnavailable";
   }
 }
@@ -67,6 +67,18 @@ type NotificationPreferencesDatabase = Omit<Database, "public"> & {
         Returns: NotificationSettingsRow[];
       };
       save_my_notification_settings_for_owner: {
+        Args: {
+          p_expected_user_id: string;
+          p_role: NotificationPreferenceRole;
+          p_push_enabled: boolean;
+          p_email_enabled: boolean;
+          p_category_preferences: Record<string, boolean>;
+          p_expected_version: number;
+          p_request_id: string;
+        };
+        Returns: NotificationSettingsRow[];
+      };
+      save_my_notification_settings_for_owner_web: {
         Args: {
           p_expected_user_id: string;
           p_role: NotificationPreferenceRole;
@@ -295,25 +307,12 @@ export async function saveNotificationPreferencesForOwner(
     p_push_enabled: input.pushEnabled,
     p_category_preferences: input.categories as Record<string, boolean>,
   };
-  const combined = await scoped.rpc("save_my_notification_settings_for_owner", {
+  const combined = await scoped.rpc("save_my_notification_settings_for_owner_web", {
     ...request, ...otherFields, p_email_enabled: input.emailEnabled,
   });
   if (!combined.error) return parseSettingsResult(input.role, combined.data);
   if (combined.error.code !== "PGRST202") throw combined.error;
 
-  // Each legacy operation is atomic by itself. A combined intent needs the
-  // transactional RPC so losing a request cannot save only one channel.
-  if (input.legacyChange === "both") throw new CombinedNotificationSaveUnavailable();
-  if (input.legacyChange === "email") {
-    const result = await scoped.rpc("save_my_notification_email_preference_for_owner", {
-      ...request, p_email_enabled: input.emailEnabled,
-    });
-    if (result.error) throw result.error;
-    parseEmailPreferenceRow(result.data);
-  } else {
-    const result = await scoped.rpc("save_my_notification_preferences_for_owner", { ...request, ...otherFields });
-    if (result.error) throw result.error;
-    parseSingleResult(input.role, result.data);
-  }
-  return loadNotificationPreferencesForOwner(client, input.role, expectedUserID);
+  // The older writers can retry stale versions indefinitely on PostgREST.
+  throw new CombinedNotificationSaveUnavailable();
 }

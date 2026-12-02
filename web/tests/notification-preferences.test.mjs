@@ -95,7 +95,7 @@ function clientWith({
     auth: { getUser: async () => ({ data: { user }, error: null }) },
     rpc: async (name, args) => {
       calls.push([name, args]);
-      if (name === "get_my_notification_settings" || name === "save_my_notification_settings_for_owner") {
+      if (name === "get_my_notification_settings" || name === "save_my_notification_settings_for_owner_web") {
         if (legacy) return { data: null, error: { code: "PGRST202" } };
         return { data: Array.isArray(data) ? data.map((record) =>
           ({ email_enabled: emailData[0]?.email_enabled, ...record })) : data, error };
@@ -189,8 +189,8 @@ test("combined preferences save and retry send all fields with one owner and req
   const confirmed = await saveMyNotificationPreferences(client, saveInput);
   assert.deepEqual(await saveMyNotificationPreferences(client, saveInput), confirmed);
   assert.deepEqual(client.calls, [
-    ["save_my_notification_settings_for_owner", saveArgs],
-    ["save_my_notification_settings_for_owner", saveArgs],
+    ["save_my_notification_settings_for_owner_web", saveArgs],
+    ["save_my_notification_settings_for_owner_web", saveArgs],
   ]);
   assert.equal(confirmed.version, 3);
   assert.equal(confirmed.emailEnabled, true);
@@ -201,24 +201,14 @@ test("combined preferences save and retry send all fields with one owner and req
   assert.equal(client.calls.length, 0);
 });
 
-test("older backends accept independent changes and decline combined changes before a write", async () => {
+test("a missing safe writer refuses every save without calling legacy writers", async () => {
   const client = clientWith({ legacy: true, row: updatedRow, emailData: updatedEmail });
   await assert.rejects(saveNotificationPreferencesForOwner(client, saveInput, ownerId), CombinedNotificationSaveUnavailable);
-  assert.deepEqual(client.calls, [["save_my_notification_settings_for_owner", saveArgs]]);
-  for (const [legacyChange, legacyRpc] of [
-    ["email", "save_my_notification_email_preference_for_owner"],
-    ["other", "save_my_notification_preferences_for_owner"],
-  ]) {
+  assert.deepEqual(client.calls, [["save_my_notification_settings_for_owner_web", saveArgs]]);
+  for (const legacyChange of ["email", "other"]) {
     client.calls.length = 0;
-    const result = await saveMyNotificationPreferences(client, { ...saveInput, legacyChange });
-    assert.deepEqual(client.calls.map(([name]) => name), [
-      "save_my_notification_settings_for_owner", legacyRpc, "get_my_notification_settings",
-      "get_my_notification_preferences", "get_my_notification_email_preference",
-    ]);
-    assert.equal(client.calls[1][1].p_expected_user_id, ownerId);
-    assert.equal(client.calls[1][1].p_request_id, saveInput.requestId);
-    assert.equal(result.version, 3);
-    assert.equal(result.emailEnabled, true);
+    await assert.rejects(saveMyNotificationPreferences(client, { ...saveInput, legacyChange }), CombinedNotificationSaveUnavailable);
+    assert.deepEqual(client.calls.map(([name]) => name), ["save_my_notification_settings_for_owner_web"]);
   }
   const denied = clientWith({ error: { code: "42501" } });
   await assert.rejects(saveMyNotificationPreferences(denied, { ...saveInput, legacyChange: "email" }), { code: "42501" });
