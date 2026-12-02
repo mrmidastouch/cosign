@@ -4213,3 +4213,15 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
   .role-desk.role-desk--brand.role-desk--system { --desk-header-surface: #1d2721; }
 }
 .creator-office__rank-ring::before { background: #315d42; }
+
+/* At high zoom or in a short landscape viewport, fixed chrome can cover the page. */
+@media (max-width: 800px) and (max-height: 400px) {
+  .role-desk.role-desk--creator .role-desk__header,
+  .role-desk.role-desk--brand .role-desk__header { position: static; }
+  .role-desk.role-desk--creator .desk-nav,
+  .role-desk.role-desk--brand .desk-nav {
+    position: static;
+    transform: none;
+    margin: 0 auto 10px;
+  }
+}
