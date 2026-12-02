@@ -110,7 +110,9 @@ function parseReport(payload, periodStart, periodEnd) {
     if (!Array.isArray(row) || row.length !== names.length) throw new Error("provider_response_invalid");
     const videoID = row[index.video];
     const views = safeCount(row[index.views]);
-    const likes = safeCount(row[index.likes]);
+    // YouTube Analytics returns net likes for the reporting period, which can be negative.
+    const likesValue = row[index.likes];
+    const likes = typeof likesValue === "number" && Number.isSafeInteger(likesValue) ? likesValue : null;
     const comments = safeCount(row[index.comments]);
     const shares = safeCount(row[index.shares]);
     const minutes = safeCount(row[index.estimatedMinutesWatched]);

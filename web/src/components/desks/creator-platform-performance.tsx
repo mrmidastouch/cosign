@@ -486,7 +486,7 @@ export function CreatorYouTubePerformanceSection({
             key={`${video.video_id}:${video.period_end}`} href={video.video_url} target="_blank" rel="noreferrer">
             <span><strong>Video {video.video_id.slice(-5)}</strong>
               <small>{video.period_start} to {video.period_end} · updated {formatDate(video.retrieved_at)}</small></span>
-            <span className={styles.videoMetrics}>{wholeNumber.format(video.view_count)} views · {wholeNumber.format(video.like_count)} likes</span>
+            <span className={styles.videoMetrics}>{wholeNumber.format(video.view_count)} views · {wholeNumber.format(video.like_count)} net likes</span>
             <span aria-hidden="true">↗</span>
           </a>)}
         </div>

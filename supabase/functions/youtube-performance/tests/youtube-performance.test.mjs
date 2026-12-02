@@ -143,6 +143,33 @@ test("YouTube Analytics report rejects duplicate video rows instead of double-co
   }, "2026-10-01", "2026-10-28"), { message: "provider_response_invalid" });
 });
 
+test("YouTube Analytics preserves a negative net likes value", () => {
+  const parsed = youtubePerformanceInternals.parseReport(validReport([row("abcdefghijk", { likes: -2 })]), "2026-10-01", "2026-10-28");
+  assert.equal(parsed[0].like_count, -2);
+});
+
+test("authenticated YouTube refresh sends signed likes to the snapshot writer", async () => {
+  const bundle = await encryptedBundle();
+  let savedLikes;
+  const handler = createYouTubePerformanceHandler({
+    env: environment(), now: () => fixedNow,
+    fetcher: async (input, init = {}) => {
+      const url = new URL(input);
+      if (url.pathname === "/auth/v1/user") return providerResponse({ id: ownerID });
+      if (url.pathname === "/rest/v1/rpc/begin_youtube_performance_sync") return providerResponse(credentialsMaterial(bundle));
+      if (url.hostname === "youtubeanalytics.googleapis.com") return providerResponse(validReport([row("abcdefghijk", { likes: -2 })]));
+      if (url.pathname === "/rest/v1/rpc/record_youtube_performance_snapshot") {
+        savedLikes = JSON.parse(init.body).p_rows[0].like_count;
+        return providerResponse(1);
+      }
+      assert.fail(`unexpected request: ${url.href}`);
+    },
+  });
+  const response = await handler(authorizedRequest());
+  assert.equal(response.status, 200);
+  assert.equal(savedLikes, -2);
+});
+
 test("YouTube Analytics report rejects malformed, duplicate, missing, and unexpected columns", () => {
   const valid = {
     columnHeaders: headers.map((name) => ({ name })),

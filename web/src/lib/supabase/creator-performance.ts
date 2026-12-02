@@ -269,7 +269,7 @@ export async function loadMyCreatorYouTubePerformance(
         || typeof row.period_end !== "string" || typeof row.retrieved_at !== "string"
         || row.verified !== true || !Number.isFinite(Date.parse(row.period_start))
         || !Number.isFinite(Date.parse(row.period_end)) || !Number.isFinite(Date.parse(row.retrieved_at))
-        || !isCount(row.view_count) || !isCount(row.like_count) || !isCount(row.comment_count)
+        || !isCount(row.view_count) || typeof row.like_count !== "number" || !Number.isSafeInteger(row.like_count) || !isCount(row.comment_count)
         || !isCount(row.share_count) || !isCount(row.estimated_minutes_watched)) {
       throw new Error("youtube_performance_unavailable");
     }
