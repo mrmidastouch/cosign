@@ -522,7 +522,7 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
           <label className={styles.controlLabel} htmlFor="board-search">Search campaigns</label>
           <form className="creator-board__search" onSubmit={submitSearch} role="search" aria-label="Search published campaigns">
             <input ref={searchInput} id="board-search" type="search" maxLength={80} value={draftSearch}
-              onChange={(event) => setDraftSearch(event.target.value)} placeholder="Search titles or brands" />
+              onChange={(event) => setDraftSearch(event.target.value)} placeholder="Title or brand" />
             <button type="submit">Search</button>
           </form>
         </div>
