@@ -88,9 +88,11 @@ export function CreatorCircleNotice({ client, ownerId, circleId, notice, onDecid
         setPending(null);
       } else {
         const code = typeof cause === "object" && cause !== null && "code" in cause ? cause.code : null;
-        if (code === "40001" || code === "42501" || code === "55000" || code === "23505" || code === "54000") {
+        const stale = code === "P0001" && typeof cause === "object" && cause !== null
+          && "message" in cause && cause.message === "creator_circle_join_request_changed";
+        if (stale || code === "40001" || code === "42501" || code === "55000" || code === "23505" || code === "54000" || code === "PGRST202") {
           setPending(null);
-          setStatus("Couldn’t decide this request. Check the latest Circle access and request status.");
+          setStatus(code === "PGRST202" ? "This request can’t be decided until this environment is updated." : "Couldn’t decide this request. Check the latest Circle access and request status.");
         }
       }
     } finally {

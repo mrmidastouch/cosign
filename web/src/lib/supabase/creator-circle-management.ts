@@ -24,7 +24,7 @@ type RpcDatabase = Omit<Database, "public"> & {
       Args: { p_circle_id: string; p_before_at: string | null; p_before_profile_id: string | null; p_limit: number };
       Returns: CircleJoinRequest[];
     };
-    update_creator_circle_invite_policy_version: {
+    update_creator_circle_invite_policy_version_web: {
       Args: {
         p_circle_id: string; p_expected_version: number; p_expected_invite_policy: CircleInvitePolicy;
         p_invite_policy: CircleInvitePolicy; p_request_id: string;
@@ -77,6 +77,10 @@ export async function listCircleJoinRequests(client: SupabaseClient<Database>, c
 
 export function circleManagementError(cause: unknown): string | null {
   if (!cause || typeof cause !== "object" || !("code" in cause)) return null;
+  if (cause.code === "P0001" && "message" in cause
+    && (cause.message === "creator_circle_join_request_changed" || cause.message === "creator_circle_invite_policy_changed")) {
+    return "The Circle changed. Review the latest settings or requests before deciding.";
+  }
   switch (cause.code) {
     case "40001": return "The Circle changed. Review the latest settings or requests before deciding.";
     case "42501": return "Your Circle access or this request changed. Refresh to check.";
@@ -84,6 +88,7 @@ export function circleManagementError(cause: unknown): string | null {
     case "55000": return "The Circle or Creator is currently ineligible.";
     case "22023":
     case "23505": return "This change couldn’t be saved. Review the current settings and try again.";
+    case "PGRST202": return "This change can’t be saved until this environment is updated.";
     default: return null;
   }
 }
@@ -108,7 +113,7 @@ export async function commitCircleManagement(client: SupabaseClient<Database>, a
     if (action.operation === "join") {
       await decideCircleNotice(client, action.circleId, action);
     } else {
-      const { error } = await api(client).rpc("update_creator_circle_invite_policy_version", {
+      const { error } = await api(client).rpc("update_creator_circle_invite_policy_version_web", {
         p_circle_id: action.circleId, p_expected_version: action.version, p_expected_invite_policy: action.current,
         p_invite_policy: action.next, p_request_id: action.requestId,
       });

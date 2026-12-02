@@ -18,7 +18,7 @@ type NoticeDatabase = Omit<Database, "public"> & {
         Args: { p_notification_id: string; p_circle_id: string };
         Returns: JoinRequest[];
       };
-      respond_to_creator_circle_join_request_version: {
+      respond_to_creator_circle_join_request_version_web: {
         Args: {
           p_circle_id: string; p_profile_id: string; p_expected_version: number;
           p_action: CircleNoticeDecision["action"]; p_request_id: string;
@@ -53,7 +53,7 @@ export async function readCircleNotice(
 export async function decideCircleNotice(
   client: SupabaseClient<Database>, circleId: string, decision: CircleNoticeDecision,
 ): Promise<void> {
-  const { data, error } = await api(client).rpc("respond_to_creator_circle_join_request_version", {
+  const { data, error } = await api(client).rpc("respond_to_creator_circle_join_request_version_web", {
     p_circle_id: circleId, p_profile_id: decision.applicant.profile_id,
     p_expected_version: decision.applicant.membership_version,
     p_action: decision.action, p_request_id: decision.requestId,

@@ -1,13 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { commitCircleManagement, listCircleJoinRequests } from "../src/lib/supabase/creator-circle-management.ts";
+import { circleManagementError, commitCircleManagement, listCircleJoinRequests } from "../src/lib/supabase/creator-circle-management.ts";
 
 const id = (n) => `f0300000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const receipt = "get_my_creator_circle_management_receipt";
-const update = "update_creator_circle_invite_policy_version";
+const update = "update_creator_circle_invite_policy_version_web";
 const action = {
   operation: "invites", version: 8, requestId: id(1), circleId: id(2), current: "members", next: "managers_only",
 };
+
+test("stale Circle updates and missing web migrations stop without a legacy write", async () => {
+  for (const error of [
+    { code: "P0001", message: "creator_circle_invite_policy_changed" },
+    { code: "PGRST202", message: "function not found" },
+  ]) {
+    const calls = [];
+    const client = { rpc: async (name) => { calls.push(name); return { data: null, error }; } };
+    await assert.rejects(commitCircleManagement(client, action, false), (cause) => cause === error);
+    assert.deepEqual(calls, [update]);
+    assert.ok(circleManagementError(error));
+  }
+  assert.equal(circleManagementError({ code: "P0001", message: "unrelated" }), null);
+});
 
 test("invite-policy retry reconciles the same committed version without a second write", async () => {
   const calls = [];
