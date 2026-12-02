@@ -454,6 +454,7 @@
 
 .form :global(.profile-editor__avatar-row) {
   align-items: center;
+  flex-wrap: wrap;
   margin: 0 0 1px;
   padding: 13px;
   border: 1px solid var(--editor-border);
@@ -498,6 +499,7 @@
 }
 
 .form :global(.profile-editor__avatar-actions) {
+  flex: 1 1 120px;
   overflow-wrap: anywhere;
 }
 
