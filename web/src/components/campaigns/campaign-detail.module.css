@@ -466,6 +466,7 @@
   .detailBackdrop :global(.campaign-detail__section) { padding: 17px 15px; border-radius: 17px; }
   .termsOverview { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .compensationValue { padding: 0 0 15px; border-right: 0; border-bottom: 1px solid var(--detail-border); }
+  .factRows .detailRow { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   .ugcRows { grid-template-columns: minmax(0, 1fr); }
   .ugcRows .detailRow + .detailRow { padding-left: 0; border-left: 0; }
   .detailBackdrop :global(.campaign-detail__gallery img) { width: 40vw; height: 40vw; }
