@@ -595,6 +595,15 @@
 
 @media (max-width: 360px) {
   .theme:global(.community-page) :global(.friend-chat__avatar) { display: none; }
+  .theme:global(.community-page) :global(.friend-chat__header) {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start;
+  }
+  .theme:global(.community-page) :global(.friend-chat__refresh) {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
