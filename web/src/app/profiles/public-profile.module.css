@@ -173,7 +173,7 @@
 .profile :global(.public-profile__links small) { color: var(--profile-muted); font-size: 11px; }
 .profile :global(.public-profile__muted),
 .profile :global(.public-profile__body) { color: var(--profile-muted); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
-.profile :global(.public-profile__facts) { gap: 0; margin: 22px 0 17px; }
+.profile :global(.public-profile__facts) { max-width: 560px; gap: 0; margin: 22px 0 17px; }
 .profile :global(.public-profile__facts div) { padding: 13px 0; border-top-color: var(--profile-border); }
 .profile :global(.public-profile__facts dt) { color: var(--profile-muted); font-size: 12px; }
 .profile :global(.public-profile__facts dd) { min-width: 0; color: var(--profile-ink); font-size: 13px; overflow-wrap: anywhere; }
