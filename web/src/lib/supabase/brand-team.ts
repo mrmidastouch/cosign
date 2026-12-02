@@ -90,7 +90,7 @@ type TeamFunctions = Omit<Database["public"]["Functions"],
     Args: { p_workspace_id: string };
     Returns: CampaignAccessRow[];
   };
-  set_brand_workspace_member_access: {
+  set_brand_workspace_member_access_web: {
     Args: {
       p_workspace_id: string; p_member_user_id: string;
       p_expected_team_version: number; p_expected_access_version: number;
@@ -310,7 +310,7 @@ export async function saveBrandWorkspaceMemberAccess(
       || permissionKeys.some((key) => typeof input.permissions[key] !== "boolean")) {
     throw new BrandTeamError("invalid_request");
   }
-  const { data, error } = await teamClient(client).rpc("set_brand_workspace_member_access", {
+  const { data, error } = await teamClient(client).rpc("set_brand_workspace_member_access_web", {
     p_workspace_id: input.workspaceId.toLowerCase(),
     p_member_user_id: input.memberUserId.toLowerCase(),
     p_expected_team_version: input.expectedTeamVersion,
@@ -434,7 +434,7 @@ export async function cancelBrandWorkspaceInvitation(
       || !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1) {
     throw new BrandTeamError("invalid_request");
   }
-  const row = await ownerMutation(client, "cancel_brand_workspace_invitation", {
+  const row = await ownerMutation(client, "cancel_brand_workspace_invitation_web", {
     p_workspace_id: input.workspaceId.toLowerCase(),
     p_invitation_id: input.invitationId.toLowerCase(),
     p_expected_version: input.expectedVersion,
@@ -456,7 +456,7 @@ export async function changeBrandWorkspaceMemberRole(
       || !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1) {
     throw new BrandTeamError("invalid_request");
   }
-  const row = await ownerMutation(client, "set_brand_workspace_member_role", {
+  const row = await ownerMutation(client, "set_brand_workspace_member_role_web", {
     p_workspace_id: input.workspaceId.toLowerCase(),
     p_member_user_id: input.memberUserId.toLowerCase(),
     p_role: input.role,
@@ -477,7 +477,7 @@ export async function removeBrandWorkspaceMember(
       || !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1) {
     throw new BrandTeamError("invalid_request");
   }
-  await ownerMutation(client, "remove_brand_workspace_member", {
+  await ownerMutation(client, "remove_brand_workspace_member_web", {
     p_workspace_id: input.workspaceId.toLowerCase(),
     p_member_user_id: input.memberUserId.toLowerCase(),
     p_expected_version: input.expectedVersion,

@@ -120,10 +120,10 @@ test("owner mutations send versioned, idempotent RPC arguments", async () => {
   const calls = [];
   const client = { rpc: async (name, args) => {
     calls.push({ name, args });
-    if (name === "cancel_brand_workspace_invitation") {
+    if (name === "cancel_brand_workspace_invitation_web") {
       return { data: [{ invitation_id: inviteId, status: "cancelled", version: 2 }], error: null };
     }
-    if (name === "set_brand_workspace_member_role") {
+    if (name === "set_brand_workspace_member_role_web") {
       return { data: [{ member_user_id: memberId, role: "owner", version: 4 }], error: null };
     }
     return { data: [{ member_user_id: memberId, role: "member", status: "revoked", version: 5 }], error: null };
@@ -139,15 +139,15 @@ test("owner mutations send versioned, idempotent RPC arguments", async () => {
     workspaceId, memberUserId: memberId, expectedVersion: 4, requestId,
   });
   assert.deepEqual(calls, [
-    { name: "cancel_brand_workspace_invitation", args: {
+    { name: "cancel_brand_workspace_invitation_web", args: {
       p_workspace_id: workspaceId, p_invitation_id: inviteId,
       p_expected_version: 1, p_request_id: requestId,
     } },
-    { name: "set_brand_workspace_member_role", args: {
+    { name: "set_brand_workspace_member_role_web", args: {
       p_workspace_id: workspaceId, p_member_user_id: memberId,
       p_role: "owner", p_expected_version: 3, p_request_id: requestId,
     } },
-    { name: "remove_brand_workspace_member", args: {
+    { name: "remove_brand_workspace_member_web", args: {
       p_workspace_id: workspaceId, p_member_user_id: memberId,
       p_expected_version: 4, p_request_id: requestId,
     } },
@@ -157,6 +157,29 @@ test("owner mutations send versioned, idempotent RPC arguments", async () => {
 test("last-owner protection and Creator role conflict are clearly explained", () => {
   assert.match(brandTeamErrorMessage(new BrandTeamError("last_owner")), /at least one active owner/);
   assert.match(brandTeamErrorMessage(new BrandTeamError("account_role_conflict")), /Creator or staff account/);
+});
+
+test("stale owner actions stop on the conflict-safe endpoint", async () => {
+  const cases = [
+    ["cancel_brand_workspace_invitation_web", (client) => cancelBrandWorkspaceInvitation(client, {
+      workspaceId, invitationId: inviteId, expectedVersion: 1, requestId,
+    })],
+    ["set_brand_workspace_member_role_web", (client) => changeBrandWorkspaceMemberRole(client, {
+      workspaceId, memberUserId: memberId, role: "owner", expectedVersion: 3, requestId,
+    })],
+    ["remove_brand_workspace_member_web", (client) => removeBrandWorkspaceMember(client, {
+      workspaceId, memberUserId: memberId, expectedVersion: 4, requestId,
+    })],
+  ];
+  for (const [expected, action] of cases) {
+    const calls = [];
+    const client = { rpc: async (name) => {
+      calls.push(name);
+      return { data: null, error: { code: "P0001", message: "brand_workspace_team_version_changed" } };
+    } };
+    await assert.rejects(action(client), (error) => error instanceof BrandTeamError && error.code === "version_changed");
+    assert.deepEqual(calls, [expected]);
+  }
 });
 
 test("only a workspace-scoped Brand team path is accepted as signup confirmation return", async () => {
