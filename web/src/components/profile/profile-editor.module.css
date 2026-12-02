@@ -1031,3 +1031,21 @@
 .draftChoice label > span { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
 .draftChoice label > span > span { color: var(--editor-muted); white-space: pre-wrap; }
 .draftPhoto { width: 80px; height: 80px; object-fit: cover; border: 1px solid var(--editor-border); border-radius: 10px; }
+
+.verifiedEmail {
+  min-width: 0;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  padding: 11px 12px;
+  border: 1px solid var(--editor-border);
+  border-radius: 13px;
+  background: var(--editor-surface);
+  color: var(--editor-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 380px) {
+  .form :global(.profile-editor__verified-field) { grid-template-columns: minmax(0, 1fr); }
+  .form :global(.profile-editor__verified-field > span) { justify-self: start; }
+}

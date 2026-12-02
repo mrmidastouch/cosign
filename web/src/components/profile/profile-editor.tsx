@@ -1099,7 +1099,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
           <div className={layout.identitySecondary}>
             <Field label="Work email" htmlFor="brand-profile-contact-email">
               <div className="profile-editor__verified-field">
-                <input id="brand-profile-contact-email" type="email" value={contact.contact_email ?? ""} readOnly/>
+                <output id="brand-profile-contact-email" className={layout.verifiedEmail}>{contact.contact_email ?? ""}</output>
                 <span>{contact.work_email_verified ? "Verified" : "Not verified"}</span>
               </div>
             </Field>
