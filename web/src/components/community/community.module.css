@@ -558,6 +558,12 @@
   .theme:global(.community-page) :global(.friend-chat-shell) { padding: 10px 10px 24px; }
   .theme:global(.community-page) :global(.friend-chat) { height: calc(100svh - 190px); min-height: 390px; border-radius: 20px; }
   .theme:global(.community-page) :global(.friend-chat__header) { min-height: 72px; gap: 8px; padding: 10px; }
+  .theme:global(.community-page) :global(.friend-chat__header h1),
+  .theme:global(.community-page) :global(.friend-chat__header > div span) {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .theme:global(.community-page) :global(.friend-chat__avatar) { width: 40px; height: 40px; }
   .theme:global(.community-page) :global(.friend-chat__refresh) { padding-inline: 10px; }
   .theme:global(.community-page) :global(.friend-chat__main) { padding: 15px 12px 20px; }
