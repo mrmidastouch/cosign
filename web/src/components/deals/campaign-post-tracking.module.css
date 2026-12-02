@@ -55,6 +55,7 @@
 .brandList p { margin: 0; color: var(--post-muted); font-size: 13px; line-height: 1.45; }
 .postCopy small { color: var(--post-muted); font-size: 12px; }
 .postAction { flex: 0 0 auto; display: flex; justify-content: flex-end; }
+.recoveryActions { min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .linked { color: var(--post-accent); font-size: 13px; font-weight: 760; }
 
 .state {
@@ -125,6 +126,7 @@
   .heading > button { align-self: flex-start; }
   .post,
   .brandList li { align-items: flex-start; }
+  .recoveryPost { flex-direction: column; }
   .primaryButton { max-width: 100%; padding-inline: 11px; }
 }
 .trackingHeading {

@@ -9,7 +9,7 @@ import { OwnerSessionMismatchError, runWithOwnerAccess } from "@/lib/supabase/ow
 import { subscribeToMyNotificationChanges } from "@/lib/supabase/in-app-notifications";
 import { startVisibleOnlineRefreshPoll } from "@/lib/visible-online-refresh-poll";
 import {
-  clearCampaignPostLink, pinCampaignPostLink, readPendingCampaignPostLinks,
+  canRetryCampaignPostLink, clearCampaignPostLink, pinCampaignPostLink, readPendingCampaignPostLinks, recoverCampaignPostLink,
 } from "@/lib/campaign-post-link-attempt";
 import {
   campaignPostPlatformNames,
@@ -171,8 +171,8 @@ export function CreatorCampaignPostTrackingPanel({
     }
   };
 
-  async function settleLink(attempt: CampaignPostLinkInput, retry: boolean) {
-    if (!ownerReady || busy || linkOperation.current || (!canLink && !retry)) return;
+  async function settleLink(attempt: CampaignPostLinkInput, mode: "send" | "check" | "retry") {
+    if (!ownerReady || busy || linkOperation.current || (!canLink && mode !== "check")) return;
     const token = Symbol("campaign-post-link");
     linkOperation.current = token;
     const current = ++generation.current;
@@ -180,23 +180,31 @@ export function CreatorCampaignPostTrackingPanel({
     setLinkError(null);
     setError(null);
     try {
-      const receipt = await runWithOwnerAccess(client, expectedUserID, async (ownerClient) => {
-        if (retry) {
-          const saved = await readCreatorCampaignPostLinkReceipt(ownerClient, attempt);
-          if (saved && saved !== "unsupported") return saved;
-          if (!canLink) return null;
-        }
-        try {
-          return await linkMyCreatorCampaignPost(ownerClient, attempt);
-        } catch (cause) {
-          const saved = await readCreatorCampaignPostLinkReceipt(ownerClient, attempt).catch(() => null);
-          if (saved && saved !== "unsupported") return saved;
-          throw cause;
-        }
+      const read = () => runWithOwnerAccess(client, expectedUserID, (ownerClient) =>
+        readCreatorCampaignPostLinkReceipt(ownerClient, attempt));
+      const send = () => runWithOwnerAccess(client, expectedUserID, (ownerClient) => {
+        if (generation.current !== current) throw new Error("campaign_post_link_superseded");
+        return linkMyCreatorCampaignPost(ownerClient, attempt);
       });
+      const receipt = mode === "send"
+        ? await send().catch(async (cause: unknown) => {
+            const saved = await read().catch(() => null);
+            if (saved && saved !== "unsupported") return saved;
+            throw cause;
+          })
+        : await recoverCampaignPostLink(attempt, mode, {
+            read,
+            candidates: () => runWithOwnerAccess(client, expectedUserID, (ownerClient) =>
+              listMyCreatorCampaignPosts(ownerClient, expectedDealID, platform)),
+            send,
+          });
       if (generation.current !== current) return;
-      if (!receipt) {
-        setLinkError("This link couldn’t be confirmed.");
+      if (typeof receipt === "string") {
+        setLinkError(receipt === "ineligible"
+          ? "This post is no longer eligible to link. Refresh posts or review the connected account."
+          : receipt === "unsupported"
+            ? "This environment cannot check saved links yet."
+            : "No saved link was found for this request.");
         return;
       }
       acceptReceipt(attempt, receipt);
@@ -222,13 +230,13 @@ export function CreatorCampaignPostTrackingPanel({
 
   function linkPost(candidate: CreatorCampaignPostCandidate) {
     const contentID = candidate.provider_content_id;
-    if (!contentID || candidate.linked_at || !candidate.is_in_latest_sync || busy || linkOperation.current
+    if (!contentID || candidate.linked_at || !candidate.has_video_list_scope || !candidate.is_in_latest_sync || busy || linkOperation.current
         || !ownerReady || !canLink) return;
     try {
       const attempt = pinCampaignPostLink(window.sessionStorage, scope, candidate.connection_id, contentID);
       const existing = pending.some((item) => item.requestID === attempt.requestID);
       if (!existing) setPending((current) => [...current, attempt]);
-      void settleLink(attempt, existing);
+      void settleLink(attempt, existing ? "check" : "send");
     } catch {
       setLinkError("Allow session storage to link a post and recover interrupted requests.");
     }
@@ -280,15 +288,22 @@ export function CreatorCampaignPostTrackingPanel({
         const key = postKey(attempt.connectionID, attempt.contentID);
         const title = candidates.find((post) => postKey(post.connection_id, post.provider_content_id) === key)
           ?.provider_content_title;
-        return <li className={styles.post} key={attempt.requestID}>
+        return <li className={`${styles.post} ${styles.recoveryPost}`} key={attempt.requestID}>
           <div className={styles.postCopy}>
             {title && <strong>{title}</strong>}
             <p>{busyPost === key ? "Checking link…" : "Link needs confirmation"}</p>
           </div>
-          <button type="button" className={styles.secondaryButton} disabled={busy || Boolean(busyPost)}
-            onClick={() => void settleLink(attempt, true)}>
-            {busyPost === key ? "Checking…" : canLink ? "Retry link" : "Check link"}
-          </button>
+          <div className={styles.recoveryActions}>
+            <button type="button" className={styles.secondaryButton} disabled={busy || Boolean(busyPost)}
+              onClick={() => void settleLink(attempt, "check")}>
+              {busyPost === key ? "Checking…" : "Check saved link"}
+            </button>
+            {canLink && canRetryCampaignPostLink(attempt, candidates) && <button type="button"
+              className={styles.secondaryButton} disabled={busy || Boolean(busyPost)}
+              onClick={() => void settleLink(attempt, "retry")}>
+              Retry linking post
+            </button>}
+          </div>
         </li>;
       })}
     </ul>}
@@ -341,7 +356,7 @@ export function CreatorCampaignPostTrackingPanel({
             </div>
             <div className={styles.postAction}>
               {linked ? <span className={styles.linked}>Linked</span>
-                : !awaitingConfirmation && post.is_in_latest_sync && <button type="button" className={styles.primaryButton}
+                : !awaitingConfirmation && post.has_video_list_scope && post.is_in_latest_sync && <button type="button" className={styles.primaryButton}
                   disabled={Boolean(busyPost) || busy || !ownerReady}
                   onClick={() => void linkPost(post)}>
                   {busyPost === key ? "Linking…" : "Link post"}

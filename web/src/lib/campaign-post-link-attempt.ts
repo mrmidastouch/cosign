@@ -1,4 +1,4 @@
-import { validCampaignPostLink, type CampaignPostLinkInput, type CampaignPostPlatform } from "./supabase/campaign-post-tracking.ts";
+import { validCampaignPostLink, type CampaignPostLinkInput, type CampaignPostPlatform, type CreatorCampaignPostCandidate, type CreatorCampaignPostLinkReceipt } from "./supabase/campaign-post-tracking.ts";
 
 type Scope = { userID: string; dealID: string; platform: CampaignPostPlatform };
 type StorageLike = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
@@ -43,4 +43,38 @@ export function pinCampaignPostLink(
 export function clearCampaignPostLink(storage: StorageLike, scope: Scope, attempt: CampaignPostLinkInput): void {
   const key = keyFor(scope, attempt);
   if (storage.getItem(key)?.toLowerCase() === attempt.requestID.toLowerCase()) storage.removeItem(key);
+}
+
+/** A retry must still target the selected account and a linkable current-feed post. */
+export function canRetryCampaignPostLink(
+  attempt: CampaignPostLinkInput,
+  candidates: CreatorCampaignPostCandidate[],
+): boolean {
+  return candidates.some((post) => post.deal_id.toLowerCase() === attempt.dealID.toLowerCase()
+    && post.connection_id.toLowerCase() === attempt.connectionID.toLowerCase()
+    && post.provider_content_id === attempt.contentID
+    && post.has_video_list_scope && post.is_in_latest_sync && !post.linked_at);
+}
+
+/** Receipt checks never write; an explicit retry rereads eligibility before sending. */
+export async function recoverCampaignPostLink(
+  attempt: CampaignPostLinkInput,
+  mode: "check" | "retry",
+  operations: {
+    read: () => Promise<CreatorCampaignPostLinkReceipt | null | "unsupported">;
+    candidates: () => Promise<CreatorCampaignPostCandidate[]>;
+    send: () => Promise<CreatorCampaignPostLinkReceipt>;
+  },
+): Promise<CreatorCampaignPostLinkReceipt | "missing" | "unsupported" | "ineligible"> {
+  const receipt = await operations.read();
+  if (receipt && receipt !== "unsupported") return receipt;
+  if (mode === "check") return receipt === "unsupported" ? "unsupported" : "missing";
+  if (!canRetryCampaignPostLink(attempt, await operations.candidates())) return "ineligible";
+  try {
+    return await operations.send();
+  } catch (cause) {
+    const saved = await operations.read().catch(() => null);
+    if (saved && saved !== "unsupported") return saved;
+    throw cause;
+  }
 }

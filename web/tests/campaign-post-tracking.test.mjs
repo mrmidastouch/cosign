@@ -127,3 +127,52 @@ test("Brand linked posts include YouTube and older schemas can retain prior prov
       ? { data: null, error: { code: "42501" } } : { data: [], error: null },
   }, deal), { code: "42501", message: "campaign_post_unavailable" });
 });
+
+test("receipt checks do not resend and retries recheck the original eligible post", async () => {
+  const { recoverCampaignPostLink, canRetryCampaignPostLink } = await import("../src/lib/campaign-post-link-attempt.ts");
+  const input = { dealID: deal, connectionID: connection, contentID: video, requestID, platform: "youtube" };
+  let reads = 0; let candidateReads = 0; let sends = 0;
+  const operations = {
+    read: async () => { reads++; return null; },
+    candidates: async () => { candidateReads++; return [row]; },
+    send: async () => { sends++; return { ...row, linked_at: date }; },
+  };
+  assert.equal(await recoverCampaignPostLink(input, "check", operations), "missing");
+  assert.equal(reads, 1); assert.equal(candidateReads, 0); assert.equal(sends, 0);
+  assert.equal(await recoverCampaignPostLink(input, "check", { ...operations, read: async () => "unsupported" }), "unsupported");
+  await assert.rejects(recoverCampaignPostLink(input, "retry", { ...operations, read: async () => { throw new Error("receipt unavailable"); } }), /receipt unavailable/);
+  assert.equal(sends, 0);
+  for (const altered of [
+    { ...row, has_video_list_scope: false }, { ...row, is_in_latest_sync: false },
+    { ...row, linked_at: date }, { ...row, connection_id: requestID },
+    { ...row, deal_id: requestID }, { ...row, provider_content_id: "ZxCvBn67890" },
+  ]) {
+    assert.equal(canRetryCampaignPostLink(input, [altered]), false);
+    assert.equal(await recoverCampaignPostLink(input, "retry", { ...operations, candidates: async () => [altered] }), "ineligible");
+    assert.equal(sends, 0);
+  }
+  assert.equal((await recoverCampaignPostLink(input, "retry", operations)).linked_at, date);
+  assert.equal(sends, 1);
+});
+
+test("recovery returns the original receipt and never sends after an owner change", async () => {
+  const { recoverCampaignPostLink } = await import("../src/lib/campaign-post-link-attempt.ts");
+  const input = { dealID: deal, connectionID: connection, contentID: video, requestID, platform: "youtube" };
+  const receipt = { ...row, linked_at: date };
+  let sends = 0; let candidates = 0;
+  const operations = { read: async () => receipt, candidates: async () => { candidates++; return [row]; },
+    send: async () => { sends++; throw new Error("must not send"); } };
+  assert.equal(await recoverCampaignPostLink(input, "retry", operations), receipt);
+  assert.equal(candidates, 0); assert.equal(sends, 0);
+  await assert.rejects(recoverCampaignPostLink(input, "retry", {
+    ...operations, read: async () => null,
+    candidates: async () => { throw new Error("session_owner_mismatch"); },
+  }), /session_owner_mismatch/);
+  assert.equal(sends, 0);
+  let reads = 0;
+  const recovered = await recoverCampaignPostLink(input, "retry", {
+    read: async () => ++reads === 1 ? null : receipt,
+    candidates: async () => [row], send: async () => { throw new Error("lost response"); },
+  });
+  assert.equal(recovered, receipt); assert.equal(reads, 2);
+});
