@@ -82,7 +82,7 @@ export async function saveMyProductAnalyticsPreference(
   client: SupabaseClient<Database>,
   input: { enabled: boolean; expectedVersion: number; requestId: string },
 ): Promise<ProductAnalyticsPreference> {
-  const { data, error } = await client.rpc("save_my_product_analytics_preference", {
+  const { data, error } = await client.rpc("save_my_product_analytics_preference_web", {
     p_enabled: input.enabled,
     p_expected_version: input.expectedVersion,
     p_request_id: input.requestId,

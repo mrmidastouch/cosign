@@ -1562,6 +1562,10 @@ export type Database = {
         Args: { p_enabled: boolean; p_expected_version: number; p_request_id: string }
         Returns: { enabled: boolean; updated_at: string; version: number }[]
       }
+      save_my_product_analytics_preference_web: {
+        Args: { p_enabled: boolean; p_expected_version: number; p_request_id: string }
+        Returns: { enabled: boolean; updated_at: string; version: number }[]
+      }
       set_my_daily_featured_preference: {
         Args: { p_opted_in: boolean }
         Returns: boolean
