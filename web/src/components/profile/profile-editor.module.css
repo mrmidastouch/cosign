@@ -138,7 +138,7 @@
   }
 }
 
-@media (min-width: 801px) and (max-width: 1050px) {
+@media (min-width: 801px) and (max-width: 1300px) {
   .shell:global(.role-desk--creator) .identity,
   .shell:global(.role-desk--creator) .details {
     grid-column: 1 / -1;
