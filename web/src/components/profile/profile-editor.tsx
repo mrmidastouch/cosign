@@ -14,6 +14,7 @@ import {
   readCreatorProfileSaveAttempt, storeProfileSaveAttempt, type ProfileSaveAttempt,
 } from "@/lib/profile-save-attempt";
 import { captureOwnerAccessToken, createOwnerAccessClient } from "@/lib/supabase/owner-access";
+import { profileDraftKey, readProfileDraft, writeProfileDraft, clearProfileDraft } from "@/lib/profile-edit-draft";
 import { CREATOR_NICHES, CREATIVE_SIGNATURE_TRAITS, creatorChoiceOptions, sameCreatorChoice } from "@/lib/creator-profile-options";
 import { validateCreatorStep, validateIdentity } from "@/lib/onboarding-validation";
 import {
@@ -106,7 +107,7 @@ function focusFirstProfileIssue() {
 
 function ProfileShell({ role, title, backHref, appearance = "system", appearanceHref,
   recoveryReady = false, recoverySiteOrigin = null, supportEnabled = false, billingEnabled = false,
-  teamHref, workspaceId, navigationReady, identityName, hasUnsavedChanges = false, warnBeforeUnload, children }: {
+  teamHref, workspaceId, navigationReady, identityName, hasUnsavedChanges = false, warnBeforeUnload, onDiscardDraft, children }: {
   role: "creator" | "brand";
   title: string;
   backHref: string;
@@ -122,6 +123,7 @@ function ProfileShell({ role, title, backHref, appearance = "system", appearance
   identityName?: string;
   hasUnsavedChanges?: boolean;
   warnBeforeUnload?: () => boolean;
+  onDiscardDraft?: () => void;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -149,6 +151,8 @@ function ProfileShell({ role, title, backHref, appearance = "system", appearance
     if (!window.confirm("Leave this page? Your unsaved profile changes will be lost.")) {
       event.preventDefault();
       event.stopPropagation();
+    } else {
+      onDiscardDraft?.();
     }
   }
 
@@ -429,6 +433,8 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
   }, []);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const pendingKey = profileSaveStorageKey(expectedUserId, initial.profile_id);
+  const draftKey = profileDraftKey(pendingKey);
+  const [draftLoaded, setDraftLoaded] = useState(false);
   const pendingRef = useRef<ProfileSaveAttempt<CreatorProfileSave> | null>(null);
   const saveInFlightRef = useRef(false);
   const locked = phase !== "ready";
@@ -451,6 +457,46 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
     setFeedback({ kind: "status", text: "Previous save is awaiting confirmation." });
   }, [guard, initial.avatar_path, initial.profile_id, ownerClient, pendingKey]);
 
+  useEffect(() => {
+    try {
+      // Never replace an uncertain save with an unsubmitted draft.
+      if (!readCreatorProfileSaveAttempt(pendingKey, initial.profile_id)) {
+        const draft = readProfileDraft(window.sessionStorage, draftKey, toCreatorFields(initial));
+        if (draft) {
+          setFields(draft.fields);
+          if (draft.fields.avatar_path !== initial.avatar_path) {
+            setAvatarUrl(null);
+            const generation = guard.capture();
+            restoreProfileImage(draft.fields.avatar_path, `public-profile-media/${initial.profile_id}/`, ownerClient, (url) => {
+              if (guard.isCurrent(generation)) setAvatarUrl(url);
+            });
+          }
+          if (draft.revision !== initial.profile_revision) {
+            setPhase("conflict");
+            setFeedback({ kind: "error", text: "Your restored edit is based on an older profile. Review it before reloading the latest profile." });
+          } else {
+            setFeedback({ kind: "status", text: "Your unsaved profile changes were restored." });
+          }
+        }
+      }
+    } catch { /* Storage can be unavailable. */ }
+    setDraftLoaded(true);
+  // Initial profile and scope are pinned by the route's component key.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (!draftLoaded || phase !== "ready") return;
+    try {
+      if (dirty) writeProfileDraft(window.sessionStorage, draftKey, revision, fields);
+      else clearProfileDraft(window.sessionStorage, draftKey);
+    } catch { /* Editing still works without storage. */ }
+  }, [dirty, draftKey, draftLoaded, fields, phase, revision]);
+
+  function discardDraft() {
+    try { clearProfileDraft(window.sessionStorage, draftKey); } catch { /* Storage can be unavailable. */ }
+  }
+
   function set<K extends keyof CreatorFields>(key: K, value: CreatorFields[K]) {
     setFields((previous) => ({ ...previous, [key]: value }));
     setIssues((previous) => Object.fromEntries(
@@ -471,6 +517,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
     if (saveInFlightRef.current) return;
     saveInFlightRef.current = true;
     pendingRef.current = attempt;
+    discardDraft();
     storeProfileSaveAttempt(pendingKey, attempt);
     const generation = guard.capture();
     setPhase("saving");
@@ -602,7 +649,8 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
     appearance={appearance} appearanceHref={appearanceHref} recoveryReady={recoveryReady}
     recoverySiteOrigin={recoverySiteOrigin} supportEnabled={supportEnabled} identityName={savedFields.display_name}
     hasUnsavedChanges={dirty || avatarUploading}
-    warnBeforeUnload={phase === "ready" ? () => guard.isCurrent(ownerGeneration) : undefined}>
+    warnBeforeUnload={phase === "ready" ? () => guard.isCurrent(ownerGeneration) : undefined}
+    onDiscardDraft={discardDraft}>
     <WorkspacePageHeading id="profile-editor-title" className={layout.pageHeading} title="Edit your profile"/>
     <div className={layout.visibilitySummary} role="group" aria-label="Public profile and verification">
       <div className={layout.visibilityItem}>
@@ -675,7 +723,7 @@ export function CreatorProfileEditor({ initial, initialAvatarUrl, expectedUserId
       </section>
 
       <SaveControls phase={phase} feedback={feedback} dirty={dirty} avatarUploading={avatarUploading}
-        onReload={() => window.location.reload()}
+        onReload={() => { discardDraft(); window.location.reload(); }}
         nextHref={savedFields.handle.trim()
           ? `/profiles/${encodeURIComponent(savedFields.handle.trim())}` : undefined}
         copyProfileHref={savedFields.handle.trim()
@@ -770,6 +818,8 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
   }, []);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const pendingKey = profileSaveStorageKey(expectedUserId, initial.profile_id, workspaceId);
+  const draftKey = profileDraftKey(pendingKey);
+  const [draftLoaded, setDraftLoaded] = useState(false);
   const pendingRef = useRef<ProfileSaveAttempt<BrandProfileSave> | null>(null);
   const saveInFlightRef = useRef(false);
   const locked = phase !== "ready";
@@ -792,6 +842,46 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
     setFeedback({ kind: "status", text: "Previous save is awaiting confirmation." });
   }, [guard, initial.avatar_path, initial.profile_id, ownerClient, pendingKey]);
 
+  useEffect(() => {
+    try {
+      // Never replace an uncertain save with an unsubmitted draft.
+      if (!readBrandProfileSaveAttempt(pendingKey, initial.profile_id)) {
+        const draft = readProfileDraft(window.sessionStorage, draftKey, toBrandFields(initial));
+        if (draft) {
+          setFields(draft.fields);
+          if (draft.fields.avatar_path !== initial.avatar_path) {
+            setAvatarUrl(null);
+            const generation = guard.capture();
+            restoreProfileImage(draft.fields.avatar_path, `brand-public-media/${initial.profile_id}/`, ownerClient, (url) => {
+              if (guard.isCurrent(generation)) setAvatarUrl(url);
+            });
+          }
+          if (draft.revision !== initial.profile_revision) {
+            setPhase("conflict");
+            setFeedback({ kind: "error", text: "Your restored edit is based on an older profile. Review it before reloading the latest profile." });
+          } else {
+            setFeedback({ kind: "status", text: "Your unsaved profile changes were restored." });
+          }
+        }
+      }
+    } catch { /* Storage can be unavailable. */ }
+    setDraftLoaded(true);
+  // Initial profile and scope are pinned by the route's component key.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (!draftLoaded || phase !== "ready") return;
+    try {
+      if (dirty) writeProfileDraft(window.sessionStorage, draftKey, revision, fields);
+      else clearProfileDraft(window.sessionStorage, draftKey);
+    } catch { /* Editing still works without storage. */ }
+  }, [dirty, draftKey, draftLoaded, fields, phase, revision]);
+
+  function discardDraft() {
+    try { clearProfileDraft(window.sessionStorage, draftKey); } catch { /* Storage can be unavailable. */ }
+  }
+
   function set<K extends keyof BrandFields>(key: K, value: BrandFields[K]) {
     setFields((previous) => ({ ...previous, [key]: value }));
     setIssues((previous) => Object.fromEntries(
@@ -804,6 +894,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
     if (saveInFlightRef.current) return;
     saveInFlightRef.current = true;
     pendingRef.current = attempt;
+    discardDraft();
     storeProfileSaveAttempt(pendingKey, attempt);
     const generation = guard.capture();
     setPhase("saving");
@@ -933,7 +1024,8 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
     billingEnabled={billingEnabled}
     teamHref={`/app/brand/team?workspace=${encodeURIComponent(workspaceId)}`} workspaceId={workspaceId}
     navigationReady={navigationReady} hasUnsavedChanges={dirty || avatarUploading}
-    warnBeforeUnload={phase === "ready" ? () => guard.isCurrent(ownerGeneration) : undefined}>
+    warnBeforeUnload={phase === "ready" ? () => guard.isCurrent(ownerGeneration) : undefined}
+    onDiscardDraft={discardDraft}>
     <Link className={layout.pageBack} href={`/app/brand/desk?workspace=${encodeURIComponent(workspaceId)}`}>
       ← Back to Brand desk
     </Link>
@@ -1004,7 +1096,7 @@ export function BrandProfileEditor({ initial, initialAvatarUrl, expectedUserId, 
         </Field>
       </section>
       <SaveControls phase={phase} feedback={feedback} dirty={dirty} avatarUploading={avatarUploading}
-        onReload={() => window.location.reload()}/>
+        onReload={() => { discardDraft(); window.location.reload(); }}/>
     </form>
   </ProfileShell>;
 }
