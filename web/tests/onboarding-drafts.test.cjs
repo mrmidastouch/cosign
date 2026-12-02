@@ -98,7 +98,7 @@ test("creator completion sends the saved revision and stable request ID", async 
   const requestId = "request-creator-1";
   assert.equal(await completeCreatorOnboarding(client, "creator-1", 7, requestId), "creator-1");
   assert.deepEqual(calls, [{
-    rpc: "complete_creator_onboarding",
+    rpc: "complete_creator_onboarding_web",
     params: { p_profile_id: "creator-1", p_expected_revision: 7, p_request_id: requestId },
   }]);
 });
@@ -111,7 +111,7 @@ test("brand completion requires a saved revision and confirms the exact profile"
   const mismatchedProfile = fakeClient({ rpcData: "other-brand" });
   await assert.rejects(completeBrandOnboarding(mismatchedProfile.client, "brand-1", 4, "request-brand-1"), /unexpected profile/);
   assert.deepEqual(mismatchedProfile.calls, [{
-    rpc: "complete_brand_onboarding",
+    rpc: "complete_brand_onboarding_web",
     params: { p_profile_id: "brand-1", p_expected_revision: 4, p_request_id: "request-brand-1" },
   }]);
 });
@@ -123,6 +123,18 @@ test("stale or concurrently completed onboarding reloads instead of trapping the
   await assert.rejects(
     completeBrandOnboarding(staleRevision.client, "brand-1", 4, "request-brand-1"),
     OnboardingCompletionConflictError,
+  );
+
+  const translated = fakeClient({ rpcError: { code: "P0001", message: "onboarding_draft_changed" } });
+  await assert.rejects(
+    completeCreatorOnboarding(translated.client, "creator-1", 5, "request-creator-1"),
+    OnboardingCompletionConflictError,
+  );
+  const unrelatedApplicationError = { code: "P0001", message: "another_failure" };
+  const unrelatedApplicationFailure = fakeClient({ rpcError: unrelatedApplicationError });
+  await assert.rejects(
+    completeCreatorOnboarding(unrelatedApplicationFailure.client, "creator-1", 5, "request-creator-2"),
+    (error) => error === unrelatedApplicationError,
   );
 
   const completedElsewhere = fakeClient({
@@ -139,6 +151,16 @@ test("stale or concurrently completed onboarding reloads instead of trapping the
     completeBrandOnboarding(unrelatedFailure.client, "brand-1", 4, "request-brand-2"),
     (error) => error === unrelated,
   );
+});
+
+test("missing conflict-safe completion RPC does not fall back to the retrying legacy RPC", async () => {
+  const failure = { code: "PGRST202", message: "function not found" };
+  const { client, calls } = fakeClient({ rpcError: failure });
+  await assert.rejects(
+    completeCreatorOnboarding(client, "creator-1", 5, "request-creator-1"),
+    (error) => error === failure,
+  );
+  assert.deepEqual(calls.map(({ rpc }) => rpc), ["complete_creator_onboarding_web"]);
 });
 
 test("Brand email verification accepts only the server-confirmed boolean", async () => {

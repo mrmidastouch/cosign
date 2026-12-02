@@ -1,6 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
+type CompletionArgs = { p_profile_id: string; p_expected_revision: number; p_request_id: string };
+type CompletionDatabase = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Functions"> & {
+    Functions: Database["public"]["Functions"] & {
+      complete_creator_onboarding_web: { Args: CompletionArgs; Returns: string };
+      complete_brand_onboarding_web: { Args: CompletionArgs; Returns: string };
+    };
+  };
+};
+
 type CampaignType = "tiktok_shop" | "ugc" | "meta_ads";
 type CreatorScreen =
   | "CON-ONB-001"
@@ -99,6 +109,7 @@ function isOnboardingCompletionConflict(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const candidate = error as { code?: unknown; message?: unknown };
   return candidate.code === "40001"
+    || (candidate.code === "P0001" && candidate.message === "onboarding_draft_changed")
     || (candidate.code === "23505" && candidate.message === "onboarding_already_complete");
 }
 
@@ -232,7 +243,7 @@ export async function ensureBrandDraft(
 
 async function completeOnboarding(
   client: SupabaseClient<Database>,
-  operation: "complete_creator_onboarding" | "complete_brand_onboarding",
+  operation: "complete_creator_onboarding_web" | "complete_brand_onboarding_web",
   profileId: string,
   expectedRevision: number,
   requestId: string,
@@ -241,7 +252,10 @@ async function completeOnboarding(
     throw new Error("Save the latest onboarding draft before finishing.");
   }
   // Keep requestId stable across retries when a response is lost.
-  const { data, error } = await client.rpc(operation, {
+  // The wrapper is required: falling back to the legacy RPC can retry a stale
+  // revision indefinitely on PostgREST. Deploy the wrapper before this client.
+  const completionClient = client as unknown as SupabaseClient<CompletionDatabase>;
+  const { data, error } = await completionClient.rpc(operation, {
     p_profile_id: profileId,
     p_expected_revision: expectedRevision,
     p_request_id: requestId,
@@ -261,7 +275,7 @@ export function completeCreatorOnboarding(
   requestId: string,
 ) {
   return completeOnboarding(
-    client, "complete_creator_onboarding", profileId, expectedRevision, requestId,
+    client, "complete_creator_onboarding_web", profileId, expectedRevision, requestId,
   );
 }
 
@@ -272,7 +286,7 @@ export function completeBrandOnboarding(
   requestId: string,
 ) {
   return completeOnboarding(
-    client, "complete_brand_onboarding", profileId, expectedRevision, requestId,
+    client, "complete_brand_onboarding_web", profileId, expectedRevision, requestId,
   );
 }
 
