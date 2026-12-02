@@ -594,6 +594,16 @@
   .nextStep { min-height: 44px; justify-self: start; margin-top: 2px; }
 }
 
+@media (max-width: 380px) {
+  .board:not(.publicDirectory) :global(.creator-board__filters) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .board:not(.publicDirectory) :global(.creator-board__filters button) {
+    justify-content: center;
+  }
+}
+
 @media (min-width: 1024px) {
   .board :global(.creator-board__header) {
     display: grid;
