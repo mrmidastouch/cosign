@@ -9,8 +9,8 @@ import {
   prepareStripeTestPaymentIntent, stripeTestPaymentCollectionPreviewEnabled,
   stripeTestPaymentIntentPreviewEnabled,
   StripeTestPaymentIntentError, type StripeTestPaymentIntentReceipt,
-  listDealPaymentCycles,
-  type DealPaymentCycle, type DealPaymentHistoryEvent, type DealPaymentPreflight,
+  listDealPaymentCycles, listDealPaymentCycleWork,
+  type DealPaymentCycle, type DealPaymentCycleWork, type DealPaymentHistoryEvent, type DealPaymentPreflight,
   type StripeTestPaymentCollectionSession,
 } from "@/lib/supabase/deal-payments";
 import { loadDealStage } from "@/lib/supabase/deal-messages";
@@ -187,6 +187,9 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
   const [loadedDetails, setDetails] = useState<DealPaymentPreflight | null>(null);
   const details = loadedDetails?.deal_id === dealId ? loadedDetails : null;
   const [paymentCycles, setPaymentCycles] = useState<DealPaymentCycle[] | null>(null);
+  const [loadedCycleWork, setCycleWork] = useState<{ dealId: string; userId: string; rows: DealPaymentCycleWork[] } | null>(null);
+  const cycleWork = loadedCycleWork?.dealId === dealId && loadedCycleWork.userId === userId
+    ? loadedCycleWork.rows : null;
   const [disputeActionPending, setDisputeActionPending] = useState(false);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [loading, setLoading] = useState(true);
@@ -225,6 +228,7 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
     setAccessDenied(true);
     setDetails(null);
     setPaymentCycles(null);
+    setCycleWork(null);
     setNotice("");
     historySequence.current += 1;
     setHistoryOpen(false);
@@ -250,20 +254,32 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
       setFailed(false);
     }
     try {
-      const [nextStage, nextDetails, nextCycles] = await runWithOwnerAccess(
+      const [nextStage, nextDetails, schedule] = await runWithOwnerAccess(
         client, userId, (ownerClient) => Promise.all([
           loadDealStage(ownerClient, dealId, expectedWorkspaceId),
           getDealPaymentPreflight(ownerClient, dealId),
-          listDealPaymentCycles(ownerClient, dealId).catch(() => null),
+          (async () => {
+            const cycles = await listDealPaymentCycles(ownerClient, dealId).catch(() => null);
+            const work = cycles && cycles.length > 1
+              ? await listDealPaymentCycleWork(ownerClient, dealId, cycles).catch(() => null)
+              : null;
+            return { cycles, work };
+          })(),
         ]));
+      const nextCycles = schedule.cycles;
       if (sequence !== refreshSequence.current) return null;
       setAccessDenied(false);
       setFailed(false);
       setStage({ dealId, value: nextStage });
       setDetails(nextDetails);
       setPaymentCycles(nextCycles);
+      setCycleWork(schedule.work ? { dealId, userId, rows: schedule.work } : null);
+      if (nextCycles && nextCycles.length > 1 && !schedule.work) {
+        setStripeTestCollectionSession(null);
+        setStripeTestCollectionConfirmation(false);
+      }
       onStageChange?.(nextStage);
-      return { nextStage, nextDetails, nextCycles };
+      return { nextStage, nextDetails, nextCycles, nextWork: schedule.work };
     } catch (cause) {
       if (sequence === refreshSequence.current) {
         if (isDealReadAccessDenied(cause)) clearRestrictedPaymentDetails();
@@ -327,6 +343,7 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
     setStripeTestCollectionConfirmation(false);
     setStripeTestIntentBusy(false);
     setPaymentCycles(null);
+    setCycleWork(null);
   }, [dealId, userId, role]);
 
   useEffect(() => {
@@ -539,14 +556,16 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
   const paymentStageCanBePaid = stage === "payment_due" || stage === "payment_in_progress" ||
     (stage === "in_progress" && selectedPaymentCycle?.cycle_state === "payment_due");
 
+  const installmentWorkVerified = !paymentCycles || paymentCycles.length <= 1 || cycleWork !== null;
+
   const canPrepareStripeTestIntent = stripeTestPaymentIntentPreviewEnabled() &&
     !stripeTestPaymentCollectionPreviewEnabled() &&
-    role === "brand" && paymentStageCanBePaid && cycleCanBePaid &&
+    role === "brand" && paymentStageCanBePaid && cycleCanBePaid && installmentWorkVerified &&
     !!details?.obligation_id && details.funding_status === "not_received" &&
     details.submission_status === "not_reported";
 
   const canCollectStripeTestPayment = stripeTestPaymentCollectionPreviewEnabled() &&
-    role === "brand" && paymentStageCanBePaid && cycleCanBePaid &&
+    role === "brand" && paymentStageCanBePaid && cycleCanBePaid && installmentWorkVerified &&
     !!details?.obligation_id && details.funding_status === "not_received" &&
     details.submission_status === "not_reported";
 
@@ -581,6 +600,7 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
       if (!fresh) throw new StripeTestPaymentIntentError("unavailable");
       if (role !== "brand" ||
           !freshStageCanBePaid ||
+          (fresh.nextCycles && fresh.nextCycles.length > 1 && !fresh.nextWork) ||
           fresh.nextDetails.obligation_id !== obligationId ||
           fresh.nextDetails.amount_minor !== amountMinor ||
           fresh.nextDetails.currency_code !== currencyCode ||
@@ -654,6 +674,7 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
       if (!fresh) throw new StripeTestPaymentIntentError("collection_unavailable");
       if (role !== "brand" ||
           !freshStageCanBePaid ||
+          (fresh.nextCycles && fresh.nextCycles.length > 1 && !fresh.nextWork) ||
           fresh.nextDetails.obligation_id !== obligationId ||
           fresh.nextDetails.amount_minor !== amountMinor ||
           fresh.nextDetails.currency_code !== currencyCode ||
@@ -818,11 +839,17 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
             }).format(new Date(`${cycle.due_on}T00:00:00Z`))}` : "After completion approval"}</span>
             <strong>{money(cycle.amount_minor, cycle.currency_code)}</strong>
           </div>
+          {cycleWork && <p className={styles.cycleWork}>
+            {cycleWork[cycle.installment_sequence - 1].work_titles.join(", ")}
+          </p>}
           <span className={styles.cycleWork}>
             {cycle.approved_deliverable_count} of {cycle.deliverable_count} assigned deliverables approved
           </span>
         </li>)}
       </ol>
+      {paymentCycles.length > 1 && !cycleWork && <p className={styles.notice} role="status">
+        Assigned installment work could not be verified. Refresh payment details to continue.
+      </p>}
     </div>}
     {details?.obligation_id && <div className={styles.history}>
       <button type="button" className={styles.historyToggle}

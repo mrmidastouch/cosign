@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   collectStripeTestPaymentIntent, stripeTestPaymentCollectionPreviewEnabled,
   approveDealCompletion, createDealPaymentObligation, getDealPaymentPreflight,
-  listDealPaymentCycles, markDealCompletion, recordBrandPaymentSubmission,
+  listDealPaymentCycles, listDealPaymentCycleWork, markDealCompletion, recordBrandPaymentSubmission,
   recordBrandPaymentSubmissionCancellation,
 } from "../src/lib/supabase/deal-payments.ts";
 
@@ -135,6 +135,28 @@ test("payment schedule reader accepts 52 cycles and rejects oversized responses"
     listDealPaymentCycles(client(paymentCycles(1)), dealId),
     /could not be confirmed/,
   );
+});
+
+test("installment work must match the entire validated schedule", async () => {
+  const cycles = paymentCycles(2);
+  const rows = cycles.map((cycle) => ({
+    deal_id: dealId, contract_version: cycle.contract_version,
+    installment_sequence: cycle.installment_sequence, amount_minor: cycle.amount_minor,
+    currency_code: cycle.currency_code, due_on: cycle.due_on, work_titles: ["Video"],
+  }));
+  const rpc = client(rows.toReversed());
+  assert.deepEqual(await listDealPaymentCycleWork(rpc, dealId, cycles), rows);
+  assert.deepEqual(rpc.calls[0], ["list_my_deal_payment_cycle_work", {
+    p_deal_id: dealId, p_contract_version: 3,
+  }]);
+  for (const invalid of [rows.slice(0, 1), [rows[0], rows[0]],
+    [rows[0], { ...rows[1], amount_minor: 101 }],
+    [rows[0], { ...rows[1], due_on: "2026-01-13" }],
+    [rows[0], { ...rows[1], work_titles: [] }],
+    [rows[0], { ...rows[1], work_titles: ["  "] }],
+    [rows[0], { ...rows[1], deal_id: obligationId }]]) {
+    await assert.rejects(listDealPaymentCycleWork(client(invalid), dealId, cycles), /could not be confirmed/);
+  }
 });
 
 test("preflight reads the authorized server result and validates its shape", async () => {

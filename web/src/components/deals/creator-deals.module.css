@@ -181,7 +181,7 @@
 
 .cardTop { grid-column: 1; grid-row: 1; min-width: 0; padding: 0 23px; }
 .brandRow { align-items: center; justify-content: space-between; gap: 12px; }
-.theme :global(.creator-board__brand) { min-width: 0; gap: 0; color: var(--ink); }
+.theme :global(.creator-board__brand) { min-width: 0; gap: 8px; color: var(--ink); }
 .theme :global(.creator-board__brand-avatar) {
   width: 32px;
   height: 32px;

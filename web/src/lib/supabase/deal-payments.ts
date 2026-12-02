@@ -76,6 +76,16 @@ export type DealPaymentCycle = Readonly<{
   cycle_state: DealPaymentCycleState;
 }>;
 
+export type DealPaymentCycleWork = Readonly<{
+  deal_id: string;
+  contract_version: number;
+  installment_sequence: number;
+  amount_minor: number;
+  currency_code: string;
+  due_on: string | null;
+  work_titles: string[];
+}>;
+
 export type DealPaymentObligation = Readonly<{
   obligation_id: string;
   deal_id: string;
@@ -183,6 +193,7 @@ type PaymentRPCDatabase = Omit<Database, "public"> & {
     Functions: Omit<Database["public"]["Functions"],
       | "get_deal_payment_preflight"
       | "list_deal_payment_cycles"
+      | "list_my_deal_payment_cycle_work"
       | "list_deal_payment_event_history"
       | "create_deal_payment_obligation"
       | "record_brand_payment_submission"
@@ -199,6 +210,10 @@ type PaymentRPCDatabase = Omit<Database, "public"> & {
       list_deal_payment_cycles: {
         Args: { p_deal_id: string };
         Returns: DealPaymentCycle[];
+      };
+      list_my_deal_payment_cycle_work: {
+        Args: { p_deal_id: string; p_contract_version: number };
+        Returns: DealPaymentCycleWork[];
       };
       list_deal_payment_event_history: {
         Args: {
@@ -514,6 +529,39 @@ export async function listDealPaymentCycles(
     throw new Error("The signed payment cycles do not equal the contract total.");
   }
   return ordered;
+}
+
+/** Match the signed work projection to every validated installment before displaying it. */
+export async function listDealPaymentCycleWork(
+  client: SupabaseClient<Database>, dealId: string, cycles: DealPaymentCycle[],
+): Promise<DealPaymentCycleWork[]> {
+  if (!uuid.test(dealId) || cycles.length < 2 || cycles.length > MAX_DEAL_PAYMENT_INSTALLMENTS ||
+      cycles.some((cycle) => !isDealPaymentCycle(cycle, dealId))) {
+    throw new Error("The signed installment work could not be confirmed.");
+  }
+  const ordered = [...cycles].sort((a, b) => a.installment_sequence - b.installment_sequence);
+  const pendingClient = client as unknown as SupabaseClient<PaymentRPCDatabase>;
+  const { data, error } = await pendingClient.rpc("list_my_deal_payment_cycle_work", {
+    p_deal_id: dealId.toLowerCase(), p_contract_version: ordered[0].contract_version,
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length !== ordered.length) {
+    throw new Error("The signed installment work could not be confirmed.");
+  }
+  const rows = [...data].sort((a, b) => a.installment_sequence - b.installment_sequence);
+  for (const [index, cycle] of ordered.entries()) {
+    const row = rows[index];
+    if (!row || typeof row.deal_id !== "string" || row.deal_id.toLowerCase() !== dealId.toLowerCase() ||
+        cycle.installment_sequence !== index + 1 || cycle.installment_count !== ordered.length ||
+        cycle.contract_version !== ordered[0].contract_version || row.contract_version !== cycle.contract_version ||
+        row.installment_sequence !== cycle.installment_sequence || row.amount_minor !== cycle.amount_minor ||
+        row.currency_code !== cycle.currency_code || row.due_on !== cycle.due_on ||
+        !Array.isArray(row.work_titles) || row.work_titles.length !== cycle.deliverable_count ||
+        row.work_titles.some((title) => typeof title !== "string" || title.trim().length === 0 || title.length > 120)) {
+      throw new Error("The signed installment work could not be confirmed.");
+    }
+  }
+  return rows;
 }
 
 function isBrandPaymentObligationSummary(value: unknown): value is BrandPaymentObligationSummary {
