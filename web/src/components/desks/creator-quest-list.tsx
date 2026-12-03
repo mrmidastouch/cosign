@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import { reconcileDailyQuestSnapshot, refreshMyDailyCreatorQuests, type DailyCreatorQuests } from "@/lib/daily-creator-quests";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 import type { CreatorQuest } from "@/lib/creator-quests";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
@@ -178,7 +179,7 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
       const requestOwnerGeneration = ownerGeneration.current;
       const requestSnapshotGeneration = snapshotGeneration.current;
       try {
-        const result = await runWithOwnerAccess(client, userId, refreshMyDailyCreatorQuests);
+        const result = await withBoardReadTimeout(runWithOwnerAccess(client, userId, (ownerClient) => refreshMyDailyCreatorQuests(ownerClient)));
         if (!active || ownerGeneration.current !== requestOwnerGeneration
             || snapshotGeneration.current !== requestSnapshotGeneration || result.kind === "failed") return;
         if (result.kind === "unavailable") { setDailyQuests(null); return; }

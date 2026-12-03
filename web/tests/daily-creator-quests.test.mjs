@@ -28,6 +28,12 @@ test('refresh distinguishes a temporary read failure from disabled or unverifiab
   assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: snapshot(), error: null})})).kind, 'ready');
 });
 
+test('a stalled snapshot fails in time for a later refresh to recover', async () => {
+  const stalled = {rpc: () => new Promise(() => {})};
+  assert.equal((await refreshMyDailyCreatorQuests(stalled, 10)).kind, 'failed');
+  assert.equal((await refreshMyDailyCreatorQuests({rpc: async () => ({data: snapshot(), error: null})}, 100)).kind, 'ready');
+});
+
 
 test('server refresh failure retains only the same owner’s verified snapshot', () => {
   const oldDay = parseDailyCreatorQuests(snapshot());

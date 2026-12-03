@@ -1,3 +1,5 @@
+import { withBoardReadTimeout } from "./creator-board-read-timeout.ts";
+
 export type DailyCreatorQuest = {
   task_key: string; title: string; category: "recurring" | "side";
   target: number; progress: number; reward_credits: number; completed: boolean;
@@ -46,12 +48,12 @@ export async function loadMyDailyCreatorQuests(client: unknown): Promise<DailyCr
 
 // A failed read keeps a mounted snapshot; an explicit unavailable response
 // removes it so disabled or unverifiable rewards are never shown as active.
-export async function refreshMyDailyCreatorQuests(client: unknown): Promise<
+export async function refreshMyDailyCreatorQuests(client: unknown, timeoutMs = 15000): Promise<
   {kind: "ready"; quests: DailyCreatorQuests} | {kind: "unavailable"} | {kind: "failed"}
 > {
   try {
     const api = client as {rpc: (name: "get_my_daily_quest_snapshot") => PromiseLike<{data: unknown; error: unknown}>};
-    const {data, error} = await api.rpc("get_my_daily_quest_snapshot");
+    const {data, error} = await withBoardReadTimeout(Promise.resolve(api.rpc("get_my_daily_quest_snapshot")), timeoutMs);
     if (error) return {kind: "failed"};
     const quests = parseDailyCreatorQuests(data);
     return quests ? {kind: "ready", quests} : {kind: "unavailable"};
