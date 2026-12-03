@@ -536,7 +536,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .account-deletio
 .deal-deliverable__link { display: inline-block; max-width: 100%; margin-top: 12px; color: var(--deliverable-accent); font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
 .deal-deliverable__feedback { margin-top: 13px; padding: 12px 13px; border-left: 3px solid var(--deliverable-feedback-border); border-radius: 8px; background: var(--deliverable-feedback-surface); }
 .deal-deliverable__feedback strong { font-size: 12px; }
-.deal-deliverable__feedback p { margin: 5px 0 0; color: var(--deliverable-copy); font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.deal-deliverable__feedback p { margin: 5px 0 0; color: var(--deliverable-copy); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .deal-deliverable__retry { display: grid; justify-items: start; gap: 9px; margin-top: 13px; padding: 12px 13px; border-left: 3px solid var(--deliverable-feedback-border); border-radius: 8px; background: var(--deliverable-feedback-surface); }
 .deal-deliverable__retry p { margin: 0; color: var(--deliverable-copy); font-size: 13px; line-height: 1.5; }
 .deal-deliverable__form { display: grid; gap: 8px; margin-top: 15px; }

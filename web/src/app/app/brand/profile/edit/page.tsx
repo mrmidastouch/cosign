@@ -15,6 +15,7 @@ import { loadMyBrandProfileForEdit } from "@/lib/supabase/profile-editor";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { profileEditorRetryPath } from "@/lib/profile-editor-route";
 import { getOptionalSiteOrigin } from "@/lib/site-origin";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 import layout from "@/components/profile/profile-editor.module.css";
 
 export const dynamic = "force-dynamic";
@@ -43,14 +44,17 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
   let recoverySiteOrigin: string | null = null;
   try { recoverySiteOrigin = getOptionalSiteOrigin(); } catch { /* Keep the recovery action unavailable for invalid origins. */ }
   const recoveryReady = passwordRecoveryReady() && recoverySiteOrigin !== null;
-  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const { workspace } = await searchParams;
   if (workspace && !uuid.test(workspace)) notFound();
 
-  const resume = await loadBrandOnboardingResume(client, workspace).catch((error: unknown) => {
-    if (error instanceof Error && error.message === "Brand workspace is unavailable.") notFound();
-    return null;
-  });
+  const [appearanceResult, resume] = await Promise.all([
+    withBoardReadTimeout(loadAppearance(client)).catch(() => null),
+    withBoardReadTimeout(loadBrandOnboardingResume(client, workspace)).catch((error: unknown) => {
+      if (error instanceof Error && error.message === "Brand workspace is unavailable.") notFound();
+      return null;
+    }),
+  ]);
+  const appearance = appearanceResult ?? "system";
   if (!resume) {
     return <ProfileEditorLoadFailure role="brand" backHref="/app/brand/desk"
       retryHref={profileEditorRetryPath("brand", workspace)} appearance={appearance}/>;
@@ -71,9 +75,9 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
   if (resume.kind !== "brand_ready") notFound();
 
   try {
-    const profile = await loadMyBrandProfileForEdit(client, resume.profileId);
+    const profile = await withBoardReadTimeout(loadMyBrandProfileForEdit(client, resume.profileId));
     const avatarUrl = profile.avatar_path
-      ? await createProfileMediaPreviewUrl(client, profile.avatar_path).catch(() => null)
+      ? await withBoardReadTimeout(createProfileMediaPreviewUrl(client, profile.avatar_path)).catch(() => null)
       : null;
     return <BrandProfileEditor key={`${expectedUserId}:${resume.workspaceId}:${profile.profile_id}`}
       expectedUserId={expectedUserId} initial={profile} initialAvatarUrl={avatarUrl}

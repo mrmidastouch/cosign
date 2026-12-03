@@ -11,6 +11,7 @@ import { loadAppearance } from "@/lib/supabase/appearance";
 import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
 import { profileEditorRetryPath } from "@/lib/profile-editor-route";
 import { getOptionalSiteOrigin } from "@/lib/site-origin";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -27,8 +28,11 @@ export default async function CreatorProfileEditPage() {
   let recoverySiteOrigin: string | null = null;
   try { recoverySiteOrigin = getOptionalSiteOrigin(); } catch { /* Keep the recovery action unavailable for invalid origins. */ }
   const recoveryReady = passwordRecoveryReady() && recoverySiteOrigin !== null;
-  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
-  const resume = await loadCreatorOnboardingResume(client).catch(() => null);
+  const [appearanceResult, resume] = await Promise.all([
+    withBoardReadTimeout(loadAppearance(client)).catch(() => null),
+    withBoardReadTimeout(loadCreatorOnboardingResume(client)).catch(() => null),
+  ]);
+  const appearance = appearanceResult ?? "system";
   if (!resume) {
     return <ProfileEditorLoadFailure role="creator" backHref="/app/creator/desk"
       retryHref={profileEditorRetryPath("creator")} appearance={appearance}/>;
@@ -36,9 +40,9 @@ export default async function CreatorProfileEditPage() {
   if (resume.kind !== "creator_ready") notFound();
 
   try {
-    const profile = await loadMyCreatorProfileForEdit(client, resume.profileId);
+    const profile = await withBoardReadTimeout(loadMyCreatorProfileForEdit(client, resume.profileId));
     const avatarUrl = profile.avatar_path
-      ? await createProfileMediaPreviewUrl(client, profile.avatar_path).catch(() => null)
+      ? await withBoardReadTimeout(createProfileMediaPreviewUrl(client, profile.avatar_path)).catch(() => null)
       : null;
     return <CreatorProfileEditor key={`${expectedUserId}:${profile.profile_id}`} expectedUserId={expectedUserId}
       initial={profile} initialAvatarUrl={avatarUrl} appearance={appearance}
