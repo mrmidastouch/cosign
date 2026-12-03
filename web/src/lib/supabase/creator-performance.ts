@@ -189,7 +189,8 @@ export async function loadMyCreatorPerformance(
     } catch {
       throw new Error("creator_performance_unavailable");
     }
-    if (parsedURL.protocol !== "https:" || parsedURL.hostname !== "www.tiktok.com") {
+    if (parsedURL.protocol !== "https:" || parsedURL.hostname !== "www.tiktok.com"
+        || parsedURL.username || parsedURL.password || parsedURL.port) {
       throw new Error("creator_performance_unavailable");
     }
     account.videos.push({
@@ -276,10 +277,9 @@ export async function loadMyCreatorYouTubePerformance(
     let videoURL: URL;
     try { videoURL = new URL(row.video_url); }
     catch { throw new Error("youtube_performance_unavailable"); }
-    const videoID = videoURL.searchParams.get("v");
     if (videoURL.protocol !== "https:" || videoURL.hostname !== "www.youtube.com"
-        || videoURL.pathname !== "/watch" || videoID !== row.video_id
-        || [...videoURL.searchParams.keys()].some((key) => key !== "v")) {
+        || videoURL.username || videoURL.password || videoURL.port
+        || videoURL.pathname !== "/watch" || videoURL.search !== `?v=${row.video_id}` || videoURL.hash) {
       throw new Error("youtube_performance_unavailable");
     }
     account.videos.push({
