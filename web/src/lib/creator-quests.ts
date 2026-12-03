@@ -1,3 +1,5 @@
+import { withBoardReadTimeout } from "./creator-board-read-timeout.ts";
+
 export type CreatorQuest = {
   task_key: string;
   title: string;
@@ -60,10 +62,10 @@ export function parseCreatorQuests(value: unknown): CreatorQuest[] | null {
   return parsed;
 }
 
-export async function loadMyCreatorQuests(client: unknown): Promise<CreatorQuest[] | null> {
+export async function loadMyCreatorQuests(client: unknown, timeoutMs = 15000): Promise<CreatorQuest[] | null> {
   try {
     const rpcClient = client as CreatorQuestsRpcClient;
-    const { data, error } = await rpcClient.rpc("get_my_creator_quests");
+    const { data, error } = await withBoardReadTimeout(Promise.resolve(rpcClient.rpc("get_my_creator_quests")), timeoutMs);
     if (error) return null;
     return parseCreatorQuests(data);
   } catch {
