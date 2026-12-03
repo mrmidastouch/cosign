@@ -958,3 +958,9 @@
     color: #fff;
   }
 }
+
+@media (min-width: 901px) and (max-width: 1200px) {
+  .publicDirectory .hasProduct .campaignBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
