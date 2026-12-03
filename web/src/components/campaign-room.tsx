@@ -141,6 +141,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
   const sendLockRef = useRef<{ roomKey: string; token: symbol } | null>(null);
   const olderLockRef = useRef<{ roomKey: string; channel: CampaignRoomChannel; token: symbol } | null>(null);
   const [body, setBody] = useState("");
+  const [limitNotice, setLimitNotice] = useState(false);
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
   const [echo, setEchoState] = useState<RoomEcho | null>(null);
@@ -197,6 +198,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     } catch { /* Draft persistence is best effort. */ }
     if (currentTab.current === channel) {
       setBody((current) => current.trim() === sentBody ? "" : current);
+      setLimitNotice(false);
     }
   }, [storageKey]);
 
@@ -277,6 +279,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     setLiveRefreshFailed(false);
     setArchived(context.archived);
     setBody("");
+    setLimitNotice(false);
     setBusy(false);
     setPending(false);
     setNotice("");
@@ -497,6 +500,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
   function selectTab(next: Tab) {
     if (next === tab) return;
     setBody(next === "brief" ? "" : readRoomDraft(next));
+    setLimitNotice(false);
     currentTab.current = next;
     olderLockRef.current = null;
     setLoadingMore(false);
@@ -690,7 +694,8 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
             {tab === "announcement" ? "Announcement" : "Message"}
           </label>
           <div className={styles.composerField}>
-            <textarea id="brand-room-body" value={body} maxLength={8000} rows={2}
+            <textarea id="brand-room-body" value={body} rows={2}
+              aria-describedby="brand-room-message-limit"
               disabled={busy} placeholder={tab === "announcement"
                 ? "Write an announcement" : "Write a message"}
               onKeyDown={(event) => {
@@ -703,11 +708,15 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
               }}
               onChange={(event) => {
                 const value = event.target.value;
-                if (Array.from(value).length > 4000) return;
+                if (Array.from(value).length > 4000) {
+                  setLimitNotice(true);
+                  return;
+                }
+                setLimitNotice(false);
                 setBody(value);
                 saveRoomDraft(tab, value);
               }} />
-            <span className={styles.characterCount} aria-live="off">
+            <span id="brand-room-message-limit" className={styles.characterCount} aria-live="off">
               {Array.from(body).length}/4,000
             </span>
           </div>
@@ -715,6 +724,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
             {busy ? "Sending…" : "Send"}
           </button>
         </form>}
+      {!pending && limitNotice && <p className="deal-chat__notice" role="status">That text wasn’t added. Messages can be up to 4,000 characters.</p>}
       {!pending && !archived && !readOnlyOverride && tab !== "brief"
           && !(tab === "announcement" && !canAnnounce) && <p
         className="deal-chat__keyboard-hint" aria-hidden="true">

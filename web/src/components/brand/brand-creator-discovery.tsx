@@ -850,6 +850,7 @@ function BrandOutreachComposer({ workspaceId, userId, creator, services, inboxRe
   const [campaignRetry, setCampaignRetry] = useState(0);
   const [campaignId, setCampaignId] = useState("");
   const [message, setMessage] = useState("");
+  const [messageLimitNotice, setMessageLimitNotice] = useState(false);
   const [pending, setPending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -937,6 +938,7 @@ function BrandOutreachComposer({ workspaceId, userId, creator, services, inboxRe
   useEffect(() => {
     setPending(false);
     setMessage("");
+    setMessageLimitNotice(false);
     setDealId("");
     setError("");
     try {
@@ -981,6 +983,7 @@ function BrandOutreachComposer({ workspaceId, userId, creator, services, inboxRe
       productAnalytics?.track("brand_outreach_sent");
       setPending(false);
       setMessage("");
+      setMessageLimitNotice(false);
       setDealId(sentDeal);
     } catch (cause) {
       const uncertain = session.pendingAttempt !== null;
@@ -1023,16 +1026,22 @@ function BrandOutreachComposer({ workspaceId, userId, creator, services, inboxRe
         </option>)}
       </select>
       <label htmlFor="outreach-message">Private message</label>
-      <textarea id="outreach-message" value={message} maxLength={8000} required
+      <textarea id="outreach-message" value={message} required aria-describedby="outreach-message-count"
         disabled={pending || busy} onChange={(event) => {
           const value = event.target.value;
-          if (Array.from(value).length <= 4000) setMessage(value);
+          if (Array.from(value).length > 4000) {
+            setMessageLimitNotice(true);
+            return;
+          }
+          setMessageLimitNotice(false);
+          setMessage(value);
         }}
         placeholder="Introduce your invitation and what you'd like to discuss." />
       <div className="brand-outreach__actions">
-        <span>{Array.from(message).length}/4000</span>
+        <span id="outreach-message-count">{Array.from(message).length}/4,000</span>
         <button type="submit" disabled={!canSubmit}>{submitLabel}</button>
       </div>
+      {messageLimitNotice && <p role="status">That text wasn’t added. Messages can be up to 4,000 characters.</p>}
     </form>}
     {error && <p role="alert">{error}</p>}
     {dealId && <div role="status">
