@@ -22,7 +22,7 @@ test("search and category changes clear the old page and use the public server q
 
 test("late media responses merge into current results instead of replacing a loaded next page", () => {
   assert.match(board, /if \(!\(active && current === generation\.current\)\) return/);
-  assert.match(board, /setCards\(\(previous\) => previous\.map\(\(card\) => \{[\s\S]*page\.cards\.findIndex\(\(loaded\) => loaded\.campaign_id === card\.campaign_id[\s\S]*loaded\.published_version === card\.published_version[\s\S]*\.\.\.media\[index\]/);
+  assert.match(board, /setCards\(\(previous\) => previous\.map\(\(card\) =>\s*card\.campaign_id === loaded\.campaign_id && card\.published_version === loaded\.published_version\s*\? \{ \.\.\.card, \.\.\.media \} : card\)/);
   assert.match(board, /if \(current !== generation\.current\) return/);
   assert.match(board, /if \(!\(current === generation\.current\)\) return/);
 });

@@ -23,7 +23,7 @@ test("authenticated Board status reads use a token-pinned client for the route o
   assert.match(component, /statuses: \(cards, expectedOwnerId\) => runWithOwnerAccess\([\s\S]*?creatorClient, expectedOwnerId,[\s\S]*?getCreatorApplicationStatuses\(ownerClient, cards\)/);
   assert.match(component, /if \(browseOnly \|\| publicBrowse \|\| !ownerMatches \|\| !creatorUserId\) return/);
   assert.match(component, /if \(browseOnly \|\| publicBrowse \|\| !ownerMatches \|\| !ownerUserId \|\| snapshot\.length === 0\) return/);
-  assert.equal((component.match(/if \(canReadStatuses && statusRequest !== null\) \{\s*void services\.statuses\(page\.cards, ownerUserId\)/g) ?? []).length, 2,
+  assert.equal((component.match(/if \(canReadStatuses && statusRequest !== null\) \{\s*void withBoardReadTimeout\(services\.statuses\(page\.cards, ownerUserId\)\)/g) ?? []).length, 2,
     "both first-page and paginated status reads must wait for the route owner check");
 });
 

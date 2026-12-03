@@ -257,6 +257,7 @@
 
 .conversationPage :global(.deal-chat__header strong),
 .roomPage :global(.deal-chat__header strong) { letter-spacing: -.025em; }
+.conversationPage :global(.deal-chat__header > div > span) { overflow-wrap: anywhere; }
 
 .conversationPage :global(.deal-chat__header a.deal-chat__back--labelled) {
   width: auto;

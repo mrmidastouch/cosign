@@ -78,7 +78,8 @@ test("initial and paged status reads apply only while they remain latest per cam
 
 
 test("status reads do not wait for campaign media", () => {
-  assert.equal((board.match(/void Promise\.all\(page\.cards\.map\(\(card\) => services\.media/g) ?? []).length, 2);
-  assert.equal((board.match(/if \(canReadStatuses && statusRequest !== null\) \{\s*void services\.statuses/g) ?? []).length, 2);
+  assert.match(board, /for \(const loaded of page\.cards\)[\s\S]*?withBoardReadTimeout\(Promise\.resolve\(\)\.then\(\(\) => services\.media\(loaded\)\)\)/);
+  assert.equal((board.match(/loadCardMedia\(page, \(\) =>/g) ?? []).length, 2);
+  assert.equal((board.match(/if \(canReadStatuses && statusRequest !== null\) \{\s*void withBoardReadTimeout\(services\.statuses/g) ?? []).length, 2);
   assert.doesNotMatch(board, /const \[media, statuses\] = await Promise\.all/);
 });
