@@ -11,6 +11,7 @@ import { OwnerSessionMismatchError, runWithOwnerAccess } from "@/lib/supabase/ow
 import { compareIsoTimestamps } from "@/lib/iso-timestamp";
 import { refreshLoadedPages } from "@/lib/refresh-loaded-pages";
 import { startVisibleOnlineRefreshPoll } from "@/lib/visible-online-refresh-poll";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 import styles from "./notification-feed.module.css";
 import {
   countMyUnreadNotifications, listMyNotificationPage,
@@ -166,13 +167,13 @@ function NotificationFeedInstance({ role, userId, backHref, preferencesHref, app
           refreshLoadedPages<InAppNotification, NotificationCursor>(
             1,
             async (before) => {
-              const page = await listMyNotificationPage(ownerClient, role, { before });
+              const page = await withBoardReadTimeout(listMyNotificationPage(ownerClient, role, { before }));
               return { items: page.notifications, nextCursor: page.nextCursor };
             },
             (notification) => notification.notification_id, isCurrent,
             through ? { cursor: through, compare: compareNotificationCursors } : undefined,
           ),
-          countMyUnreadNotifications(ownerClient, role),
+          withBoardReadTimeout(countMyUnreadNotifications(ownerClient, role)),
         ]));
         if (!isCurrent()) return;
         if (pageResult.status === "fulfilled" && pageResult.value) {
@@ -268,7 +269,7 @@ function NotificationFeedInstance({ role, userId, backHref, preferencesHref, app
     setState("more");
     try {
       const page = await runWithOwnerAccess(client, userId, (ownerClient) =>
-        listMyNotificationPage(ownerClient, role, { before: cursor }));
+        withBoardReadTimeout(listMyNotificationPage(ownerClient, role, { before: cursor })));
       if (current !== generation.current) return;
       loadedThrough.current = oldestNotificationCursor(page.notifications) ?? loadedThrough.current;
       setRows((previous) => {
@@ -314,7 +315,7 @@ function NotificationFeedInstance({ role, userId, backHref, preferencesHref, app
       if (!row.read_at) {
         try {
           const readAt = await runWithOwnerAccess(client, userId, (ownerClient) =>
-            markMyNotificationRead(ownerClient, row.notification_id));
+            withBoardReadTimeout(markMyNotificationRead(ownerClient, row.notification_id)));
           if (request !== generation.current) return;
           setRows((previous) => previous.map((item) =>
             item.notification_id === row.notification_id
@@ -346,7 +347,7 @@ function NotificationFeedInstance({ role, userId, backHref, preferencesHref, app
     setReadErrorId(null);
     try {
       const readAt = await runWithOwnerAccess(client, userId, (ownerClient) =>
-        markMyNotificationRead(ownerClient, row.notification_id));
+        withBoardReadTimeout(markMyNotificationRead(ownerClient, row.notification_id)));
       if (request !== generation.current) return;
       setRows((previous) => previous.map((item) =>
         item.notification_id === row.notification_id && !item.read_at
@@ -374,7 +375,7 @@ function NotificationFeedInstance({ role, userId, backHref, preferencesHref, app
           ownerClient, role, unreadRows.map((row) => row.notification_id), () => current === generation.current,
         );
         const count = result.read.length > 0 && current === generation.current
-          ? await countMyUnreadNotifications(ownerClient, role).catch(() => null) : null;
+          ? await withBoardReadTimeout(countMyUnreadNotifications(ownerClient, role)).catch(() => null) : null;
         return { result, count };
       });
       if (current !== generation.current) return;

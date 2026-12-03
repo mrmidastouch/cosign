@@ -132,6 +132,7 @@
   font-weight: 670;
   line-height: 1.35;
 }
+.actionRow h3 { overflow-wrap: anywhere; }
 
 .caughtUp p,
 .actionRow p {
