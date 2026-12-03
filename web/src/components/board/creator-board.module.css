@@ -959,7 +959,7 @@
   }
 }
 
-@media (min-width: 901px) and (max-width: 1200px) {
+@media (min-width: 901px) and (max-width: 1440px) {
   .publicDirectory .hasProduct .campaignBody {
     grid-template-columns: minmax(0, 1fr);
   }

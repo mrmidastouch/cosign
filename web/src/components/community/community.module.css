@@ -401,7 +401,12 @@
   outline: 3px solid var(--community-accent);
   outline-offset: 3px;
 }
-.theme:global(.community-page) :global(.friend-chat__message > span) { color: var(--community-chat-sender); font-size: 12px; }
+.theme:global(.community-page) :global(.friend-chat__message > span) {
+  min-width: 0;
+  color: var(--community-chat-sender);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 .theme:global(.community-page) :global(.friend-chat__message p) { font-size: 15px; line-height: 1.55; }
 .theme:global(.community-page) :global(.friend-chat__message time) { color: var(--community-muted); font-size: 11px; }
 .theme:global(.community-page) :global(.friend-chat__bottom) {
