@@ -652,7 +652,7 @@
   .theme :global(.brand-inbox__row) { gap: 8px; }
   .theme :global(.brand-inbox__avatar) { width: 36px; height: 36px; }
   .theme :global(.brand-inbox__campaign-heading) { align-items: flex-start; flex-direction: column; gap: 2px; }
-  .theme :global(.brand-inbox__campaign-heading h2) { white-space: normal; }
+  .theme :global(.brand-inbox__campaign-heading h2) { overflow: visible; overflow-wrap: anywhere; white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {

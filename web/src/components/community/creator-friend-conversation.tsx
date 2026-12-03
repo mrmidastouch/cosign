@@ -14,6 +14,7 @@ import {
 import { subscribeToMyNotificationChanges } from "@/lib/supabase/in-app-notifications";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 
 type LoadState = "loading" | "ready" | "error" | "unavailable";
 type FriendHeader = {
@@ -50,6 +51,8 @@ function messageFailure(cause: unknown, uncertain: boolean): string {
 }
 
 const conversationReadFailure = "Messages could not load. Check your connection and try again.";
+// Finish a stalled read before the 15-second reconciliation poll starts another.
+const friendReadTimeoutMs = 10000;
 
 export function CreatorFriendConversation({
   threadId, userId, friend, reportsReady = false, messageNotice = null,
@@ -180,8 +183,8 @@ export function CreatorFriendConversation({
     const refreshGeneration = ++refreshGenerationRef.current;
     let page;
     try {
-      page = await runWithOwnerAccess(client, userId,
-        (ownerClient) => listCreatorFriendMessagePage(ownerClient, threadId, { limit: 30 }));
+      page = await withBoardReadTimeout(runWithOwnerAccess(client, userId,
+        (ownerClient) => listCreatorFriendMessagePage(ownerClient, threadId, { limit: 30 })), friendReadTimeoutMs);
     } catch (cause) {
       if (!canUpdateConversation(ownerRead) || refreshGeneration !== refreshGenerationRef.current) return null;
       if (!isAccessDenied(cause)) throw cause;
@@ -309,11 +312,11 @@ export function CreatorFriendConversation({
       && activeNoticeKeyRef.current === noticeKey
       && canUpdateConversation(ownerRead);
     setLinkedNoticeState("loading");
-    void runWithOwnerAccess(client, userId, (ownerClient) => getCreatorFriendMessageNotice(ownerClient, {
+    void withBoardReadTimeout(runWithOwnerAccess(client, userId, (ownerClient) => getCreatorFriendMessageNotice(ownerClient, {
       notificationId: messageNotice.notificationId,
       profileId: friend.profileId,
       messageId: messageNotice.messageId,
-    })).then((result) => {
+    })), friendReadTimeoutMs).then((result) => {
       if (!isCurrent()) return;
       if (!result) {
         setLinkedNoticeMessage(null);
@@ -358,7 +361,11 @@ export function CreatorFriendConversation({
           || navigator.onLine === false || debounceTimer !== null) return;
       debounceTimer = window.setTimeout(() => {
         debounceTimer = null;
-        void refresh().catch(() => { if (active) setStale(true); });
+        void refresh().catch(() => {
+          if (!active) return;
+          if (loadStateRef.current === "loading") updateLoadState("error");
+          else setStale(true);
+        });
       }, 140);
     };
     const onVisibilityChange = () => {
@@ -389,7 +396,7 @@ export function CreatorFriendConversation({
       window.removeEventListener("pageshow", refreshVisibleThread);
       window.removeEventListener("online", refreshVisibleThread);
     };
-  }, [authMatchesOwner, client, conversationUnavailable, refresh, userId]);
+  }, [authMatchesOwner, client, conversationUnavailable, refresh, updateLoadState, userId]);
 
   useEffect(() => {
     if (!messagePreview) return;
@@ -409,10 +416,10 @@ export function CreatorFriendConversation({
     olderLockRef.current = { conversationKey, token };
     setLoadingMore(true);
     try {
-      const page = await runWithOwnerAccess(client, userId,
+      const page = await withBoardReadTimeout(runWithOwnerAccess(client, userId,
         (ownerClient) => listCreatorFriendMessagePage(ownerClient, threadId, {
           before: cursor, limit: 30,
-        }));
+        })), friendReadTimeoutMs);
       if (olderLockRef.current?.token !== token || !canUpdateConversation(ownerRead)) return;
       const merged = mergeFriendMessageHistory(messagesRef.current, page.messages);
       if (mainRef.current) {
