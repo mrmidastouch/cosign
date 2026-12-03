@@ -13,6 +13,12 @@ test("public auth distinguishes a signed-out visitor from an unavailable account
   assert.equal(state.user.id, "creator");
 });
 
+test("a stalled public auth check becomes unavailable instead of blocking the page", async () => {
+  const client = { auth: { getUser: () => new Promise(() => {}) } };
+  const state = await getPublicAuthState(client, 5);
+  assert.deepEqual(state, { status: "unavailable", user: null });
+});
+
 test("verified auth is shared for one server client and kept separate across clients", async () => {
   let firstCalls = 0;
   let secondCalls = 0;

@@ -27,9 +27,15 @@ export function getRequestAuthResponse(
 }
 
 /** Public pages can be read anonymously, but a failed account check is not a sign-out. */
-export async function getPublicAuthState(client: SupabaseClient<Database>) {
+export async function getPublicAuthState(client: SupabaseClient<Database>, timeoutMs = 15000) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const { data, error } = await getRequestAuthResponse(client);
+    const { data, error } = await Promise.race([
+      getRequestAuthResponse(client),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("public_auth_timeout")), timeoutMs);
+      }),
+    ]);
     if (error) {
       return error.status === 401 || error.name === "AuthSessionMissingError"
         ? { status: "anonymous" as const, user: null }
@@ -40,6 +46,8 @@ export async function getPublicAuthState(client: SupabaseClient<Database>) {
       : { status: "anonymous" as const, user: null };
   } catch {
     return { status: "unavailable" as const, user: null };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 
