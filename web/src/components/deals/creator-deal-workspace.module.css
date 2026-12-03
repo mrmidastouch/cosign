@@ -658,6 +658,15 @@
   box-shadow: none;
 }
 
+.workspace .workflowRail > :global(#deal-review) {
+  padding: clamp(19px, 2.5vw, 25px);
+  border: 0;
+  border-top: 1px solid var(--workspace-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--workspace-ink);
+}
+
 .workflowRail > .messageSection {
   margin: 0;
   padding: clamp(19px, 2.5vw, 25px);
@@ -885,6 +894,7 @@
   .workspace :global(.creator-workspace__section) { padding: 18px 16px; border-radius: 19px; }
   .workspace :global(.creator-workspace__section-heading) { align-items: flex-start; }
   .workspace .statusAnchor > section,
+  .workspace .workflowRail > :global(#deal-review),
   .workflowRail > .messageSection { padding: 17px 14px; }
   .workflowRail { border-radius: 19px; }
   .workspace :global(.deal-deliverables__heading) { align-items: flex-start; }
