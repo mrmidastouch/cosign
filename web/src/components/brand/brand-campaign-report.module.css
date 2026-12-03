@@ -41,4 +41,5 @@
   font-weight: 650;
   cursor: pointer;
 }
+.heading button { align-self: flex-start; }
 .heading button:disabled, .message button:disabled { cursor: wait; opacity: .65; }
