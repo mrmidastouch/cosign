@@ -16,6 +16,7 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { campaignPostPlatformNames } from "@/lib/supabase/campaign-post-tracking";
 import { OwnerSessionMismatchError, runWithOwnerAccess } from "@/lib/supabase/owner-access";
 import { refreshLoadedPages } from "@/lib/refresh-loaded-pages";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 import styles from "./creator-campaign-calendar.module.css";
 
 type Appearance = "light" | "dark" | "system";
@@ -174,7 +175,7 @@ function CreatorCampaignCalendarInstance({
     setBusy(cursor ? "more" : "refresh");
     setFailure(null);
     try {
-      const page = await runWithOwnerAccess(client, userId, async (ownerClient) => {
+      const page = await withBoardReadTimeout(runWithOwnerAccess(client, userId, async (ownerClient) => {
         if (cursor) return loadMyCreatorCampaignDeadlinePage(ownerClient, cursor);
         const refreshed = await refreshLoadedPages<CreatorCampaignDeadline, CreatorCampaignDeadlineCursor>(
           loadedPages.current, async (before) => {
@@ -184,7 +185,7 @@ function CreatorCampaignCalendarInstance({
           calendarRefreshBoundary(deadlines),
         );
         return refreshed && { deadlines: refreshed.items, nextCursor: refreshed.nextCursor };
-      });
+      }));
       if (!isCurrent() || !page) return;
       if (cursor) {
         const existing = new Set(deadlines.map((deadline) => deadline.deal_id));

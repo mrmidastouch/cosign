@@ -88,6 +88,9 @@
 .state { padding: clamp(20px, 3vw, 27px); border: 1px solid var(--calendar-line); border-radius: 18px; background: var(--calendar-surface); }
 .state h2 { margin: 0; font-size: 18px; font-weight: 680; letter-spacing: -.025em; }
 .state p { max-width: 64ch; margin: 7px 0 15px; color: var(--calendar-muted); font-size: 13px; line-height: 1.55; }
+.recoveryActions { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.recoveryActions a { min-height: 44px; display: inline-flex; align-items: center; color: var(--calendar-accent); font-weight: 700; text-underline-offset: 3px; }
+.recoveryActions a:focus-visible { outline: 3px solid var(--calendar-accent); outline-offset: 3px; }
 .state[role="status"] p { margin-bottom: 0; }
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 0; color: var(--calendar-muted); font-size: 12px; }
 .notice button { min-height: 40px; border: 0; background: transparent; color: var(--calendar-accent-deep); font: inherit; font-weight: 720; cursor: pointer; }

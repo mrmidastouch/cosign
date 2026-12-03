@@ -173,7 +173,7 @@
   .shell:global(.role-desk--system) .status[data-status="cleared"] { color: #a9e2bd; }
   .shell:global(.role-desk--system) .status[data-status="returned"] { color: #ffabb9; }
 }
-.record h3 { margin: 12px 0 4px; color: var(--wallet-ink); font-size: clamp(17px, 2.4vw, 21px); letter-spacing: -.025em; line-height: 1.25; }
+.record h3 { margin: 12px 0 4px; color: var(--wallet-ink); font-size: clamp(17px, 2.4vw, 21px); letter-spacing: -.025em; line-height: 1.25; overflow-wrap: anywhere; }
 .amount { margin: 0; color: var(--wallet-ink); font-size: 25px; font-weight: 780; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
 .recordDetail { margin: 7px 0 0; color: var(--wallet-muted); font-size: 13px; line-height: 1.5; }
 .statusDate { margin: 8px 0 0; color: var(--wallet-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
