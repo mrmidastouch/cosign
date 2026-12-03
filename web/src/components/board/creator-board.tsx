@@ -222,6 +222,20 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
 
   cardsRef.current = cards;
 
+  function loadCardMedia(page: BoardPage, isCurrent: () => boolean) {
+    // Each card can render as soon as its own media resolves. One stalled
+    // image must not delay the rest of the page's signed images.
+    for (const loaded of page.cards) {
+      void withBoardReadTimeout(Promise.resolve().then(() => services.media(loaded)))
+        .catch(() => emptyMedia).then((media) => {
+          if (!isCurrent()) return;
+          setCards((previous) => previous.map((card) =>
+            card.campaign_id === loaded.campaign_id && card.published_version === loaded.published_version
+              ? { ...card, ...media } : card));
+        });
+    }
+  }
+
   useEffect(() => {
     let active = true;
     // The server already verified this page owner. Seeding from that value
@@ -359,16 +373,7 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
       const statusRequest = canReadStatuses ? statusReads.current.begin(page.cards.map((card) => ({
         campaign_id: card.campaign_id, published_version: card.published_version,
       }))) : null;
-      // Resolve status independently so slow campaign media cannot hold it up.
-      void Promise.all(page.cards.map((card) => withBoardReadTimeout(services.media(card)).catch(() => emptyMedia)))
-        .then((media) => {
-          if (!(active && current === generation.current)) return;
-          setCards((previous) => previous.map((card) => {
-            const index = page.cards.findIndex((loaded) => loaded.campaign_id === card.campaign_id
-              && loaded.published_version === card.published_version);
-            return index < 0 ? card : { ...card, ...media[index] };
-          }));
-        });
+      loadCardMedia(page, () => active && current === generation.current);
       if (canReadStatuses && statusRequest !== null) {
         void withBoardReadTimeout(services.statuses(page.cards, ownerUserId)).catch(() => null).then((statuses) => {
           if (!(active && current === generation.current)) return;
@@ -416,16 +421,7 @@ export function CreatorBoard({ services, appearance = "system", deskReady = fals
       const statusRequest = canReadStatuses ? statusReads.current.begin(page.cards.map((card) => ({
         campaign_id: card.campaign_id, published_version: card.published_version,
       }))) : null;
-      // Resolve status independently so slow campaign media cannot hold it up.
-      void Promise.all(page.cards.map((card) => withBoardReadTimeout(services.media(card)).catch(() => emptyMedia)))
-        .then((media) => {
-          if (!(current === generation.current)) return;
-          setCards((previous) => previous.map((card) => {
-            const index = page.cards.findIndex((newCard) => newCard.campaign_id === card.campaign_id
-              && newCard.published_version === card.published_version);
-            return index < 0 ? card : { ...card, ...media[index] };
-          }));
-        });
+      loadCardMedia(page, () => current === generation.current);
       if (canReadStatuses && statusRequest !== null) {
         void withBoardReadTimeout(services.statuses(page.cards, ownerUserId)).catch(() => null).then((statuses) => {
           if (!(current === generation.current)) return;

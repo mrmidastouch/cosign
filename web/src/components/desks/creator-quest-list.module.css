@@ -258,7 +258,7 @@
   .shell.system .actionLink:hover { background: #d5c9ff; }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .topbar { min-height: 68px; gap: 8px; padding-inline: 16px; }
   .topbar > a:first-child img { width: 102px; }
   .back { gap: 6px; padding-inline: 11px; font-size: 12px; }
@@ -345,7 +345,7 @@
 .questCopy h2 { font-size: 16px; overflow-wrap: anywhere; }
 .questCopy p { overflow-wrap: anywhere; }
 .tag { border-radius: 6px; }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .main { width: calc(100% - 32px); padding-top: 28px; }
   .quest { grid-template-columns: minmax(0, 1.35fr) minmax(115px, .7fr); gap: 14px; padding: 18px 8px; }
   .questIdentity, .questProgress, .reward, .actionLink { grid-column: auto; }
