@@ -441,6 +441,37 @@ test("notification batches are capped at 100 and retain confirmed earlier receip
   assert.deepEqual(result.failed,[ids[100]]);
 });
 
+test("an account change stops subsequent loaded-notification batches", async () => {
+  const ids = Array.from({length:101}, (_, i) => `00000000-0000-4000-8000-${i.toString(16).padStart(12, "0")}`);
+  let current = true;
+  let calls = 0;
+  const client = {rpc: async (_name, args) => {
+    calls++;
+    current = false;
+    return {data:args.p_notification_ids.map((notification_id) => ({notification_id, read_at:createdAt})),error:null};
+  }};
+  const result = await markMyVisibleNotificationsRead(client, "creator", ids, () => current);
+  assert.equal(calls, 1);
+  assert.equal(result.read.length, 100);
+  assert.deepEqual(result.failed, [ids[100]]);
+});
+
+test("an account change stops undispatched legacy notification reads", async () => {
+  const ids = [notificationId, secondId, messageId, campaignId, dealId];
+  let current = true;
+  let singleCalls = 0;
+  const client = {rpc: async (name) => {
+    if (name === "mark_my_in_app_notifications_read") return {data:null,error:{code:"PGRST202"}};
+    singleCalls++;
+    current = false;
+    return {data:createdAt,error:null};
+  }};
+  const result = await markMyVisibleNotificationsRead(client, "creator", ids, () => current);
+  assert.equal(singleCalls, 1);
+  assert.equal(result.read.length, 1);
+  assert.deepEqual(result.failed, ids.slice(1));
+});
+
 test("live notification invalidations use the private owner topic and contain no client data", () => {
   const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const calls = [];

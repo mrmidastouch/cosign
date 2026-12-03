@@ -459,6 +459,7 @@ export type NotificationReadBatchResult = {
  */
 export async function markMyVisibleNotificationsRead(
   client: SupabaseClient<Database>, role: NotificationRole, notificationIds: string[],
+  isCurrent: () => boolean = () => true,
 ): Promise<NotificationReadBatchResult> {
   if (role !== "creator" && role !== "brand") throw new Error("Invalid notification role.");
   if (notificationIds.some((id) => !uuidPattern.test(id))) {
@@ -471,7 +472,7 @@ export async function markMyVisibleNotificationsRead(
   let useLegacy = false;
   for (let start = 0; start < uniqueIDs.length; start += 100) {
     const chunk = uniqueIDs.slice(start, start + 100);
-    if (useLegacy) break;
+    if (useLegacy || !isCurrent()) break;
     try {
       const { data, error } = await withBoardReadTimeout(Promise.resolve(pendingClient.rpc("mark_my_in_app_notifications_read", {
         p_role: role, p_notification_ids: chunk,
@@ -501,11 +502,11 @@ export async function markMyVisibleNotificationsRead(
   const remainingIDs = uniqueIDs.filter((id) => !receipts.has(id));
   const outcomes: Array<{ notificationId: string; readAt: string } | null> =
     Array(remainingIDs.length).fill(null);
-  const failed = new Set<string>();
   let nextIndex = 0;
   const workerCount = Math.min(4, remainingIDs.length);
   await Promise.all(Array.from({ length: workerCount }, async () => {
     while (true) {
+      if (!isCurrent()) return;
       const index = nextIndex++;
       const notificationId = remainingIDs[index];
       if (!notificationId) return;
@@ -514,9 +515,7 @@ export async function markMyVisibleNotificationsRead(
           notificationId,
           readAt: await withBoardReadTimeout(markMyNotificationRead(client, notificationId)),
         };
-      } catch {
-        failed.add(notificationId);
-      }
+      } catch { /* Leave unconfirmed items retryable. */ }
     }
   }));
   for (const outcome of outcomes) if (outcome) receipts.set(outcome.notificationId, outcome.readAt);
@@ -525,6 +524,6 @@ export async function markMyVisibleNotificationsRead(
       const readAt = receipts.get(notificationId);
       return readAt ? [{ notificationId, readAt }] : [];
     }),
-    failed: uniqueIDs.filter((id) => failed.has(id)),
+    failed: uniqueIDs.filter((id) => !receipts.has(id)),
   };
 }
