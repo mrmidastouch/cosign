@@ -574,6 +574,10 @@
   padding-right: 35px;
 }
 
+.theme :global(.brand-creators__fit-dialog-heading > div:last-child) { min-width: 0; }
+.theme :global(.brand-creators__fit-dialog-heading h2),
+.theme :global(.brand-creators__fit-dialog-heading > div:last-child > span) { overflow-wrap: anywhere; }
+
 .theme :global(.brand-creators__fit-total) {
   display: flex;
   flex: none;
