@@ -24,6 +24,8 @@ import { formatMinorCurrency } from "@/lib/money-format.mjs";
 import { creatorCampaignOnboardingReturnTo } from "@/lib/supabase/email-auth-routing.mjs";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { accountAgeLabel, creatorAccountSetupLabel } from "@/lib/ugc-account-requirements";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
+import { readPublicCampaignApplication } from "@/lib/public-campaign-application-read";
 import styles from "./campaign-detail.module.css";
 
 export const dynamic = "force-dynamic";
@@ -107,14 +109,14 @@ export default async function CampaignDetailPage({ params, searchParams,
   const user = auth.user;
   let accountReadFailed = auth.status === "unavailable";
   const appearance = publicRoute ? "dark"
-    : user ? await loadAppearance(client).catch(() => null) ?? "system" : "dark";
+    : user ? await withBoardReadTimeout(loadAppearance(client)).catch(() => null) ?? "system" : "dark";
   let viewerRole: "creator" | "brand" | "staff" | "conflict" | "unassigned" | null = null;
   let resume: Awaited<ReturnType<typeof loadCreatorOnboardingResume>> | null = null;
   if (user) {
     try {
-      const identities = await loadAccountSignupIdentities(client);
+      const identities = await withBoardReadTimeout(loadAccountSignupIdentities(client));
       viewerRole = identities.role;
-      if (identities.role === "creator") resume = await loadCreatorOnboardingResume(client);
+      if (identities.role === "creator") resume = await withBoardReadTimeout(loadCreatorOnboardingResume(client));
     } catch {
       // Public brief access does not depend on private account state. If a
       // session cannot be resolved, keep the brief readable and omit Apply.
@@ -142,17 +144,14 @@ export default async function CampaignDetailPage({ params, searchParams,
   let applicationReadFailed = accountReadFailed;
   if (creatorReady && user) {
     try {
-      applicationStatus = await getCreatorApplicationStatus(client, detail.campaign_id,
-        detail.published_version);
-      existingReceipt = applicationStatus?.application_id ?? null;
+      const application = await readPublicCampaignApplication(
+        () => getCreatorApplicationStatus(client, detail.campaign_id, detail.published_version),
+        () => getApplicationReceipt(client, detail.campaign_id, detail.published_version),
+      );
+      applicationStatus = application.status;
+      existingReceipt = application.receipt;
     } catch {
-      // Older Staging deployments still support the ID-only own-receipt RPC.
-      try {
-        existingReceipt = await getApplicationReceipt(client, detail.campaign_id,
-          detail.published_version);
-      } catch {
-        applicationReadFailed = true;
-      }
+      applicationReadFailed = true;
     }
   }
   const openForApplications = applicationsOpen(detail.application_intake, detail.applications_close_at);
@@ -166,7 +165,7 @@ export default async function CampaignDetailPage({ params, searchParams,
   let connections: Awaited<ReturnType<typeof listCreatorConnections>> = [];
   if (creatorReady && user && !existingReceipt && openForApplications && !applicationReadFailed) {
     try {
-      connections = await listCreatorConnections(client, user.id);
+      connections = await withBoardReadTimeout(listCreatorConnections(client, user.id));
     } catch {
       applicationReadFailed = true;
     }
