@@ -104,9 +104,9 @@ test("profile editor auth changes, scope changes, and unmount invalidate pending
 });
 
 test("Creator and Brand editor routes pin component state to authenticated identity and profile scope", () => {
-  assert.match(creatorPage, /const expectedUserId = auth\.user!\.id/);
+  assert.match(creatorPage, /if \(auth\.status !== "authenticated"\)[\s\S]*?const expectedUserId = auth\.user\.id/);
   assert.match(creatorPage, /CreatorProfileEditor key=\{`\$\{expectedUserId\}:\$\{profile\.profile_id\}`\} expectedUserId=\{expectedUserId\}/);
-  assert.match(brandPage, /const expectedUserId = auth\.user!\.id/);
+  assert.match(brandPage, /if \(auth\.status !== "authenticated"\)[\s\S]*?const expectedUserId = auth\.user\.id/);
   assert.match(brandPage, /BrandProfileEditor key=\{`\$\{expectedUserId\}:\$\{resume\.workspaceId\}:\$\{profile\.profile_id\}`\}/);
   assert.match(brandPage, /expectedUserId=\{expectedUserId\}/);
 });

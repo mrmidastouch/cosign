@@ -16,6 +16,7 @@ import { loadAppearance } from "@/lib/supabase/appearance";
 import { profileEditorRetryPath } from "@/lib/profile-editor-route";
 import { getOptionalSiteOrigin } from "@/lib/site-origin";
 import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
+import { getPublicAuthState } from "@/lib/supabase/request-scope";
 import layout from "@/components/profile/profile-editor.module.css";
 
 export const dynamic = "force-dynamic";
@@ -38,15 +39,18 @@ function brandNavigationReady() {
 export default async function BrandProfileEditPage({ searchParams }: PageProps) {
   if (!brandDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
-  const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) await redirectToSignIn();
-  const expectedUserId = auth.user!.id;
+  const { workspace } = await searchParams;
+  if (workspace && !uuid.test(workspace)) notFound();
+  const auth = await getPublicAuthState(client);
+  if (auth.status === "anonymous") await redirectToSignIn();
+  if (auth.status !== "authenticated") {
+    return <ProfileEditorLoadFailure role="brand" backHref="/app/brand/desk"
+      retryHref={profileEditorRetryPath("brand", workspace)}/>;
+  }
+  const expectedUserId = auth.user.id;
   let recoverySiteOrigin: string | null = null;
   try { recoverySiteOrigin = getOptionalSiteOrigin(); } catch { /* Keep the recovery action unavailable for invalid origins. */ }
   const recoveryReady = passwordRecoveryReady() && recoverySiteOrigin !== null;
-  const { workspace } = await searchParams;
-  if (workspace && !uuid.test(workspace)) notFound();
-
   const [appearanceResult, resume] = await Promise.all([
     withBoardReadTimeout(loadAppearance(client)).catch(() => null),
     withBoardReadTimeout(loadBrandOnboardingResume(client, workspace)).catch((error: unknown) => {

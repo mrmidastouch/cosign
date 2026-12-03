@@ -8,7 +8,7 @@ import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadMyCreatorProfileForEdit } from "@/lib/supabase/profile-editor";
 import { loadAppearance } from "@/lib/supabase/appearance";
-import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
+import { getPublicAuthState } from "@/lib/supabase/request-scope";
 import { profileEditorRetryPath } from "@/lib/profile-editor-route";
 import { getOptionalSiteOrigin } from "@/lib/site-origin";
 import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
@@ -22,9 +22,13 @@ export const metadata: Metadata = {
 export default async function CreatorProfileEditPage() {
   if (!creatorDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
-  const { data: auth, error: authError } = await getRequestAuthResponse(client);
-  if (authError || !auth.user) await redirectToSignIn();
-  const expectedUserId = auth.user!.id;
+  const auth = await getPublicAuthState(client);
+  if (auth.status === "anonymous") await redirectToSignIn();
+  if (auth.status !== "authenticated") {
+    return <ProfileEditorLoadFailure role="creator" backHref="/app/creator/desk"
+      retryHref={profileEditorRetryPath("creator")}/>;
+  }
+  const expectedUserId = auth.user.id;
   let recoverySiteOrigin: string | null = null;
   try { recoverySiteOrigin = getOptionalSiteOrigin(); } catch { /* Keep the recovery action unavailable for invalid origins. */ }
   const recoveryReady = passwordRecoveryReady() && recoverySiteOrigin !== null;
