@@ -514,6 +514,7 @@
 .theme :global(.circle-member-actions button) { border-color: var(--community-control-border); background: var(--community-control); color: var(--community-accent); font-size: 11px; }
 .theme :global(.circle-add-channel), .theme :global(.circle-invite-form), .theme :global(.circle-composer) { border-color: var(--community-divider); }
 .theme :global(.circle-invite-form label), .theme :global(.circle-add-channel label), .theme :global(.circle-composer label) { color: var(--community-ink); font-size: 12px; }
+.theme :global(.circle-composer label) { min-width: 0; overflow-wrap: anywhere; }
 .theme :global(.circle-add-channel input), .theme :global(.circle-invite-form input), .theme :global(.circle-composer input) { min-height: 46px; border-color: var(--community-control-border); border-radius: 12px; background: var(--community-track); color: var(--community-ink); }
 .theme :global(.circle-invite-form small), .theme :global(.circle-invite-form p), .theme :global(.circle-composer small) { color: var(--community-muted); font-size: 11px; }
 .theme :global(.circle-invite-form p[role="alert"]) { color: var(--community-error-ink); }
