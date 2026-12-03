@@ -801,11 +801,11 @@
 
 @media (max-width: 420px) {
   .progressPanel { padding: 18px 16px; }
-  .balanceHeading { gap: 8px; font-size: 11px; }
+  .balanceHeading { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 8px; font-size: 11px; }
   .balanceIcon { width: 32px; height: 32px; }
-  .currentRankTag { max-width: 42%; padding: 5px 7px; font-size: 9px; }
+  .currentRankTag { grid-column: 1 / -1; justify-self: start; max-width: 100%; margin-left: 0; padding: 5px 7px; font-size: 9px; }
   .progressPanel .balanceValue { font-size: 46px; }
-  .progressPanel .nextRank { gap: 12px; padding-top: 15px; }
+  .progressPanel .nextRank { flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 15px; }
   .progressPanel .progressRing { width: 92px; height: 92px; }
   .progressPanel .progressRing::before { inset: 6px; }
   .progressPanel .progressRingCenter strong { font-size: 20px; }
