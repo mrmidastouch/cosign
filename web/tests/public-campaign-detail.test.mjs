@@ -65,3 +65,13 @@ test("public detail signs only matching Brand and registered Shop paths", async 
   assert.deepEqual(ugc, { brandAvatarUrl: null, shopImageUrls: [] });
   assert.equal(calls.length, 0);
 });
+
+test("a stalled detail read fails while stalled media does not hide other images", async () => {
+  const stalled = { rpc: () => new Promise(() => {}) };
+  await assert.rejects(getPublicCampaignDetail(stalled, id, undefined, 10), /board_read_timeout/);
+  const client = { storage: { from: (bucket) => ({ createSignedUrl: async () =>
+    bucket === 'brand-public-media' ? await new Promise(() => {}) : { data: { signedUrl: 'https://example.test/product.jpg' }, error: null },
+  }) } };
+  const media = await getPublicCampaignDetailMedia(client, detail, 10);
+  assert.deepEqual(media, { brandAvatarUrl: null, shopImageUrls: ['https://example.test/product.jpg'] });
+});
