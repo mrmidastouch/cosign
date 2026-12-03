@@ -109,6 +109,8 @@
   line-height: 1.45;
 }
 
+.cycleWork { min-width: 0; overflow-wrap: anywhere; }
+
 .cycleList {
   display: grid;
   gap: 0;
