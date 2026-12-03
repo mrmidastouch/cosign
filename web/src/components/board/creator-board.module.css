@@ -267,6 +267,10 @@
 .board :global(.creator-board__type--tiktok_shop) { --type-ink: var(--desk-shop-ink); }
 .board :global(.creator-board__type--ugc) { --type-ink: var(--desk-ugc-ink); }
 .board :global(.creator-board__type--meta_ads) { --type-ink: var(--desk-meta-ink); }
+.board:not(.publicDirectory) :global(.creator-board__type) {
+  background: var(--desk-active-surface);
+  color: var(--desk-active-ink);
+}
 
 .campaignBody {
   display: grid;
@@ -633,39 +637,6 @@
 
 @media (min-width: 1024px) {
   .board:not(.publicDirectory) :global(.creator-board__results) { row-gap: 12px; }
-  .board:not(.publicDirectory):global(.role-desk--creator.role-desk--dark.creator-desk-view) {
-    --board-focus: #bca9ff;
-    --ink: #f5f2fa;
-    --muted: #b8b1c2;
-    --surface: #0e0c13;
-    --surface-soft: #1e1b25;
-    --lilac: #c6b4ff;
-    --lilac-ink: #d3c5ff;
-    --border: #38333f;
-    --desk-page-glow: rgb(138 112 207 / 14%);
-    --desk-glass-surface: rgb(18 16 23 / 94%);
-    --desk-glass-edge: #35303b;
-    --desk-header-surface: #121016;
-    --desk-card-surface: #17151d;
-    --desk-subtle-surface: #211e29;
-    --desk-muted-ink: #b8b1c2;
-    --desk-accent-ink: #d3c5ff;
-    --desk-accent-strong: #e5dcff;
-    --desk-active-surface: #342a4b;
-    --desk-active-ink: #e5dcff;
-    --desk-line: #393440;
-    --desk-soft-line: #302c36;
-    --desk-shop-bg: #342a4b;
-    --desk-shop-ink: #d3c5ff;
-    --desk-ugc-bg: #342a4b;
-    --desk-ugc-ink: #d3c5ff;
-    --desk-meta-bg: #342a4b;
-    --desk-meta-ink: #d3c5ff;
-    color-scheme: dark;
-    background: #0e0c13;
-    color: #f5f2fa;
-  }
-
   .board:not(.publicDirectory):global(.role-desk--creator.role-desk--dark.creator-desk-view) :global(.creator-board__header img) {
     filter: brightness(0) invert(1);
   }
