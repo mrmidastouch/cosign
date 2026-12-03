@@ -1023,8 +1023,11 @@ function BrandOutreachComposer({ workspaceId, userId, creator, services, inboxRe
         </option>)}
       </select>
       <label htmlFor="outreach-message">Private message</label>
-      <textarea id="outreach-message" value={message} maxLength={4000} required
-        disabled={pending || busy} onChange={(event) => setMessage(event.target.value)}
+      <textarea id="outreach-message" value={message} maxLength={8000} required
+        disabled={pending || busy} onChange={(event) => {
+          const value = event.target.value;
+          if (Array.from(value).length <= 4000) setMessage(value);
+        }}
         placeholder="Introduce your invitation and what you'd like to discuss." />
       <div className="brand-outreach__actions">
         <span>{Array.from(message).length}/4000</span>

@@ -690,7 +690,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
             {tab === "announcement" ? "Announcement" : "Message"}
           </label>
           <div className={styles.composerField}>
-            <textarea id="brand-room-body" value={body} maxLength={4000} rows={2}
+            <textarea id="brand-room-body" value={body} maxLength={8000} rows={2}
               disabled={busy} placeholder={tab === "announcement"
                 ? "Write an announcement" : "Write a message"}
               onKeyDown={(event) => {
@@ -703,6 +703,7 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
               }}
               onChange={(event) => {
                 const value = event.target.value;
+                if (Array.from(value).length > 4000) return;
                 setBody(value);
                 saveRoomDraft(tab, value);
               }} />

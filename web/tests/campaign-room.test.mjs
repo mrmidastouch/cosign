@@ -17,6 +17,13 @@ const sentAt = "2026-09-25T12:00:00Z";
 const userId = "66666666-6666-4666-8666-666666666666";
 const dealId = "77777777-7777-4777-8777-777777777777";
 
+test("room message limit counts Unicode code points", async () => {
+  const body = "😀".repeat(4000);
+  const client = {rpc: async (_name, args) => { assert.equal(args.p_body, body); return {data: messageId, error: null}; }};
+  assert.equal(await sendCampaignRoomMessage(client, {campaignId, messageId, channel: "main", body}), messageId);
+  await assert.rejects(sendCampaignRoomMessage(client, {campaignId, messageId, channel: "main", body: body + "😀"}), /Invalid/);
+});
+
 test("the Brand room directory uses the limited scoped result and retains its exact cursor", async () => {
   const updated_at = "2026-11-25T11:00:00.123456+00:00";
   const rooms = Array.from({ length: 21 }, (_, index) => ({

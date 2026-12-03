@@ -35,6 +35,14 @@ const request = {
   message: "  We would like to invite you.  ",
 };
 
+test("outreach message limit counts Unicode code points", async () => {
+  const body = "😀".repeat(4000);
+  const client = {auth: {getUser: async () => ({data: {user: {id: request.expectedActorId}}, error: null})},
+    rpc: async (_name, args) => { assert.equal(args.p_message, body); return {data: uuid("6"), error: null}; }};
+  assert.equal(await sendCampaignOutreachOffer(client, {...request, message: body}), uuid("6"));
+  await assert.rejects(sendCampaignOutreachOffer(client, {...request, message: body + "😀"}), /Invalid/);
+});
+
 test("Brand outreach submit state requires a valid campaign and message but preserves retries", () => {
   const ready = {
     busy: false, hasPendingAttempt: false,
