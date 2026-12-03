@@ -479,7 +479,12 @@
 .theme :global(.circle-card--notification-target) { border-color: var(--community-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--community-accent) 18%, transparent); }
 .theme :global(.circle-card--notification-target:focus) { outline: 3px solid var(--community-accent); outline-offset: 3px; }
 .theme :global(.circle-mark) { width: 50px; height: 50px; border-radius: 17px; background: var(--community-avatar-surface); color: var(--community-avatar-ink); }
-.theme :global(.circle-card__body h3), .theme :global(.circle-card__body h4) { color: var(--community-ink); font-size: 16px; }
+.theme :global(.circle-card__body h3), .theme :global(.circle-card__body h4) {
+  overflow: visible;
+  color: var(--community-ink);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
 .theme :global(.circle-card__body p), .theme :global(.circle-card__body small), .theme :global(.circle-card__meta) { color: var(--community-muted); font-size: 12px; line-height: 1.5; }
 .theme :global(.circle-card__actions) { gap: 8px; }
 .theme :global(.circle-card__actions .community-primary), .theme :global(.circle-card__actions .community-secondary) { min-height: 44px; padding-inline: 15px; }
