@@ -377,7 +377,7 @@
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  margin: 2px 0 0;
+  margin: 24px 0 0;
   overflow: hidden;
   border: 1px solid var(--brand-border);
   border-radius: 20px;
@@ -447,7 +447,7 @@
 
 .shell .brandReviewOverview {
   grid-template-columns: minmax(0, 1fr);
-  margin-top: 2px;
+  margin-top: 24px;
 }
 
 .shell .brandReviewOverview :global(.brand-review__section) { grid-column: 1; }
