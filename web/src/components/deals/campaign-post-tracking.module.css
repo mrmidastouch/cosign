@@ -105,14 +105,14 @@
 .panel :is(a, button):focus-visible { outline: 3px solid var(--post-accent); outline-offset: 3px; }
 .brandList [aria-current="true"]:focus { outline: 2px solid var(--post-accent); outline-offset: 3px; }
 :global(.creator-workspace--dark) .primaryButton,
-:global(.role-desk--dark) .primaryButton { border-color: #d2c5ff; background: #d2c5ff; color: #17151c; }
+:global(.role-desk--dark) .primaryButton { border-color: var(--post-accent); background: var(--post-accent); color: var(--workspace-canvas, #17151c); }
 :global(.creator-workspace--dark) .notice,
 :global(.role-desk--dark) .notice { color: #a8e0be; }
 :global(.creator-workspace--dark) .error,
 :global(.role-desk--dark) .error { color: #ffaaa7; }
 @media (prefers-color-scheme: dark) {
   :global(.creator-workspace--system) .primaryButton,
-  :global(.role-desk--system) .primaryButton { border-color: #d2c5ff; background: #d2c5ff; color: #17151c; }
+  :global(.role-desk--system) .primaryButton { border-color: var(--post-accent); background: var(--post-accent); color: var(--workspace-canvas, #17151c); }
   :global(.creator-workspace--system) .notice,
   :global(.role-desk--system) .notice { color: #a8e0be; }
   :global(.creator-workspace--system) .error,
@@ -127,7 +127,7 @@
   .heading > button { align-self: flex-start; }
   .post,
   .brandList li { align-items: flex-start; }
-  .recoveryPost { flex-direction: column; }
+  .post { flex-direction: column; }
   .primaryButton { max-width: 100%; padding-inline: 11px; }
 }
 .trackingHeading {
