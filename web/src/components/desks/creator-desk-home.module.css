@@ -74,6 +74,7 @@
   letter-spacing: -.03em;
   line-height: 1.2;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .nextCopy > p:last-child {
   max-width: 70ch;
@@ -82,6 +83,7 @@
   font-size: 12px;
   line-height: 1.5;
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .nextLink {
