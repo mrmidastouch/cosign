@@ -308,6 +308,8 @@
 .theme :global(.community-profile-note) { border: 1px solid var(--community-divider); border-radius: 15px; background: var(--community-subtle); color: var(--community-copy); }
 .theme :global(.community-profile-manage > summary) { border-color: var(--community-control-border); }
 .theme :global(.community-shared-analytics) { background: var(--community-surface); }
+.sharedAnalyticsMain :global(.community-profile-back) { max-width: 100%; padding-block: 8px; overflow-wrap: anywhere; }
+.sharedAnalyticsMain :global(.community-shared-analytics [data-workspace-page-heading] p) { overflow-wrap: anywhere; }
 .theme :global(.community-shared-analytics [data-workspace-page-heading]) { margin-bottom: 0; }
 .theme :global(.community-shared-analytics h1) { color: var(--community-ink); font-size: clamp(32px, 4vw, 44px); }
 .theme :global(.community-shared-analytics__creator) { color: var(--community-accent); font-size: 14px; }

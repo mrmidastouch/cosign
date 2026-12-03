@@ -50,7 +50,7 @@ export function CreatorFriendSharedAnalytics({
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark-aligned.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator Community</span>
     </header>
-    <main className={`role-desk__main community-main ${styles.main}`} aria-labelledby="friend-shared-analytics-title">
+    <main className={`role-desk__main community-main ${styles.main} ${styles.sharedAnalyticsMain}`} aria-labelledby="friend-shared-analytics-title">
       <Link className="community-profile-back" href={profileHref}>
         ‹&nbsp; Back to {creatorName ? `${creatorName}’s profile` : "Creator profile"}
       </Link>
