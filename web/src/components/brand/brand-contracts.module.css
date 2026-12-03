@@ -254,6 +254,7 @@
   color: var(--contracts-muted);
   font-size: 14px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .theme :global(.brand-contracts__card-body) { padding: 17px 22px 20px; }
@@ -510,7 +511,7 @@
   box-shadow: 0 24px 90px rgb(23 16 36 / 24%);
 }
 
-.theme :global(.brand-contracts__sheet h2) { color: var(--contracts-ink); text-wrap: balance; }
+.theme :global(.brand-contracts__sheet h2) { color: var(--contracts-ink); overflow-wrap: anywhere; text-wrap: balance; }
 
 .theme :global(.brand-contracts__close) {
   border: 1px solid var(--contracts-border);
