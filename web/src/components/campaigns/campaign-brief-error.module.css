@@ -12,5 +12,9 @@
 
 .page { background: #151b19; color: #f8faf5; }
 .main p { color: #c1cec5; }
-.actions button { background: #cbf36d; color: #172018; }
-.actions a { color: #e1eae2; }
+.actions button { border-color: #cbf36d; background: #cbf36d; color: #172018; }
+.actions a { border-color: #50655a; color: #e1eae2; }
+@media (max-width: 420px) {
+  .actions { flex-direction: column; align-items: stretch; }
+  .actions button, .actions a { width: 100%; text-align: center; }
+}
