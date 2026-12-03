@@ -48,7 +48,7 @@ export function StaffCampaignDealInvestigation({
 
     <main className="role-desk__main staff-console__main">
       <Link href="/staff" className={styles.backLink}>‹&nbsp; Staff tools</Link>
-      <h1>Campaign and deal investigation</h1>
+      <h1 className={styles.investigationHeading}>Campaign and deal investigation</h1>
       <p className="staff-console__intro">
         Look up one exact campaign or deal ID. This read-only view shows workflow state and counts; it excludes applicant pitches, messages, contract terms, payment amounts, provider IDs, and account contact details.
       </p>
@@ -100,7 +100,7 @@ export function StaffCampaignDealInvestigation({
                       <p><strong>Created:</strong> {date(result.created_at)} · <strong>Updated:</strong> {date(result.updated_at)}</p>
                     </section>
                     <div className={styles.analyticsTableWrap}>
-                      <table className={styles.analyticsTable}>
+                      <table className={`${styles.analyticsTable} ${styles.analyticsCountTable}`}>
                         <caption>Application counts by current state. Applicant-provided content is not included.</caption>
                         <thead><tr><th scope="col">Application state</th><th scope="col">Count</th></tr></thead>
                         <tbody>{rows(result.applications).length
@@ -121,7 +121,7 @@ export function StaffCampaignDealInvestigation({
                           : "None"} (status only)</p>
                       </section>
                       <div className={styles.analyticsTableWrap}>
-                        <table className={styles.analyticsTable}>
+                        <table className={`${styles.analyticsTable} ${styles.analyticsCountTable}`}>
                           <caption>Deliverable counts by current state. Submission URLs and review feedback are not included.</caption>
                           <thead><tr><th scope="col">Deliverable state</th><th scope="col">Count</th></tr></thead>
                           <tbody>{rows(result.deliverables).filter(([status]) => status !== "total").length

@@ -204,6 +204,10 @@
 .analyticsCountTable td { overflow-wrap: anywhere; }
 .analyticsCountTable th:last-child { width: 80px; }
 
+@media (max-width: 420px) {
+  .console :global(.staff-console__main > h1).investigationHeading { font-size: 28px; }
+}
+
 .referralConfigForm {
   margin-top: 24px;
   padding: clamp(18px, 3vw, 26px);
