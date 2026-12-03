@@ -662,7 +662,8 @@ export function CreatorFriendConversation({
       <form aria-busy={busy || loadState === "loading"}
         onSubmit={(event) => { event.preventDefault(); void send(pending); }}>
         <label className="visually-hidden" htmlFor="friend-chat-body">Message {friend.displayName}</label>
-        <textarea id="friend-chat-body" value={body} maxLength={4000}
+        {/* HTML counts UTF-16 units; the guard below and server count Unicode code points. */}
+        <textarea id="friend-chat-body" value={body} maxLength={8000}
           aria-describedby="friend-chat-count"
           disabled={pending || busy} rows={2} placeholder="Write a message"
           onKeyDown={(event) => {

@@ -247,15 +247,15 @@ test("web wordmarks use a transparent raster with the N lowered and shared by iO
   }
 });
 
-test("mobile onboarding reserves the center of its header for the aligned wordmark", () => {
+test("mobile onboarding aligns Back and the wordmark to opposite header edges", () => {
   const setupCss = readText("../src/components/onboarding/setup-steps.module.css");
   const phoneRules = setupCss.match(/@media \(max-width: 480px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
-  assert.match(phoneRules, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+98px\s+minmax\(0,\s*1fr\)/,
-    "mobile setup balances both sides around a fixed logo column");
+  assert.match(phoneRules, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+98px/,
+    "mobile setup reserves a fixed logo column");
   assert.match(phoneRules, /\.brand-business__back\)\s*\{\s*justify-self:\s*start;/,
     "the back action stays in the left header cell");
-  assert.match(phoneRules, /\.brand-business__wordmark\)\s*\{\s*grid-column:\s*2;\s*justify-self:\s*center;/,
-    "the wordmark is centered away from the fixed sign-out control");
+  assert.match(phoneRules, /\.brand-business__wordmark\)\s*\{\s*grid-column:\s*2;\s*justify-self:\s*end;/,
+    "the wordmark aligns to the far edge opposite Back");
 });
 
 test("iOS preview app icon centers its mark over the underline", () => {

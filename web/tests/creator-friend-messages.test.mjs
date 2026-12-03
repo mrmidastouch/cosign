@@ -13,6 +13,14 @@ const messageId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const secondMessageId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const sentAt = "2026-09-25T15:00:00Z";
 
+test("message limit counts Unicode code points rather than UTF-16 units", async () => {
+  const body = "😀".repeat(4000);
+  const client = fakeClient([{data: messageId, error: null}]);
+  assert.equal(await sendCreatorFriendMessage(client, {threadId, messageId, body}), messageId);
+  assert.equal(client.calls[0][1].p_body, body);
+  await assert.rejects(sendCreatorFriendMessage(fakeClient([]), {threadId, messageId, body: body + "😀"}), /4000/);
+});
+
 function fakeClient(responses) {
   const calls = [];
   return {
