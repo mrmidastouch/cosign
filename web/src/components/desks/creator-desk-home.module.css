@@ -115,7 +115,7 @@
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: clamp(18px, 2.4vw, 28px);
   margin-top: 22px;
 }
@@ -255,7 +255,7 @@ a.workItem:hover { background: color-mix(in srgb, var(--desk-active-surface) 54%
 }
 
 @media (max-width: 760px) {
-  .workSection { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .workSection { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 30px; }
   .groupHeading { min-height: 0; }
   .workItem { min-height: 76px; }
   .itemMeta { gap: 6px; }
