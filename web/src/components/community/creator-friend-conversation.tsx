@@ -88,6 +88,7 @@ export function CreatorFriendConversation({
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [body, setBody] = useState("");
+  const [limitNotice, setLimitNotice] = useState(false);
   const [messagePreview, setMessagePreview] = useState<MessagePreview | null>(null);
   const [notice, setNotice] = useState("");
   const [linkedNoticeMessage, setLinkedNoticeMessage] = useState<CreatorFriendMessageNotice | null>(null);
@@ -133,6 +134,7 @@ export function CreatorFriendConversation({
     setMessages([]);
     setCursor(null);
     setBody("");
+    setLimitNotice(false);
     setMessagePreview(null);
     setPending(false);
     setAnnouncement("");
@@ -154,6 +156,7 @@ export function CreatorFriendConversation({
       setMessages([]);
       setCursor(null);
       setBody("");
+      setLimitNotice(false);
       setMessagePreview(null);
       setPending(false);
       setBusy(false);
@@ -241,6 +244,7 @@ export function CreatorFriendConversation({
     setMessages([]);
     setCursor(null);
     setBody("");
+    setLimitNotice(false);
     setMessagePreview(null);
     setPending(false);
     setBusy(false);
@@ -476,6 +480,7 @@ export function CreatorFriendConversation({
       if (!canUpdateConversation(ownerRead)) return;
       setPending(false);
       setBody("");
+      setLimitNotice(false);
       setMessagePreview(messagesRef.current.some((message) => message.message_id === messageId)
         ? null : { messageId, body: messageBody, status: "sent" });
       try { window.sessionStorage.removeItem(draftKey); } catch { /* The confirmed message remains server-backed. */ }
@@ -659,11 +664,11 @@ export function CreatorFriendConversation({
           setUnseenMessages(0);
         }}>{unseenMessages} new message{unseenMessages === 1 ? "" : "s"} ↓</button>}
       {notice && <p className="friend-chat__notice" role="status">{notice}</p>}
+      {limitNotice && <p className="friend-chat__notice" role="status">That text wasn’t added. Messages can be up to 4,000 characters.</p>}
       <form aria-busy={busy || loadState === "loading"}
         onSubmit={(event) => { event.preventDefault(); void send(pending); }}>
         <label className="visually-hidden" htmlFor="friend-chat-body">Message {friend.displayName}</label>
-        {/* HTML counts UTF-16 units; the guard below and server count Unicode code points. */}
-        <textarea id="friend-chat-body" value={body} maxLength={8000}
+        <textarea id="friend-chat-body" value={body}
           aria-describedby="friend-chat-count"
           disabled={pending || busy} rows={2} placeholder="Write a message"
           onKeyDown={(event) => {
@@ -677,9 +682,10 @@ export function CreatorFriendConversation({
           onChange={(event) => {
             const value = event.target.value;
             if (Array.from(value).length > 4000) {
-              setNotice("Messages can be up to 4,000 characters.");
+              setLimitNotice(true);
               return;
             }
+            setLimitNotice(false);
             setBody(value);
             try {
               if (value) window.sessionStorage.setItem(draftKey, value);

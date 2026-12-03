@@ -55,7 +55,7 @@ test("friend chat sends with Enter on desktop while preserving touch-keyboard ne
 });
 
 test("friend chat keeps the typed draft visible and submits a local sending preview", () => {
-  assert.match(friendConversation, /<textarea id="friend-chat-body" value=\{body\} maxLength=\{8000\}/);
+  assert.match(friendConversation, /<textarea id="friend-chat-body" value=\{body\}/);
   assert.match(friendConversation, /if \(Array\.from\(value\)\.length > 4000\) \{[\s\S]*?return;/);
   assert.match(friendConversation, /onChange=\{\(event\) => \{\s*const value = event\.target\.value;[\s\S]*?setBody\(value\);[\s\S]*?sessionStorage\.setItem\(draftKey, value\)/);
   assert.match(friendConversation, /setMessagePreview\(\{\s*messageId: savedAttempt\?\.messageId \?\? null,\s*body: messageBody,\s*status: "sending"/);
