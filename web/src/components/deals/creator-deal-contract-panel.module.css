@@ -28,7 +28,7 @@
 
 .document { border: 1px solid var(--desk-line, rgb(105 82 164 / 18%)); border-radius: 14px; background: rgb(255 255 255 / 34%); }
 .document summary { padding: 12px 14px; cursor: pointer; font-size: 13px; font-weight: 650; }
-.document pre { max-height: 340px; overflow: auto; margin: 0; padding: 4px 14px 14px; color: var(--desk-muted-ink, #655d70); font: inherit; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+.document pre { max-height: 340px; overflow: auto; margin: 0; padding: 4px 14px 14px; color: var(--desk-muted-ink, #655d70); font: inherit; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .copyLink { width: fit-content; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; text-underline-offset: 3px; }
 
 .sign { display: grid; gap: 11px; }
