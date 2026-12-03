@@ -233,7 +233,8 @@
 .ugcRows { display: grid; grid-template-columns: 1.7fr 1fr .8fr; gap: 0; margin: 0; }
 .ugcRows .detailRow { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 7px; }
 .ugcRows .detailRow + .detailRow { padding-left: 22px; border-left: 1px solid var(--detail-border); }
-.ugcRows .detailRow:first-child { padding-top: 0; }
+.ugcRows .detailRow:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
+.ugcRows .detailRow:nth-child(-n + 3) { padding-top: 0; }
 .ugcRows .detailRow:last-child { padding-bottom: 0; }
 .detailNote { margin: 17px 0 0 !important; padding-top: 17px; border-top: 1px solid var(--detail-border); color: var(--detail-muted) !important; font-size: 14px !important; line-height: 1.5 !important; }
 .openStatus::before { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #54d49a; content: ""; }
@@ -469,6 +470,7 @@
   .factRows .detailRow { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   .ugcRows { grid-template-columns: minmax(0, 1fr); }
   .ugcRows .detailRow + .detailRow { padding-left: 0; border-left: 0; }
+  .ugcRows .detailRow:nth-child(n + 2) { padding-top: 12px; }
   .detailBackdrop :global(.campaign-detail__gallery img) { width: 40vw; height: 40vw; }
   .detailBackdrop :global(.campaign-detail__footer) { padding: 15px; border-radius: 18px; }
   .applicationPrompt { min-height: 0; gap: 0; }

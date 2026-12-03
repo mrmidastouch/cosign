@@ -455,9 +455,9 @@ export function CreatorCommunity({ circlesReady, deskReady, boardReady, dealsRea
           {actionMessageIsError && <button type="button" disabled={busy}
             onClick={() => setReload((value) => value + 1)}>Refresh list</button>}
         </div>}
-        {state === "loading" && <p className="community-empty" role="status">Loading your {title.toLowerCase()}…</p>}
+        {state === "loading" && <p className="community-empty" role="status">Loading {title.toLowerCase()}…</p>}
         {state === "error" && <div className="community-alert" role="alert">
-          <p>Your {title.toLowerCase()} could not load.</p>
+          <p>Couldn’t load {title.toLowerCase()}.</p>
           <button type="button" onClick={() => setReload((value) => value + 1)}>Try again</button>
         </div>}
         {state === "ready" && rows.length === 0 && <div className="community-empty" role="status">
