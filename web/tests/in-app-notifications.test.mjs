@@ -378,6 +378,7 @@ test("loaded notification batch reads are deduplicated, bounded, and partially r
   const calls = [];
   const client = { rpc: async (name, args) => {
     calls.push({ name, args });
+    if (name === "mark_my_in_app_notifications_read") return { data: null, error: { code: "PGRST202" } };
     active++;
     peakActive = Math.max(peakActive, active);
     await new Promise((resolve) => setTimeout(resolve, 3));
@@ -388,24 +389,56 @@ test("loaded notification batch reads are deduplicated, bounded, and partially r
     return { data: createdAt, error: null };
   } };
 
-  const result = await markMyVisibleNotificationsRead(client, [ids[0], ids[0], ...ids.slice(1)]);
+  const result = await markMyVisibleNotificationsRead(client, "creator", [ids[0], ids[0], ...ids.slice(1)]);
   assert.deepEqual(result, {
     read: ids.filter((id) => id !== campaignId).map((notificationId) => ({
       notificationId, readAt: createdAt,
     })),
     failed: [campaignId],
   });
-  assert.equal(calls.length, ids.length);
-  assert.ok(calls.every((call) => call.name === "mark_my_in_app_notification_read"));
-  assert.ok(calls.every((call) => ids.includes(call.args.p_notification_id)));
+  assert.equal(calls.length, ids.length + 1);
+  assert.ok(calls.slice(1).every((call) => call.name === "mark_my_in_app_notification_read"));
+  assert.ok(calls.slice(1).every((call) => ids.includes(call.args.p_notification_id)));
   assert.ok(peakActive > 1 && peakActive <= 4);
 
   let invalidCalls = 0;
   await assert.rejects(markMyVisibleNotificationsRead({
     rpc: async () => { invalidCalls++; return { data: createdAt, error: null }; },
-  }, [notificationId, "invalid"]), /Invalid notification ID/);
+  }, "creator", [notificationId, "invalid"]), /Invalid notification ID/);
   assert.equal(invalidCalls, 0);
-  assert.deepEqual(await markMyVisibleNotificationsRead(client, []), { read: [], failed: [] });
+  assert.deepEqual(await markMyVisibleNotificationsRead(client, "creator", []), { read: [], failed: [] });
+});
+
+test("batch notification reads validate role-bound receipts and leave omissions retryable", async () => {
+  const ids = [notificationId, secondId, messageId];
+  const calls = [];
+  const client = { rpc: async (name, args) => {
+    calls.push({name, args});
+    return {data: [{notification_id: ids[1], read_at: createdAt}, {notification_id: ids[0], read_at: createdAt}], error: null};
+  } };
+  assert.deepEqual(await markMyVisibleNotificationsRead(client, "brand", [ids[0], ids[0].toUpperCase(), ...ids.slice(1)]), {
+    read: ids.slice(0, 2).map((notificationId) => ({notificationId, readAt: createdAt})), failed: [ids[2]],
+  });
+  assert.deepEqual(calls, [{name:"mark_my_in_app_notifications_read", args:{p_role:"brand", p_notification_ids:ids}}]);
+  const invalid = {rpc: async () => ({data:[{notification_id:campaignId, read_at:createdAt}], error:null})};
+  assert.deepEqual(await markMyVisibleNotificationsRead(invalid, "creator", ids), {read:[], failed:ids});
+  const denied = {rpc: async () => ({data:null, error:{code:"42501"}})};
+  assert.deepEqual(await markMyVisibleNotificationsRead(denied, "creator", ids), {read:[], failed:ids});
+});
+
+test("notification batches are capped at 100 and retain confirmed earlier receipts", async () => {
+  const ids = Array.from({length:101}, (_, i) => `00000000-0000-4000-8000-${i.toString(16).padStart(12, "0")}`);
+  const sizes = [];
+  const client = {rpc: async (_name, args) => {
+    sizes.push(args.p_notification_ids.length);
+    return sizes.length === 1
+      ? {data:args.p_notification_ids.map((notification_id) => ({notification_id, read_at:createdAt})),error:null}
+      : {data:null,error:{code:"57014"}};
+  }};
+  const result = await markMyVisibleNotificationsRead(client,"creator",ids);
+  assert.deepEqual(sizes,[100,1]);
+  assert.equal(result.read.length,100);
+  assert.deepEqual(result.failed,[ids[100]]);
 });
 
 test("live notification invalidations use the private owner topic and contain no client data", () => {

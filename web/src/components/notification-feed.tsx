@@ -371,7 +371,7 @@ function NotificationFeedInstance({ role, userId, backHref, preferencesHref, app
     try {
       const { result, count } = await runWithOwnerAccess(client, userId, async (ownerClient) => {
         const result = await markMyVisibleNotificationsRead(
-          ownerClient, unreadRows.map((row) => row.notification_id),
+          ownerClient, role, unreadRows.map((row) => row.notification_id),
         );
         const count = result.read.length > 0
           ? await countMyUnreadNotifications(ownerClient, role).catch(() => null) : null;

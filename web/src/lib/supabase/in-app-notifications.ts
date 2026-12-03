@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import { withBoardReadTimeout } from "../creator-board-read-timeout.ts";
 
 export type NotificationRole = "creator" | "brand";
 export type NotificationEvent =
@@ -90,7 +91,7 @@ export function subscribeToMyNotificationChanges(
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Omit<Database["public"]["Functions"], "list_my_in_app_notifications_for_role" | "count_my_unread_in_app_notifications_for_role" | "mark_my_in_app_notification_read"> & {
+    Functions: Omit<Database["public"]["Functions"], "list_my_in_app_notifications_for_role" | "count_my_unread_in_app_notifications_for_role" | "mark_my_in_app_notification_read" | "mark_my_in_app_notifications_read"> & {
       list_my_in_app_notifications_for_role: {
         Args: {
           p_role: NotificationRole;
@@ -107,6 +108,10 @@ type PendingDatabase = Omit<Database, "public"> & {
       mark_my_in_app_notification_read: {
         Args: { p_notification_id: string };
         Returns: string;
+      };
+      mark_my_in_app_notifications_read: {
+        Args: { p_role: NotificationRole; p_notification_ids: string[] };
+        Returns: Array<{ notification_id: string; read_at: string }>;
       };
     };
   };
@@ -448,40 +453,78 @@ export type NotificationReadBatchResult = {
 };
 
 /**
- * Mark a snapshot of already-loaded notifications as read using the same
- * owner-authorized RPC as the single-row action. A small worker pool avoids
- * flooding Postgres when the user has loaded several pages; failures remain
- * individually retryable in the feed.
+ * Mark only the loaded snapshot. The server returns receipts for authorized
+ * IDs; omitted or unconfirmed IDs remain retryable. Older deployments use the
+ * single-row endpoint only when PostgREST reports that the batch RPC is absent.
  */
 export async function markMyVisibleNotificationsRead(
-  client: SupabaseClient<Database>, notificationIds: string[],
+  client: SupabaseClient<Database>, role: NotificationRole, notificationIds: string[],
 ): Promise<NotificationReadBatchResult> {
-  const uniqueIDs = [...new Set(notificationIds)];
-  if (uniqueIDs.some((id) => !uuidPattern.test(id))) {
+  if (role !== "creator" && role !== "brand") throw new Error("Invalid notification role.");
+  if (notificationIds.some((id) => !uuidPattern.test(id))) {
     throw new Error("Invalid notification ID.");
   }
+  const uniqueIDs = [...new Set(notificationIds.map((id) => id.toLowerCase()))];
+  if (uniqueIDs.length === 0) return { read: [], failed: [] };
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const receipts = new Map<string, string>();
+  let useLegacy = false;
+  for (let start = 0; start < uniqueIDs.length; start += 100) {
+    const chunk = uniqueIDs.slice(start, start + 100);
+    if (useLegacy) break;
+    try {
+      const { data, error } = await withBoardReadTimeout(Promise.resolve(pendingClient.rpc("mark_my_in_app_notifications_read", {
+        p_role: role, p_notification_ids: chunk,
+      })));
+      if (error?.code === "PGRST202") { useLegacy = true; break; }
+      if (error || !Array.isArray(data)) continue;
+      const allowed = new Set(chunk);
+      const batch = new Map<string, string>();
+      let valid = true;
+      for (const row of data) {
+        const id = typeof row?.notification_id === "string" ? row.notification_id.toLowerCase() : "";
+        if (!allowed.has(id) || batch.has(id) || typeof row.read_at !== "string"
+            || !Number.isFinite(Date.parse(row.read_at))) { valid = false; break; }
+        batch.set(id, row.read_at);
+      }
+      if (valid) for (const [id, readAt] of batch) receipts.set(id, readAt);
+    } catch { /* An unconfirmed batch is retried by the user. */ }
+  }
+  if (!useLegacy) return {
+    read: uniqueIDs.flatMap((notificationId) => {
+      const readAt = receipts.get(notificationId);
+      return readAt ? [{ notificationId, readAt }] : [];
+    }),
+    failed: uniqueIDs.filter((id) => !receipts.has(id)),
+  };
+  // Existing receipts remain valid if an environment changes mid-operation.
+  const remainingIDs = uniqueIDs.filter((id) => !receipts.has(id));
   const outcomes: Array<{ notificationId: string; readAt: string } | null> =
-    Array(uniqueIDs.length).fill(null);
+    Array(remainingIDs.length).fill(null);
   const failed = new Set<string>();
   let nextIndex = 0;
-  const workerCount = Math.min(4, uniqueIDs.length);
+  const workerCount = Math.min(4, remainingIDs.length);
   await Promise.all(Array.from({ length: workerCount }, async () => {
     while (true) {
       const index = nextIndex++;
-      const notificationId = uniqueIDs[index];
+      const notificationId = remainingIDs[index];
       if (!notificationId) return;
       try {
         outcomes[index] = {
           notificationId,
-          readAt: await markMyNotificationRead(client, notificationId),
+          readAt: await withBoardReadTimeout(markMyNotificationRead(client, notificationId)),
         };
       } catch {
         failed.add(notificationId);
       }
     }
   }));
+  for (const outcome of outcomes) if (outcome) receipts.set(outcome.notificationId, outcome.readAt);
   return {
-    read: outcomes.filter((outcome): outcome is NonNullable<typeof outcome> => outcome !== null),
+    read: uniqueIDs.flatMap((notificationId) => {
+      const readAt = receipts.get(notificationId);
+      return readAt ? [{ notificationId, readAt }] : [];
+    }),
     failed: uniqueIDs.filter((id) => failed.has(id)),
   };
 }

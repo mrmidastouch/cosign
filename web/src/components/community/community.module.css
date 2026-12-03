@@ -479,6 +479,9 @@
 .theme :global(.circle-access__gates .is-unlocked) { border-color: var(--community-success-ink); background: var(--community-success-surface); color: var(--community-success-ink); }
 .theme :global(.circle-card-list) { gap: 12px; margin-top: 16px; }
 .theme :global(.circle-card) { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 14px; padding: 17px; border-color: var(--community-divider); border-radius: 19px; background: var(--community-surface); box-shadow: 0 7px 22px rgb(53 36 83 / 5%); }
+.theme :global(.circle-room__notice .circle-card) { grid-template-columns: minmax(0, 1fr) auto; }
+.theme :global(.circle-room__notice .circle-card__body strong),
+.theme :global(.circle-room__notice .circle-message > strong) { min-width: 0; overflow-wrap: anywhere; }
 .theme :global(.circle-card--notification-target) { border-color: var(--community-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--community-accent) 18%, transparent); }
 .theme :global(.circle-card--notification-target:focus) { outline: 3px solid var(--community-accent); outline-offset: 3px; }
 .theme :global(.circle-mark) { width: 50px; height: 50px; border-radius: 17px; background: var(--community-avatar-surface); color: var(--community-avatar-ink); }
@@ -566,6 +569,7 @@
 
 @media (max-width: 620px) {
   .theme :global(.circle-card) { grid-template-columns: 46px minmax(0, 1fr); }
+  .theme :global(.circle-room__notice .circle-card) { grid-template-columns: minmax(0, 1fr); }
   .theme :global(.circle-card__actions) { grid-column: 1 / -1; justify-content: stretch; }
   .theme :global(.circle-card__actions > button) { flex: 1; }
   .theme :global(.circle-mark) { width: 46px; height: 46px; }
