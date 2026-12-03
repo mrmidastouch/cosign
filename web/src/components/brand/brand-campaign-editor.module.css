@@ -484,15 +484,15 @@
   padding: 0 17px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(135deg, #806aec, #624dc7);
-  color: #fff;
+  background: var(--desk-accent-ink);
+  color: var(--surface);
   font-size: 12px;
   font-weight: 750;
   cursor: pointer;
   transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
-.theme :global(.campaign-editor__top-actions .campaign-editor__save:hover:not(:disabled)) { box-shadow: 0 11px 26px rgb(94 73 194 / 25%); transform: translateY(-1px); }
+.theme :global(.campaign-editor__top-actions .campaign-editor__save:hover:not(:disabled)) { background: var(--desk-accent-strong); box-shadow: 0 6px 16px rgb(30 55 38 / 16%); transform: translateY(-1px); }
 .theme :global(.campaign-editor__top-actions .campaign-editor__save:disabled) { background: var(--editor-soft); color: var(--editor-muted); cursor: default; box-shadow: none; }
 
 .theme :global(.campaign-editor__sheet) {
@@ -922,7 +922,7 @@
   box-shadow: none;
 }
 .theme :global(.campaign-editor__section h2) { margin-bottom: 18px; font-size: 20px; letter-spacing: -.03em; }
-.theme :global(.campaign-editor__field) { font-size: 13px; font-weight: 650; }
+.theme :global(.campaign-editor__field) { align-content: start; font-size: 13px; font-weight: 650; }
 .theme :global(.campaign-editor__publish) { border-radius: 17px; box-shadow: none; }
 .theme :global(.campaign-editor__publish h2) { font-size: 20px; letter-spacing: -.03em; }
 
