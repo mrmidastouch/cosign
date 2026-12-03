@@ -84,7 +84,7 @@
 .contextMeta span,
 .contextSection h3 { color: var(--chat-muted); font-size: 12px; font-weight: 650; }
 .contextMeta strong { overflow-wrap: anywhere; font-size: 13px; font-weight: 700; }
-.contextMeta small { color: var(--chat-muted); font-size: 12px; }
+.contextMeta small { color: var(--chat-muted); font-size: 12px; overflow-wrap: anywhere; }
 
 .contextSection {
   display: grid;
