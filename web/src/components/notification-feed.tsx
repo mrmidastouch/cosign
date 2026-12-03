@@ -247,6 +247,7 @@ function NotificationFeedInstance({ role, userId, backHref, preferencesHref, app
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       active = false;
+      generation.current++;
       feedActions.current = null;
       authSubscription.unsubscribe();
       refreshGeneration.current++;

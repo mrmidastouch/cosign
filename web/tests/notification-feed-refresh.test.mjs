@@ -27,4 +27,5 @@ test("notification read actions invalidate old counts and queue a fresh owner-sc
   assert.match(feed, /runWithOwnerAccess\(client, userId, \(ownerClient\) => Promise\.allSettled\(\[/);
   assert.match(feed, /function beginReadAction\(\): boolean \{\s*if \(reading\.current \|\| loadingMore\.current\) return false;\s*reading\.current = true;\s*refreshGeneration\.current\+\+;/);
   assert.match(feed, /function finishReadAction\(current: number\) \{\s*if \(current !== generation\.current\) return;\s*reading\.current = false;\s*feedActions\.current\?\.scheduleRefresh\(\)/);
+  assert.match(feed, /return \(\) => \{\s*active = false;\s*generation\.current\+\+;/);
 });
