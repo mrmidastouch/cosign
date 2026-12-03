@@ -8,7 +8,9 @@ import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
-import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
+import { getPublicAuthState } from "@/lib/supabase/request-scope";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
+import styles from "@/components/desks/creator-quest-list.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -16,16 +18,29 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+function QuestsLoadFailure() {
+  return <div className={`${styles.shell} ${styles.system} role-desk role-desk--creator role-desk--system`}>
+    <main className={styles.main}><section className={styles.state} role="alert">
+      <div className={styles.stateCopy}>
+        <h1>Quests couldn’t load</h1><p>Check your connection and try again.</p>
+        <form action="" method="get"><button className={styles.retry} type="submit">Try again</button></form>
+      </div>
+    </section></main>
+  </div>;
+}
+
 export default async function CreatorQuestListPage() {
   if (!creatorDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
-  const { data: auth, error: authError } = await getRequestAuthResponse(client);
-  if (authError || !auth.user) return redirectToSignIn();
+  const auth = await getPublicAuthState(client);
+  if (auth.status === "anonymous") return redirectToSignIn();
+  if (auth.status !== "authenticated") return <QuestsLoadFailure />;
 
-  const resume = await loadCreatorOnboardingResume(client).catch(() => null);
-  if (!resume || resume.kind !== "creator_ready") notFound();
+  const resume = await withBoardReadTimeout(loadCreatorOnboardingResume(client)).catch(() => null);
+  if (!resume) return <QuestsLoadFailure />;
+  if (resume.kind !== "creator_ready") notFound();
   const [appearance, quests, dailyResult] = await Promise.all([
-    loadAppearance(client).catch(() => null),
+    withBoardReadTimeout(loadAppearance(client)).catch(() => null),
     loadMyCreatorQuests(client),
     process.env.COSIGN_DAILY_QUESTS_ENABLED === "true" ? refreshMyDailyCreatorQuests(client) : Promise.resolve(null),
   ]);

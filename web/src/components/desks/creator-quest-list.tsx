@@ -93,6 +93,7 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
   const [sessionOwner, setSessionOwner] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [dailyQuests, setDailyQuests] = useState(initialDailyQuests ?? null);
+  const [dailyReadFailed, setDailyReadFailed] = useState(dailySnapshotFailed);
   const [expiredEnd, setExpiredEnd] = useState<string | null>(null);
   const redirecting = useRef(false);
   const refreshedExpiredEnd = useRef<string | null>(null);
@@ -106,6 +107,7 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
     const owner = userId.toLowerCase();
     const sameOwner = snapshotOwner.current === owner;
     snapshotOwner.current = owner;
+    setDailyReadFailed(dailyFeatureEnabled && dailySnapshotFailed);
     // A failed server refresh is not an explicit disabled response. Retain
     // the mounted owner's last verified snapshot, including its expired state.
     setDailyQuests((previous) => reconcileDailyQuestSnapshot(
@@ -181,12 +183,16 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
       try {
         const result = await withBoardReadTimeout(runWithOwnerAccess(client, userId, (ownerClient) => refreshMyDailyCreatorQuests(ownerClient)));
         if (!active || ownerGeneration.current !== requestOwnerGeneration
-            || snapshotGeneration.current !== requestSnapshotGeneration || result.kind === "failed") return;
+            || snapshotGeneration.current !== requestSnapshotGeneration) return;
+        if (result.kind === "failed") { setDailyReadFailed(true); return; }
+        setDailyReadFailed(false);
         if (result.kind === "unavailable") { setDailyQuests(null); return; }
         setDailyQuests((previous) => previous && Date.parse(result.quests.ends_at) < Date.parse(previous.ends_at)
           ? previous : result.quests);
       } catch {
         // Keep the last verified snapshot until a later successful read or reset.
+        if (active && ownerGeneration.current === requestOwnerGeneration
+            && snapshotGeneration.current === requestSnapshotGeneration) setDailyReadFailed(true);
       } finally {
         inFlight = false;
       }
@@ -212,6 +218,7 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
     </div>;
   }
 
+  const dailyReadUnavailable = dailyFeatureEnabled && dailyReadFailed && !dailyQuests;
   return <div className={`${styles.shell} ${themeClass} role-desk role-desk--creator role-desk--${appearance}`}>
     <header className={`${styles.topbar} role-desk__header`}>
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark-aligned.png" alt="Cosign"/></Link>
@@ -221,11 +228,17 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
     <main className={styles.main} aria-labelledby="creator-quests-title">
       <section className={styles.hero} aria-labelledby="creator-quests-title">
         <WorkspacePageHeading id="creator-quests-title" className={styles.heroHeading}
-          title={dailyQuests ? <>Daily quests</> : <>Tasks &amp; rewards</>}
+          title={dailyQuests || dailyReadUnavailable ? <>Daily quests</> : <>Tasks &amp; rewards</>}
           description={dailyQuests ? `Your quests reset each day in ${dailyQuests.time_zone}. Only verified work counts.` : "Complete Creator actions to earn Credits. Only verified work counts toward rewards."}/>
       </section>
 
-      {dailyQuests && expiredEnd === dailyQuests.ends_at ? <section className={styles.state} role="status">
+      {dailyReadUnavailable ? <section className={styles.state} role="alert">
+        <div className={styles.stateCopy}>
+          <h2>Daily quests couldn’t load</h2>
+          <p>Check your connection and try again to see today’s quests.</p>
+          <button className={styles.retry} type="button" onClick={() => router.refresh()}>Try again</button>
+        </div>
+      </section> : dailyQuests && expiredEnd === dailyQuests.ends_at ? <section className={styles.state} role="status">
         <div className={styles.stateCopy}>
           <h2>Today’s quests are refreshing</h2>
           <p>It’s a new day. Refresh to see your current tasks.</p>
