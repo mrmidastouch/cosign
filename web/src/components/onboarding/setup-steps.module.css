@@ -499,8 +499,9 @@
 .shell:global(.brand-business--dark) .reviewGateReady :global(strong) { color: #8fe0b0; }
 .shell :global(.brand-review__error) { grid-column: 1 / -1; margin-top: 12px; }
 
-.shell :global(.brand-workspace__list) { grid-column: 1 / -1; grid-row: 5; gap: 12px; }
+.shell :global(.brand-workspace__list) { grid-column: 1 / -1; grid-row: 5; gap: 12px; margin-top: 24px; }
 .shell :global(.brand-workspace__option) {
+  grid-template-columns: minmax(0, 1fr) auto;
   min-height: 84px;
   padding: 19px 22px;
   border-color: var(--brand-border);
@@ -510,8 +511,8 @@
   transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 .shell :global(.brand-workspace__option:hover) { border-color: var(--setup-accent); background: var(--setup-wash); box-shadow: 0 12px 26px color-mix(in srgb, var(--setup-accent) 11%, transparent); transform: translateY(-1px); }
-.shell :global(.brand-workspace__name) { color: var(--brand-ink); font-size: 16px; line-height: 1.35; }
-.shell :global(.brand-workspace__handle) { color: var(--brand-muted); font-size: 13px; }
+.shell :global(.brand-workspace__name) { color: var(--brand-ink); font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.shell :global(.brand-workspace__handle) { color: var(--brand-muted); font-size: 13px; overflow-wrap: anywhere; }
 .shell :global(.brand-workspace__arrow) { color: var(--setup-accent-deep); font-size: 25px; }
 
 @media (max-width: 760px) {
