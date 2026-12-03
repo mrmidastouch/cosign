@@ -13,7 +13,8 @@ import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
-import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
+import { getPublicAuthState } from "@/lib/supabase/request-scope";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 import styles from "./draft-connection.module.css";
 
 export const dynamic = "force-dynamic";
@@ -26,14 +27,24 @@ type CreatorPerformancePageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+function PerformanceLoadFailure() {
+  return <main className={styles.page} aria-labelledby="performance-error-title">
+    <h1 id="performance-error-title">Performance is temporarily unavailable</h1>
+    <p>We couldn’t load your account right now. Please try again.</p>
+    <a href="">Try again</a>
+  </main>;
+}
+
 export default async function CreatorPerformancePage({ searchParams }: CreatorPerformancePageProps) {
   if (!creatorDeskPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
-  const { data: auth, error: authError } = await getRequestAuthResponse(client);
-  if (authError || !auth.user) return redirectToSignIn();
+  const auth = await getPublicAuthState(client);
+  if (auth.status === "anonymous") return redirectToSignIn();
+  if (auth.status !== "authenticated") return <PerformanceLoadFailure />;
 
-  const resume = await loadCreatorOnboardingResume(client).catch(() => null);
-  if (!resume || (resume.kind !== "creator_ready" && resume.kind !== "creator_draft")) notFound();
+  const resume = await withBoardReadTimeout(loadCreatorOnboardingResume(client)).catch(() => null);
+  if (!resume) return <PerformanceLoadFailure />;
+  if (resume.kind !== "creator_ready" && resume.kind !== "creator_draft") notFound();
   if (resume.kind === "creator_draft" && !onboardingPreviewReady()) notFound();
   const query = await searchParams;
   const result = typeof query.performance_result === "string" ? query.performance_result : null;
@@ -49,7 +60,7 @@ export default async function CreatorPerformancePage({ searchParams }: CreatorPe
     : null;
   const available = creatorPerformanceAvailability();
   if (resume.kind === "creator_draft") {
-    const youtube = await loadMyCreatorYouTubePerformance(client)
+    const youtube = await withBoardReadTimeout(loadMyCreatorYouTubePerformance(client))
       .then((accounts) => ({ accounts, failed: false }))
       .catch(() => ({ accounts: [], failed: true }));
     return <main className={styles.page} aria-labelledby="draft-connection-title">
@@ -62,12 +73,12 @@ export default async function CreatorPerformancePage({ searchParams }: CreatorPe
     </main>;
   }
   const [appearanceValue, performance, youtubePerformance, instagramPerformance] = await Promise.all([
-    loadAppearance(client).catch(() => null),
-    loadMyCreatorPerformance(client).then((accounts) => ({ accounts, failed: false }))
+    withBoardReadTimeout(loadAppearance(client)).catch(() => null),
+    withBoardReadTimeout(loadMyCreatorPerformance(client)).then((accounts) => ({ accounts, failed: false }))
       .catch(() => ({ accounts: [], failed: true })),
-    loadMyCreatorYouTubePerformance(client).then((accounts) => ({ accounts, failed: false }))
+    withBoardReadTimeout(loadMyCreatorYouTubePerformance(client)).then((accounts) => ({ accounts, failed: false }))
       .catch(() => ({ accounts: [], failed: true })),
-    loadMyCreatorInstagramPerformance(client).then((accounts) => ({ accounts, failed: false }))
+    withBoardReadTimeout(loadMyCreatorInstagramPerformance(client)).then((accounts) => ({ accounts, failed: false }))
       .catch(() => ({ accounts: [], failed: true })),
   ]);
   return <CreatorPerformance userId={auth.user.id} identityName={resume.displayName} initialAccounts={performance.accounts}
