@@ -11,12 +11,15 @@ test("a stalled status does not use an empty legacy receipt to enable another ap
   assert.equal(fallbackCalled, false);
 });
 
-test("the current status wins and a promptly failing status can use the legacy receipt", async () => {
+test("the current status wins and only a missing RPC can use the legacy receipt", async () => {
   const current = { application_id: "existing", application_state: "accepted" };
   assert.deepEqual(await readPublicCampaignApplication(async () => current, async () => null, 20),
     { status: current, receipt: "existing" });
-  assert.deepEqual(await readPublicCampaignApplication(async () => { throw new Error("missing RPC"); },
+  const missingRpc = { code: "PGRST202" };
+  assert.deepEqual(await readPublicCampaignApplication(async () => { throw missingRpc; },
     async () => "legacy", 20), { status: null, receipt: "legacy" });
-  await assert.rejects(readPublicCampaignApplication(async () => { throw new Error("missing RPC"); },
+  await assert.rejects(readPublicCampaignApplication(async () => { throw new Error("malformed status"); },
+    async () => null, 20), /malformed status/);
+  await assert.rejects(readPublicCampaignApplication(async () => { throw missingRpc; },
     () => new Promise(() => {}), 5), /board_read_timeout/);
 });
