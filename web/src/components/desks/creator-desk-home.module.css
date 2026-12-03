@@ -325,6 +325,7 @@ a.workItem:hover { background: color-mix(in srgb, var(--desk-active-surface) 54%
   font-size: 15px;
   line-height: 1.65;
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 .setupIntro strong { color: var(--ink); font-weight: 700; }
 .setupCard {
