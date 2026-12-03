@@ -50,6 +50,7 @@
   border-top: 1px solid var(--desk-line);
 }
 .brandList strong, .roster strong, .campaignList h3 { overflow-wrap: anywhere; }
+.campaignList p { overflow-wrap: anywhere; }
 .campaignList h3 { margin: 0; font-size: 16px; }
 .campaignList li { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) auto; }
 .main button, .main input, .main select {
