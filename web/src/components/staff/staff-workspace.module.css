@@ -200,6 +200,9 @@
 .analyticsTable th { color: var(--ops-muted); font-size: 13px; font-weight: 700; }
 .analyticsTable td { color: var(--ops-ink); }
 .analyticsTable td:nth-last-child(-n + 2), .analyticsTable th:nth-last-child(-n + 2) { text-align: right; font-variant-numeric: tabular-nums; }
+.analyticsCountTable th:first-child, .analyticsCountTable td:first-child { text-align: left; }
+.analyticsCountTable td { overflow-wrap: anywhere; }
+.analyticsCountTable th:last-child { width: 80px; }
 
 .referralConfigForm {
   margin-top: 24px;
@@ -498,6 +501,8 @@
 
 @media (max-width: 640px) {
   .analyticsTable { min-width: 650px; }
+  .analyticsTable.analyticsCountTable { min-width: 0; table-layout: fixed; }
+  .analyticsCountTable th, .analyticsCountTable td { padding-left: 10px; padding-right: 10px; }
   .auditFilters { align-items: stretch; flex-direction: column; }
   .auditFilters :is(input, select) { width: 100%; }
   .staffAddForm { grid-template-columns: minmax(0, 1fr); }

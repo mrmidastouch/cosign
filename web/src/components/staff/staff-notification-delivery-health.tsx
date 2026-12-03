@@ -17,7 +17,7 @@ function CountTable({ title, values }: { title: string; values: object }) {
     (entry): entry is [string, number] => typeof entry[1] === "number" && entry[1] > 0,
   );
   return <div className={styles.analyticsTableWrap}>
-    <table className={styles.analyticsTable}>
+    <table className={`${styles.analyticsTable} ${styles.analyticsCountTable}`}>
       <caption>{title}</caption>
       <thead><tr><th scope="col">Category</th><th scope="col">Count</th></tr></thead>
       <tbody>{rows.length
