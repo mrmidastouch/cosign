@@ -222,6 +222,8 @@
 }
 
 .theme :global(.brand-applicants__identity) { padding-top: 8px; }
+.theme :global(.brand-applicants__identity > div:last-child) { min-width: 0; }
+.theme :global(.brand-applicants__identity p) { overflow-wrap: anywhere; }
 .theme :global(.brand-applicants__identity h2) { color: var(--applicant-ink); font-size: clamp(23px, 4vw, 30px); }
 .theme :global(.brand-applicants__identity p),
 .theme :global(.brand-applicants__identity small) { color: var(--applicant-muted); }
