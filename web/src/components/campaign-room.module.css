@@ -272,6 +272,7 @@
   margin-bottom: 16px;
   font-size: clamp(29px, 4vw, 42px);
   line-height: 1.08;
+  overflow-wrap: anywhere;
 }
 
 .room .dueDate {
