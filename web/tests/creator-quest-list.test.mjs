@@ -39,7 +39,8 @@ test("Creator quest status is private, gated, and owner-role checked", () => {
   assert.match(route, /export const dynamic = "force-dynamic"/);
   assert.match(route, /robots: \{ index: false, follow: false \}/);
   assert.match(route, /if \(!creatorDeskPreviewReady\(\)\) notFound\(\);/);
-  assert.match(route, /if \(authError \|\| !auth\.user\) return redirectToSignIn\(\)/);
+  assert.match(route, /if \(auth\.status === "anonymous"\) return redirectToSignIn\(\)/);
+  assert.match(route, /if \(auth\.status !== "authenticated"\) return <QuestsLoadFailure \/>/);
   assert.match(route, /resume\.kind !== "creator_ready"\) notFound\(\);/);
   assert.match(route, /<CreatorQuestList userId=\{auth\.user\.id\}/);
   assert.match(component, /client\.auth\.onAuthStateChange\(/);

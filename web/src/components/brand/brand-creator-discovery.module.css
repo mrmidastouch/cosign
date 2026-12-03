@@ -755,6 +755,7 @@
 .theme :global(.brand-creators__message[role="status"]) {
   display: flex;
   width: fit-content;
+  max-width: 100%;
   min-height: 50px;
   align-items: center;
   justify-content: center;
@@ -767,7 +768,7 @@
   font-size: 13px;
 }
 
-.theme :global(.brand-creators__message p) { margin: 0; }
+.theme :global(.brand-creators__message p) { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .theme :global(.brand-creators__message[role="alert"]) { border-style: solid; }
 
 .theme :global(.brand-creators__message button) {
@@ -947,6 +948,7 @@
 }
 
 @media (max-width: 560px) {
+  .theme :global(.brand-creators__message[role="status"]) { flex-direction: column; border-radius: 16px; }
   .theme :global(.brand-campaigns__header) { min-height: 64px; padding-inline: 16px; }
   .theme :global(.brand-campaigns__header img) { width: 104px; }
   .theme :global(.brand-creators__main) { padding: 32px 16px 116px; }
