@@ -528,6 +528,8 @@
   .shell :global(.brand-business__inner) { grid-template-columns: minmax(0, 1fr) 98px minmax(0, 1fr); column-gap: 10px; }
   .shell :global(.brand-business__back) { justify-self: start; min-width: 94px; min-height: 44px; padding: 0 12px; font-size: 12px; }
   .shell :global(.brand-business__wordmark) { grid-column: 2; justify-self: center; width: 98px; }
+  .shell[data-setup-step="creator-4"] :global(.brand-business__inner) { grid-template-columns: minmax(0, 1fr) 98px; }
+  .shell[data-setup-step="creator-4"] :global(.brand-business__wordmark) { justify-self: end; }
   .shell :global(.brand-business__step) { margin: 28px 0 11px; font-size: 10px; }
   .shell :global(.brand-business__inner > h1) { font-size: clamp(31px, 9vw, 38px); }
   .shell :global(.brand-business__intro) { margin-bottom: 18px; font-size: 14px; }
