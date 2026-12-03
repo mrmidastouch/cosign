@@ -45,9 +45,9 @@
 
 .theme :global(.brand-contract-templates__heading > button),
 .theme :global(.brand-contract-templates__actions button:first-child) {
-  border-color: #725ddf;
-  background: #725ddf;
-  color: #fff;
+  border-color: var(--desk-accent-ink);
+  background: var(--desk-accent-ink);
+  color: var(--surface);
 }
 
 .theme :global(.brand-contract-templates__heading > button) { padding-inline: 18px; }
@@ -184,10 +184,11 @@
 
 .theme :global(.brand-contract-templates__save) {
   min-height: 50px;
-  border: 1px solid #624dc7;
+  border: 1px solid var(--desk-accent-ink);
   border-radius: 999px;
-  background: linear-gradient(135deg, #806aec, #624dc7);
-  box-shadow: 0 8px 22px rgb(94 73 194 / 18%);
+  background: var(--desk-accent-ink);
+  color: var(--surface);
+  box-shadow: none;
 }
 
 .theme :global(.brand-contract-templates__save:disabled),
@@ -213,7 +214,7 @@
 @media (max-width: 540px) {
   .theme :global(.brand-contract-templates__heading) { align-items: stretch; }
   .theme :global(.brand-contract-templates__heading > button) { width: 100%; }
-  .theme :global(.brand-contract-templates__actions) { display: grid; grid-template-columns: 1fr 1fr; }
+  .theme :global(.brand-contract-templates__actions) { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); }
   .theme :global(.brand-contract-templates__actions button) { padding-inline: 10px; }
 }
 
