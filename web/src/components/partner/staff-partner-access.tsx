@@ -193,7 +193,7 @@ export function StaffPartnerAccess({ session, appearance, initialAccounts }: {
               </li>)}</ul>}
           </section>
           {selectedAccount && <section className={styles.card} aria-labelledby="partner-assignments-title">
-            <h2 id="partner-assignments-title">Brand assignments</h2><p>{selectedAccount.email}</p>
+            <h2 id="partner-assignments-title">Brand assignments</h2><p className={styles.assignmentAccount}>{selectedAccount.email}</p>
             {assignments.length === 0 ? <p>No Brand assignments yet.</p> : <ul className={styles.roster}>{assignments.map((assignment) => <li key={assignment.assignment_id}>
               <div><strong>{assignment.brand_name}</strong><p>{labelRelationship(assignment.relationship_kind)}{assignment.active ? "" : " · Revoked"}</p></div>
               {assignment.active && <button type="button" disabled={locked} aria-label={`Remove ${assignment.brand_name} assignment`}

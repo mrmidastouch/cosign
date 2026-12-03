@@ -39,6 +39,7 @@
 .card h2 { margin: 0; font-size: 20px; }
 .card p, .card time, .card li span { color: var(--muted); }
 .card p { margin: 5px 0; }
+.assignmentAccount { overflow-wrap: anywhere; }
 .brandList, .campaignList, .roster { margin: 12px 0 0; padding: 0; list-style: none; }
 .brandList li, .roster li, .campaignList li {
   display: flex;
