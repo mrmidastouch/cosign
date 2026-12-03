@@ -294,6 +294,7 @@
   white-space: nowrap;
 }
 .dailyFeaturedLink {
+  grid-column: 4;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
