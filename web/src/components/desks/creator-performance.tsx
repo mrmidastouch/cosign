@@ -12,9 +12,12 @@ import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading"
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 import {
   type CreatorInstagramPerformanceAccount,
+  loadMyCreatorInstagramPerformance,
   loadMyCreatorPerformance,
+  loadMyCreatorYouTubePerformance,
   type CreatorPerformanceAccount,
   type CreatorYouTubePerformanceAccount,
 } from "@/lib/supabase/creator-performance";
@@ -84,6 +87,8 @@ export function CreatorPerformance({
   const router = useRouter();
   const [accounts, setAccounts] = useState(initialAccounts);
   const [loadFailed, setLoadFailed] = useState(initialLoadFailed);
+  const [youtubeSnapshot, setYouTubeSnapshot] = useState({accounts: initialYouTubeAccounts, failed: initialYouTubeLoadFailed});
+  const [instagramSnapshot, setInstagramSnapshot] = useState({accounts: initialInstagramAccounts, failed: initialInstagramLoadFailed});
   const [busyConnectionID, setBusyConnectionID] = useState<string | "connect" | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [sessionOwner, setSessionOwner] = useState<string | null>(null);
@@ -108,10 +113,16 @@ export function CreatorPerformance({
           const generation = sessionGeneration.current;
           // Auth callbacks must return before starting another Supabase call.
           queueMicrotask(() => {
-            void runWithOwnerAccess(client, userId, loadMyCreatorPerformance).then((next) => {
+            void runWithOwnerAccess(client, userId, (ownerClient) => Promise.allSettled([
+              withBoardReadTimeout(loadMyCreatorPerformance(ownerClient)),
+              withBoardReadTimeout(loadMyCreatorYouTubePerformance(ownerClient)),
+              withBoardReadTimeout(loadMyCreatorInstagramPerformance(ownerClient)),
+            ])).then(([tiktok, youtube, instagram]) => {
               if (!active || generation !== sessionGeneration.current) return;
-              setAccounts(next);
-              setLoadFailed(false);
+              setAccounts(tiktok.status === "fulfilled" ? tiktok.value : []);
+              setLoadFailed(tiktok.status === "rejected");
+              setYouTubeSnapshot({accounts: youtube.status === "fulfilled" ? youtube.value : [], failed: youtube.status === "rejected"});
+              setInstagramSnapshot({accounts: instagram.status === "fulfilled" ? instagram.value : [], failed: instagram.status === "rejected"});
               restoreNeeded.current = false;
               restoring.current = false;
               setSessionOwner(expectedOwner);
@@ -119,6 +130,8 @@ export function CreatorPerformance({
             }, () => {
               if (!active || generation !== sessionGeneration.current) return;
               setLoadFailed(true);
+              setYouTubeSnapshot({accounts: [], failed: true});
+              setInstagramSnapshot({accounts: [], failed: true});
               restoring.current = false;
               setSessionOwner(expectedOwner);
               setSessionChecked(true);
@@ -135,6 +148,8 @@ export function CreatorPerformance({
       restoring.current = false;
       actionLock.current = null;
       setAccounts([]);
+      setYouTubeSnapshot({accounts: [], failed: true});
+      setInstagramSnapshot({accounts: [], failed: true});
       setFeedback(null);
       setBusyConnectionID(null);
       setSessionOwner(null);
@@ -323,13 +338,13 @@ export function CreatorPerformance({
         <CreatorYouTubePerformanceSection userId={userId}
           available={available.youtube}
           dailyPostsAvailable={youtubeDailyPostsAvailable}
-          initialAccounts={initialYouTubeAccounts}
-          initialLoadFailed={initialYouTubeLoadFailed}
+          initialAccounts={youtubeSnapshot.accounts}
+          initialLoadFailed={youtubeSnapshot.failed}
           completion={youtubeCompletion}/>
         <CreatorInstagramPerformanceSection userId={userId}
           available={available.instagram}
-          initialAccounts={initialInstagramAccounts}
-          initialLoadFailed={initialInstagramLoadFailed}/>
+          initialAccounts={instagramSnapshot.accounts}
+          initialLoadFailed={instagramSnapshot.failed}/>
       </div>
     </main>
     <DeskNavigation role="creator" current="Office" ready={{ Office: true }} identityName={identityName}/>
