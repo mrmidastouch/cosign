@@ -602,6 +602,7 @@
 /* Setup is a working form, with clear borders and room to read. */
 .shell { --brand-ink: #1b2920; --brand-muted: #5d6d60; --brand-border: #d5ded3; --setup-canvas: #f3f5ef; --setup-soft: #edf2ea; --setup-wash: #e1eedb; --setup-accent: #477b4e; --setup-accent-deep: #285b3c; --setup-track: #d5ded3; background: var(--setup-canvas); }
 .shell:global(.brand-business--dark) { --brand-ink: #f1f5ed; --brand-muted: #b9c8ba; --brand-input: #202b23; --brand-border: #405247; --setup-canvas: #141d18; --setup-surface: #202b23; --setup-soft: #29372c; --setup-wash: #304632; --setup-accent: #c9ed91; --setup-accent-deep: #c9ed91; --setup-track: #405247; background: var(--setup-canvas); }
-.shell:global(.brand-business--dark) :global(.brand-business__continue:not(:disabled)) { color: #17251b; }
+.shell:global(.brand-business--dark) :global(.brand-business__continue:not(:disabled)),
+.shell:global(.brand-business--dark) :global(.creator-choices__card--selected span:last-child) { color: #17251b; }
 .shell :global(.brand-business__panel) { border-radius: 4px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .shell :global(.brand-business__inner > form) { border-radius: 4px; background: var(--setup-surface); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
