@@ -65,7 +65,7 @@
   box-shadow: 0 12px 30px rgb(43 31 73 / 5%);
 }
 
-.panel > p { margin: 10px 0 0; color: var(--team-muted); font-size: 14px; line-height: 1.5; }
+.panel > p { margin: 10px 0 0; color: var(--team-muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .panelHeading { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .panel h2 { margin: 0; color: var(--team-ink); font-size: clamp(19px, 2.2vw, 23px); letter-spacing: -.025em; line-height: 1.2; }
 .muted { color: var(--team-muted) !important; font-size: 13px; line-height: 1.55; }
