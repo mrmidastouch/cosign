@@ -162,23 +162,23 @@
   padding: 0 19px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: linear-gradient(110deg, #5d3bb9, #835ee2);
-  color: white;
+  background: var(--desk-accent-ink, #285842);
+  color: var(--desk-card-surface, #fff);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 720;
-  box-shadow: 0 8px 20px rgb(93 59 185 / 18%);
+  box-shadow: none;
   transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
 .actions button:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 11px 23px rgb(93 59 185 / 23%);
+  box-shadow: none;
 }
 
 .actions button:focus-visible,
 .refresh:focus-visible {
-  outline: 3px solid color-mix(in srgb, #835ee2 65%, white);
+  outline: 3px solid var(--desk-accent-ink, #285842);
   outline-offset: 3px;
 }
 
@@ -274,7 +274,7 @@
 .historyToggle:focus-visible,
 .historyMore:focus-visible,
 .historyError button:focus-visible {
-  outline: 3px solid color-mix(in srgb, #835ee2 65%, white);
+  outline: 3px solid var(--desk-accent-ink, #285842);
   outline-offset: 3px;
 }
 
@@ -340,9 +340,9 @@
 }
 
 .testIntentButton {
-  background: linear-gradient(110deg, #5d3bb9, #835ee2);
-  color: white;
-  box-shadow: 0 8px 20px rgb(93 59 185 / 15%);
+  background: var(--desk-accent-ink, #285842);
+  color: var(--desk-card-surface, #fff);
+  box-shadow: none;
 }
 
 .testIntentCancel {
@@ -353,7 +353,7 @@
 
 .testIntentButton:focus-visible,
 .testIntentCancel:focus-visible {
-  outline: 3px solid color-mix(in srgb, #835ee2 65%, white);
+  outline: 3px solid var(--desk-accent-ink, #285842);
   outline-offset: 3px;
 }
 
