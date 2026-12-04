@@ -284,7 +284,9 @@
 .theme :global(.community-safety details) { border-top-color: var(--community-divider); }
 .theme :global(.community-safety details > p) { color: var(--community-muted); font-size: 13px; line-height: 1.55; }
 .theme :global(.community-blocked) { gap: 9px; }
-.theme :global(.community-blocked li) { padding: 12px; border-color: var(--community-divider); border-radius: 14px; background: var(--community-surface); }
+.theme :global(.community-blocked li) { min-width: 0; padding: 12px; border-color: var(--community-divider); border-radius: 14px; background: var(--community-surface); }
+.theme :global(.community-blocked li > span) { min-width: 0; overflow-wrap: anywhere; }
+.theme :global(.community-blocked button) { flex: none; }
 .theme :global(.community-blocked strong) { color: var(--community-ink); font-size: 13px; }
 .theme :global(.community-blocked small) { color: var(--community-muted); font-size: 11px; }
 

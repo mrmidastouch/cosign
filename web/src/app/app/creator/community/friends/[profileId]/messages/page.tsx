@@ -12,7 +12,9 @@ import { getCreatorFriendThread } from "@/lib/supabase/creator-friend-messages";
 import { signedCreatorFriendPortraitUrl } from "@/lib/supabase/creator-friends";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { loadAppearance } from "@/lib/supabase/appearance";
-import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
+import { getPublicAuthState } from "@/lib/supabase/request-scope";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
+import { friendMessageRetryHref } from "@/lib/friend-message-route";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 
@@ -27,12 +29,6 @@ export default async function CreatorFriendMessagesPage({
 }) {
   if (!creatorCommunityPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
-  const { data: auth, error: authError } = await getRequestAuthResponse(client);
-  const user = auth.user;
-  if (authError || !user) return redirectToSignIn();
-  const resume = await loadCreatorOnboardingResume(client).catch(() => null);
-  if (!resume || resume.kind !== "creator_ready") notFound();
-  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const { profileId } = await params;
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(profileId)) notFound();
   const query = await searchParams;
@@ -42,10 +38,8 @@ export default async function CreatorFriendMessagesPage({
       && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(noticeId)
       && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(messageId)
     ? { notificationId: noticeId, messageId } : null;
-  let thread;
-  try {
-    thread = await getCreatorFriendThread(client, profileId);
-  } catch {
+  const retryHref = friendMessageRetryHref(profileId, messageNotice);
+  function loadFailure(appearance: "light" | "dark" | "system" = "system") {
     return <div className={`role-desk role-desk--creator role-desk--${appearance} community-page ${styles.theme}`}>
       <header className={`role-desk__header ${styles.header}`}>
         <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark-aligned.png" alt="Cosign"/></Link>
@@ -57,7 +51,7 @@ export default async function CreatorFriendMessagesPage({
         </Link>
         <div className="community-alert" role="alert">
           <p>Your friend conversation could not load. No message was sent.</p>
-          <Link href={`/app/creator/community/friends/${encodeURIComponent(profileId)}/messages`}>Try again</Link>
+          <Link href={retryHref}>Try again</Link>
         </div>
       </main>
       <DeskNavigation role="creator" current="Community" ready={{
@@ -66,8 +60,25 @@ export default async function CreatorFriendMessagesPage({
       }}/>
     </div>;
   }
+  const auth = await getPublicAuthState(client);
+  if (auth.status === "anonymous") return redirectToSignIn();
+  if (auth.status !== "authenticated") return loadFailure();
+  const user = auth.user;
+  const [resume, savedAppearance] = await Promise.all([
+    withBoardReadTimeout(loadCreatorOnboardingResume(client)).catch(() => null),
+    withBoardReadTimeout(loadAppearance(client)).catch(() => null),
+  ]);
+  const appearance = savedAppearance ?? "system";
+  if (!resume) return loadFailure(appearance);
+  if (resume.kind !== "creator_ready") notFound();
+  let thread;
+  try {
+    thread = await withBoardReadTimeout(getCreatorFriendThread(client, profileId));
+  } catch {
+    return loadFailure(appearance);
+  }
   if (!thread) notFound();
-  const portraitUrl = await signedCreatorFriendPortraitUrl(client, thread).catch(() => null);
+  const portraitUrl = await withBoardReadTimeout(signedCreatorFriendPortraitUrl(client, thread)).catch(() => null);
 
   return <div className={`role-desk role-desk--creator role-desk--${appearance} community-page ${styles.theme}`}>
     <header className={`role-desk__header ${styles.header}`}>
