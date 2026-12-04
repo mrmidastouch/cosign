@@ -823,7 +823,8 @@
 }
 
 .theme :global(.brand-outreach__heading) { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
-.theme :global(.brand-outreach__heading h2) { margin: 0; color: var(--creator-ink); font-size: 20px; letter-spacing: -.035em; scroll-margin-top: 90px; }
+.theme :global(.brand-outreach__heading > div) { min-width: 0; max-width: 100%; }
+.theme :global(.brand-outreach__heading h2) { margin: 0; color: var(--creator-ink); font-size: 20px; letter-spacing: -.035em; overflow-wrap: anywhere; scroll-margin-top: 90px; }
 .theme :global(.brand-outreach__heading p) { max-width: 66ch; margin: 6px 0 0; color: var(--creator-muted); font-size: 13px; line-height: 1.5; }
 
 .theme :global(.brand-outreach__heading > button) {
