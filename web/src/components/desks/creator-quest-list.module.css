@@ -350,6 +350,9 @@
   .quest { grid-template-columns: minmax(0, 1.35fr) minmax(115px, .7fr); gap: 14px; padding: 18px 8px; }
   .questIdentity, .questProgress, .reward, .actionLink { grid-column: auto; }
 }
+@media (min-width: 521px) and (max-width: 760px) {
+  .actionLink { grid-column: 2; }
+}
 @media (max-width: 520px) {
   .main { width: calc(100% - 28px); padding-top: 24px; }
   .hero { margin-bottom: 20px; }
