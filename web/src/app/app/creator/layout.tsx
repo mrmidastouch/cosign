@@ -4,11 +4,12 @@ import { CreatorProgressionBootstrap } from "@/components/desks/creator-progress
 import { StaffWorkspaceSection } from "@/components/staff/staff-workspace-section";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import { requireAccountSection } from "@/lib/supabase/require-account-section";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 
 export default async function CreatorSectionLayout({ children }: { children: ReactNode }) {
   const { client, identities, user } = await requireAccountSection("creator");
   if (identities.role === "staff") {
-    const appearance = await loadAppearance(client).catch(() => null) ?? "system";
+    const appearance = await withBoardReadTimeout(loadAppearance(client)).catch(() => null) ?? "system";
     return <StaffWorkspaceSection section="creator" appearance={appearance}/>;
   }
   const content = identities.role === "creator"
