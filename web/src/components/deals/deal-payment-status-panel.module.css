@@ -269,7 +269,7 @@
 }
 
 .historyError { display: grid; justify-items: start; gap: 8px; }
-.historyError span { color: #9a3437; font-size: 0.86rem; }
+.historyError span { color: var(--desk-error-ink, #9a3437); font-size: 0.86rem; }
 
 .historyToggle:focus-visible,
 .historyMore:focus-visible,
