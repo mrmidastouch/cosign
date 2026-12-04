@@ -90,7 +90,7 @@ export function StripeTestPaymentCheckout({ session, disabled, onSubmitted }: Pr
     appearance: {
       theme: "stripe" as const,
       variables: {
-        colorPrimary: "#6d4ae8",
+        colorPrimary: "#285842",
         colorText: "#211c28",
         borderRadius: "12px",
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
