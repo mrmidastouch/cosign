@@ -274,6 +274,10 @@
 
 .shell :global(.creator-accounts__list) { gap: 8px; }
 .shell :global(.creator-accounts__row) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   min-height: 56px;
   padding: 12px 14px;
   border-color: var(--brand-border);
@@ -282,7 +286,7 @@
   font-size: 13px;
   line-height: 1.45;
 }
-.shell :global(.creator-accounts__row span:last-child) { max-width: 65%; color: var(--brand-muted); font-size: 12px; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.shell :global(.creator-accounts__row span:last-child) { min-width: 0; max-width: 65%; color: var(--brand-muted); font-size: 12px; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
 
 .shell :global(.creator-choices__count) { margin: 0 0 13px; color: var(--brand-muted); font-size: 13px; line-height: 1.45; }
 .shell :global(.creator-choices__grid) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
