@@ -16,7 +16,7 @@ test("account changes invalidate pending notification actions before clearing pr
 test("an unread notification does not navigate after its owner session changes mid-request", () => {
   const open = feed.match(/async function open\(row: InAppNotification\) \{([\s\S]*?)\n  \}/)?.[1] ?? "";
   assert.match(open, /const request = generation\.current;/);
-  assert.match(open, /await runWithOwnerAccess\(client, userId, \(ownerClient\) =>\s*markMyNotificationRead\(ownerClient, row\.notification_id\)\);\s*if \(request !== generation\.current\) return;/);
+  assert.match(open, /await runWithOwnerAccess\(client, userId, \(ownerClient\) =>\s*withBoardReadTimeout\(markMyNotificationRead\(ownerClient, row\.notification_id\)\)\);\s*if \(request !== generation\.current\) return;/);
   assert.ok(open.indexOf("if (request !== generation.current) return;")
     < open.indexOf("router.push(notificationDestination(row, role),"), "owner generation must be checked before routing");
 });
@@ -24,7 +24,7 @@ test("an unread notification does not navigate after its owner session changes m
 test("mark-read results and retry indicators are ignored after an owner session change", () => {
   const markRead = feed.match(/async function markRead\(row: InAppNotification\) \{([\s\S]*?)\n  \}/)?.[1] ?? "";
   assert.match(markRead, /const request = generation\.current;/);
-  assert.match(markRead, /await runWithOwnerAccess\(client, userId, \(ownerClient\) =>\s*markMyNotificationRead\(ownerClient, row\.notification_id\)\);\s*if \(request !== generation\.current\) return;/);
+  assert.match(markRead, /await runWithOwnerAccess\(client, userId, \(ownerClient\) =>\s*withBoardReadTimeout\(markMyNotificationRead\(ownerClient, row\.notification_id\)\)\);\s*if \(request !== generation\.current\) return;/);
   assert.match(markRead, /if \(request !== generation\.current\) return;[\s\S]*?else setReadErrorId/);
   assert.match(markRead, /if \(request === generation\.current\) setMarkingReadId\(null\)/);
 });

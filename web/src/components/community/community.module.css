@@ -300,6 +300,12 @@
 .theme :global(.community-profile-about) { border-top-color: var(--community-divider); }
 .theme :global(.community-profile-about h2) { color: var(--community-ink); font-size: 18px; }
 .theme :global(.community-analytics-share) { border-color: var(--community-divider); border-radius: 18px; background: var(--community-subtle); }
+.theme :global(.community-profile-actions-wrap),
+.theme :global(.community-profile-friend-actions),
+.theme :global(.community-analytics-share) { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.theme :global(.community-profile-friend-actions .community-message-link) { min-width: 0; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+.theme :global(.community-analytics-share label span),
+.theme :global(.community-analytics-share > p) { min-width: 0; overflow-wrap: anywhere; }
 .theme :global(.community-analytics-share h2) { color: var(--community-ink); font-size: 16px; }
 .theme :global(.community-analytics-share label) { min-height: 48px; align-items: flex-start; }
 .theme :global(.community-analytics-share label span),
