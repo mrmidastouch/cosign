@@ -1,4 +1,4 @@
-.heading { align-items: center; flex-wrap: wrap; }
+.heading { align-items: flex-start; flex-wrap: wrap; }
 .heading p { margin: 10px 0 0; color: var(--muted); font-size: .875rem; line-height: 1.5; }
 
 .metrics {
