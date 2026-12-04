@@ -193,8 +193,13 @@
 }
 
 .chooser :global(li a:hover) { border-color: #aa95e7; transform: translateY(-1px); }
+.chooser :global(li strong),
+.chooser :global(li span) { min-width: 0; overflow-wrap: anywhere; }
 .chooser :global(li strong) { font-size: 15px; }
 .chooser :global(li span) { color: var(--editor-muted); font-size: 13px; }
+@media (max-width: 520px) {
+  .chooser :global(li a) { align-items: flex-start; flex-direction: column; gap: 5px; }
+}
 
 .main > :global(.role-desk__eyebrow) {
   display: flex;
