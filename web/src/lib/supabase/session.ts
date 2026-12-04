@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "./config";
 import { runSessionRefresh } from "./session-refresh-deadline";
+import { sessionUnavailableHtml } from "./session-unavailable";
 
 export async function refreshSupabaseSession(request: NextRequest) {
   const { url, publishableKey } = getSupabaseConfig();
@@ -32,7 +33,12 @@ export async function refreshSupabaseSession(request: NextRequest) {
     await supabase.auth.getClaims();
   });
   if (refreshed) return response;
-  const unavailable = NextResponse.rewrite(new URL("/session-unavailable", request.url), { status: 503 });
-  unavailable.headers.set("Cache-Control", "no-store");
-  return unavailable;
+  return new NextResponse(sessionUnavailableHtml(), {
+    status: 503,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    },
+  });
 }

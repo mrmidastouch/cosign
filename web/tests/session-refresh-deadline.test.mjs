@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runSessionRefresh } from "../src/lib/supabase/session-refresh-deadline.ts";
+import { sessionUnavailableHtml } from "../src/lib/supabase/session-unavailable.ts";
 
 test("a completed refresh can write cookies before its response is returned", async () => {
   let writes = 0;
@@ -34,4 +35,8 @@ test("a rejected refresh returns a failure without a late cookie write", async (
   }, 100);
   assert.equal(result, false);
   assert.equal(isCurrent(), false);
+});
+
+test("the retry reloads the current URL without embedding request data in HTML", () => {
+  assert.match(sessionUnavailableHtml(), /<a href="">Try again<\/a>/);
 });
