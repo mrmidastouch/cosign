@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { OwnerSessionMismatchError } from "@/lib/supabase/owner-access";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 import {
   checkPartnerManagementAccess, commitPartnerChange, findPartnerIdentity, listAssignablePartnerBrands,
   listPartnerAccounts, listPartnerAssignments, partnerAccessDenied, partnerChangeError, readPartnerChange,
@@ -46,7 +47,7 @@ export function StaffPartnerAccess({ session, appearance, initialAccounts }: {
     function probe() {
       if (!alive.current || accessLost.current || probing || inFlight.current || document.hidden) return;
       probing = true;
-      void runWithStaffSession(client, session, checkPartnerManagementAccess).catch((cause) => {
+      void withBoardReadTimeout(runWithStaffSession(client, session, checkPartnerManagementAccess)).catch((cause) => {
         if (alive.current && (partnerAccessDenied(cause) || cause instanceof OwnerSessionMismatchError)) {
           accessLost.current = true;
           setAccounts(null); setAssignments([]); setBrands([]); setCandidate(null); setConfirmation(null); setDenied(true);
