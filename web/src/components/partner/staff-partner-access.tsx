@@ -45,7 +45,7 @@ export function StaffPartnerAccess({ session, appearance, initialAccounts }: {
     catch { /* Recovery can still use this page's saved attempt. */ }
     let probing = false;
     function probe() {
-      if (!alive.current || accessLost.current || probing || inFlight.current || document.hidden) return;
+      if (!alive.current || accessLost.current || probing || document.hidden) return;
       probing = true;
       void withBoardReadTimeout(runWithStaffSession(client, session, checkPartnerManagementAccess)).catch((cause) => {
         if (alive.current && (partnerAccessDenied(cause) || cause instanceof OwnerSessionMismatchError)) {
