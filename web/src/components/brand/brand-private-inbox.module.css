@@ -68,19 +68,11 @@
   }
 }
 
-.theme :global(.brand-inbox__campaign--tiktok_shop) {
-  --inbox-category-ink: var(--inbox-shop-ink);
-  --inbox-category-wash: var(--inbox-shop-wash);
-}
-
-.theme :global(.brand-inbox__campaign--ugc) {
-  --inbox-category-ink: var(--inbox-ugc-ink);
-  --inbox-category-wash: var(--inbox-ugc-wash);
-}
-
+.theme :global(.brand-inbox__campaign--tiktok_shop),
+.theme :global(.brand-inbox__campaign--ugc),
 .theme :global(.brand-inbox__campaign--meta_ads) {
-  --inbox-category-ink: var(--inbox-meta-ink);
-  --inbox-category-wash: var(--inbox-meta-wash);
+  --inbox-category-ink: var(--desk-accent-ink);
+  --inbox-category-wash: var(--desk-active-surface);
 }
 
 .theme :global(.brand-campaigns__header) {
