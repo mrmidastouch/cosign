@@ -10,7 +10,8 @@ import {
   creatorDeskPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
-import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
+import { getPublicAuthState } from "@/lib/supabase/request-scope";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 import {
   getCreatorFriendAnalyticsSharing, getCreatorFriendProfile,
   signedCreatorFriendPortraitUrl,
@@ -30,17 +31,9 @@ export default async function CreatorFriendProfilePage({
 }) {
   if (!creatorCommunityPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
-  const { data: auth, error: authError } = await getRequestAuthResponse(client);
-  if (authError || !auth.user) return redirectToSignIn();
-  const user = auth.user;
-  const resume = await loadCreatorOnboardingResume(client).catch(() => null);
-  if (!resume || resume.kind !== "creator_ready") notFound();
-  const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const { profileId } = await params;
-  let profile: CreatorFriendProfileDetail | null;
-  try {
-    profile = await getCreatorFriendProfile(client, profileId);
-  } catch {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(profileId)) notFound();
+  function loadFailure(appearance: "light" | "dark" | "system" = "system") {
     return <div className={`role-desk role-desk--creator role-desk--${appearance} community-page ${styles.theme}`}>
       <header className={`role-desk__header ${styles.header}`}>
         <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark-aligned.png" alt="Cosign"/></Link>
@@ -59,11 +52,30 @@ export default async function CreatorFriendProfilePage({
       }}/>
     </div>;
   }
+  const auth = await getPublicAuthState(client);
+  if (auth.status === "anonymous") return redirectToSignIn();
+  if (auth.status !== "authenticated") return loadFailure();
+  const user = auth.user;
+  const [resume, savedAppearance] = await Promise.all([
+    withBoardReadTimeout(loadCreatorOnboardingResume(client)).catch(() => null),
+    withBoardReadTimeout(loadAppearance(client)).catch(() => null),
+  ]);
+  const appearance = savedAppearance ?? "system";
+  if (!resume) return loadFailure(appearance);
+  if (resume.kind !== "creator_ready") notFound();
+  let profile: CreatorFriendProfileDetail | null;
+  try {
+    profile = await withBoardReadTimeout(getCreatorFriendProfile(client, profileId));
+  } catch {
+    return loadFailure(appearance);
+  }
   if (!profile) notFound();
-  const portrait = await signedCreatorFriendPortraitUrl(client, profile).catch(() => null);
-  const analyticsSharing = profile.friendship_state === "friends"
-    ? await getCreatorFriendAnalyticsSharing(client, profileId).catch(() => null)
-    : null;
+  const [portrait, analyticsSharing] = await Promise.all([
+    withBoardReadTimeout(signedCreatorFriendPortraitUrl(client, profile)).catch(() => null),
+    profile.friendship_state === "friends"
+      ? withBoardReadTimeout(getCreatorFriendAnalyticsSharing(client, profileId)).catch(() => null)
+      : Promise.resolve(null),
+  ]);
 
   return <div className={`role-desk role-desk--creator role-desk--${appearance} community-page ${styles.theme}`}>
     <header className={`role-desk__header ${styles.header}`}>
