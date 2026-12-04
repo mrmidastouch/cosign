@@ -7,6 +7,7 @@ export type FriendSharedAnalyticsState =
   | "not_friends"
   | "not_shared"
   | "consented_unavailable"
+  | "load_error"
   | "sharing_error";
 
 const stateCopy: Record<FriendSharedAnalyticsState, { title: string; detail: string }> = {
@@ -19,8 +20,12 @@ const stateCopy: Record<FriendSharedAnalyticsState, { title: string; detail: str
     detail: "This Creator hasn’t shared analytics with you.",
   },
   consented_unavailable: {
-    title: "No verified metrics yet",
-    detail: "Sharing is on, but no verified provider data is connected.",
+    title: "Shared metrics unavailable",
+    detail: "Sharing is on, but shared metrics aren’t available here yet.",
+  },
+  load_error: {
+    title: "Shared analytics unavailable",
+    detail: "This page couldn’t load. Try again; no metrics are shown until access is confirmed.",
   },
   sharing_error: {
     title: "Sharing status unavailable",
@@ -63,6 +68,8 @@ export function CreatorFriendSharedAnalytics({
           <p>{copy.detail}</p>
           {state === "sharing_error" && <Link className="community-secondary community-message-link"
             href={analyticsHref}>Reload sharing permission</Link>}
+          {state === "load_error" && <Link className="community-secondary community-message-link"
+            href={analyticsHref}>Try again</Link>}
         </section>
         <p className="community-shared-analytics__privacy">
           Campaigns, deals, payments, and connected accounts stay private.

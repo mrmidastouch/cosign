@@ -15,6 +15,7 @@ test("friend profile content stays hidden until browser auth matches its server 
   assert.match(component, /client\.auth\.onAuthStateChange\(\(_event, session\) =>/);
   assert.match(component, /session\?\.user\.id\.toLowerCase\(\) === expectedOwner/);
   assert.match(component, /if \(!sessionChecked \|\| sessionOwner\?\.toLowerCase\(\) !== userId\.toLowerCase\(\)\)/);
+  assert.match(component, /if \(session\?\.user\) \{\s*router\.replace\("\/"\)/);
   assert.match(component, /router\.replace\(`\/auth\?mode=signin&next=\$\{encodeURIComponent\(next\)\}`\)/);
 });
 

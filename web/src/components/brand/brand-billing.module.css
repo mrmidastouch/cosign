@@ -607,7 +607,12 @@
   transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
+.chooser :global(li a strong),
+.chooser :global(li a span) { min-width: 0; overflow-wrap: anywhere; }
 .chooser :global(li a span) { color: var(--billing-muted); font-size: 12px; }
+@media (max-width: 520px) {
+  .chooser :global(li a) { align-items: flex-start; flex-direction: column; gap: 5px; }
+}
 .chooser :global(li a:hover) { transform: translateY(-1px); border-color: var(--billing-accent); box-shadow: 0 13px 30px rgb(53 36 83 / 9%); }
 
 .failure :global(a:focus-visible),

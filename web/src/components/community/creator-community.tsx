@@ -722,8 +722,12 @@ export function CreatorFriendProfileOwnerGate({ userId, children }: {
       setSessionChecked(true);
       if (redirecting.current) return;
       redirecting.current = true;
-      const next = `${window.location.pathname}${window.location.search}`;
-      router.replace(`/auth?mode=signin&next=${encodeURIComponent(next)}`);
+      if (session?.user) {
+        router.replace("/");
+      } else {
+        const next = `${window.location.pathname}${window.location.search}`;
+        router.replace(`/auth?mode=signin&next=${encodeURIComponent(next)}`);
+      }
     });
     return () => {
       active = false;
@@ -734,7 +738,7 @@ export function CreatorFriendProfileOwnerGate({ userId, children }: {
   if (!sessionChecked || sessionOwner?.toLowerCase() !== userId.toLowerCase()) {
     return <section className="community-profile-note" role={sessionChecked ? "alert" : "status"}>
       <p>{sessionChecked
-        ? "Your sign-in changed. Sign in again to view this Creator profile."
+        ? "Your sign-in changed. Returning to Cosign…"
         : "Checking your sign-in…"}</p>
     </section>;
   }
@@ -907,12 +911,12 @@ export function CreatorFriendProfileActions({ profile, sharing, userId }: {
           </label>
           <p className="community-analytics-share__status" role="status">
             {sharing.shared_by_me
-              ? "Sharing permission is on. Verified analytics are not connected yet, so no metrics are shown."
-              : "Sharing is off by default. Verified analytics are not connected yet."}
+              ? "Sharing permission is on. Shared metrics aren’t available here yet."
+              : "Sharing is off by default. Shared metrics aren’t available here yet."}
           </p>
           <p className="community-analytics-share__recipient" role="status">
             {sharing.shared_with_me
-              ? `${profile.display_name} has chosen to share analytics with you. Verified metrics are not connected yet.`
+              ? `${profile.display_name} has chosen to share analytics with you. Shared metrics aren’t available here yet.`
               : `${profile.display_name} has not chosen to share analytics with you.`}
           </p>
         </>}
