@@ -462,7 +462,7 @@
   border-top: 1px solid var(--ops-border);
 }
 
-.staffCandidate > p { color: var(--ops-ink); }
+.staffCandidate > p { color: var(--ops-ink); overflow-wrap: anywhere; }
 
 .staffRoster { margin-top: 30px; }
 
