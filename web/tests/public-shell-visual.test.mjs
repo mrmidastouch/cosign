@@ -87,8 +87,8 @@ test("desktop published campaign cards keep their details and action on one surf
     /@media \(min-width: 901px\)[\s\S]*?\.publicDirectory \.campaignDetails\s*\{[^}]*background:\s*transparent;[^}]*color:\s*#26232a;[^}]*border-left:\s*1px solid #e8e4e8/s,
     "the compensation and action rail shares the card surface and uses a quiet divider");
   assert.match(board,
-    /\.publicDirectory \.termsList li strong\s*\{[^}]*color:\s*#6447bd;[^}]*font-size:\s*22px/,
-    "compensation remains prominent with the public purple accent");
+    /\.publicDirectory \.termsList li strong\s*\{[^}]*color:\s*#285b3c;[^}]*font-size:\s*22px/,
+    "compensation remains prominent with the workspace accent");
   assert.match(board,
     /@media \(max-width: 560px\)[\s\S]*?\.campaignDetails \{ grid-template-columns: minmax\(0, 1fr\); align-items: start;/,
     "the current mobile card structure remains unchanged");
