@@ -84,9 +84,9 @@
   white-space: nowrap;
 }
 
-.kind_tiktok_shop { background: var(--desk-shop-bg); color: var(--desk-shop-ink); }
-.kind_ugc { background: var(--desk-ugc-bg); color: var(--desk-ugc-ink); }
-.kind_meta_ads { background: var(--desk-meta-bg); color: var(--desk-meta-ink); }
+.kind_tiktok_shop,
+.kind_ugc,
+.kind_meta_ads { background: var(--desk-active-surface); color: var(--desk-active-ink); }
 
 .headingActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; }
 
