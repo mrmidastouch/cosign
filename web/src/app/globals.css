@@ -541,6 +541,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .account-deletio
 .deal-deliverable__retry p { margin: 0; color: var(--deliverable-copy); font-size: 13px; line-height: 1.5; }
 .deal-deliverable__form { display: grid; gap: 8px; margin-top: 15px; }
 .deal-deliverable__form label, .deal-deliverable__label { color: var(--deliverable-ink); font-size: 12px; font-weight: 700; }
+.deal-deliverable__label { display: block; margin-top: 16px; }
 .deal-deliverable__form input, .deal-deliverable textarea { width: 100%; min-width: 0; padding: 11px 13px; border: 1px solid var(--deliverable-control-border); border-radius: 11px; background: var(--deliverable-subtle); color: var(--deliverable-ink); font: inherit; font-size: 14px; }
 .deal-deliverable textarea { display: block; min-height: 76px; margin-top: 6px; resize: vertical; line-height: 1.5; }
 .deal-deliverable__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
