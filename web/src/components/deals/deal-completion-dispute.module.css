@@ -71,8 +71,8 @@
   padding: 8px 14px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--ops-accent, #5e49c2);
-  color: var(--ops-canvas, #fff);
+  background: var(--ops-accent, var(--desk-accent-ink, #5e49c2));
+  color: var(--ops-canvas, var(--desk-card-surface, #fff));
   font: inherit;
   font-weight: 650;
   cursor: pointer;
