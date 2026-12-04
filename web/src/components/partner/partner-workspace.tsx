@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { SignOutControl } from "@/components/auth/sign-out-control";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { OwnerSessionMismatchError, runWithOwnerAccess } from "@/lib/supabase/owner-access";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 import { loadPartnerScope, loadPartnerSummary, partnerAccessDenied, partnerScopeKey, type PartnerSummary } from "@/lib/supabase/partner-workspace";
 import styles from "./partner.module.css";
 
@@ -31,9 +32,10 @@ export function PartnerWorkspace({ ownerId, appearance }: { ownerId: string; app
       if (!active || !signedIn || denied || inFlight || document.hidden) return;
       inFlight = true;
       const check = generation;
-      const current = () => active && signedIn && check === generation && !document.hidden;
+      let expired = false;
+      const current = () => active && signedIn && check === generation && !document.hidden && !expired;
       try {
-        const verified = await runWithOwnerAccess(client, ownerId, async (owner) => {
+        const verified = await withBoardReadTimeout(runWithOwnerAccess(client, ownerId, async (owner) => {
           const scope = await loadPartnerScope(owner);
           const previous = saved;
           if (previous && partnerScopeKey(previous.brands) === scope && !force) return previous;
@@ -42,7 +44,7 @@ export function PartnerWorkspace({ ownerId, appearance }: { ownerId: string; app
           const summary = await loadPartnerSummary(owner);
           if (partnerScopeKey(summary.brands) !== await loadPartnerScope(owner)) return null;
           return summary;
-        });
+        }));
         if (!current()) return;
         saved = verified;
         setData(verified);
@@ -50,6 +52,8 @@ export function PartnerWorkspace({ ownerId, appearance }: { ownerId: string; app
         setWorkspace((value) => verified?.brands.some((brand) => brand.workspace_id === value) ? value : "");
       } catch (cause) {
         if (!current()) return;
+        // A timed-out read may still settle; it must not change this or a later retry.
+        expired = true;
         saved = null;
         setData(null);
         denied = partnerAccessDenied(cause) || cause instanceof OwnerSessionMismatchError;
