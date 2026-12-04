@@ -26,6 +26,8 @@ test("friend profile actions dispatch and retry with the captured route-owner to
   assert.match(actions, /captureOwnerAccessToken\(client, userId\)/);
   assert.match(actions, /new CreatorFriendActionSession\(createOwnerAccessClient\(accessToken\)\)/);
   assert.match(actions, /sessionRef\.current = null;\s*setBusy\(false\);\s*setRetryPending\(false\);\s*setPendingCommand\(null\)/);
+  const authListener = actions.split("async function act")[0];
+  assert.doesNotMatch(authListener, /router\.replace\(/, "the enclosing owner gate is the sole session-change navigator");
   const retry = actions.match(/async function retry\(\) \{([\s\S]*?)\n  \}/)?.[1] ?? "";
   assert.match(retry, /ownerFence\.current\.begin\(\)/);
   assert.match(retry, /session\.retryPending\(\)/);

@@ -763,7 +763,6 @@ export function CreatorFriendProfileActions({ profile, sharing, userId }: {
 
   useEffect(() => {
     let active = true;
-    let redirecting = false;
     const expectedOwner = userId.toLowerCase();
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
@@ -772,7 +771,6 @@ export function CreatorFriendProfileActions({ profile, sharing, userId }: {
       const normalizedOwner = nextOwner?.toLowerCase() ?? null;
       setAuthOwnerId(normalizedOwner);
       if (normalizedOwner === expectedOwner) {
-        redirecting = false;
         return;
       }
       sessionRef.current = null;
@@ -780,10 +778,7 @@ export function CreatorFriendProfileActions({ profile, sharing, userId }: {
       setRetryPending(false);
       setPendingCommand(null);
       setMessage("");
-      if (redirecting) return;
-      redirecting = true;
-      const next = `${window.location.pathname}${window.location.search}`;
-      router.replace(`/auth?mode=signin&next=${encodeURIComponent(next)}`);
+      // The enclosing profile owner gate handles navigation for this session change.
     });
     return () => {
       active = false;
@@ -791,7 +786,7 @@ export function CreatorFriendProfileActions({ profile, sharing, userId }: {
       sessionRef.current = null;
       subscription.unsubscribe();
     };
-  }, [client, router, userId]);
+  }, [client, userId]);
 
   async function act(command: CreatorFriendCommand, success: string): Promise<boolean> {
     if (busy || retryPending) return false;
