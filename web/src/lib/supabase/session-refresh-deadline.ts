@@ -1,3 +1,10 @@
+/** Missing or rejected credentials can continue to the normal sign-in flow. */
+export function sessionRefreshUnavailable(error: { name?: string; status?: number } | null): boolean {
+  if (!error || error.name === "AuthSessionMissingError") return false;
+  if (error.name === "AuthRetryableFetchError") return true;
+  return error.status === undefined || error.status < 400 || error.status === 429 || error.status >= 500;
+}
+
 /** Stop accepting cookie writes when a session refresh can no longer affect this response. */
 export async function runSessionRefresh(
   refresh: (isCurrent: () => boolean) => Promise<unknown>,

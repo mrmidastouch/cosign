@@ -2,7 +2,7 @@ import type { Database } from "./database.types";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "./config";
-import { runSessionRefresh } from "./session-refresh-deadline";
+import { runSessionRefresh, sessionRefreshUnavailable } from "./session-refresh-deadline";
 import { sessionUnavailableHtml } from "./session-unavailable";
 
 export async function refreshSupabaseSession(request: NextRequest) {
@@ -30,7 +30,8 @@ export async function refreshSupabaseSession(request: NextRequest) {
     });
 
     // Verify the token and refresh it before any Server Component reads cookies.
-    await supabase.auth.getClaims();
+    const { error } = await supabase.auth.getClaims();
+    if (sessionRefreshUnavailable(error)) throw new Error("Session refresh unavailable");
   });
   if (refreshed) return response;
   return new NextResponse(sessionUnavailableHtml(), {
