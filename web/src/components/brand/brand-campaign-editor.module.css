@@ -289,13 +289,19 @@
 .theme :global(.campaign-editor__deliverables > p) { color: var(--editor-muted); line-height: 1.55; }
 
 .theme :global(.campaign-editor__photo) {
-  border-color: color-mix(in srgb, var(--editor-purple) 38%, var(--editor-border));
+  border-color: var(--desk-line);
   border-radius: 13px;
   background: var(--editor-surface);
-  color: var(--editor-purple-deep);
+  color: var(--desk-accent-ink);
 }
 
 .theme :global(.campaign-editor__photo-add:hover:not(:disabled)) { border-style: solid; background: var(--editor-wash); }
+.theme :global(.campaign-editor__media) {
+  --editor-accent: var(--desk-accent-ink);
+  --editor-control-border: var(--desk-line);
+  --editor-disabled-bg: var(--desk-subtle-surface);
+  --editor-disabled-ink: var(--desk-muted-ink);
+}
 
 .theme :global(.campaign-editor__example) {
   margin-bottom: 13px;
@@ -844,7 +850,11 @@
   font-size: 13px;
   font-weight: 700;
 }
-.theme :global(.campaign-editor__types[data-kind="tiktok_shop"] > .is-current) { border-color: transparent; }
+.theme :global(.campaign-editor__types[data-kind="tiktok_shop"] > .is-current) {
+  border-color: transparent;
+  background: var(--desk-active-surface);
+  color: var(--desk-active-ink);
+}
 .publishedActions { grid-column: 2; grid-row: 2; justify-self: end; margin: 7px 0 0; }
 .applicantLink { min-height: 36px; padding-inline: 12px; font-size: 12px; }
 
