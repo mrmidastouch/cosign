@@ -1,23 +1,11 @@
 # Cosign
 
-Cosign, a creator marketplace for TikTok Shop, UGC, and Meta ads, in active development.
+A creator marketplace for TikTok Shop, UGC, and Meta ads, in active development.
 
-## The problem
+Cosign connects brands with creators for pay-per-campaign work: a brand posts a campaign, creators apply and deliver, and payment runs per campaign through the platform. Built and run by Razi Ismail through Midas Marketing and Solutions.
 
-Brands and creators find each other through scattered DMs and spreadsheets.
+Live waitlist: https://join-cosign.com
 
-## What Cosign is
+Status: in active development. This repository is a showcase of the product and its design. No source code is published here.
 
-One marketplace where campaigns are posted, creators apply, work is delivered, and payment is handled.
-
-## Status
-
-Cosign is in active development. The public home is live at join-cosign.com.
-
-## My role
-
-I am the founder, designing the product and the operations around it.
-
-This repo is product and architecture documentation only. It contains no pricing, no internal roadmap, and no technical internals.
-
-© 2026 Razi Ismail. All rights reserved. Showcase material: architecture and documentation only.
+(c) 2026 Razi Ismail. All rights reserved. Showcase material: architecture and documentation only.
