@@ -543,8 +543,16 @@
 }
 
 .form :global(.profile-editor__chip) {
+  gap: 4px;
+  padding: 8px;
   border-radius: 13px;
   transition: transform .15s ease, border-color .15s ease, background-color .15s ease;
+}
+
+.form :global(.profile-editor__chip-label) {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .form :global(.profile-editor__chip:not(:disabled):hover) {
