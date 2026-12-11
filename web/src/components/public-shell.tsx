@@ -49,6 +49,15 @@ export async function SiteHeader() {
   const signInReady = emailSignInReady();
   const signedIn = await publicUserAuthenticated();
   const signupReady = signedIn === false && await publicEmailSignupReady();
+  const navigation = <>
+    {links.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
+    {signedIn
+      ? <Link className="site-nav__auth site-nav__auth--primary" href="/app">Open workspace</Link>
+      : signedIn === false && <>
+          {signInReady && <Link className="site-nav__auth" href="/auth?mode=signin">Sign in</Link>}
+          {signupReady && <Link className="site-nav__auth site-nav__auth--primary" href="/auth?mode=signup">Create account</Link>}
+        </>}
+  </>;
 
   return (
     <>
@@ -66,16 +75,12 @@ export async function SiteHeader() {
           />
         </Link>
         <nav className="site-nav" aria-label="Main navigation">
-          {links.map(({ href, label }) => (
-            <Link key={href} href={href}>{label}</Link>
-          ))}
-          {signedIn
-            ? <Link className="site-nav__auth site-nav__auth--primary" href="/app">Open workspace</Link>
-            : signedIn === false && <>
-                {signInReady && <Link className="site-nav__auth" href="/auth?mode=signin">Sign in</Link>}
-                {signupReady && <Link className="site-nav__auth site-nav__auth--primary" href="/auth?mode=signup">Create account</Link>}
-              </>}
+          {navigation}
         </nav>
+        <details className="site-mobile-menu">
+          <summary>Menu <span aria-hidden="true">☰</span></summary>
+          <nav aria-label="Mobile navigation">{navigation}</nav>
+        </details>
       </header>
     </>
   );
