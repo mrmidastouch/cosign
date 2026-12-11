@@ -9,8 +9,8 @@
 }
 
 .publicDirectory {
-  --board-open-ink: #3f7655;
-  --board-open-dot: #4c9b6b;
+  --board-open-ink: #bde4c8;
+  --board-open-dot: #78bf8e;
   min-height: 0;
   padding-bottom: 0;
   background: transparent;
@@ -599,11 +599,11 @@
 }
 
 @media (max-width: 380px) {
-  .board:not(.publicDirectory) :global(.creator-board__filters) {
+  .board :global(.creator-board__filters) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .board:not(.publicDirectory) :global(.creator-board__filters button) {
+  .board :global(.creator-board__filters button) {
     justify-content: center;
   }
 }
