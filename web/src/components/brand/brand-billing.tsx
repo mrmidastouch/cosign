@@ -516,7 +516,7 @@ export function BrandBillingTrigger({ label = "Billing & plan", appearance = "sy
       aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
       {label}
     </button>
-    <dialog ref={dialog} className={`brand-billing__sheet brand-billing__sheet--${appearance}`}
+    <dialog ref={dialog} className={`brand-billing__sheet brand-billing__sheet--${appearance} ${styles.sheet}`}
       aria-labelledby={`${prefix}-title`}
       onClick={(event) => {
         if (event.target === event.currentTarget) dialog.current?.close();
