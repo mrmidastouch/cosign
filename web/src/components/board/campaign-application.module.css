@@ -275,7 +275,8 @@
   text-underline-offset: 3px;
 }
 
-.refreshStatus {
+.receipt .receiptActions .refreshStatus {
+  width: auto;
   min-height: 40px;
   padding: 0;
   border: 0;
@@ -289,7 +290,7 @@
   cursor: pointer;
 }
 
-.refreshStatus:disabled { opacity: 0.62; cursor: wait; }
+.receipt .receiptActions .refreshStatus:disabled { background: transparent; color: var(--detail-muted); opacity: 0.8; cursor: wait; }
 .statusRefreshMessage { margin: 3px 0 0; color: var(--detail-muted); font-size: 12px; line-height: 1.5; }
 
 .withdrawal {
@@ -307,8 +308,8 @@
   line-height: 1.5;
 }
 
-.withdrawal > button,
-.withdrawalChoices button {
+.receipt .withdrawal > button,
+.receipt .withdrawalChoices button {
   width: fit-content;
   min-height: 38px;
   padding: 0 12px;
@@ -322,11 +323,11 @@
   cursor: pointer;
 }
 
-.withdrawal > button:disabled,
-.withdrawalChoices button:disabled { opacity: 0.58; cursor: not-allowed; }
+.receipt .withdrawal > button:disabled,
+.receipt .withdrawalChoices button:disabled { opacity: 0.58; cursor: not-allowed; }
 
 .withdrawalChoices { display: flex; flex-wrap: wrap; gap: 8px; }
-.withdrawalChoices button:first-child { border-color: var(--detail-danger); color: var(--detail-danger); }
+.receipt .withdrawalChoices button:first-child { border-color: var(--detail-danger); color: var(--detail-danger); }
 .withdrawal > p[role="alert"] { color: var(--detail-danger); }
 
 @media (max-width: 560px) {
