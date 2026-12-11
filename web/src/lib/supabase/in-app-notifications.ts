@@ -72,16 +72,18 @@ export function subscribeToMyNotificationChanges(
   const channel = client.channel(`user:${userId.toLowerCase()}:notifications`, {
     config: { private: true },
   });
-  channel.on("broadcast", { event: "notifications_changed" }, onChange);
+  let active = true;
+  channel.on("broadcast", { event: "notifications_changed" }, () => {
+    if (active) onChange();
+  });
   let connected = false;
   channel.subscribe((status) => {
-    if (status === "SUBSCRIBED") {
+    if (active && status === "SUBSCRIBED") {
       if (connected) onReconnect?.();
       else onSubscribed?.();
       connected = true;
     }
   });
-  let active = true;
   return () => {
     if (!active) return;
     active = false;

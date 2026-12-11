@@ -515,6 +515,11 @@ test("live notification invalidations use the private owner topic and contain no
   unsubscribe();
   unsubscribe();
   assert.equal(calls.filter((call) => call.removed).length, 1);
+  onBroadcast({ payload: {} });
+  onStatus("SUBSCRIBED");
+  assert.equal(changes, 1);
+  assert.equal(reconnects, 1);
+  assert.equal(initialSubscriptionRefreshes, 1);
   assert.throws(() => subscribeToMyNotificationChanges(client, "not-a-user", () => {}), /owner/);
 });
 
