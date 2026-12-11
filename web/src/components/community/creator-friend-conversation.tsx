@@ -346,10 +346,14 @@ export function CreatorFriendConversation({
     if (!noticeKey || linkedNoticeState !== "ready" || !visibleLinkedNoticeMessage
         || focusedNoticeKeyRef.current === noticeKey) return;
     const target = linkedNoticeMessageRef.current;
-    if (!target) return;
+    const transcript = mainRef.current;
+    if (!target || !transcript) return;
     focusedNoticeKeyRef.current = noticeKey;
-    target.scrollIntoView({
-      block: "center",
+    const targetRect = target.getBoundingClientRect();
+    const transcriptRect = transcript.getBoundingClientRect();
+    transcript.scrollTo({
+      top: transcript.scrollTop + targetRect.top - transcriptRect.top
+        - (transcript.clientHeight - targetRect.height) / 2,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
     target.focus({ preventScroll: true });

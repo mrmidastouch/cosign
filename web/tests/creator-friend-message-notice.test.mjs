@@ -79,7 +79,7 @@ test("the website resolves notices with the signed-in owner and focuses the exac
   assert.match(conversation, /profileId: friend\.profileId,[\s\S]*?messageId: messageNotice\.messageId/);
   assert.match(conversation, /This message is no longer available for this conversation\./);
   assert.match(conversation, /friend-chat__message--notification-target/);
-  assert.match(conversation, /target\.scrollIntoView\([\s\S]*?target\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(conversation, /transcript\.scrollTo\([\s\S]*?target\.focus\(\{ preventScroll: true \}\)/);
   assert.match(conversation, /const currentNotice = initializedNoticeKeyRef\.current === noticeKey;/);
   assert.match(conversation, /const visibleLinkedNoticeMessage = currentNotice \? linkedNoticeMessage : null;/);
   assert.match(conversation, /visibleLinkedNoticeMessage && !linkedNoticeIsInHistory/);
