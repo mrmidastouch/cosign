@@ -12,7 +12,7 @@ const navigation = read("../src/components/desks/desk-navigation.tsx");
 
 test("only authenticated Creator setup drafts and ready profiles can open the Board", () => {
   assert.match(boardPage, /getRequestAuthResponse\(client\)/);
-  assert.match(boardPage, /if \(error \|\| !data\.user\) redirect\("\/"\)/);
+  assert.match(boardPage, /if \(error \|\| !data\.user\) return redirectToSignIn\(\)/);
   assert.match(boardPage, /loadCreatorOnboardingResume\(client\)/);
   assert.match(boardPage, /resume\.kind !== "creator_ready" && resume\.kind !== "creator_draft"/);
   assert.match(boardPage, /browseOnly=\{resume\.kind === "creator_draft"\}/);
