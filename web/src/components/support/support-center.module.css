@@ -1,3 +1,18 @@
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--support-border);
+  border-radius: 10px;
+  color: var(--support-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.backLink:hover { background: var(--support-hover); }
+.backLink:focus-visible { outline: 2px solid var(--support-link); outline-offset: 3px; }
+
 .support:global(.support-center) {
   --support-primary-bg: #654dc2;
   --support-primary-ink: #fff;

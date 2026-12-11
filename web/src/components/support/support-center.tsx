@@ -303,6 +303,7 @@ function SupportCenterInstance({ initial, clientVersion, userId, initialLoadErro
       + (mode === "bugReport" ? " support-center--bug" : "")}
       aria-labelledby="support-center-title" aria-busy="true">
       <WorkspacePageHeading id="support-center-title" eyebrow="Help and support"
+        actions={<a className={styles.backLink} href="/app">Back to workspace</a>}
         title={mode === "bugReport" ? "Report a bug" : "How can we help?"}
         description={mode === "bugReport"
           ? "Tell us what happened, what you expected, and how to reproduce it."
@@ -318,6 +319,7 @@ function SupportCenterInstance({ initial, clientVersion, userId, initialLoadErro
     + (mode === "bugReport" ? " support-center--bug" : "")}
     aria-labelledby="support-center-title" aria-busy={busy || loading !== "idle"}>
     <WorkspacePageHeading id="support-center-title" eyebrow="Help and support"
+      actions={<a className={styles.backLink} href="/app">Back to workspace</a>}
       title={mode === "bugReport" ? "Report a bug" : "How can we help?"}
       description={mode === "bugReport"
         ? "Tell us what happened, what you expected, and how to reproduce it."
