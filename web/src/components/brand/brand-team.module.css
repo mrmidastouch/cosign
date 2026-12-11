@@ -1,0 +1,227 @@
+.page {
+  --team-canvas: #f7f6fb;
+  --team-surface: #fff;
+  --team-soft: #f0eff6;
+  --team-ink: #17151c;
+  --team-muted: #676370;
+  --team-border: #e8e5ee;
+  --team-accent: #5e49c2;
+  min-height: 100svh;
+  color: var(--team-ink);
+  background: var(--team-canvas);
+}
+
+.page:global(.role-desk--dark) {
+  --team-canvas: #0e0d12;
+  --team-surface: #24212c;
+  --team-soft: #201d27;
+  --team-ink: #f4f0fa;
+  --team-muted: #c0baca;
+  --team-border: #45404f;
+  --team-accent: #d2c5ff;
+  color-scheme: dark;
+}
+
+.page:global(.role-desk--system) { color-scheme: light dark; }
+
+@media (prefers-color-scheme: dark) {
+  .page:global(.role-desk--system) {
+    --team-canvas: #0e0d12;
+    --team-surface: #24212c;
+    --team-soft: #201d27;
+    --team-ink: #f4f0fa;
+    --team-muted: #c0baca;
+    --team-border: #45404f;
+    --team-accent: #d2c5ff;
+  }
+}
+
+.backLink {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 16px;
+  color: var(--team-muted);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.backLink:hover { color: var(--team-ink); }
+
+.main {
+  width: min(100%, 1060px);
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 44px) clamp(18px, 3.5vw, 36px) 120px;
+}
+
+.panel {
+  margin-top: 16px;
+  padding: clamp(18px, 2.8vw, 26px);
+  border: 1px solid var(--team-border);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--team-surface) 92%, transparent);
+  box-shadow: 0 12px 30px rgb(43 31 73 / 5%);
+}
+
+.panel > p { margin: 10px 0 0; color: var(--team-muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.panelHeading { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.panel h2 { margin: 0; color: var(--team-ink); font-size: clamp(19px, 2.2vw, 23px); letter-spacing: -.025em; line-height: 1.2; }
+.muted { color: var(--team-muted) !important; font-size: 13px; line-height: 1.55; }
+
+.status {
+  flex: none;
+  padding: 7px 11px;
+  border: 1px solid var(--team-border);
+  border-radius: 999px;
+  background: var(--team-soft);
+  color: var(--team-muted);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.inviteForm { display: grid; gap: 9px; margin-top: 19px; }
+.inviteForm label { color: var(--team-ink); font-size: 13px; font-weight: 700; }
+.inviteControls { display: flex; align-items: stretch; gap: 10px; }
+.inviteControls input {
+  min-width: 0;
+  flex: 1;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--team-border);
+  border-radius: 12px;
+  background: var(--team-canvas);
+  color: var(--team-ink);
+  font: inherit;
+}
+.inviteControls input:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible,
+.textButton:focus-visible,
+.dangerButton:focus-visible { outline: 3px solid color-mix(in srgb, var(--team-accent) 55%, transparent); outline-offset: 2px; }
+
+.primary,
+.secondary,
+.textButton,
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary { background: var(--team-accent); color: var(--team-canvas); }
+.primary:disabled,
+.textButton:disabled,
+.dangerButton:disabled { cursor: wait; opacity: .58; }
+.secondary { border-color: var(--team-border); background: var(--team-soft); color: var(--team-ink); }
+.textButton { min-height: 44px; padding: 7px 11px; background: transparent; color: var(--team-accent); }
+.dangerButton { min-height: 44px; padding: 7px 11px; border-color: color-mix(in srgb, #b44252 22%, var(--team-border)); background: transparent; color: #b44252; }
+.page:global(.role-desk--dark) .dangerButton { color: #ffb8bf; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.ownershipSelect {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 7px 13px;
+  border: 1px solid var(--team-border);
+  border-radius: 12px;
+  background: var(--team-surface);
+  color: var(--team-ink);
+  font: inherit;
+}
+.list { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.memberItem { display: grid; gap: 8px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 15px; border: 1px solid var(--team-border); border-radius: 14px; background: var(--team-soft); }
+.rowCopy { display: grid; min-width: 0; gap: 5px; }
+.rowCopy strong { overflow-wrap: anywhere; color: var(--team-ink); font-size: 14px; }
+.rowCopy span { color: var(--team-muted); font-size: 12px; line-height: 1.45; }
+.rowCopy .failure { color: #a53445; font-weight: 650; }
+.page:global(.role-desk--dark) .rowCopy .failure { color: #ffb8bf; }
+.rowActions { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
+.accessEditor {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 8px 18px;
+  padding: clamp(16px, 2.5vw, 22px);
+  border: 1px solid var(--team-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--team-surface) 88%, transparent);
+}
+.accessEditor h3 { margin: 0; color: var(--team-ink); font-size: 17px; letter-spacing: -.02em; }
+.accessEditor .panelHeading p { margin: 5px 0 0; }
+.permissionGroup {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--team-border);
+  border-radius: 13px;
+}
+.permissionGroup legend { padding: 0 6px; color: var(--team-ink); font-size: 13px; font-weight: 750; }
+.permissionGroup > .muted { margin: 0 0 2px; }
+.permissionRow {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 10px;
+  color: var(--team-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.permissionRow input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: var(--team-accent);
+}
+.permissionRow span { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.permissionRow strong { font-size: 13px; font-weight: 650; }
+.permissionRow small { color: var(--team-muted); font-size: 11px; text-transform: capitalize; }
+.campaignAssignments { display: grid; gap: 2px; max-height: 250px; overflow: auto; }
+.inlineAlert { margin: 0; color: #9d3041; font-size: 13px; line-height: 1.45; }
+.page:global(.role-desk--dark) .inlineAlert { color: #ffb8bf; }
+.alert,
+.notice { margin: 16px 0 0; padding: 12px 15px; border: 1px solid var(--team-border); border-radius: 13px; line-height: 1.5; }
+.alert { border-color: color-mix(in srgb, #b44252 32%, var(--team-border)); background: color-mix(in srgb, #b44252 7%, var(--team-surface)); color: #9d3041; }
+.notice { border-color: color-mix(in srgb, #2c8a60 30%, var(--team-border)); background: color-mix(in srgb, #2c8a60 7%, var(--team-surface)); color: #166a48; }
+.page:global(.role-desk--dark) .alert { color: #ffb8bf; }
+.page:global(.role-desk--dark) .notice { color: #a4e4be; }
+
+@media (max-width: 620px) {
+  .main { padding-top: 22px; }
+  .backLink { margin-bottom: 13px; }
+  .inviteControls { flex-direction: column; }
+  .inviteControls .primary { width: 100%; }
+  .row { align-items: flex-start; flex-direction: column; gap: 9px; }
+  .rowActions { justify-content: flex-start; }
+  .accessEditor { margin-left: 0; }
+  .actions > * { flex: 1 1 100%; }
+  .panelHeading { align-items: flex-start; }
+}
+
+/* Team management follows the Brand workspace palette and readable action rails. */
+.page:global(.role-desk--brand) {
+  --team-canvas: var(--surface);
+  --team-surface: var(--desk-card-surface);
+  --team-soft: var(--surface-soft);
+  --team-ink: var(--ink);
+  --team-muted: var(--muted);
+  --team-border: var(--desk-line);
+  --team-accent: var(--desk-accent-ink);
+  background: var(--team-canvas);
+}
+.panel { border-radius: 8px; background: var(--team-surface); box-shadow: none; }
+.panelHeading { flex-wrap: wrap; }
+.rowActions { min-width: 0; max-width: 100%; }

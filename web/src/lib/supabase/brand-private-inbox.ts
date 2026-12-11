@@ -147,7 +147,7 @@ export async function listActiveBrandInboxWorkspaces(
 
 export async function loadBrandDealConversationContext(
   client: SupabaseClient<Database>, workspaceId: string, dealId: string,
-): Promise<{ creatorName: string; campaignTitle: string }> {
+): Promise<{ campaignId: string; creatorName: string; campaignTitle: string }> {
   if (!uuid.test(workspaceId) || !uuid.test(dealId)) {
     throw new Error("Invalid deal conversation.");
   }
@@ -159,6 +159,12 @@ export async function loadBrandDealConversationContext(
   if (!deal || deal.brand_workspace_id !== workspaceId.toLowerCase()) {
     throw new Error("Deal conversation is unavailable.");
   }
+  // Recheck active private-thread membership through the same server-owned
+  // gate used by message reads before returning any conversation context.
+  const { error: membershipError } = await client.rpc("list_deal_private_messages", {
+    p_deal_id: dealId.toLowerCase(), p_limit: 1,
+  });
+  if (membershipError) throw membershipError;
   const [creator, version] = await Promise.all([
     client.from("profiles").select("display_name")
       .eq("id", deal.creator_profile_id).maybeSingle(),
@@ -169,6 +175,7 @@ export async function loadBrandDealConversationContext(
   if (creator.error) throw creator.error;
   if (version.error) throw version.error;
   return {
+    campaignId: deal.campaign_id,
     creatorName: creator.data?.display_name ?? "Creator",
     campaignTitle: version.data?.title || "Campaign",
   };

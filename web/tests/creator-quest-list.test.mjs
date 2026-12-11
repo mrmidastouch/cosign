@@ -6,6 +6,7 @@ const route = readFileSync(new URL("../src/app/app/creator/office/quests/page.ts
 const component = readFileSync(new URL("../src/components/desks/creator-quest-list.tsx", import.meta.url), "utf8");
 const office = readFileSync(new URL("../src/components/desks/creator-office.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+const questStyles = readFileSync(new URL("../src/components/desks/creator-quest-list.module.css", import.meta.url), "utf8");
 const nativeOffice = readFileSync(new URL("../../ios/Cosign/Sources/RoleDeskViews.swift", import.meta.url), "utf8");
 const nativeQuests = readFileSync(new URL("../../ios/Cosign/Sources/CreatorQuestListView.swift", import.meta.url), "utf8");
 
@@ -38,35 +39,50 @@ test("Creator quest status is private, gated, and owner-role checked", () => {
   assert.match(route, /export const dynamic = "force-dynamic"/);
   assert.match(route, /robots: \{ index: false, follow: false \}/);
   assert.match(route, /if \(!creatorDeskPreviewReady\(\)\) notFound\(\);/);
-  assert.match(route, /if \(authError \|\| !auth\.user\) await redirectToSignIn\(\)/);
+  assert.match(route, /if \(auth\.status === "anonymous"\) return redirectToSignIn\(\)/);
+  assert.match(route, /if \(auth\.status !== "authenticated"\) return <QuestsLoadFailure \/>/);
   assert.match(route, /resume\.kind !== "creator_ready"\) notFound\(\);/);
+  assert.match(route, /<CreatorQuestList userId=\{auth\.user\.id\}/);
+  assert.match(component, /client\.auth\.onAuthStateChange\(/);
+  assert.match(component, /if \(!sessionChecked \|\| sessionOwner\?\.toLowerCase\(\) !== userId\.toLowerCase\(\)\)/);
+  assert.match(component, /setSessionOwner\(null\)/);
+  assert.match(component, /router\.replace\(`\/auth\?mode=signin&next=/);
 });
 
-test("web and iOS communicate the not-live state without fictional assignments or awards", () => {
-  for (const source of [component, nativeQuests]) {
-    assert.match(source, /Quest assignments aren.t live yet\./);
-    assert.match(source, /no active targets or quest awards/);
-    assert.match(source, /verified progress/);
-    assert.match(source, /single award/);
-  }
+test("quest screens use account-owned verified activity and handle unavailable data", () => {
+  assert.match(route, /loadMyCreatorQuests\(client\)/);
+  assert.match(component, /quests\.map\(\(quest\) => <QuestCard/);
+  assert.match(component, /verified \{quest\.completed_count === 1 \? "completion" : "completions"\}/);
+  assert.match(component, /quest\.reward_credits > 0[\s\S]*?<strong>\{number\.format\(quest\.reward_credits\)\}<\/strong><small>Credits/);
+  assert.match(component, /quests === null[\s\S]*?role="alert"[\s\S]*?Try again/);
   assert.match(component, /role="status"/);
   assert.match(component, /href="\/app\/creator\/office"/);
-  assert.doesNotMatch(component, /Open quest|Start quest|Earn \d+ Credits/);
-  assert.doesNotMatch(nativeQuests, /Open quest|Start quest|Earn \d+ Credits/);
+  assert.match(nativeQuests, /CreatorQuestService\.load\(expectedOwnerID: ownerID\)/,
+    "native quest reads stay pinned to the Creator who opened the route");
+  assert.match(nativeQuests, /questsUnavailable/);
+  assert.doesNotMatch(component, /Open quest|Start quest|Demo|Sample/);
+  assert.doesNotMatch(nativeQuests, /Open quest|Start quest|Demo|Sample/);
 });
 
 test("Creator Office provides the quest status entry on both clients", () => {
   assert.match(office, /href="\/app\/creator\/office\/quests"/);
-  assert.match(office, /<strong>Quest status<\/strong>/);
-  assert.match(nativeOffice, /@State private var showQuestList = false/);
-  assert.match(nativeOffice, /CreatorQuestListView\(appearance: appearance\)/);
+  assert.match(office, /<strong>Tasks and rewards<\/strong>/);
+  assert.match(nativeOffice, /Button\(action: onOpenQuests\)/);
+  assert.match(nativeOffice, /onOpenQuests: \{ path\.append\(\.quests\) \}/);
+  assert.match(nativeOffice, /case \.quests:\s*screenWithNavigationDock\(CreatorQuestListView\(/);
+  assert.match(nativeOffice, /private func workspaceTab\(for destination: Destination\)[\s\S]*?case \.office,[^:]*\.quests[^:]*:\s*return \.office/);
+  assert.doesNotMatch(nativeOffice, /showQuestList/);
 });
 
 test("web quest status is theme-aware and has visible keyboard focus", () => {
-  assert.match(css, /\.creator-quests--dark\s*\{[^}]*--office-canvas: #17151d/);
-  assert.match(css, /\.creator-quests--system\s*\{\s*color-scheme: light dark/);
-  assert.match(css, /\.creator-quests__back\s*\{[^}]*min-height: 44px/);
-  assert.match(css, /\.creator-quests a:focus-visible\s*\{\s*outline: 3px solid #9c80e9/);
+  assert.match(component, /appearance === "dark" \? styles\.dark : appearance === "system" \? styles\.system : styles\.light/);
+  assert.match(questStyles, /\.shell\.dark\s*\{[^}]*--quest-canvas:/);
+  assert.match(questStyles, /\.shell\.system\s*\{\s*color-scheme: light dark/);
+  assert.match(questStyles, /@media \(prefers-color-scheme: dark\)\s*\{\s*\.shell\.system\s*\{[^}]*--quest-canvas:/);
+  for (const control of ["back", "retry", "actionLink"]) {
+    assert.match(questStyles, new RegExp("\\." + control + "\\s*\\{[^}]*min-height:\\s*44px"));
+    assert.match(questStyles, new RegExp("\\." + control + ":focus-visible\\s*\\{[^}]*outline:\\s*3px solid"));
+  }
   assert.match(css, /\.creator-office__quest-link\s*\{[^}]*min-height: 62px/);
 });
 

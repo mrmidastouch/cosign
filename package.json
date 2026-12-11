@@ -6,7 +6,8 @@
     "db:reset": "supabase db reset",
     "db:test:identity": "bash scripts/test-identity-migrations.sh",
     "db:test:campaign": "bash scripts/test-campaign-migrations.sh",
-    "db:check:anon-api": "node scripts/check-anon-api.mjs"
+    "db:check:anon-api": "node scripts/check-anon-api.mjs",
+    "test:brand-team": "bash supabase/functions/brand-team-invitations/tests/run-focused.sh"
   },
   "devDependencies": {
     "supabase": "2.117.0"

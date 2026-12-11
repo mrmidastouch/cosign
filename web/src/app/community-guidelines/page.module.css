@@ -1,0 +1,20 @@
+.page {
+  composes: page from "../privacy/page.module.css";
+}
+
+.heading {
+  composes: heading from "../privacy/page.module.css";
+}
+
+.status {
+  composes: status from "../privacy/page.module.css";
+}
+
+.cards {
+  composes: cards from "../privacy/page.module.css";
+}
+
+.card {
+  composes: card from "../privacy/page.module.css";
+}
+

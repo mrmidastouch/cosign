@@ -25,8 +25,19 @@ export function getSupabaseConfig() {
     throw new Error("Remote Supabase URL must use HTTPS.");
   }
 
-  const productionHost = "hecmarjdbxnconcipnxp.supabase.co";
-  if ((parsedURL.hostname === productionHost) !== (environment === "production")) {
+  const host = parsedURL.hostname.toLowerCase();
+  const productionHosts = new Set([
+    "hecmarjdbxnconcipnxp.supabase.co",
+    "auth.join-cosign.com",
+  ]);
+  const stagingCustomHost = "auth-staging.join-cosign.com";
+  const isProductionHost = productionHosts.has(host);
+  const hostMatchesEnvironment = isProductionHost
+    ? environment === "production"
+    : host === stagingCustomHost
+      ? environment === "staging"
+      : environment !== "production";
+  if (!hostMatchesEnvironment) {
     throw new Error("Supabase project and Cosign backend environment do not match.");
   }
   if (environment === "production" && parsedURL.protocol !== "https:") {

@@ -1,0 +1,292 @@
+.preview {
+  min-width: 0;
+  padding: 0 0 0 26px;
+  border-left: 1px solid var(--cosign-public-border);
+  color: var(--cosign-public-ink);
+}
+
+.kicker {
+  margin: 0 0 14px;
+  color: var(--cosign-public-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.previewTopline {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 0 9px;
+  border-bottom: 1px solid var(--cosign-public-border);
+  color: var(--cosign-public-soft);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+
+.previewTopline span:last-child { color: var(--cosign-public-accent-strong); }
+
+.preview h2 {
+  max-width: 500px;
+  margin: 19px 0 9px;
+  color: var(--cosign-public-ink);
+  font-size: clamp(23px, 2.2vw, 29px);
+  font-weight: 660;
+  letter-spacing: -.035em;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+
+.introCopy {
+  max-width: 420px;
+  margin: 0;
+  color: var(--cosign-public-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fields {
+  display: grid;
+  margin: 19px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--cosign-public-border);
+}
+
+.fields > div {
+  display: grid;
+  grid-template-columns: minmax(120px, .6fr) minmax(0, 1.4fr);
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--cosign-public-border);
+}
+
+.fields dt {
+  color: var(--cosign-public-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fields dd {
+  margin: 0;
+  color: var(--cosign-public-ink);
+  font-size: 13px;
+  font-weight: 520;
+  line-height: 1.4;
+}
+
+.previewLink {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+  color: var(--cosign-public-accent-strong);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+
+.previewLink span { color: var(--cosign-public-accent); }
+.previewLink:hover { text-decoration: underline; }
+
+.productPreview {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+
+.productPreview > img {
+  display: block;
+  width: 110%;
+  height: auto;
+  margin-left: -5%;
+  filter: drop-shadow(0 24px 36px rgb(0 0 0 / 25%));
+}
+
+.creatorProductPreview > img,
+.brandProductPreview > img {
+  width: 100%;
+  height: clamp(390px, 42vw, 540px);
+  margin: 0;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 17px;
+  object-fit: cover;
+  box-shadow: 0 26px 64px rgb(0 0 0 / 22%);
+  filter: none;
+}
+
+@media (min-width: 901px) {
+  .preview {
+    padding: 17px 21px 14px;
+    border: 1px solid var(--cosign-public-border);
+    border-left: 1px solid var(--cosign-public-border);
+    border-radius: 12px;
+    background: var(--cosign-public-surface);
+    box-shadow: 0 18px 44px rgb(0 0 0 / 16%), inset 0 1px 0 rgb(255 255 255 / 3%);
+  }
+
+  .kicker { margin-bottom: 9px; }
+  .preview h2 { max-width: 470px; margin-top: 13px; font-size: clamp(21px, 1.85vw, 25px); }
+  .introCopy { font-size: 12px; }
+  .fields { margin-top: 12px; }
+  .fields > div { grid-template-columns: minmax(100px, .58fr) minmax(0, 1.42fr); padding-block: 7px; }
+  .fields dt, .fields dd { font-size: 12px; }
+  .previewLink { min-height: 36px; margin-top: 5px; }
+
+  .productPreview { max-width: 920px; }
+
+  .creatorProductPreview > img,
+  .brandProductPreview > img { height: clamp(460px, 38vw, 540px); }
+
+  .homePreview { padding: 21px 23px 16px; }
+  .campaignPreviewTop,
+  .campaignPreviewBrand {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .campaignPreviewTop { padding-bottom: 13px; border-bottom: 1px solid var(--cosign-public-border); }
+  .campaignPreviewTop .kicker { margin: 0; }
+  .campaignType {
+    padding: 4px 8px;
+    border: 1px solid var(--cosign-public-border);
+    border-radius: 5px;
+    color: var(--cosign-public-accent);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .campaignPreviewBrand { justify-content: flex-start; gap: 9px; padding-top: 13px; }
+  .brandMark {
+    width: 29px;
+    height: 29px;
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--cosign-public-border-strong);
+    border-radius: 50%;
+    background: #292333;
+    color: var(--cosign-public-accent);
+    font-size: 12px;
+    font-weight: 750;
+  }
+
+  .brandName { color: var(--cosign-public-ink); font-size: 12px; font-weight: 650; }
+  .applicationStatus {
+    margin-left: auto;
+    color: var(--cosign-public-accent);
+    font-size: 11px;
+    font-weight: 620;
+  }
+
+  .homePreview h2 { margin: 14px 0 15px; font-size: clamp(22px, 1.8vw, 25px); }
+  .campaignPreviewDetails {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(132px, .65fr);
+    margin: 0;
+    border-top: 1px solid var(--cosign-public-border);
+    border-bottom: 1px solid var(--cosign-public-border);
+  }
+
+  .campaignPreviewDetails > div { min-width: 0; padding: 12px 14px 12px 0; }
+  .campaignPreviewDetails > div + div { padding-left: 16px; border-left: 1px solid var(--cosign-public-border); }
+  .campaignPreviewDetails dt { margin: 0 0 5px; color: var(--cosign-public-soft); font-size: 10px; font-weight: 680; letter-spacing: .07em; text-transform: uppercase; }
+  .campaignPreviewDetails dd { margin: 0; color: var(--cosign-public-ink); font-size: 12px; font-weight: 580; line-height: 1.45; }
+  .campaignPreviewDetails > div + div dd { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .homePreview .previewLink { margin-top: 6px; }
+
+  .brandPreview { padding: 18px 20px 16px; }
+  .brandPreviewHeader {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--cosign-public-border);
+  }
+  .brandPreviewHeader .kicker { margin: 0; }
+  .brandPreviewStatus {
+    flex: 0 0 auto;
+    color: var(--cosign-public-accent);
+    font-size: 11px;
+    font-weight: 620;
+  }
+  .brandPreviewBrand {
+    margin-top: 14px;
+    color: var(--cosign-public-muted);
+    font-size: 12px;
+    font-weight: 620;
+  }
+  .brandPreview h2 { margin: 7px 0 13px; }
+  .brandBrief {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 14px;
+    padding: 11px 0;
+    border-top: 1px solid var(--cosign-public-border);
+    border-bottom: 1px solid var(--cosign-public-border);
+  }
+  .brandBrief > span,
+  .brandPreviewFacts dt,
+  .brandSelection > div > span {
+    color: var(--cosign-public-soft);
+    font-size: 10px;
+    font-weight: 680;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+  .brandBrief p {
+    margin: 0;
+    color: var(--cosign-public-ink);
+    font-size: 12px;
+    font-weight: 540;
+    line-height: 1.45;
+  }
+  .brandPreviewFacts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(90px, .55fr);
+    margin: 0;
+    border-bottom: 1px solid var(--cosign-public-border);
+  }
+  .brandPreviewFacts > div { display: grid; gap: 5px; padding: 10px 12px 11px 0; }
+  .brandPreviewFacts > div + div { padding-left: 15px; border-left: 1px solid var(--cosign-public-border); }
+  .brandPreviewFacts dt { margin: 0; }
+  .brandPreviewFacts dd { margin: 0; color: var(--cosign-public-ink); font-size: 14px; font-weight: 680; }
+  .brandPreviewFacts dd span { color: var(--cosign-public-muted); font-size: 11px; font-weight: 500; }
+  .brandSelection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding-top: 11px;
+  }
+  .brandSelection > div > span { display: block; margin-bottom: 4px; }
+  .brandSelection p { margin: 0; color: var(--cosign-public-muted); font-size: 11px; line-height: 1.4; }
+  .brandSelection .previewLink { flex: 0 0 auto; margin: 0; }
+}
+
+@media (max-width: 520px) {
+  .productJourney { grid-template-columns: minmax(0, 1fr); gap: 17px; }
+  .journeyConnector { min-height: 23px; border-top: 0; }
+  .journeyConnector::before { width: 1px; height: 23px; background: var(--cosign-public-border-strong); content: ""; }
+  .journeyConnector span { position: static; max-width: none; padding: 3px 8px; background: var(--cosign-public-canvas); }
+  .journeyScreen { display: grid; grid-template-columns: minmax(0, 1fr) 128px; align-items: center; gap: 12px; }
+  .journeyScreen figcaption { padding: 0; }
+}
+
+.creatorProductPreview > img, .brandProductPreview > img {
+  border: 0;
+  border-radius: 3px;
+  box-shadow: none;
+}

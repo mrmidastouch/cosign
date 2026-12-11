@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  requestCurrentUserPasswordRecovery, requestPasswordRecovery, resendSignupConfirmation, signInWithEmail, signUpWithEmail,
+  RecoverySessionOwnerChangedError, requestCurrentUserPasswordRecovery, requestPasswordRecovery,
+  resendSignupConfirmation, signInWithEmail, signUpWithEmail,
   emailAuthSignInHref, isAuthenticatedReturnPath, resolveEmailAuthReturnTo,
   signOut, updateRecoveredPassword,
 } from "../src/lib/supabase/email-auth.ts";
@@ -14,7 +15,15 @@ test("auth return targets allow only approved same-site destinations", () => {
     "/app/creator/community/friends/123/messages?tab=recent");
   assert.equal(resolveEmailAuthReturnTo("/brand/campaigns/123/edit?workspace=456"),
     "/brand/campaigns/123/edit?workspace=456");
+  assert.equal(resolveEmailAuthReturnTo("/campaigns/22222222-2222-4222-8222-222222222222?version=3"),
+    "/campaigns/22222222-2222-4222-8222-222222222222?version=3");
+  assert.equal(resolveEmailAuthReturnTo("/campaigns/22222222-2222-4222-8222-222222222222?version=3&next=https://evil.example"),
+    "/onboarding");
   assert.equal(resolveEmailAuthReturnTo("/onboarding"), "/onboarding");
+  assert.equal(resolveEmailAuthReturnTo("/onboarding?role=creator"), "/onboarding?role=creator");
+  assert.equal(resolveEmailAuthReturnTo("/onboarding?role=brand"), "/onboarding?role=brand");
+  assert.equal(resolveEmailAuthReturnTo("/onboarding?role=admin"), "/onboarding");
+  assert.equal(resolveEmailAuthReturnTo("/onboarding?role=creator&next=https://evil.example"), "/onboarding");
   assert.equal(resolveEmailAuthReturnTo("https://evil.example"), "/onboarding");
   assert.equal(resolveEmailAuthReturnTo("https://evil.example", "/app"), "/app");
   assert.equal(resolveEmailAuthReturnTo("//evil.example/app", "/app"), "/app");
@@ -37,6 +46,8 @@ test("only authenticated product routes are eligible for deep-link resumption", 
 });
 
 test("protected-route sign-in links preserve only the safe internal return destination", () => {
+  const approval = "/deals/22222222-2222-4222-8222-222222222222/messages?completionNotice=11111111-1111-4111-8111-111111111111&completionRequest=33333333-3333-4333-8333-333333333333";
+  assert.equal(new URL(emailAuthSignInHref(approval), "https://cosign.invalid").searchParams.get("next"), approval);
   assert.equal(emailAuthSignInHref("/app/creator/community/friends/123/messages?tab=recent"),
     "/auth?mode=signin&next=%2Fapp%2Fcreator%2Fcommunity%2Ffriends%2F123%2Fmessages%3Ftab%3Drecent");
   assert.equal(emailAuthSignInHref("/app/support?mode=bug"),
@@ -65,6 +76,24 @@ test("email signup recognizes an actual authenticated session", async () => {
   }) } };
   assert.deepEqual(await signUpWithEmail(client, "creator@example.com", "private-password", "https://example.test/auth/callback", "https://example.test"),
     { kind: "authenticated", userId: "created" });
+});
+
+test("role page signup can resume its preference through the email confirmation callback", async () => {
+  for (const role of ["creator", "brand"]) {
+    let submitted;
+    const client = { auth: { signUp: async (input) => {
+      submitted = input;
+      return { data: { user: { id: "created" }, session: null }, error: null };
+    } } };
+    const callback = `https://example.test/auth/callback?next=${encodeURIComponent(`/onboarding?role=${role}`)}`;
+    assert.deepEqual(await signUpWithEmail(client, "owner@example.com", "private-password", callback, "https://example.test"),
+      { kind: "confirmation_required" });
+    assert.equal(submitted.options.emailRedirectTo, callback);
+  }
+
+  const invalid = "https://example.test/auth/callback?next=%2Fonboarding%3Frole%3Dadmin";
+  await assert.rejects(signUpWithEmail({ auth: { signUp: async () => ({ data: {}, error: null }) } },
+    "owner@example.com", "private-password", invalid, "https://example.test"), /Invalid signup confirmation/);
 });
 
 test("email signup rejects callbacks outside the configured Cosign origin before sending", async () => {
@@ -154,6 +183,14 @@ test("recovery requests use a fixed callback and never claim account existence",
   assert.deepEqual(submitted, ["creator@example.com", {
     redirectTo: "https://example.test/auth/callback?flow=recovery",
   }]);
+  const callback = new URL("https://example.test/auth/callback?flow=recovery");
+  callback.searchParams.set("next", "/settings/account");
+  await requestPasswordRecovery(client, "creator@example.com", callback.href, "https://example.test");
+  assert.deepEqual(submitted, ["creator@example.com", { redirectTo: callback.href }]);
+  callback.searchParams.append("next", "/app");
+  await assert.rejects(requestPasswordRecovery(client, "creator@example.com", callback.href, "https://example.test"), /Invalid/);
+  callback.searchParams.set("next", "/settings/account?access_token=private");
+  await assert.rejects(requestPasswordRecovery(client, "creator@example.com", callback.href, "https://example.test"), /Invalid/);
   await assert.rejects(requestPasswordRecovery(client, "creator@example.com",
     "https://evil.test/auth/callback?flow=recovery", "https://example.test"), /Invalid/);
   await assert.rejects(requestPasswordRecovery(client, "bad",
@@ -185,16 +222,57 @@ test("account settings sends recovery only to the authenticated account email", 
 });
 
 test("password update requires a confirmed recovery session and matching user", async () => {
+  const recoverySession = {
+    access_token: "captured-access", refresh_token: "captured-refresh",
+    user: { id: "creator" },
+  };
+  let activeOwner = "creator";
+  let capturedTokens;
+  let updateCount = 0;
+  let signOutScope;
   const client = { auth: {
-    getUser: async () => ({ data: { user: { id: "creator" } }, error: null }),
-    updateUser: async () => ({ data: { user: { id: "creator" } }, error: null }),
+    getSession: async () => ({ data: { session: recoverySession }, error: null }),
+    getUser: async () => ({ data: { user: { id: activeOwner } }, error: null }),
   } };
-  assert.equal(await updateRecoveredPassword(client, "new-private-password"), "creator");
-  await assert.rejects(updateRecoveredPassword(client, "short"), /at least 8/);
-  client.auth.updateUser = async () => ({ data: { user: { id: "other" } }, error: null });
-  await assert.rejects(updateRecoveredPassword(client, "new-private-password"), /not confirmed/);
-  client.auth.getUser = async () => ({ data: { user: null }, error: null });
-  await assert.rejects(updateRecoveredPassword(client, "new-private-password"), /expired/);
+  const operationClient = { auth: {
+    setSession: async (tokens) => {
+      capturedTokens = tokens;
+      return { data: { user: { id: "creator" } }, error: null };
+    },
+    getUser: async () => ({ data: { user: { id: "creator" } }, error: null }),
+    updateUser: async () => {
+      updateCount += 1;
+      return { data: { user: { id: "creator" } }, error: null };
+    },
+    signOut: async (options) => { signOutScope = options.scope; return { error: null }; },
+  } };
+  const makeOperationClient = (session) => {
+    assert.equal(session, recoverySession);
+    return operationClient;
+  };
+
+  assert.equal(await updateRecoveredPassword(client, "new-private-password", "creator", makeOperationClient), "creator");
+  assert.deepEqual(capturedTokens, { access_token: "captured-access", refresh_token: "captured-refresh" });
+  assert.equal(updateCount, 1);
+  assert.equal(signOutScope, "local");
+  await assert.rejects(updateRecoveredPassword(client, "short", "creator", makeOperationClient), /at least 8/);
+
+  await assert.rejects(updateRecoveredPassword(client, "new-private-password", "other", () => {
+    throw new Error("must not create an operation client for a mismatched route owner");
+  }), RecoverySessionOwnerChangedError);
+
+  activeOwner = "other";
+  await assert.rejects(updateRecoveredPassword(client, "new-private-password", "creator", makeOperationClient),
+    RecoverySessionOwnerChangedError);
+  assert.equal(updateCount, 2, "the captured Creator session performed the change before the browser owner check");
+
+  const expiredOperationClient = { auth: {
+    setSession: async () => ({ data: { user: null }, error: new Error("expired") }),
+    signOut: async () => ({ error: null }),
+  } };
+  activeOwner = "creator";
+  await assert.rejects(updateRecoveredPassword(client, "new-private-password", "creator", () => expiredOperationClient),
+    /recovery session has expired/);
 });
 
 test("sign out waits for the Auth service and surfaces failure", async () => {

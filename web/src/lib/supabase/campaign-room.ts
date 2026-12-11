@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isOrderedMessagePage } from "../message-page-order.ts";
 import type { Database } from "./database.types";
 import type { CampaignType } from "./campaigns";
 import type { DealMessage } from "./deal-messages";
 import type { CreatorDealStage } from "./creator-deals";
+import { listBrandCampaignSummaries, type BrandCampaignCursor } from "./brand-campaign-summaries.ts";
 
 export type CampaignRoomChannel = "main" | "announcement";
 export type CampaignRoomCursor = { sentAt: string; messageId: string };
@@ -22,6 +24,16 @@ export type CampaignRoomContext = {
   dueAt: string | null;
   archived: boolean;
 };
+export type BrandCampaignRoomLink = {
+  campaign_id: string;
+  campaign_type: CampaignType;
+  title: string | null;
+  updated_at: string;
+};
+type BrandCampaignRoomLinkPage = {
+  rooms: BrandCampaignRoomLink[];
+  nextCursor: BrandCampaignCursor | null;
+};
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions" | "Tables"> & {
@@ -38,7 +50,11 @@ type PendingDatabase = Omit<Database, "public"> & {
         Relationships: [];
       };
     };
-    Functions: Omit<Database["public"]["Functions"], "list_campaign_room_messages" | "send_campaign_room_message" | "get_campaign_room_context"> & {
+    Functions: Omit<Database["public"]["Functions"], "list_campaign_room_messages" | "send_campaign_room_message" | "get_campaign_room_context" | "list_brand_campaign_room_links"> & {
+      list_brand_campaign_room_links: {
+        Args: { p_workspace_id: string; p_before_at: string | null; p_before_id: string | null; p_limit: number };
+        Returns: BrandCampaignRoomLink[];
+      };
       list_campaign_room_messages: {
         Args: {
           p_campaign_id: string;
@@ -81,6 +97,60 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const kinds = new Set<CampaignType>(["tiktok_shop", "ugc", "meta_ads"]);
 const validChannel = (channel: string): channel is CampaignRoomChannel =>
   channel === "main" || channel === "announcement";
+
+export async function listBrandCampaignRoomLinks(
+  client: SupabaseClient<Database>, workspaceId: string, before: BrandCampaignCursor | null = null,
+): Promise<BrandCampaignRoomLinkPage> {
+  const pageSize = 20;
+  if (!uuid.test(workspaceId) || (before && (!uuid.test(before.campaignId)
+      || !Number.isFinite(Date.parse(before.updatedAt))))) {
+    throw new Error("Invalid campaign room page request.");
+  }
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("list_brand_campaign_room_links", {
+    p_workspace_id: workspaceId.toLowerCase(),
+    p_before_at: before?.updatedAt ?? null,
+    p_before_id: before?.campaignId.toLowerCase() ?? null,
+    p_limit: pageSize + 1,
+  });
+  if (error?.code === "PGRST202") {
+    // Older servers can enumerate candidate campaigns. Only the exact room
+    // reader can establish permission to show each link.
+    for (let cursor = before; ;) {
+      const page = await listBrandCampaignSummaries(client, workspaceId, cursor, pageSize);
+      const allowed = await Promise.all(page.campaigns.map(async ({ campaign_id, campaign_type, title, updated_at }) => {
+        try {
+          await listCampaignRoomPage(client, campaign_id, "main", { limit: 1 });
+          return { campaign_id, campaign_type, title, updated_at };
+        } catch (cause) {
+          if (cause && typeof cause === "object" && "code" in cause && cause.code === "42501") return null;
+          throw cause;
+        }
+      }));
+      const rooms = allowed.filter((room) => room !== null);
+      if (rooms.length || !page.nextCursor) return { rooms, nextCursor: page.nextCursor };
+      if (page.nextCursor.campaignId === cursor?.campaignId
+          && page.nextCursor.updatedAt === cursor.updatedAt) {
+        throw new Error("The next campaign room page did not advance.");
+      }
+      cursor = page.nextCursor;
+    }
+  }
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length > pageSize + 1 || data.some((row) =>
+    !row || !uuid.test(row.campaign_id) || !kinds.has(row.campaign_type)
+    || (row.title !== null && typeof row.title !== "string")
+    || !Number.isFinite(Date.parse(row.updated_at)))) {
+    throw new Error("Campaign room links were not confirmed by the server.");
+  }
+  const rooms = data.slice(0, pageSize);
+  const last = rooms.at(-1);
+  return {
+    rooms,
+    nextCursor: data.length > pageSize && last
+      ? { updatedAt: last.updated_at, campaignId: last.campaign_id } : null,
+  };
+}
 
 export async function loadCreatorRoomDeal(
   client: SupabaseClient<Database>, dealId: string, userId: string,
@@ -152,10 +222,13 @@ export async function loadBrandCampaignRoomContext(
     throw new Error("Campaign room is unavailable.");
   }
   const versionNumber = campaign.published_version ?? campaign.latest_version;
-  const { data: version, error: versionError } = await client
-    .from("campaign_versions")
-    .select("title,brief,requirements,deliverables_summary,rights_summary,account_requirements,due_at")
-    .eq("campaign_id", campaign.id).eq("version", versionNumber).single();
+  // Public listing access does not give a workspace member access to the room.
+  const [{ data: version, error: versionError }] = await Promise.all([
+    client.from("campaign_versions")
+      .select("title,brief,requirements,deliverables_summary,rights_summary,account_requirements,due_at")
+      .eq("campaign_id", campaign.id).eq("version", versionNumber).single(),
+    listCampaignRoomPage(client, campaign.id, "main", { limit: 1 }),
+  ]);
   if (versionError) throw versionError;
   if (!version) throw new Error("Campaign brief is unavailable.");
   return {
@@ -203,6 +276,7 @@ export async function listCampaignRoomPage(
     || typeof row.sent_by_me !== "boolean")) {
     throw new Error("Campaign room messages were not confirmed by the server.");
   }
+  if (!isOrderedMessagePage(data, before)) throw new Error("Campaign room messages were not confirmed by the server.");
   const messages = data.slice(0, limit);
   const last = messages.at(-1);
   return {

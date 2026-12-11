@@ -276,11 +276,11 @@ test("brand resumes its own saved draft or opens its completed workspace", async
   const draft = { profile_id: "brand-1", current_screen: "BR-ONB-002", revision: 3 };
   const incomplete = fakeClient({
     brands,
-    profiles: { "brand-1": { id: "brand-1", published_at: null, display_name: "Lumen Skin" } },
+    profiles: { "brand-1": { id: "brand-1", published_at: null, display_name: "Lumen Skin", handle: "lumen_skin" } },
     brandDrafts: { "brand-1": draft },
   });
   assert.deepEqual(await loadBrandOnboardingResume(incomplete.client), {
-    kind: "brand_draft", workspaceId: "workspace-1", profileId: "brand-1", brandName: "Lumen Skin",
+    kind: "brand_draft", workspaceId: "workspace-1", profileId: "brand-1", brandName: "Lumen Skin", handle: "lumen_skin",
     screen: "BR-ONB-002", draft,
   });
 
@@ -298,11 +298,11 @@ test("brand saved at review resumes at the final review screen", async () => {
   const draft = { profile_id: "brand-1", current_screen: "BR-ONB-003", revision: 8 };
   const { client } = fakeClient({
     brands: [{ id: "workspace-1", profile_id: "brand-1" }],
-    profiles: { "brand-1": { id: "brand-1", published_at: null, display_name: "Lumen Skin" } },
+    profiles: { "brand-1": { id: "brand-1", published_at: null, display_name: "Lumen Skin", handle: "lumen_skin" } },
     brandDrafts: { "brand-1": draft },
   });
   assert.deepEqual(await loadBrandOnboardingResume(client), {
-    kind: "brand_draft", workspaceId: "workspace-1", profileId: "brand-1", brandName: "Lumen Skin",
+    kind: "brand_draft", workspaceId: "workspace-1", profileId: "brand-1", brandName: "Lumen Skin", handle: "lumen_skin",
     screen: "BR-ONB-003", draft,
   });
 });

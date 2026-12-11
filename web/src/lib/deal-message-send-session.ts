@@ -1,4 +1,4 @@
-import type { DealMessage } from "./supabase/deal-messages";
+import type { DealMessageReceipt } from "./supabase/deal-messages";
 
 export type DealMessageAttempt = {
   dealId: string;
@@ -6,24 +6,36 @@ export type DealMessageAttempt = {
   body: string;
 };
 
+export const DEAL_MESSAGE_MAX_LENGTH = 4000;
+
+// HTMLTextAreaElement.maxLength counts UTF-16 code units, while the message
+// RPC and this session validate Unicode characters. Keep the web composer on
+// the same 4,000-character limit without cutting emoji in half or early.
+export function limitDealMessageInput(value: string): string {
+  const characters = Array.from(value);
+  return characters.length > DEAL_MESSAGE_MAX_LENGTH
+    ? characters.slice(0, DEAL_MESSAGE_MAX_LENGTH).join("")
+    : value;
+}
+
 const definitiveCodes = new Set(["22023", "23505", "42501", "28000", "55000"]);
 function definitive(cause: unknown): boolean {
   return typeof cause === "object" && cause !== null && "code" in cause
     && typeof cause.code === "string" && definitiveCodes.has(cause.code);
 }
 
-// A lost response pins the message UUID and body. Reconciliation reads the
-// current page first; if the ID is absent, the same RPC attempt proves it.
+// A lost response pins the message UUID and body. The exact sender receipt
+// can confirm a committed message independently of the displayed history.
 export class DealMessageSendSession {
   private pending: DealMessageAttempt | null = null;
   private sending = false;
   private readonly send: (attempt: DealMessageAttempt) => Promise<string>;
-  private readonly read: (dealId: string) => Promise<DealMessage[]>;
+  private readonly read: (dealId: string, messageId: string) => Promise<DealMessageReceipt | null>;
   private readonly makeMessageId: () => string;
   private readonly onPendingChange: (attempt: DealMessageAttempt | null) => void;
   constructor(
     send: (attempt: DealMessageAttempt) => Promise<string>,
-    read: (dealId: string) => Promise<DealMessage[]>,
+    read: (dealId: string, messageId: string) => Promise<DealMessageReceipt | null>,
     makeMessageId: () => string = () => crypto.randomUUID(),
     onPendingChange: (attempt: DealMessageAttempt | null) => void = () => {},
   ) {
@@ -43,7 +55,7 @@ export class DealMessageSendSession {
     if (this.pending || this.sending || !uuid.test(attempt.dealId)
         || !uuid.test(attempt.messageId) || !attempt.body
         || attempt.body.trim() !== attempt.body
-        || Array.from(attempt.body).length > 4000) {
+        || Array.from(attempt.body).length > DEAL_MESSAGE_MAX_LENGTH) {
       throw new Error("Invalid saved message attempt.");
     }
     this.pending = { ...attempt };
@@ -57,7 +69,7 @@ export class DealMessageSendSession {
   async sendNew(dealId: string, body: string): Promise<string> {
     if (this.pending || this.sending) throw new Error("Resolve the previous message first.");
     const trimmed = body.trim();
-    if (!trimmed || Array.from(body).length > 4000) {
+    if (!trimmed || Array.from(body).length > DEAL_MESSAGE_MAX_LENGTH) {
       throw new Error("Write a message of 1–4000 characters.");
     }
     this.setPending({ dealId, messageId: this.makeMessageId(), body: trimmed });
@@ -72,18 +84,37 @@ export class DealMessageSendSession {
     if (this.sending) throw new Error("A message is already in progress.");
     this.sending = true;
     try {
-      const recent = await this.read(attempt.dealId);
-      const existing = recent.find((message) => message.message_id === attempt.messageId);
-      if (existing) {
-        if (!existing.sent_by_me || existing.body !== attempt.body) {
-          this.setPending(null);
-          throw new Error("This message ID has a different saved message.");
-        }
-        this.setPending(null);
-        return existing.message_id;
+      let confirmed: string | null;
+      try {
+        confirmed = await this.matchReceipt(attempt);
+      } catch (cause) {
+        if (!this.pending || definitive(cause)) throw cause;
+        // On an explicit retry, the send RPC can still recover the exact
+        // attempt when the receipt service is temporarily unavailable.
+        confirmed = null;
       }
-      return await this.dispatch();
+      return confirmed ?? await this.dispatch();
     } finally { this.sending = false; }
+  }
+
+  /** Confirm an uncertain attempt with a read only; never dispatch a retry. */
+  async confirmPendingByRead(): Promise<string | null> {
+    const attempt = this.pending;
+    if (!attempt || this.sending) return null;
+    this.sending = true;
+    try { return await this.matchReceipt(attempt); }
+    finally { this.sending = false; }
+  }
+
+  private async matchReceipt(attempt: DealMessageAttempt): Promise<string | null> {
+    const receipt = await this.read(attempt.dealId, attempt.messageId);
+    if (!receipt) return null;
+    if (receipt.message_id !== attempt.messageId || !receipt.sent_by_me || receipt.body !== attempt.body) {
+      this.setPending(null);
+      throw Object.assign(new Error("This message ID has a different saved message."), { code: "23505" });
+    }
+    this.setPending(null);
+    return receipt.message_id;
   }
 
   private async dispatch(): Promise<string> {

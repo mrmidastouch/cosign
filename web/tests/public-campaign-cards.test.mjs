@@ -10,11 +10,12 @@ const first = {
   brand_handle: "brand",
 };
 
-test("Board reader sends normalized filters and derives a fixed-page cursor", async () => {
+test("Board reader sends normalized filters and derives a cursor only with a lookahead row", async () => {
   let request;
+  const second = { ...first, campaign_id: "22222222-2222-2222-2222-222222222222" };
   const client = { rpc: async (name, args) => {
     request = { name, args };
-    return { data: [first], error: null };
+    return { data: [first, second], error: null };
   } };
   const page = await listPublicCampaignCards(client, {
     kind: "tiktok_shop", search: "  product  ", limit: 1,
@@ -23,7 +24,7 @@ test("Board reader sends normalized filters and derives a fixed-page cursor", as
     name: "list_public_campaign_cards",
     args: {
       p_kind: "tiktok_shop", p_search: "product",
-      p_before_at: null, p_before_id: null, p_limit: 1,
+      p_before_at: null, p_before_id: null, p_limit: 2,
     },
   });
   assert.deepEqual(page, { cards: [first], nextCursor: {
@@ -40,8 +41,31 @@ test("Board reader sends normalized filters and derives a fixed-page cursor", as
 test("short and empty Board pages end pagination", async () => {
   const one = { rpc: async () => ({ data: [first], error: null }) };
   assert.equal((await listPublicCampaignCards(one, { limit: 2 })).nextCursor, null);
+  assert.equal((await listPublicCampaignCards(one, { limit: 1 })).nextCursor, null,
+    "an exactly full last page has no next cursor");
   const empty = { rpc: async () => ({ data: [], error: null }) };
   assert.deepEqual(await listPublicCampaignCards(empty), { cards: [], nextCursor: null });
+});
+
+test("maximum-size pages probe beyond the RPC limit and keep the page when the probe fails", async () => {
+  const rows = Array.from({ length: 50 }, (_, index) => ({
+    ...first, campaign_id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+  }));
+  for (const [probe, expectMore] of [[[], false], [[first], true], [null, true]]) {
+    const calls = [];
+    const client = { rpc: async (_name, args) => {
+      calls.push(args);
+      return calls.length === 1 ? { data: rows, error: null }
+        : probe === null ? { data: null, error: new Error("offline") } : { data: probe, error: null };
+    } };
+    const page = await listPublicCampaignCards(client, { limit: 50, search: "brand" });
+    assert.equal(page.cards.length, 50);
+    assert.equal(Boolean(page.nextCursor), expectMore);
+    assert.equal(calls[0].p_limit, 50);
+    assert.equal(calls[1].p_limit, 1);
+    assert.equal(calls[1].p_before_id, rows[49].campaign_id);
+    assert.equal(calls[1].p_search, "brand");
+  }
 });
 
 test("invalid page arguments stop before RPC; server failures are preserved", async () => {

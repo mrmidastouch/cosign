@@ -4,6 +4,8 @@ import type {
   CampaignApplicationIntake, CampaignDeliverableItem, CampaignType,
 } from "./campaigns";
 import type { SocialPlatform } from "./applications";
+import { hasValidUgcEligibility } from "../ugc-account-requirements.ts";
+import { withBoardReadTimeout } from "../creator-board-read-timeout.ts";
 
 export type PublicCampaignDetail = {
   campaign_id: string;
@@ -34,7 +36,9 @@ export type PublicCampaignDetail = {
   shop: { product_name: string | null; shop_product_url: string | null;
     product_video_url: string | null; images: { position: number; storage_path: string }[] } | null;
   ugc: { posting_model: string | null; required_platform: string | null;
-    usage_terms: string | null; revision_rounds: number | null } | null;
+    usage_terms: string | null; revision_rounds: number | null;
+    creator_account_setup?: string | null; follower_minimum?: number | null;
+    account_age_minimum?: string | null } | null;
   meta_ads: { creative_scope: string | null; planned_ad_budget_minor: number | null;
     ad_budget_currency_code: string | null; usage_terms: string | null } | null;
 };
@@ -48,7 +52,7 @@ type DetailDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
     Functions: Omit<Database["public"]["Functions"], "get_public_campaign_detail"> & {
       get_public_campaign_detail: {
-        Args: { p_campaign_id: string };
+        Args: { p_campaign_id: string; p_expected_published_version?: number };
         Returns: PublicCampaignDetail | null;
       };
     };
@@ -76,13 +80,19 @@ function publicMediaStorageName(path: string | null, bucket: string, ownerId: st
 export async function getPublicCampaignDetail(
   client: SupabaseClient<Database>,
   campaignId: string,
+  expectedPublishedVersion?: number,
+  timeoutMs?: number,
 ): Promise<PublicCampaignDetail | null> {
-  if (!uuidPattern.test(campaignId)) return null;
+  if (!uuidPattern.test(campaignId) || (expectedPublishedVersion !== undefined &&
+      (!Number.isSafeInteger(expectedPublishedVersion) || expectedPublishedVersion < 1))) return null;
   const normalizedId = campaignId.toLowerCase();
   const pendingClient = client as unknown as SupabaseClient<DetailDatabase>;
-  const { data, error } = await pendingClient.rpc("get_public_campaign_detail", {
-    p_campaign_id: normalizedId,
-  });
+  const args = expectedPublishedVersion === undefined
+    ? { p_campaign_id: normalizedId }
+    : { p_campaign_id: normalizedId, p_expected_published_version: expectedPublishedVersion };
+  const { data, error } = await withBoardReadTimeout(
+    Promise.resolve(pendingClient.rpc("get_public_campaign_detail", args)), timeoutMs,
+  );
   if (error) throw error;
   if (data === null) return null;
   if (typeof data !== "object" || data.campaign_id !== normalizedId
@@ -95,7 +105,8 @@ export async function getPublicCampaignDetail(
       || new Set(data.required_two_account_platforms ?? []).size !==
         (data.required_two_account_platforms ?? []).length
       || !(data.required_two_account_platforms ?? []).every((platform) =>
-        ["tiktok", "tiktok_shop", "instagram", "facebook", "youtube"].includes(platform))) {
+        ["tiktok", "tiktok_shop", "instagram", "facebook", "youtube"].includes(platform))
+      || !hasValidUgcEligibility(data.ugc)) {
     throw new Error("Published campaign detail was not confirmed by the server.");
   }
   return { ...data, required_two_account_platforms: data.required_two_account_platforms ?? [] };
@@ -104,23 +115,26 @@ export async function getPublicCampaignDetail(
 export async function getPublicCampaignDetailMedia(
   client: SupabaseClient<Database>,
   detail: PublicCampaignDetail,
+  timeoutMs?: number,
 ): Promise<PublicCampaignDetailMedia> {
   async function sign(bucket: string, name: string | null): Promise<string | null> {
     if (!name) return null;
     try {
-      const { data, error } = await client.storage.from(bucket).createSignedUrl(name, 300);
+      const { data, error } = await withBoardReadTimeout(
+        client.storage.from(bucket).createSignedUrl(name, 300), timeoutMs,
+      );
       return error ? null : data?.signedUrl ?? null;
     } catch {
       return null;
     }
   }
-  const brandAvatarUrl = await sign("brand-public-media", publicMediaStorageName(
+  const brandAvatar = sign("brand-public-media", publicMediaStorageName(
     detail.brand_avatar_path, "brand-public-media", detail.brand_profile_id,
   ));
   const imageUrls = detail.campaign_type === "tiktok_shop" ? detail.shop?.images ?? [] : [];
-  const signed = await Promise.all(imageUrls.map((image) => sign(
+  const [brandAvatarUrl, signed] = await Promise.all([brandAvatar, Promise.all(imageUrls.map((image) => sign(
     "campaign-shop-media",
     publicMediaStorageName(image.storage_path, "campaign-shop-media", detail.campaign_id),
-  )));
+  )))]);
   return { brandAvatarUrl, shopImageUrls: signed.filter((url): url is string => url !== null) };
 }

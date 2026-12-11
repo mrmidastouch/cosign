@@ -1,0 +1,321 @@
+.root:global(.role-desk--brand.brand-desk-view) {
+  background: var(--surface);
+}
+
+.root :global(.onboarding-sign-out button) { white-space: nowrap; }
+
+.root:global(.role-desk--brand.brand-desk-view) .main {
+  display: block;
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  padding: clamp(30px, 4vw, 52px) clamp(20px, 4vw, 52px) 128px;
+}
+
+.intro {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--desk-line);
+}
+
+.intro h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 730;
+  letter-spacing: -.055em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.intro p {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.createLink {
+  min-height: 46px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 17px;
+  border-radius: 9px;
+  background: #6d4ed0;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 680;
+  text-decoration: none;
+}
+
+.createLink:hover { background: #5f43bb; text-decoration: none; }
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr);
+  align-items: start;
+  gap: clamp(26px, 4vw, 52px);
+  margin-top: 30px;
+}
+
+.section {
+  min-width: 0;
+  padding-top: 17px;
+  border-top: 1px solid var(--desk-line);
+}
+
+/* The shared Desk rules target this section as a direct main-grid child.
+   Here it sits inside the two-column content grid instead. */
+.root:global(.role-desk--brand.brand-desk-view) .content > :global(.brand-desk__creator-section) {
+  grid-column: auto;
+  min-width: 0;
+  margin: 0;
+  padding-top: 17px;
+  border-top: 1px solid var(--desk-line);
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 690;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+
+.sectionHeading > a {
+  min-height: 36px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--desk-accent-ink);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.sectionHeading > a:hover,
+.actionRow > a:hover,
+.activeList > li > a:hover,
+.helpFooter a:hover { text-decoration: underline; }
+
+.caughtUp {
+  min-height: 86px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 13px 0;
+  border-top: 1px solid var(--desk-soft-line);
+  border-bottom: 1px solid var(--desk-soft-line);
+}
+
+.caughtUp h3,
+.actionRow h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 670;
+  line-height: 1.35;
+}
+.actionRow h3 { overflow-wrap: anywhere; }
+
+.caughtUp p,
+.actionRow p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.caughtUp > a,
+.actionRow > a,
+.activeList > li > a {
+  min-height: 38px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--desk-accent-ink);
+  font-size: 13px;
+  font-weight: 670;
+  text-decoration: none;
+}
+
+.actionList,
+.activeList,
+.creatorList,
+.pendingChecksList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actionRow,
+.activeList > li {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--desk-soft-line);
+}
+
+.actionRow > div,
+.activeCopy { min-width: 0; }
+
+.moreActions {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pendingChecks {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--desk-line);
+}
+
+.pendingChecksHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.pendingChecksHeading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 670;
+}
+
+.pendingChecksHeading > a {
+  color: var(--desk-accent-ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.pendingChecksList { margin-top: 8px; }
+
+.pendingChecksList > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 0;
+  border-top: 1px solid var(--desk-soft-line);
+}
+
+.pendingChecksList > li > span:first-child { min-width: 0; display: grid; gap: 3px; }
+.pendingChecksList strong { overflow: hidden; color: var(--ink); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.pendingChecksList small,
+.pendingChecksList > li > span:last-child { color: var(--muted); font-size: 12px; }
+
+.activeCopy { flex: 1; display: grid; gap: 4px; }
+.activeCopy strong { overflow: hidden; color: var(--ink); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.activeCopy small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+.emptyLine {
+  margin: 0;
+  padding: 13px 0;
+  border-top: 1px solid var(--desk-soft-line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.creatorList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 0 26px;
+}
+
+.root:global(.role-desk--brand.brand-desk-view) .creatorList > li {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--desk-soft-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.creatorProfileLink {
+  min-height: 36px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--desk-accent-ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.helpFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--desk-line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.helpFooter > div { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.helpFooter a { color: var(--desk-accent-ink); font-weight: 620; text-decoration: none; }
+
+.createLink:focus-visible,
+.sectionHeading a:focus-visible,
+.caughtUp a:focus-visible,
+.actionRow a:focus-visible,
+.activeList a:focus-visible,
+.creatorProfileLink:focus-visible,
+.helpFooter a:focus-visible {
+  outline: 3px solid var(--desk-accent-ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 780px) {
+  .root:global(.role-desk--brand.brand-desk-view) .main { padding-inline: 22px; }
+  .content { grid-template-columns: minmax(0, 1fr); gap: 25px; }
+  .creatorList { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .root:global(.role-desk--brand.brand-desk-view) .main { padding: 28px 16px 116px; }
+  .intro { align-items: start; flex-direction: column; gap: 17px; padding-bottom: 22px; }
+  .intro h1 { font-size: 31px; }
+  .intro p { font-size: 14px; }
+  .createLink { width: 100%; }
+  .content { margin-top: 23px; }
+  .sectionHeading h2 { font-size: 19px; }
+  .caughtUp { align-items: start; flex-direction: column; gap: 5px; }
+  .actionRow,
+  .activeList > li { align-items: start; flex-direction: column; gap: 4px; }
+  .pendingChecksHeading { align-items: start; flex-direction: column; gap: 6px; }
+  .helpFooter { margin-top: 30px; }
+}

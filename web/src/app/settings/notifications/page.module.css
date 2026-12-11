@@ -1,0 +1,130 @@
+.page:global(.notification-preferences-page) {
+  --prefs-canvas: #f4f1f9;
+  --prefs-surface: #fff;
+  --prefs-ink: #292433;
+  --prefs-muted: #716b7b;
+  --prefs-line: #e5dfed;
+  --prefs-accent: #644bc0;
+  --prefs-toggle-track: #d9d6df;
+  --prefs-toggle-border: #8d829d;
+  --prefs-toggle-on: #7052cb;
+  min-height: 100svh;
+  padding: clamp(22px, 4vw, 42px) 18px 72px;
+  background:
+    radial-gradient(ellipse at 83% 0%, rgb(197 178 243 / 22%), transparent 34rem),
+    radial-gradient(ellipse at 3% 42%, rgb(213 205 231 / 21%), transparent 28rem),
+    var(--prefs-canvas);
+  color: var(--prefs-ink);
+}
+
+.page:global(.notification-preferences-page--dark) {
+  --prefs-canvas: #17151d;
+  --prefs-surface: #24212c;
+  --prefs-ink: #f4f0fa;
+  --prefs-muted: #c0baca;
+  --prefs-line: #45404f;
+  --prefs-accent: #c8b9ff;
+  --prefs-toggle-track: #383341;
+  --prefs-toggle-border: #80758d;
+  --prefs-toggle-on: #a18be5;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .page:global(.notification-preferences-page--system) {
+    --prefs-canvas: #17151d;
+    --prefs-surface: #24212c;
+    --prefs-ink: #f4f0fa;
+    --prefs-muted: #c0baca;
+    --prefs-line: #45404f;
+    --prefs-accent: #c8b9ff;
+    --prefs-toggle-track: #383341;
+    --prefs-toggle-border: #80758d;
+    --prefs-toggle-on: #a18be5;
+    color-scheme: dark;
+  }
+}
+
+.inner:global(.notification-preferences-page__inner) {
+  position: relative;
+  width: min(100%, 820px);
+  margin: 0 auto;
+}
+
+.back:global(.notification-preferences-page__back) {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 16px;
+  padding: 0 15px;
+  border: 1px solid color-mix(in srgb, var(--prefs-accent) 24%, var(--prefs-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--prefs-surface) 86%, var(--prefs-accent));
+  color: var(--prefs-accent);
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.back:global(.notification-preferences-page__back):hover {
+  transform: translateX(-2px);
+  border-color: var(--prefs-accent);
+}
+
+.back:global(.notification-preferences-page__back):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--prefs-accent) 60%, white);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .page:global(.notification-preferences-page) {
+    padding: 16px 14px 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back:global(.notification-preferences-page__back) {
+    transition: none;
+  }
+}
+
+/* Settings use the same surfaces and content rail as the Creator workspace. */
+.page:global(.notification-preferences-page) {
+  --prefs-canvas: #f1f4ef;
+  --prefs-surface: #fff;
+  --prefs-ink: #202723;
+  --prefs-muted: #56645b;
+  --prefs-line: #cad8ce;
+  --prefs-accent: #285842;
+  --prefs-toggle-track: #dce6de;
+  --prefs-toggle-border: #829487;
+  --prefs-toggle-on: #315f4b;
+  background: var(--prefs-canvas);
+}
+.page:global(.notification-preferences-page--dark) {
+  --prefs-canvas: #171e1b;
+  --prefs-surface: #242f28;
+  --prefs-ink: #f1f5f1;
+  --prefs-muted: #bac9bd;
+  --prefs-line: #405047;
+  --prefs-accent: #b7e5c6;
+  --prefs-toggle-track: #30473a;
+  --prefs-toggle-border: #819587;
+  --prefs-toggle-on: #7bb58a;
+}
+@media (prefers-color-scheme: dark) {
+  .page:global(.notification-preferences-page--system) {
+    --prefs-canvas: #171e1b;
+    --prefs-surface: #242f28;
+    --prefs-ink: #f1f5f1;
+    --prefs-muted: #bac9bd;
+    --prefs-line: #405047;
+    --prefs-accent: #b7e5c6;
+    --prefs-toggle-track: #30473a;
+    --prefs-toggle-border: #819587;
+    --prefs-toggle-on: #7bb58a;
+  }
+}
+.inner:global(.notification-preferences-page__inner) { max-width: 760px; }

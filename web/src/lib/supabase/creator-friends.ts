@@ -85,6 +85,10 @@ type FriendsDatabase = Omit<Database, "public"> & {
         };
         Returns: Array<CreatorFriendConnection>;
       };
+      get_my_creator_friend_notice_connection: {
+        Args: { p_event_id: string; p_connection_id: string };
+        Returns: CreatorFriendConnection[];
+      };
       list_my_blocked_creators: {
         Args: { p_limit?: number };
         Returns: Array<{ profile_id: string; handle: string; display_name: string; created_at: string }>;
@@ -207,6 +211,31 @@ export async function getCreatorFriendAnalyticsSharing(
   return data[0] ?? null;
 }
 
+function validConnection(row: CreatorFriendConnection): boolean {
+  return uuid.test(row.connection_id) && uuid.test(row.profile_id)
+    && friendStates.has(row.state) && ["incoming", "sent", "friends"].includes(row.direction)
+    && Number.isInteger(row.version) && row.version >= 1
+    && typeof row.handle === "string" && typeof row.display_name === "string"
+    && (row.avatar_path === null || typeof row.avatar_path === "string")
+    && Number.isFinite(Date.parse(row.updated_at));
+}
+
+export async function readCreatorFriendNotice(
+  client: SupabaseClient<Database>, eventId: string, connectionId: string, bucket: "incoming" | "friends",
+) {
+  if (!uuid.test(eventId) || !uuid.test(connectionId)) throw new Error("Invalid Creator friend notice.");
+  const { data, error } = await pendingClient(client).rpc("get_my_creator_friend_notice_connection", {
+    p_event_id: eventId, p_connection_id: connectionId,
+  });
+  if (error) throw error;
+  if (Array.isArray(data) && data.length === 0) return null;
+  const row = Array.isArray(data) && data.length === 1 ? data[0] : null;
+  if (!row || !validConnection(row) || row.connection_id !== connectionId || row.direction !== bucket) {
+    throw new Error("Creator friend notice was not confirmed by the server.");
+  }
+  return row;
+}
+
 export async function listCreatorFriendPage(
   client: SupabaseClient<Database>, options: {
     bucket?: CreatorFriendBucket; before?: CreatorFriendCursor | null; limit?: number;
@@ -227,14 +256,7 @@ export async function listCreatorFriendPage(
     p_limit: limit + 1,
   });
   if (error) throw error;
-  if (!Array.isArray(data) || data.length > limit + 1 || data.some((row) =>
-    !uuid.test(row.connection_id) || !uuid.test(row.profile_id)
-    || !friendStates.has(row.state)
-    || !["incoming", "sent", "friends"].includes(row.direction)
-    || !Number.isInteger(row.version) || row.version < 1
-    || typeof row.handle !== "string" || typeof row.display_name !== "string"
-    || (row.avatar_path !== null && typeof row.avatar_path !== "string")
-    || !Number.isFinite(Date.parse(row.updated_at)))) {
+  if (!Array.isArray(data) || data.length > limit + 1 || data.some((row) => !validConnection(row))) {
     throw new Error("Creator friend connections were not confirmed by the server.");
   }
   const connections = data.slice(0, limit);
@@ -403,10 +425,13 @@ export class CreatorFriendActionSession {
   private sending = false;
   private readonly client: SupabaseClient<Database>;
   private readonly makeRequestId: () => string;
+  private readonly requestScope: (request: (client: SupabaseClient<Database>) => Promise<CreatorFriendResult>) => Promise<CreatorFriendResult>;
 
-  constructor(client: SupabaseClient<Database>, makeRequestId = () => crypto.randomUUID()) {
+  constructor(client: SupabaseClient<Database>, makeRequestId = () => crypto.randomUUID(),
+    requestScope?: (request: (client: SupabaseClient<Database>) => Promise<CreatorFriendResult>) => Promise<CreatorFriendResult>) {
     this.client = client;
     this.makeRequestId = makeRequestId;
+    this.requestScope = requestScope ?? ((request) => request(this.client));
   }
 
   get hasPendingResult(): boolean { return this.pending !== null; }
@@ -431,7 +456,7 @@ export class CreatorFriendActionSession {
     if (!attempt) throw new Error("There is no friend action to send.");
     this.sending = true;
     try {
-      const result = await performFriendCommand(this.client, attempt);
+      const result = await this.requestScope((scoped) => performFriendCommand(scoped, attempt));
       this.pending = null;
       return result;
     } catch (error) {

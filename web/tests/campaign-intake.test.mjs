@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applicationsOpen, campaignIntakeLabel, futureApplicationDeadline } from "../src/lib/campaign-intake.ts";
+import { applicationsOpen, campaignApplicationEntry, campaignIntakeLabel, futureApplicationDeadline } from "../src/lib/campaign-intake.ts";
 
 const now = new Date("2026-09-25T12:00:00Z");
 
@@ -21,4 +21,19 @@ test("manual pause and close remain visible before the deadline", () => {
   assert.equal(campaignIntakeLabel("open", null, now), "Accepting applications");
   assert.equal(applicationsOpen("paused", null, now), false);
   assert.equal(applicationsOpen("open", null, now), true);
+});
+
+test("closed or paused briefs do not invite new applications, while completed Creators retain their application view", () => {
+  for (const intake of ["paused", "closed"]) {
+    const open = applicationsOpen(intake, null, now);
+    assert.equal(campaignApplicationEntry(open, false, false, false), "unavailable");
+    assert.equal(campaignApplicationEntry(open, true, false, true), "unavailable");
+    assert.equal(campaignApplicationEntry(open, true, true, false), "application");
+  }
+  const expired = applicationsOpen("open", "2026-09-25T12:00:00Z", now);
+  assert.equal(campaignApplicationEntry(expired, false, false, false), "unavailable");
+  assert.equal(campaignApplicationEntry(true, false, false, false), "signin");
+  assert.equal(campaignApplicationEntry(true, true, false, true), "setup");
+  assert.equal(campaignApplicationEntry(true, true, true, false), "application");
+  assert.equal(campaignApplicationEntry(true, true, false, false), "workspace");
 });

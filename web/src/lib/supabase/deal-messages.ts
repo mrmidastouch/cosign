@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isOrderedMessagePage } from "../message-page-order.ts";
 import type { Database } from "./database.types";
 import type { CreatorDealStage } from "./creator-deals";
 
@@ -14,6 +15,20 @@ export type DealMessagePage = {
   messages: DealMessage[];
   nextCursor: DealMessageCursor | null;
 };
+export type DealMessageReceipt = Pick<DealMessage, "message_id" | "body" | "sent_by_me">;
+export type DealMessageNoticeTarget = { notificationId: string; messageId: string };
+export type DealMessageNoticeQuery = {
+  messageNotice?: string | string[];
+  message?: string | string[];
+};
+export type DealMessageNoticeRecord = Pick<DealMessage, "message_id" | "body" | "sent_at">;
+
+type DealMessageNoticeInput = DealMessageNoticeTarget & {
+  dealId: string;
+  campaignId: string;
+} & ({ role: "creator"; workspaceId?: never } | { role: "brand"; workspaceId: string });
+
+type ExactMessageOperation = "get_my_deal_private_send_receipt" | "get_my_deal_message_notice";
 
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions" | "Tables"> & {
@@ -25,7 +40,8 @@ type PendingDatabase = Omit<Database, "public"> & {
         Relationships: [];
       };
     };
-    Functions: Omit<Database["public"]["Functions"], "send_deal_private_message" | "list_deal_private_messages"> & {
+    Functions: Omit<Database["public"]["Functions"],
+      "send_deal_private_message" | "list_deal_private_messages" | ExactMessageOperation> & {
       send_deal_private_message: {
         Args: { p_deal_id: string; p_message_id: string; p_body: string };
         Returns: string;
@@ -39,12 +55,32 @@ type PendingDatabase = Omit<Database, "public"> & {
         };
         Returns: DealMessage[];
       };
+      get_my_deal_private_send_receipt: {
+        Args: { p_deal_id: string; p_message_id: string };
+        Returns: Omit<DealMessageReceipt, "sent_by_me">[];
+      };
+      get_my_deal_message_notice: {
+        Args: {
+          p_notification_id: string; p_deal_id: string; p_campaign_id: string;
+          p_message_id: string; p_role: "creator" | "brand"; p_workspace_id: string | null;
+        };
+        Returns: (DealMessageNoticeRecord & { campaign_title: string | null })[];
+      };
     };
   };
 };
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export function validDealId(id: string): boolean { return uuid.test(id); }
+
+export function parseDealMessageNotice({ messageNotice, message }: DealMessageNoticeQuery): DealMessageNoticeTarget | null {
+  if (messageNotice === undefined && message === undefined) return null;
+  if (typeof messageNotice !== "string" || !validDealId(messageNotice)
+      || typeof message !== "string" || !validDealId(message)) {
+    throw new Error("Invalid deal message notification.");
+  }
+  return { notificationId: messageNotice.toLowerCase(), messageId: message.toLowerCase() };
+}
 
 export async function loadDealStage(
   client: SupabaseClient<Database>, dealId: string,
@@ -100,6 +136,7 @@ export async function listDealMessagePage(
     || typeof row.sent_by_me !== "boolean")) {
     throw new Error("Deal messages were not confirmed by the server.");
   }
+  if (!isOrderedMessagePage(data, before)) throw new Error("Deal messages were not confirmed by the server.");
   const messages = data.slice(0, limit);
   const last = messages.at(-1);
   return {
@@ -130,4 +167,61 @@ export async function sendDealMessage(
     throw new Error("The message was not confirmed by the server.");
   }
   return data.toLowerCase();
+}
+
+export async function loadDealMessageReceipt(
+  client: SupabaseClient<Database>, dealId: string, messageId: string,
+): Promise<DealMessageReceipt | null> {
+  if (!validDealId(dealId) || !validDealId(messageId)) throw new Error("Invalid deal message receipt.");
+  const id = messageId.toLowerCase();
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("get_my_deal_private_send_receipt", {
+    p_deal_id: dealId.toLowerCase(), p_message_id: id,
+  });
+  if (error?.code === "PGRST202") {
+    // During the staggered rollout, older servers can still confirm a recent
+    // message. An explicit exact retry can recover older messages there.
+    const page = await listDealMessagePage(client, dealId);
+    return page.messages.find((message) => message.message_id === id) ?? null;
+  }
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length > 1) {
+    throw new Error("The deal message receipt could not be confirmed.");
+  }
+  const receipt = data[0];
+  if (data.length === 0) return null;
+  if (receipt?.message_id !== id || typeof receipt.body !== "string"
+      || !receipt.body || Array.from(receipt.body).length > 4000) {
+    throw new Error("The deal message receipt could not be confirmed.");
+  }
+  return { ...receipt, sent_by_me: true };
+}
+
+export async function loadDealMessageNotice(
+  client: SupabaseClient<Database>, input: DealMessageNoticeInput,
+): Promise<DealMessageNoticeRecord | null | "unsupported"> {
+  const { notificationId, dealId, campaignId, messageId, role, workspaceId } = input;
+  if (![notificationId, dealId, campaignId, messageId].every(validDealId)
+      || (role === "brand" && !validDealId(workspaceId))) {
+    throw new Error("Invalid deal message notification.");
+  }
+  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
+  const { data, error } = await pendingClient.rpc("get_my_deal_message_notice", {
+    p_notification_id: notificationId.toLowerCase(),
+    p_deal_id: dealId.toLowerCase(),
+    p_campaign_id: campaignId.toLowerCase(),
+    p_message_id: messageId.toLowerCase(),
+    p_role: role,
+    p_workspace_id: workspaceId?.toLowerCase() ?? null,
+  });
+  if (error?.code === "PGRST202") return "unsupported";
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length > 1) throw new Error("The notified message could not be confirmed.");
+  if (data.length === 0) return null;
+  const record = data[0];
+  if (record?.message_id !== messageId.toLowerCase() || typeof record.body !== "string"
+      || !record.body || Array.from(record.body).length > 4000 || !Number.isFinite(Date.parse(record.sent_at))) {
+    throw new Error("The notified message could not be confirmed.");
+  }
+  return { message_id: record.message_id, body: record.body, sent_at: record.sent_at };
 }

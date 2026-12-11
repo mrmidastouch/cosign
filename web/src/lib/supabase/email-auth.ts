@@ -1,13 +1,11 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import { getSupabaseConfig } from "./config.ts";
+import { resolveEmailSignupReturnTo, resolvePasswordRecoveryReturnTo } from "./email-auth-routing.mjs";
+import { resolveSocialAuthOrigin } from "./social-auth.ts";
 export {
   emailAuthSignInHref, isAuthenticatedReturnPath, resolveEmailAuthReturnTo,
 } from "./email-auth-routing.mjs";
-
-const signupConfirmationCallbackPaths = new Set([
-  "/app/support",
-  "/app/support?mode=bug",
-]);
 
 function trustedAuthOrigin(siteOrigin: string | null): string | null {
   if (!siteOrigin) return null;
@@ -42,24 +40,28 @@ function isSignupConfirmationRedirect(redirectTo: string, siteOrigin: string | n
     && target.pathname === "/auth/callback"
     && !target.username && !target.password && !target.hash
     && target.searchParams.get("flow") === null
-    && query.every(([key, value]) => key === "next" && signupConfirmationCallbackPaths.has(value))
+    && query.every(([key, value]) => key === "next"
+      && value !== "/onboarding" && resolveEmailSignupReturnTo(value) === value)
     && target.searchParams.getAll("next").length <= 1;
 }
 
 function isPasswordRecoveryRedirect(redirectTo: string, siteOrigin: string | null): boolean {
-  const origin = trustedAuthOrigin(siteOrigin);
-  if (!origin) return false;
+  if (!siteOrigin) return false;
   let target: URL;
   try {
     target = new URL(redirectTo);
+    resolveSocialAuthOrigin(siteOrigin, target.origin);
   } catch {
     return false;
   }
   const query = [...target.searchParams.entries()];
-  return target.origin === origin
-    && target.pathname === "/auth/callback"
+  const next = target.searchParams.get("next");
+  return target.pathname === "/auth/callback"
     && !target.username && !target.password && !target.hash
-    && query.length === 1 && query[0][0] === "flow" && query[0][1] === "recovery";
+    && target.searchParams.getAll("flow").length === 1 && target.searchParams.get("flow") === "recovery"
+    && target.searchParams.getAll("next").length <= 1
+    && query.every(([key]) => key === "flow" || key === "next")
+    && (next === null || resolvePasswordRecoveryReturnTo(next) === next);
 }
 
 export type EmailSignupOutcome =
@@ -74,6 +76,7 @@ export async function signUpWithEmail(
   password: string,
   redirectTo: string,
   siteOrigin: string | null,
+  referralCode: string | null = null,
 ): Promise<EmailSignupOutcome> {
   if (!isSignupConfirmationRedirect(redirectTo, siteOrigin)) {
     throw new Error("Invalid signup confirmation request.");
@@ -81,7 +84,11 @@ export async function signUpWithEmail(
   const { data, error } = await client.auth.signUp({
     email: email.trim(),
     password,
-    options: { emailRedirectTo: redirectTo },
+    options: {
+      emailRedirectTo: redirectTo,
+      ...(referralCode && /^[A-Z0-9]{10}$/.test(referralCode)
+        ? { data: { cosign_referral_code: referralCode } } : {}),
+    },
   });
   if (error) throw error;
   if (!data.session) return { kind: "confirmation_required" };
@@ -144,20 +151,69 @@ export async function requestCurrentUserPasswordRecovery(
   await requestPasswordRecovery(client, email, redirectTo, siteOrigin);
 }
 
+export class RecoverySessionOwnerChangedError extends Error {
+  constructor() {
+    super("password_recovery_session_owner_changed");
+    this.name = "RecoverySessionOwnerChangedError";
+  }
+}
+
+type RecoverySession = NonNullable<Awaited<ReturnType<SupabaseClient<Database>["auth"]["getSession"]>>["data"]["session"]>;
+type RecoveryClientFactory = (session: RecoverySession) => SupabaseClient<Database>;
+
+function createRecoveryOperationClient(_session: RecoverySession): SupabaseClient<Database> {
+  const { url, publishableKey } = getSupabaseConfig();
+  return createClient<Database>(url, publishableKey, {
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: false,
+    },
+  });
+}
+
 export async function updateRecoveredPassword(
-  client: SupabaseClient<Database>, password: string,
+  client: SupabaseClient<Database>, password: string, expectedUserId: string,
+  createOperationClient: RecoveryClientFactory = createRecoveryOperationClient,
 ): Promise<string> {
   if (password.length < 8) throw new Error("Password must have at least 8 characters.");
-  const current = await client.auth.getUser();
-  if (current.error || !current.data.user) {
-    throw new Error("Your recovery session has expired. Request a new link.");
+
+  const captured = await client.auth.getSession();
+  const session = captured.data.session;
+  if (captured.error || !session?.access_token || !session.refresh_token
+      || session.user.id.toLowerCase() !== expectedUserId.toLowerCase()) {
+    throw new RecoverySessionOwnerChangedError();
   }
-  const { data, error } = await client.auth.updateUser({ password });
-  if (error) throw error;
-  if (!data.user || data.user.id !== current.data.user.id) {
-    throw new Error("Password update was not confirmed by the server.");
+
+  const operationClient = createOperationClient(session);
+  try {
+    const restored = await operationClient.auth.setSession({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+    });
+    if (restored.error || restored.data.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
+      throw new Error("Your recovery session has expired. Request a new link.");
+    }
+
+    const current = await operationClient.auth.getUser();
+    if (current.error || current.data.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
+      throw new Error("Your recovery session has expired. Request a new link.");
+    }
+
+    const { data, error } = await operationClient.auth.updateUser({ password });
+    if (error) throw error;
+    if (!data.user || data.user.id.toLowerCase() !== expectedUserId.toLowerCase()) {
+      throw new Error("Password update was not confirmed by the server.");
+    }
+
+    const active = await client.auth.getUser();
+    if (active.error || active.data.user?.id.toLowerCase() !== expectedUserId.toLowerCase()) {
+      throw new RecoverySessionOwnerChangedError();
+    }
+    return data.user.id;
+  } finally {
+    await operationClient.auth.signOut({ scope: "local" }).catch(() => undefined);
   }
-  return data.user.id;
 }
 
 export async function signOut(client: SupabaseClient<Database>) {

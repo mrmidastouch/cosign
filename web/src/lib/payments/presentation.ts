@@ -7,11 +7,13 @@
 export type PaymentStatus =
   | "scheduled"
   | "payment_due"
+  | "overdue"
   | "awaiting_funding"
   | "pending"
   | "available"
   | "withdrawal_requested"
   | "withdrawal_processing"
+  | "partially_withdrawn"
   | "withdrawn"
   | "failed_returned_to_brand"
   | "canceled_before_withdrawal"
@@ -33,6 +35,11 @@ const statusPresentations = {
   payment_due: {
     title: "Payment due",
     detail: "This payment is due under the signed contract.",
+    tone: "attention",
+  },
+  overdue: {
+    title: "Overdue",
+    detail: "This payment is past its due date.",
     tone: "attention",
   },
   awaiting_funding: {
@@ -60,6 +67,11 @@ const statusPresentations = {
     detail: "The processor is working on this withdrawal; completion is not yet confirmed.",
     tone: "neutral",
   },
+  partially_withdrawn: {
+    title: "Partially withdrawn",
+    detail: "Part of this payment has been withdrawn; see the remaining available balance.",
+    tone: "neutral",
+  },
   withdrawn: {
     title: "Withdrawn",
     detail: "The processor confirmed this withdrawal is complete.",
@@ -67,7 +79,7 @@ const statusPresentations = {
   },
   failed_returned_to_brand: {
     title: "Payment returned",
-    detail: "The payout failed and funds were returned to the Brand.",
+    detail: "Funds were returned to the Brand after a processor failure.",
     tone: "attention",
   },
   canceled_before_withdrawal: {
@@ -77,12 +89,12 @@ const statusPresentations = {
   },
   adjusted: {
     title: "Adjusted",
-    detail: "An adjustment is recorded in payment history. See the transaction details.",
+    detail: "A separate adjustment is recorded for this payment.",
     tone: "attention",
   },
   disputed: {
     title: "Under dispute",
-    detail: "This payment needs resolution. See the dispute activity for current details.",
+    detail: "This payment is under dispute. Details aren’t available here.",
     tone: "attention",
   },
 } as const satisfies Record<PaymentStatus, PaymentStatusPresentation>;

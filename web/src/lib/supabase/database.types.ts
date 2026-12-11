@@ -8,6 +8,15 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+type BrandOwnershipTransferRow = {
+  status: string
+  workspace_id: string
+  previous_owner_user_id: string
+  new_owner_user_id: string
+  previous_owner_version: number
+  new_owner_version: number
+}
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -872,6 +881,7 @@ export type Database = {
           onboarding_state: string
           profile_id: string
           profile_kind: Database["public"]["Enums"]["cosign_profile_kind"]
+          time_zone: string
           updated_at: string
           user_id: string
         }
@@ -880,6 +890,7 @@ export type Database = {
           onboarding_state?: string
           profile_id: string
           profile_kind?: Database["public"]["Enums"]["cosign_profile_kind"]
+          time_zone?: string
           updated_at?: string
           user_id: string
         }
@@ -888,6 +899,7 @@ export type Database = {
           onboarding_state?: string
           profile_id?: string
           profile_kind?: Database["public"]["Enums"]["cosign_profile_kind"]
+          time_zone?: string
           updated_at?: string
           user_id?: string
         }
@@ -1525,6 +1537,71 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_my_daily_featured_preference: {
+        Args: never
+        Returns: boolean
+      }
+      list_daily_featured_creators: {
+        Args: never
+        Returns: {
+          creator_avatar_path: string | null
+          creator_bio: string | null
+          creator_campaign_types: string[] | null
+          creator_display_name: string | null
+          creator_experience: string | null
+          creator_handle: string | null
+          creator_niches: string[] | null
+          creator_signature: string[] | null
+        }[]
+      }
+      get_my_product_analytics_preference: {
+        Args: never
+        Returns: { enabled: boolean; updated_at: string | null; version: number }[]
+      }
+      save_my_product_analytics_preference: {
+        Args: { p_enabled: boolean; p_expected_version: number; p_request_id: string }
+        Returns: { enabled: boolean; updated_at: string; version: number }[]
+      }
+      save_my_product_analytics_preference_web: {
+        Args: { p_enabled: boolean; p_expected_version: number; p_request_id: string }
+        Returns: { enabled: boolean; updated_at: string; version: number }[]
+      }
+      set_my_daily_featured_preference: {
+        Args: { p_opted_in: boolean }
+        Returns: boolean
+      }
+      record_my_product_analytics_event: {
+        Args: {
+          p_event_id: string
+          p_event_name: string
+          p_role: string
+          p_route_key: string
+          p_session_id: string
+        }
+        Returns: boolean
+      }
+      get_product_analytics_summary: {
+        Args: never
+        Returns: {
+          contributing_accounts: number
+          event_count: number
+          event_name: string
+          role: string
+          route_key: string
+        }[]
+      }
+      check_in_creator_streak: {
+        Args: { p_time_zone: string }
+        Returns: {
+          checkins_this_week: number
+          daily_credits_awarded: number
+          local_date: string
+          longest_streak_days: number
+          streak_days: number
+          time_zone: string
+          weekly_bonus_credits_awarded: number
+        }[]
+      }
       has_current_staff_account: {
         Args: never
         Returns: boolean
@@ -1575,6 +1652,15 @@ export type Database = {
         Args: { p_profile_id: string }
         Returns: boolean
       }
+      close_campaign_listing: {
+        Args: {
+          p_campaign_id: string
+          p_expected_published_version: number
+          p_expected_state: Database["public"]["Enums"]["cosign_campaign_state"]
+          p_request_id: string
+        }
+        Returns: Database["public"]["Enums"]["cosign_campaign_state"]
+      }
       complete_brand_onboarding: {
         Args: {
           p_expected_revision: number
@@ -1608,6 +1694,22 @@ export type Database = {
       get_application_receipt: {
         Args: { p_campaign_id: string; p_campaign_version: number }
         Returns: string
+      }
+      get_creator_application_status: {
+        Args: { p_campaign_id: string; p_campaign_version: number }
+        Returns: {
+          application_id: string
+          application_state: Database["public"]["Enums"]["cosign_application_state"]
+        }[]
+      }
+      get_creator_application_statuses: {
+        Args: { p_campaign_ids: string[]; p_campaign_versions: number[] }
+        Returns: {
+          application_id: string
+          application_state: Database["public"]["Enums"]["cosign_application_state"]
+          campaign_id: string
+          campaign_version: number
+        }[]
       }
       get_brand_applicant: {
         Args: { p_application_id: string; p_campaign_id: string }
@@ -1671,6 +1773,17 @@ export type Database = {
           title: string
         }[]
       }
+      get_my_creator_quests: {
+        Args: never
+        Returns: {
+          completed_count: number
+          description: string
+          repeatable: boolean
+          reward_credits: number
+          task_key: string
+          title: string
+        }[]
+      }
       get_public_campaign_detail: {
         Args: { p_campaign_id: string }
         Returns: Json
@@ -1712,6 +1825,7 @@ export type Database = {
           p_workspace_id: string
         }
         Returns: {
+          all_pending_review_count: number
           applicant_count: number
           application_intake: Database["public"]["Enums"]["cosign_application_intake"]
           applications_close_at: string
@@ -1731,6 +1845,9 @@ export type Database = {
           title: string
           updated_at: string
           visibility: Database["public"]["Enums"]["cosign_campaign_visibility"]
+          edit_campaigns_visible: boolean
+          review_applications_visible: boolean
+          budget_visible: boolean
         }[]
       }
       list_brand_discoverable_creators: {
@@ -1810,6 +1927,9 @@ export type Database = {
           deal_id: string
           deal_origin: string
           deal_stage: Database["public"]["Enums"]["cosign_deal_stage"]
+          outreach_offer_state: Database["public"]["Enums"]["cosign_outreach_offer_state"] | null
+          creator_response: string | null
+          outreach_expires_at: string | null
           title: string
         }[]
       }
@@ -1912,6 +2032,16 @@ export type Database = {
       mark_my_in_app_notification_read: {
         Args: { p_notification_id: string }
         Returns: string
+      }
+      mark_campaign_application_under_review: {
+        Args: {
+          p_application_id: string
+          p_brand_workspace_id: string
+          p_campaign_version: number
+          p_expected_state: Database["public"]["Enums"]["cosign_application_state"]
+          p_request_id: string
+        }
+        Returns: Database["public"]["Enums"]["cosign_application_state"]
       }
       pass_campaign_application: {
         Args: {
@@ -2127,11 +2257,118 @@ export type Database = {
         }
         Returns: number
       }
+      get_brand_workspace_ownership_options: {
+        Args: { p_workspace_id: string }
+        Returns: { workspace_id: string; primary_owner_user_id: string; eligible_target_ids: string[] }[]
+      }
+      get_my_brand_workspace_transfer_receipt: {
+        Args: {
+          p_workspace_id: string
+          p_new_owner_user_id: string
+          p_expected_member_version: number
+          p_request_id: string
+        }
+        Returns: BrandOwnershipTransferRow[]
+      }
+      transfer_brand_workspace_ownership: {
+        Args: Database["public"]["Functions"]["get_my_brand_workspace_transfer_receipt"]["Args"]
+        Returns: BrandOwnershipTransferRow[]
+      }
+      get_my_content_report_receipt: {
+        Args: { p_request_id: string }
+        Returns: string | null
+      }
+      submit_content_safety_report: {
+        Args: {
+          p_kind: string
+          p_content_id: string
+          p_context_id: string | null
+          p_version: number | null
+          p_category: string
+          p_details: string
+          p_request_id: string
+        }
+        Returns: string
+      }
+      submit_content_safety_report_web: {
+        Args: {
+          p_kind: string
+          p_content_id: string
+          p_context_id: string | null
+          p_version: number | null
+          p_category: string
+          p_details: string
+          p_request_id: string
+        }
+        Returns: string
+      }
+      list_safety_report_content: {
+        Args: { p_report_ids: string[] }
+        Returns: {
+          report_id: string
+          content_kind: string
+          content_id: string
+          context_id: string | null
+          content_version: number | null
+        }[]
+      }
+      get_my_deal_review_state: {
+        Args: { p_deal_id: string }
+        Returns: {
+          review_available: boolean
+          review_submitted: boolean
+          review_published: boolean
+          my_rating: number | null
+          counterpart_rating: number | null
+          review_window_closes_at: string | null
+        }[]
+      }
+      submit_my_deal_review: {
+        Args: { p_deal_id: string; p_rating: number; p_request_id: string }
+        Returns: undefined
+      }
+      get_published_creator_review_summary: {
+        Args: { p_creator_profile_id: string }
+        Returns: { rating_count: number; average_rating: number | null }[]
+      }
+      get_brand_pre_start_withdrawal: {
+        Args: { p_deal_id: string; p_workspace_id: string }
+        Returns: {
+          deal_id: string
+          contract_version: number
+          contract_state: Database["public"]["Enums"]["cosign_contract_state"]
+          state_token: string | null
+          withdrawn: boolean
+        }[]
+      }
+      withdraw_brand_pre_start_agreement: {
+        Args: {
+          p_deal_id: string
+          p_workspace_id: string
+          p_expected_contract_version: number
+          p_expected_state: string
+          p_request_id: string
+        }
+        Returns: Database["public"]["Enums"]["cosign_contract_state"]
+      }
+      respond_to_campaign_outreach_offer: {
+        Args: {
+          p_action: string
+          p_deal_id: string
+          p_expected_state: Database["public"]["Enums"]["cosign_outreach_offer_state"]
+          p_request_id: string
+        }
+        Returns: {
+          creator_response: string
+          deal_id: string
+        }[]
+      }
       send_campaign_outreach_offer: {
         Args: {
           p_campaign_id: string
           p_creator_profile_id: string
           p_expected_version: number
+          p_expected_actor_id: string
           p_message: string
           p_message_id: string
           p_request_id: string

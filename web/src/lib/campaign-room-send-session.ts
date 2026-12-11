@@ -42,6 +42,17 @@ export class CampaignRoomSendSession {
 
   get pendingAttempt(): CampaignRoomAttempt | null { return this.pending; }
 
+  confirmFromHistory(
+    campaignId: string, channel: CampaignRoomChannel, messages: DealMessage[],
+  ): boolean {
+    const attempt = this.pending;
+    if (!attempt || attempt.campaignId !== campaignId || attempt.channel !== channel) return false;
+    const saved = messages.find((message) => message.message_id === attempt.messageId);
+    if (!saved || !saved.sent_by_me || saved.body !== attempt.body) return false;
+    this.setPending(null);
+    return true;
+  }
+
   restorePending(attempt: CampaignRoomAttempt): void {
     const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
     if (this.pending?.campaignId === attempt.campaignId
@@ -85,7 +96,20 @@ export class CampaignRoomSendSession {
     if (this.sending) throw new Error("A message is already in progress.");
     this.sending = true;
     try {
-      const recent = await this.read(attempt.campaignId, attempt.channel);
+      let recent: DealMessage[];
+      try {
+        recent = await this.read(attempt.campaignId, attempt.channel);
+      } catch (cause) {
+        // An authorization failure is not a transient history outage. Let the
+        // mounted room close instead of attempting another send after access
+        // or the signed-in session has been revoked.
+        if (typeof cause === "object" && cause !== null && "code" in cause
+            && (cause.code === "42501" || cause.code === "28000")) throw cause;
+        // The room RPC is idempotent for this exact message ID, channel,
+        // owner, and body. If history is unavailable, let that RPC confirm
+        // the pinned attempt instead of trapping the user in retry.
+        return await this.dispatch();
+      }
       const existing = recent.find((row) => row.message_id === attempt.messageId);
       if (existing) {
         if (!existing.sent_by_me || existing.body !== attempt.body) {

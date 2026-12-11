@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   agentRules: false,
   devIndicators: false,
+  images: { qualities: [75, 82, 84] },
   async headers() {
     return [{
       source: "/:path*",
@@ -14,6 +15,9 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       ],
+    }, {
+      source: "/auth/tiktok/callback",
+      headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
     }];
   },
 };

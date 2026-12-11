@@ -3,11 +3,14 @@ import test from "node:test";
 import {
   SupportTicketError,
   createSupportTicket,
+  getMySupportTicket,
+  getSupportTicketOwnerReview,
   listMySupportTickets,
   listSupportTickets,
   listSupportTicketMessages,
   replyToSupportTicket,
   transitionSupportTicket,
+  transitionSupportTicketOwnerReview,
 } from "../src/lib/supabase/support-tickets.ts";
 
 const ticketId = "71000000-0000-0000-0000-000000000001";
@@ -42,6 +45,36 @@ function fakeClient(response) {
     },
   };
 }
+
+test("support review reads an exact case and only omits controls for a missing RPC", async () => {
+  const row = { ticket_id: ticketId, owner_review_state: "requested", version: 2, updated_at: time };
+  const client = fakeClient({ data: [row], error: null });
+  assert.deepEqual(await getSupportTicketOwnerReview(client, ticketId), row);
+  assert.deepEqual(client.calls, [{
+    name: "list_support_ticket_owner_review_states", args: { p_ticket_ids: [ticketId] },
+  }]);
+  assert.equal(await getSupportTicketOwnerReview(fakeClient({ error: { code: "PGRST202" } }), ticketId), null);
+  await assert.rejects(getSupportTicketOwnerReview(fakeClient({ error: { code: "42501" } }), ticketId),
+    { operation: "unavailable" });
+  await assert.rejects(getSupportTicketOwnerReview(fakeClient({ data: [{ ...row, ticket_id: messageId }] }), ticketId),
+    { operation: "retryable" });
+});
+
+test("support review completion uses the exact request and confirms a single version change", async () => {
+  const row = { status: "open", owner_review_state: "reviewed", version: 3, updated_at: time };
+  const client = fakeClient({ data: [row], error: null });
+  const attempt = { ticketId, expectedVersion: 2, requestId, nextState: "reviewed" };
+  assert.deepEqual(await transitionSupportTicketOwnerReview(client, attempt), row);
+  assert.deepEqual(client.calls, [{
+    name: "transition_support_ticket_owner_review", args: {
+      p_ticket_id: ticketId, p_expected_version: 2, p_next_state: "reviewed", p_request_id: requestId,
+    },
+  }]);
+  await assert.rejects(transitionSupportTicketOwnerReview(fakeClient({ data: [{ ...row, version: 2 }] }), attempt),
+    { operation: "retryable" });
+  await assert.rejects(transitionSupportTicketOwnerReview(fakeClient({ error: { code: "40001" } }), attempt),
+    { operation: "conflict" });
+});
 
 test("support ticket creation trims content, validates the result, and carries an exact retry key", async () => {
   const client = fakeClient({ data: [{
@@ -102,6 +135,18 @@ test("requester ticket history caps pages, strips unknown fields, and validates 
   });
   await assert.rejects(listMySupportTickets(client, { ticket_id: "bad", updated_at: time }),
     (error) => error instanceof SupportTicketError && error.operation === "invalid");
+});
+
+test("an exact requester case lookup verifies the requested ID and handles unavailable rows", async () => {
+  const client = fakeClient({ data: [ticket({ requester_user_id: requestId })], error: null });
+  assert.deepEqual(await getMySupportTicket(client, ticketId), ticket());
+  assert.deepEqual(client.calls, [{ name: "get_my_support_ticket", args: { p_ticket_id: ticketId } }]);
+  assert.equal(await getMySupportTicket(fakeClient({ data: [], error: null }), ticketId), null);
+  await assert.rejects(getMySupportTicket(fakeClient({ data: [ticket({ ticket_id: messageId })], error: null }), ticketId),
+    (error) => error instanceof SupportTicketError && error.operation === "unavailable");
+  await assert.rejects(getMySupportTicket(client, "invalid"),
+    (error) => error instanceof SupportTicketError && error.operation === "invalid");
+  assert.equal(client.calls.length, 1);
 });
 
 test("staff ticket queue validates status, limits rows, and exposes only approved fields", async () => {

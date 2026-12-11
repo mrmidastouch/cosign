@@ -98,6 +98,143 @@ export type ApplicationState =
   | "withdrawn_by_creator"
   | "campaign_closed";
 
+export type WithdrawCampaignApplicationInput = {
+  applicationId: string;
+  campaignVersion: number;
+  expectedState: "submitted" | "under_review";
+  requestId: string;
+};
+
+type WithdrawalRpcDatabase = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Functions"> & {
+    Functions: Omit<Database["public"]["Functions"], "withdraw_campaign_application"> & {
+      withdraw_campaign_application: {
+        Args: {
+          p_application_id: string;
+          p_campaign_version: number;
+          p_expected_state: "submitted" | "under_review";
+          p_request_id: string;
+        };
+        Returns: "withdrawn_by_creator";
+      };
+    };
+  };
+};
+
+// The RPC is introduced by the forward withdrawal migration; keep its narrow
+// signature local until generated database types are refreshed.
+export async function withdrawCampaignApplication(
+  client: SupabaseClient<Database>,
+  input: WithdrawCampaignApplicationInput,
+): Promise<ApplicationState> {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(input.applicationId)
+      || !Number.isSafeInteger(input.campaignVersion) || input.campaignVersion < 1
+      || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(input.requestId)
+      || (input.expectedState !== "submitted" && input.expectedState !== "under_review")) {
+    throw new Error("The application is no longer eligible for withdrawal.");
+  }
+  const pendingClient = client as unknown as SupabaseClient<WithdrawalRpcDatabase>;
+  const { data, error } = await pendingClient.rpc("withdraw_campaign_application", {
+    p_application_id: input.applicationId.toLowerCase(),
+    p_campaign_version: input.campaignVersion,
+    p_expected_state: input.expectedState,
+    p_request_id: input.requestId.toLowerCase(),
+  });
+  if (error) throw error;
+  if (data !== "withdrawn_by_creator") {
+    throw new Error("Campaign application withdrawal was not confirmed by the server.");
+  }
+  return data;
+}
+
+export type CreatorApplicationStatus = {
+  application_id: string;
+  application_state: ApplicationState;
+};
+
+export type CreatorCampaignApplicationStatus = CreatorApplicationStatus & {
+  campaign_id: string;
+  campaign_version: number;
+};
+
+const applicationStates = new Set<ApplicationState>([
+  "submitted", "under_review", "accepted", "passed",
+  "withdrawn_by_creator", "campaign_closed",
+]);
+
+export async function getCreatorApplicationStatus(
+  client: SupabaseClient<Database>,
+  campaignId: string,
+  campaignVersion: number,
+): Promise<CreatorApplicationStatus | null> {
+  const { data, error } = await client.rpc("get_creator_application_status", {
+    p_campaign_id: campaignId,
+    p_campaign_version: campaignVersion,
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length > 1) {
+    throw new Error("Creator application status could not be confirmed.");
+  }
+  if (data.length === 0) return null;
+  const row = data[0];
+  if (!row || typeof row.application_id !== "string"
+      || !applicationStates.has(row.application_state)) {
+    throw new Error("Creator application status could not be confirmed.");
+  }
+  return { application_id: row.application_id, application_state: row.application_state };
+}
+
+export async function getCreatorApplicationStatuses(
+  client: SupabaseClient<Database>,
+  campaigns: Array<{ campaign_id: string; published_version: number }>,
+): Promise<CreatorCampaignApplicationStatus[]> {
+  if (!Array.isArray(campaigns) || campaigns.length > 50) {
+    throw new Error("Choose up to 50 campaign versions to check.");
+  }
+  if (campaigns.length === 0) return [];
+
+  const requested = new Set<string>();
+  for (const campaign of campaigns) {
+    if (!campaign || typeof campaign.campaign_id !== "string" || !campaign.campaign_id
+        || !Number.isSafeInteger(campaign.published_version) || campaign.published_version <= 0) {
+      throw new Error("Campaign application status query is invalid.");
+    }
+    const key = `${campaign.campaign_id}:${campaign.published_version}`;
+    if (requested.has(key)) throw new Error("Campaign application status query has duplicates.");
+    requested.add(key);
+  }
+
+  const { data, error } = await client.rpc("get_creator_application_statuses", {
+    p_campaign_ids: campaigns.map((campaign) => campaign.campaign_id),
+    p_campaign_versions: campaigns.map((campaign) => campaign.published_version),
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length > requested.size) {
+    throw new Error("Creator application statuses could not be confirmed.");
+  }
+
+  const seen = new Set<string>();
+  return data.map((row) => {
+    if (!row || typeof row.campaign_id !== "string"
+        || !Number.isSafeInteger(row.campaign_version)
+        || typeof row.application_id !== "string"
+        || !applicationStates.has(row.application_state)) {
+      throw new Error("Creator application statuses could not be confirmed.");
+    }
+    const key = `${row.campaign_id}:${row.campaign_version}`;
+    if (!requested.has(key) || seen.has(key)) {
+      throw new Error("Creator application statuses could not be confirmed.");
+    }
+    seen.add(key);
+    return {
+      campaign_id: row.campaign_id,
+      campaign_version: row.campaign_version,
+      application_id: row.application_id,
+      application_state: row.application_state,
+    };
+  });
+}
+
 export type BrandApplication = {
   id: string;
   campaign_id: string;

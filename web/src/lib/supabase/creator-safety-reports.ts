@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import type { ContentReportTarget } from "./content-safety-reports";
 
 export const CREATOR_REPORT_STATES = ["open", "reviewing", "resolved"] as const;
 export type CreatorReportState = typeof CREATOR_REPORT_STATES[number];
@@ -13,6 +14,7 @@ export type CreatorSafetyReport = {
   state: CreatorReportState;
   version: number;
   created_at: string;
+  content?: ContentReportTarget;
 };
 export type ReportCursor = { created_at: string; report_id: string };
 export type CreatorSafetyReportPage = {
@@ -150,6 +152,35 @@ export async function listCreatorSafetyReports(
     hasMore,
     nextCursor: last ? { created_at: last.created_at, report_id: last.report_id } : null,
   };
+}
+
+export async function listCreatorSafetyReportsWithContent(
+  client: SupabaseClient<Database>, filter: CreatorReportFilter, cursor: ReportCursor | null = null,
+): Promise<CreatorSafetyReportPage> {
+  const page = await listCreatorSafetyReports(client, filter, cursor);
+  if (page.reports.length === 0) return page;
+  const reportIds = page.reports.map((report) => report.report_id);
+  const { data, error } = await client.rpc("list_safety_report_content", { p_report_ids: reportIds });
+  if (error?.code === "PGRST202") return page;
+  if (error) throw new CreatorSafetyReportError(mapOperation(error.code));
+  if (!Array.isArray(data) || data.length > reportIds.length) throw new CreatorSafetyReportError("unavailable");
+  const content = new Map<string, ContentReportTarget>();
+  for (const row of data) {
+    if (!reportIds.includes(row.report_id) || content.has(row.report_id) || !uuid.test(row.content_id)) {
+      throw new CreatorSafetyReportError("unavailable");
+    }
+    const { content_kind: kind, content_id: id, context_id: contextId, content_version: version } = row;
+    if (kind === "profile" && contextId === null && version === null) {
+      content.set(row.report_id, { kind, id });
+    } else if (kind === "campaign" && contextId === null && typeof version === "number"
+        && Number.isInteger(version) && version > 0) {
+      content.set(row.report_id, { kind, id, version });
+    } else if ((kind === "deal_message" || kind === "campaign_message" || kind === "friend_message")
+        && version === null && contextId !== null && uuid.test(contextId)) {
+      content.set(row.report_id, { kind, id, contextId });
+    } else throw new CreatorSafetyReportError("unavailable");
+  }
+  return { ...page, reports: page.reports.map((report) => ({ ...report, content: content.get(report.report_id) })) };
 }
 
 export async function transitionCreatorSafetyReport(

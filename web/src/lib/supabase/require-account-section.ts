@@ -4,16 +4,19 @@ import type { CosignWorkspaceSection } from "./account-role";
 import { accountRoleAllowsSection } from "./account-role";
 import { loadAccountSignupIdentities } from "./onboarding";
 import { redirectToSignIn } from "./redirect-to-sign-in";
+import { getPublicAuthState } from "./request-scope";
 import { createServerSupabaseClient } from "./server";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 
 export async function requireAccountSection(section: CosignWorkspaceSection) {
   const client = await createServerSupabaseClient();
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user) return redirectToSignIn();
+  const auth = await getPublicAuthState(client);
+  if (auth.status === "anonymous") return redirectToSignIn();
+  if (auth.status !== "authenticated") throw new Error("Account verification unavailable");
 
-  const identities = await loadAccountSignupIdentities(client);
+  const identities = await withBoardReadTimeout(loadAccountSignupIdentities(client));
   if (identities.role === "unassigned") redirect("/onboarding");
   if (!accountRoleAllowsSection(identities.role, section)) notFound();
 
-  return { client, user: data.user, identities };
+  return { client, user: auth.user, identities };
 }

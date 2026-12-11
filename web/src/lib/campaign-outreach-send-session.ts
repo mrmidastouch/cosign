@@ -2,12 +2,35 @@ import type { CampaignOutreachRequest } from "./supabase/campaign-outreach";
 
 export type CampaignOutreachAttempt = CampaignOutreachRequest;
 
+export function canSubmitCampaignOutreach(input: {
+  busy: boolean;
+  hasPendingAttempt: boolean;
+  campaignId: string;
+  campaignVersion: number | null;
+  message: string;
+}): boolean {
+  if (input.busy) return false;
+  // A saved attempt is already pinned to its original campaign/version. Let
+  // the user retry it even if that campaign is no longer in the picker.
+  if (input.hasPendingAttempt) return true;
+  return input.campaignId.trim().length > 0
+    && Number.isInteger(input.campaignVersion)
+    && (input.campaignVersion ?? 0) > 0
+    && input.message.trim().length > 0
+    && Array.from(input.message).length <= 4000;
+}
+
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const definitiveCodes = new Set(["22023", "23505", "42501", "28000", "55000"]);
 
 function definitive(cause: unknown): boolean {
   return typeof cause === "object" && cause !== null && "code" in cause
     && typeof cause.code === "string" && definitiveCodes.has(cause.code);
+}
+
+export function isCampaignOutreachAccessDenied(cause: unknown): boolean {
+  return typeof cause === "object" && cause !== null && "code" in cause && cause.code === "42501"
+    && "message" in cause && cause.message === "campaign_outreach_unavailable";
 }
 
 // A timeout keeps every ID and the original text so retrying reaches the same
@@ -59,7 +82,7 @@ export class CampaignOutreachSendSession {
     this.setPending({ ...request, message,
       requestId: this.makeId(), messageId: this.makeId() });
     this.sending = true;
-    try { return await this.dispatch(); }
+    try { return await this.dispatch(false); }
     finally { this.sending = false; }
   }
 
@@ -67,11 +90,11 @@ export class CampaignOutreachSendSession {
     if (!this.pending) throw new Error("There is no outreach offer to retry.");
     if (this.sending) throw new Error("An outreach offer is already in progress.");
     this.sending = true;
-    try { return await this.dispatch(); }
+    try { return await this.dispatch(true); }
     finally { this.sending = false; }
   }
 
-  private async dispatch(): Promise<string> {
+  private async dispatch(replaying: boolean): Promise<string> {
     const attempt = this.pending;
     if (!attempt) throw new Error("There is no outreach offer to send.");
     try {
@@ -80,7 +103,10 @@ export class CampaignOutreachSendSession {
       this.setPending(null);
       return dealId;
     } catch (cause) {
-      if (definitive(cause)) this.setPending(null);
+      // Permission loss can block receipt lookup for an earlier committed send.
+      if (definitive(cause) && !(replaying && isCampaignOutreachAccessDenied(cause))) {
+        this.setPending(null);
+      }
       throw cause;
     }
   }

@@ -5,6 +5,7 @@ import {
   listBrandContractTemplates,
   saveBrandContractTemplate,
 } from "../src/lib/supabase/brand-contracts.ts";
+import { createOwnerRpcClient, OWNER_ID } from "./helpers/mock-owner-rpc.mjs";
 
 const workspaceId = "11111111-1111-4111-8111-111111111111";
 const templateId = "22222222-2222-4222-8222-222222222222";
@@ -29,43 +30,36 @@ const input = {
 };
 
 test("Brand template reader validates and cursor-paginates safe rows", async () => {
-  const calls = [];
-  const client = { rpc: async (name, args) => {
-    calls.push({ name, args });
-    return { data: [template(), template({
+  const harness = createOwnerRpcClient(() => ({ data: [template(), template({
       template_id: "44444444-4444-4444-8444-444444444444",
-    })], error: null };
-  } };
-  const page = await listBrandContractTemplates(client, workspaceId, null, 1);
+    })] }));
+  const page = await listBrandContractTemplates(harness.client, OWNER_ID, workspaceId, null, 1);
   assert.deepEqual(page.templates, [template()]);
   assert.deepEqual(page.nextCursor, { updatedAt, templateId });
-  assert.deepEqual(calls[0], { name: "list_brand_contract_templates", args: {
-    p_workspace_id: workspaceId, p_before_at: null, p_before_id: null, p_limit: 2,
-  } });
-  await listBrandContractTemplates(client, workspaceId, page.nextCursor);
-  assert.deepEqual(calls[1].args, {
+  assert.deepEqual(harness.calls[0], { name: "list_brand_contract_templates", token: harness.token,
+    args: {
+      p_workspace_id: workspaceId, p_before_at: null, p_before_id: null, p_limit: 2,
+    } });
+  await listBrandContractTemplates(harness.client, OWNER_ID, workspaceId, page.nextCursor);
+  assert.deepEqual(harness.calls[1].args, {
     p_workspace_id: workspaceId, p_before_at: updatedAt,
     p_before_id: templateId, p_limit: 21,
   });
 });
 
 test("Brand template reader rejects malformed requests and server rows", async () => {
-  let calls = 0;
-  const client = { rpc: async () => {
-    calls++;
-    return { data: [template({ version: 0 })], error: null };
-  } };
-  await assert.rejects(listBrandContractTemplates(client, "bad"), /Invalid/);
-  await assert.rejects(listBrandContractTemplates(client, workspaceId, null, 50), /Invalid/);
-  await assert.rejects(listBrandContractTemplates(client, workspaceId, {
+  const invalid = createOwnerRpcClient(() => ({ data: [template({ version: 0 })] }));
+  await assert.rejects(listBrandContractTemplates(invalid.client, OWNER_ID, "bad"), /Invalid/);
+  await assert.rejects(listBrandContractTemplates(invalid.client, OWNER_ID, workspaceId, null, 50), /Invalid/);
+  await assert.rejects(listBrandContractTemplates(invalid.client, OWNER_ID, workspaceId, {
     updatedAt, templateId: "bad",
   }), /Invalid/);
-  assert.equal(calls, 0);
-  await assert.rejects(listBrandContractTemplates(client, workspaceId), /not confirmed/);
-  assert.equal(calls, 1);
-  await assert.rejects(listBrandContractTemplates({ rpc: async () => ({
-    data: null, error: new Error("offline"),
-  }) }, workspaceId), /offline/);
+  assert.equal(invalid.calls.length, 0);
+  await assert.rejects(listBrandContractTemplates(invalid.client, OWNER_ID, workspaceId), /not confirmed/);
+  assert.equal(invalid.calls.length, 1);
+  const offline = createOwnerRpcClient(() => { throw new Error("offline"); });
+  await assert.rejects(listBrandContractTemplates(offline.client, OWNER_ID, workspaceId),
+    (cause) => cause?.message?.includes("offline"));
 });
 
 test("Brand template limits count Unicode scalar values like PostgreSQL", async () => {
@@ -73,59 +67,53 @@ test("Brand template limits count Unicode scalar values like PostgreSQL", async 
     name: "🧪".repeat(80),
     additional_terms: "🧪".repeat(5000),
   });
-  const client = { rpc: async () => ({ data: [accepted], error: null }) };
-  const page = await listBrandContractTemplates(client, workspaceId);
+  const client = createOwnerRpcClient(() => ({ data: [accepted] }));
+  const page = await listBrandContractTemplates(client.client, OWNER_ID, workspaceId);
   assert.deepEqual(page.templates, [accepted]);
-  const oversized = { rpc: async () => ({
-    data: [template({ name: "🧪".repeat(81) })], error: null,
-  }) };
-  await assert.rejects(listBrandContractTemplates(oversized, workspaceId), /not confirmed/);
+  const oversized = createOwnerRpcClient(() => ({
+    data: [template({ name: "🧪".repeat(81) })],
+  }));
+  await assert.rejects(listBrandContractTemplates(oversized.client, OWNER_ID, workspaceId), /not confirmed/);
 });
 
 test("Brand template save validates server confirmation and normalized input", async () => {
-  const calls = [];
-  const client = { rpc: async (name, args) => {
-    calls.push({ name, args });
-    return { data: [template()], error: null };
-  } };
-  const result = await saveBrandContractTemplate(client, workspaceId, {
+  const harness = createOwnerRpcClient(() => ({ data: [template()] }));
+  const result = await saveBrandContractTemplate(harness.client, OWNER_ID, workspaceId, {
     templateId: null, expectedVersion: 0, requestId, input,
   });
   assert.deepEqual(result, template());
-  assert.deepEqual(calls[0], { name: "save_brand_contract_template", args: {
+  assert.deepEqual(harness.calls[0], { name: "save_brand_contract_template", token: harness.token, args: {
     p_workspace_id: workspaceId, p_template_id: null, p_expected_version: 0,
     p_request_id: requestId, p_name: "UGC monthly", p_campaign_kind: "ugc",
     p_payment_schedule: "monthly",
     p_additional_terms: "Send the final link by the due date.",
   } });
-  await assert.rejects(saveBrandContractTemplate(client, workspaceId, {
+  await assert.rejects(saveBrandContractTemplate(harness.client, OWNER_ID, workspaceId, {
     templateId, expectedVersion: 1, requestId, input,
   }), /not confirmed/);
-  await assert.rejects(saveBrandContractTemplate({ rpc: async () => ({
-    data: null, error: new Error("offline"),
-  }) }, workspaceId, {
+  const offline = createOwnerRpcClient(() => { throw new Error("offline"); });
+  await assert.rejects(saveBrandContractTemplate(offline.client, OWNER_ID, workspaceId, {
     templateId: null, expectedVersion: 0, requestId, input,
-  }), /offline/);
+  }), (cause) => cause?.message?.includes("offline"));
 });
 
 test("Brand template save rejects local validation failures without an RPC", async () => {
-  let calls = 0;
-  const client = { rpc: async () => { calls++; return { data: [], error: null }; } };
-  await assert.rejects(saveBrandContractTemplate(client, "bad", {
+  const harness = createOwnerRpcClient(() => ({ data: [] }));
+  await assert.rejects(saveBrandContractTemplate(harness.client, OWNER_ID, "bad", {
     templateId: null, expectedVersion: 0, requestId, input,
   }), /Invalid/);
-  await assert.rejects(saveBrandContractTemplate(client, workspaceId, {
+  await assert.rejects(saveBrandContractTemplate(harness.client, OWNER_ID, workspaceId, {
     templateId, expectedVersion: 0, requestId, input,
   }), /Invalid/);
-  await assert.rejects(saveBrandContractTemplate(client, workspaceId, {
+  await assert.rejects(saveBrandContractTemplate(harness.client, OWNER_ID, workspaceId, {
     templateId: null, expectedVersion: 0, requestId,
     input: { ...input, name: "  " },
   }), /Invalid/);
-  await assert.rejects(saveBrandContractTemplate(client, workspaceId, {
+  await assert.rejects(saveBrandContractTemplate(harness.client, OWNER_ID, workspaceId, {
     templateId: null, expectedVersion: 0, requestId,
     input: { ...input, additionalTerms: "x".repeat(5001) },
   }), /Invalid/);
-  assert.equal(calls, 0);
+  assert.equal(harness.calls.length, 0);
 });
 
 test("Brand template session retries an uncertain save with the exact request", async () => {

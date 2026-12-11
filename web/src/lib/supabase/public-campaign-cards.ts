@@ -114,16 +114,36 @@ export async function listPublicCampaignCards(
     p_search: search,
     p_before_at: query.before?.publishedAt ?? null,
     p_before_id: query.before?.campaignId ?? null,
-    p_limit: limit,
+    // The RPC caps requests at 50, so ordinary pages reserve one row for
+    // lookahead. The maximum-size page uses a separate one-row probe below.
+    p_limit: Math.min(limit + 1, 50),
   });
   if (error) throw error;
   if (!Array.isArray(data)) {
     throw new Error("Board cards were not confirmed by the server.");
   }
-  const last = data.at(-1);
+  const cards = data.slice(0, limit);
+  const last = cards.at(-1);
+  let hasMore = data.length > limit;
+  if (limit === 50 && cards.length === 50 && last) {
+    // Preserve the page if a transient probe fails; the next explicit load
+    // remains available instead of hiding potentially accessible campaigns.
+    try {
+      const probe = await pendingClient.rpc("list_public_campaign_cards", {
+        p_kind: query.kind ?? null,
+        p_search: search,
+        p_before_at: last.published_at,
+        p_before_id: last.campaign_id,
+        p_limit: 1,
+      });
+      hasMore = probe.error || !Array.isArray(probe.data) ? true : probe.data.length > 0;
+    } catch {
+      hasMore = true;
+    }
+  }
   return {
-    cards: data,
-    nextCursor: data.length === limit && last
+    cards,
+    nextCursor: hasMore && last
       ? { publishedAt: last.published_at, campaignId: last.campaign_id }
       : null,
   };

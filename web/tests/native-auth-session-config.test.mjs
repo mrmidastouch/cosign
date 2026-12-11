@@ -20,8 +20,10 @@ test("native Supabase clients emit stored sessions before refresh", () => {
 test("native workspace routing validates a restored session with Auth", () => {
   const accountCheck = app.match(/private func checkAccount\(\) async \{[\s\S]*?\n    \}/)?.[0];
   assert.ok(accountCheck, "the startup account check is present");
-  assert.match(accountCheck, /guard client\.auth\.currentSession != nil/);
+  assert.match(accountCheck, /guard let localSession = client\.auth\.currentSession else/);
   assert.match(accountCheck, /try await client\.auth\.user\(\)/);
+  assert.match(accountCheck, /guard user\.id == localIdentity\.ownerID, currentIdentity == localIdentity else/,
+    "a validated user must still match the session that started the check");
   assert.match(accountCheck, /accountCheckFailed = true/,
     "a failed refresh or user check must preserve a recoverable account-check state");
 });

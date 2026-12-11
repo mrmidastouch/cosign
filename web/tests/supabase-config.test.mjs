@@ -20,16 +20,22 @@ test("backend configuration requires an explicit environment and matching projec
 
     process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "production";
     assert.equal(getSupabaseConfig().url, "https://hecmarjdbxnconcipnxp.supabase.co");
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://auth.join-cosign.com";
+    assert.equal(getSupabaseConfig().url, "https://auth.join-cosign.com");
 
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://staging-example.supabase.co";
     assert.throws(getSupabaseConfig, /do not match/);
 
     process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "staging";
     assert.equal(getSupabaseConfig().url, "https://staging-example.supabase.co");
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://auth-staging.join-cosign.com";
+    assert.equal(getSupabaseConfig().url, "https://auth-staging.join-cosign.com");
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://auth.join-cosign.com";
+    assert.throws(getSupabaseConfig, /do not match/);
+    process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "development";
+    assert.throws(getSupabaseConfig, /do not match/);
 
     process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321";
-    assert.throws(getSupabaseConfig, /Only development/);
-    process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "development";
     assert.equal(getSupabaseConfig().url, "http://127.0.0.1:54321");
 
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_secret_test";

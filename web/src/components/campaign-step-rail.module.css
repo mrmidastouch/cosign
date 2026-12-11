@@ -1,0 +1,76 @@
+.process {
+  display: grid;
+  grid-template-columns: minmax(150px, .23fr) minmax(0, .77fr);
+  align-items: start;
+  gap: clamp(28px, 4vw, 54px);
+  padding: 34px max(32px, calc((100vw - var(--cosign-public-rail-width)) / 2)) 54px;
+  border-top: 1px solid rgb(217 202 240 / 16%);
+  background: transparent;
+  color: #f8f5fc;
+}
+
+.processEyebrow {
+  margin: 8px 0 0;
+  color: #c9b2f0;
+  font-size: 9px;
+  font-weight: 760;
+  letter-spacing: .15em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
+.steps li { position: relative; min-width: 0; padding: 0 15px; }
+.steps li:first-child { padding-left: 0; }
+.steps li:last-child { padding-right: 0; }
+.steps li:not(:last-child)::after { position: absolute; top: 13px; right: 8px; width: 20%; height: 1px; background: rgb(217 202 240 / 22%); content: ""; }
+
+.marker { display: flex; min-height: 28px; align-items: center; gap: 11px; }
+.number { display: grid; width: 26px; height: 26px; flex: 0 0 26px; place-items: center; border: 1px solid rgb(217 202 240 / 22%); border-radius: 50%; background: #211a2a; color: #d2baff; font-size: 10px; font-weight: 730; font-variant-numeric: tabular-nums; }
+.icon { position: relative; display: block; width: 23px; height: 24px; color: #d3c2ee; }
+.icon_brief::before { position: absolute; top: 2px; left: 3px; width: 13px; height: 18px; border: 1.5px solid currentColor; border-radius: 2px; content: ""; }
+.icon_brief i { position: absolute; left: 7px; width: 7px; height: 1px; background: currentColor; }
+.icon_brief i:first-child { top: 9px; }
+.icon_brief i:last-child { top: 13px; }
+.icon_creator i { position: absolute; top: 2px; left: 8px; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; }
+.icon_creator b { position: absolute; bottom: 2px; left: 4px; width: 15px; height: 9px; border: 1.5px solid currentColor; border-radius: 8px 8px 2px 2px; }
+.icon_agreement::before { position: absolute; top: 3px; left: 1px; width: 19px; height: 14px; border: 1.5px solid currentColor; border-radius: 7px; content: ""; }
+.icon_agreement::after { position: absolute; bottom: 3px; left: 4px; width: 5px; height: 5px; border-left: 1.5px solid currentColor; transform: skewY(-35deg); content: ""; }
+.icon_agreement i { position: absolute; z-index: 1; top: 9px; left: 6px; width: 9px; height: 1px; background: currentColor; }
+.icon_delivery::before { position: absolute; bottom: 2px; left: 2px; width: 18px; height: 10px; border: 1.5px solid currentColor; border-top: 0; border-radius: 0 0 3px 3px; content: ""; }
+.icon_delivery::after { position: absolute; top: 1px; left: 10px; width: 1.5px; height: 13px; background: currentColor; content: ""; }
+.icon_delivery i { position: absolute; z-index: 1; top: 2px; left: 7px; width: 7px; height: 7px; border-top: 1.5px solid currentColor; border-left: 1.5px solid currentColor; transform: rotate(45deg); }
+.icon_delivery b { position: absolute; top: 11px; left: 6px; width: 9px; height: 1.5px; background: currentColor; }
+
+.steps h3 { margin: 14px 0 5px; color: #f8f5fc; font-size: 13px; font-weight: 700; letter-spacing: -.025em; line-height: 1.28; }
+.steps p { max-width: 190px; margin: 0; color: #c2bbc9; font-size: 10px; line-height: 1.48; }
+
+@media (max-width: 1050px) {
+  .process { grid-template-columns: 1fr; gap: 20px; padding: 32px 24px 46px; }
+  .steps li { padding-inline: 11px; }
+  .steps li:first-child { padding-left: 0; }
+  .steps li:last-child { padding-right: 0; }
+}
+
+@media (max-width: 720px) {
+  .process { gap: 12px; padding: 29px 20px 38px; }
+  .processEyebrow { margin: 0; font-size: 8px; }
+  .steps { grid-template-columns: 1fr; }
+  .steps li, .steps li:first-child, .steps li:last-child {
+    display: grid;
+    grid-template-columns: 29px minmax(0, 1fr);
+    gap: 0 12px;
+    padding: 12px 0;
+    border-top: 1px solid rgb(217 202 240 / 16%);
+  }
+  .steps li:not(:last-child)::after { top: auto; right: auto; bottom: -9px; left: 12px; width: 1px; height: 18px; }
+  .marker { grid-row: span 2; min-height: 26px; align-items: flex-start; }
+  .number { width: 25px; height: 25px; flex-basis: 25px; }
+  .icon { display: none; }
+  .steps h3 { margin: 1px 0 4px; font-size: 13px; }
+  .steps p { max-width: 430px; font-size: 11px; }
+}
+
+@media (max-width: 370px) {
+  .process { padding-inline: 17px; }
+}

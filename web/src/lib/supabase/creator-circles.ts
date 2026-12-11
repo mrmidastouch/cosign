@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isOrderedMessagePage } from "../message-page-order.ts";
 import type { Database } from "./database.types";
 
 export type CircleFocus = "shop" | "ugc" | "meta" | "all" | "other";
@@ -11,6 +12,7 @@ export type CreatorCircleAccess = {
   milestones_total: number;
   join_unlocked: boolean;
   create_unlocked: boolean;
+  private_create_unlocked?: boolean;
   configuration_available: boolean;
 };
 export type CreatorCircle = {
@@ -22,7 +24,7 @@ export type CreatorCircle = {
   visibility: CircleVisibility;
   invite_policy: "managers_only" | "members";
   member_count: number;
-  my_state: "member" | "invited" | null;
+  my_state: "member" | "invited" | "requested" | null;
   my_role: CircleRole | null;
   can_join: boolean;
 };
@@ -35,6 +37,8 @@ export type CreatorCircleInvite = {
   inviter_handle: string;
   created_at: string;
 };
+export type JoinedCreatorCircle = CreatorCircle & { state: "active" | "closed"; joined_at: string };
+export type JoinedCircleCursor = Pick<JoinedCreatorCircle, "joined_at" | "circle_id">;
 export type CreatorCircleRoom = {
   circle_id: string;
   name: string;
@@ -88,6 +92,14 @@ type CircleFunctions = {
   list_my_creator_circles: {
     Args: { p_limit?: number };
     Returns: Array<CreatorCircle>;
+  };
+  search_creator_circles: {
+    Args: { p_query: string; p_limit: number };
+    Returns: Array<CreatorCircle>;
+  };
+  list_my_joined_creator_circle_page: {
+    Args: { p_before_at: string | null; p_before_id: string | null; p_limit: number };
+    Returns: Array<JoinedCreatorCircle>;
   };
   list_my_creator_circle_invitations: {
     Args: Record<PropertyKey, never>;
@@ -214,6 +226,8 @@ export async function getCreatorCircleAccess(
     || !Number.isInteger(row.milestones_total) || row.milestones_completed < 0
     || row.milestones_total < 0 || row.milestones_completed > row.milestones_total
     || typeof row.join_unlocked !== "boolean" || typeof row.create_unlocked !== "boolean"
+    || (row.private_create_unlocked !== undefined && typeof row.private_create_unlocked !== "boolean")
+    || (row.private_create_unlocked === true && !row.create_unlocked)
     || typeof row.configuration_available !== "boolean"
     || row.configuration_available !== (row.milestones_total > 0),
   "Circle rank access was not confirmed by the server.");
@@ -225,16 +239,52 @@ export async function listCreatorCircles(
 ): Promise<CreatorCircle[]> {
   const { data, error } = await rpcClient(client).rpc("list_my_creator_circles", { p_limit: 100 });
   if (error) throw error;
-  if (!Array.isArray(data) || data.length > 100 || data.some((row) =>
+  return validateCircleDirectory(data, 100);
+}
+
+export function validCircleSearch(query: string) {
+  const value = query.trim();
+  const length = [...value].length;
+  return length >= 2 && length <= 48 && !/\p{Cc}/u.test(value);
+}
+
+export async function searchPublicCreatorCircles(client: SupabaseClient<Database>, query: string) {
+  if (!validCircleSearch(query)) throw new Error("Enter a Circle name between 2 and 48 characters.");
+  const { data, error } = await rpcClient(client).rpc("search_creator_circles", { p_query: query.trim(), p_limit: 50 });
+  if (error) throw error;
+  return validateCircleDirectory(data, 50, true);
+}
+
+export async function listJoinedCreatorCircles(client: SupabaseClient<Database>, before?: JoinedCircleCursor) {
+  const limit = 20;
+  const { data, error } = await rpcClient(client).rpc("list_my_joined_creator_circle_page", {
+    p_before_at: before?.joined_at ?? null, p_before_id: before?.circle_id ?? null, p_limit: limit + 1,
+  });
+  if (error) throw error;
+  const results = validateCircleDirectory(data, limit + 1);
+  if (results.some((circle) => circle.my_state !== "member" || !circle.my_role || circle.can_join
+    || !["active", "closed"].includes(circle.state) || !Number.isFinite(Date.parse(circle.joined_at)))) {
+    throw new Error("Joined Circles were not confirmed by the server.");
+  }
+  const rows = results.slice(0, limit);
+  const last = rows.at(-1);
+  return {
+    rows,
+    next: results.length > limit && last ? { joined_at: last.joined_at, circle_id: last.circle_id } : null,
+  };
+}
+
+function validateCircleDirectory<T extends CreatorCircle>(data: T[] | null, limit: number, publicOnly = false): T[] {
+  if (!Array.isArray(data) || data.length > limit || data.some((row) =>
     !uuid.test(row.circle_id) || typeof row.name !== "string" || !focuses.has(row.focus)
     || (row.other_focus !== null && typeof row.other_focus !== "string")
     || typeof row.purpose !== "string" || !["public", "private"].includes(row.visibility)
     || !["managers_only", "members"].includes(row.invite_policy)
     || !Number.isInteger(row.member_count) || row.member_count < 1
-    || (row.my_state !== null && !["member", "invited"].includes(row.my_state))
+    || (row.my_state !== null && !["member", "invited", "requested"].includes(row.my_state))
     || (row.my_role !== null && !roles.has(row.my_role))
     || typeof row.can_join !== "boolean"
-    || (row.visibility === "private" && row.can_join))) {
+    || (row.visibility === "private" && (publicOnly || row.can_join)))) {
     throw new Error("Circle directory was not confirmed by the server.");
   }
   return data;
@@ -336,6 +386,9 @@ export async function listCreatorCircleMessages(
     || (row.is_redacted && row.body !== "[Message removed]"))) {
     throw new Error("Circle messages were not confirmed by the server.");
   }
+  if (!isOrderedMessagePage(data, before ?? null)) {
+    throw new Error("Circle messages were not confirmed by the server.");
+  }
   const nextCursor = data.length === 50 ? {
     sentAt: data[data.length - 1].sent_at,
     messageId: data[data.length - 1].message_id,
@@ -434,7 +487,7 @@ async function performCommand(
     });
     if (error) throw error;
     const row = data?.[0];
-    if (!row || !uuid.test(row.circle_id) || !["member"].includes(row.membership_state)
+    if (!row || !uuid.test(row.circle_id) || !["member", "requested"].includes(row.membership_state)
         || !Number.isInteger(row.membership_version) || row.membership_version < 1) {
       throw new Error("Circle access was not confirmed.");
     }

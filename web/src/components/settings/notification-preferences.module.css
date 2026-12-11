@@ -1,0 +1,237 @@
+.preferences:global(.notification-preferences) {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  color: var(--prefs-ink, #2d2638);
+}
+
+.preferences :global(.notification-preferences__heading) {
+  position: relative;
+  padding: clamp(22px, 4vw, 34px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--prefs-accent, #6d55c5) 18%, transparent);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--prefs-accent, #6d55c5) 15%, transparent), transparent 52%),
+    var(--prefs-surface, #fff);
+  box-shadow: 0 16px 46px rgb(48 33 83 / 7%);
+}
+
+.preferences :global(.notification-preferences__heading) > p:last-child {
+  max-width: 56ch;
+  margin: 0;
+  color: var(--prefs-muted, #756f7c);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.preferences :global(.notification-preferences__notice) {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  padding: 17px 19px;
+  border: 1px solid color-mix(in srgb, var(--prefs-accent, #6d55c5) 25%, var(--prefs-line, #e5dfed));
+  border-left: 4px solid var(--prefs-accent, #7052cb);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--prefs-surface, #fff) 86%, var(--prefs-accent, #7052cb));
+  color: var(--prefs-ink, #2d2638);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.preferences :global(.notification-preferences__notice)::before {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--prefs-accent, #7052cb);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--prefs-accent, #7052cb) 14%, transparent);
+  content: "";
+}
+
+.preferences :global(.notification-preferences__card) {
+  padding: clamp(18px, 3vw, 24px);
+  border: 1px solid var(--prefs-line, #e5dfed);
+  border-radius: 22px;
+  background: var(--prefs-surface, #fff);
+  box-shadow: 0 12px 34px rgb(48 33 83 / 5%);
+}
+
+.preferences :global(.notification-preferences__card) > h2 {
+  margin: 0 0 10px;
+  color: var(--prefs-ink, #2d2638);
+  font-size: 18px;
+  letter-spacing: -.025em;
+}
+
+.preferences :global(.notification-preferences__row) {
+  min-height: 72px;
+  gap: 20px;
+  padding: 12px 0;
+}
+
+.preferences :global(.notification-preferences__row) h2,
+.preferences :global(.notification-preferences__row) h3 {
+  color: var(--prefs-ink, #2d2638);
+  font-size: 15px;
+  letter-spacing: -.015em;
+}
+
+.preferences :global(.notification-preferences__row) p {
+  max-width: 55ch;
+  margin-top: 5px;
+  color: var(--prefs-muted, #756f7c);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.preferences :global(.notification-preferences__hint) {
+  margin: 13px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--prefs-line, #e5dfed);
+  color: var(--prefs-muted, #756f7c);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.preferences :global(.notification-preferences__categories) {
+  margin-top: 8px;
+}
+
+.preferences :global(.notification-preferences__categories) li + li {
+  border-color: var(--prefs-line, #e5dfed);
+}
+
+.preferences :global(.notification-preferences__switch) {
+  width: 56px;
+  height: 34px;
+  padding: 4px;
+  border: 1px solid var(--prefs-toggle-border, #8f849f);
+  background: var(--prefs-toggle-track, #d9d6df);
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.preferences :global(.notification-preferences__switch) span {
+  width: 24px;
+  height: 24px;
+  transition: transform 150ms ease;
+}
+
+.preferences :global(.notification-preferences__switch.is-on) {
+  border-color: var(--prefs-toggle-on, #7052cb);
+  background: var(--prefs-toggle-on, #7052cb);
+}
+
+.preferences :global(.notification-preferences__switch.is-on) span {
+  transform: translateX(22px);
+}
+
+.preferences :global(.notification-preferences__switch:focus-visible),
+.preferences :global(.notification-preferences__actions button:focus-visible),
+.preferences :global(.notification-preferences__status button:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--prefs-accent, #7052cb) 56%, white);
+  outline-offset: 3px;
+}
+
+.preferences :global(.notification-preferences__switch:disabled) {
+  opacity: .55;
+  cursor: wait;
+}
+
+.preferences :global(.notification-preferences__actions) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+
+.preferences :global(.notification-preferences__save),
+.preferences :global(.notification-preferences__reload) {
+  min-height: 50px;
+  border-radius: 15px;
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.preferences :global(.notification-preferences__save) {
+  background: var(--prefs-accent, #7052cb);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--prefs-accent, #7052cb) 22%, transparent);
+}
+
+.preferences :global(.notification-preferences__save:not(:disabled):hover) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--prefs-accent, #7052cb) 28%, transparent);
+}
+
+.preferences :global(.notification-preferences__reload) {
+  border-color: var(--prefs-line, #e5dfed);
+  color: var(--prefs-ink, #2d2638);
+}
+
+.preferences :global(.notification-preferences__status),
+.preferences :global(.notification-preferences__message) {
+  color: var(--prefs-muted, #756f7c);
+  line-height: 1.6;
+}
+
+.preferences :global(.notification-preferences__status) {
+  border-radius: 18px;
+  background: var(--prefs-surface, #fff);
+}
+
+.preferences :global(.notification-preferences__status[role="alert"]) {
+  border-color: color-mix(in srgb, #b34c5c 35%, var(--prefs-line, #e5dfed));
+  background: color-mix(in srgb, var(--prefs-surface, #fff) 92%, #f2cbd1);
+}
+
+.preferences :global(.notification-preferences__status button) {
+  min-height: 46px;
+  border-color: var(--prefs-line, #e5dfed);
+  border-radius: 13px;
+  background: var(--prefs-surface, #fff);
+  color: var(--prefs-accent, #5e44b8);
+}
+
+@media (max-width: 520px) {
+  .preferences {
+    gap: 13px;
+  }
+
+  .preferences :global(.notification-preferences__heading) {
+    border-radius: 20px;
+  }
+
+  .preferences :global(.notification-preferences__row) {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .preferences :global(.notification-preferences__row) > div {
+    min-width: 0;
+  }
+
+  .preferences :global(.notification-preferences__switch) {
+    margin-top: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preferences :global(.notification-preferences__switch),
+  .preferences :global(.notification-preferences__switch span),
+  .preferences :global(.notification-preferences__save) {
+    transition: none;
+  }
+}
+
+.preferences :global(.notification-preferences__heading) {
+  border-radius: 8px;
+  background: var(--prefs-surface);
+  box-shadow: none;
+}
+.preferences :global(.notification-preferences__card),
+.preferences :global(.notification-preferences__notice) { border-radius: 8px; box-shadow: none; }
+@media (max-width: 520px) {
+  .preferences :global(.notification-preferences__notice) { display: block; }
+  .preferences :global(.notification-preferences__notice)::before { display: inline-block; margin: 0 9px 2px 0; }
+  .preferences :global(.notification-preferences__notice strong) { display: inline; }
+}

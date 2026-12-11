@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { CreatorFriendMessageAttempt } from "../creator-friend-message-session";
+import { isOrderedMessagePage } from "../message-page-order.ts";
 import type { Database } from "./database.types";
 
 export type CreatorFriendThread = {
@@ -21,12 +23,20 @@ export type CreatorFriendMessagePage = {
   messages: CreatorFriendMessage[];
   nextCursor: CreatorFriendMessageCursor | null;
 };
+export type CreatorFriendMessageNotice = {
+  message_id: string;
+  profile_id: string;
+  body: string;
+  sent_at: string;
+  sender_display_name: string;
+};
 
 type FriendChatDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
     Functions: Omit<Database["public"]["Functions"],
       "get_creator_friend_thread" | "list_creator_friend_messages"
-      | "send_creator_friend_message"> & {
+      | "send_creator_friend_message" | "get_my_creator_friend_message_receipt"
+      | "get_my_creator_friend_message_notice"> & {
       get_creator_friend_thread: {
         Args: { p_profile_id: string };
         Returns: CreatorFriendThread[];
@@ -43,6 +53,14 @@ type FriendChatDatabase = Omit<Database, "public"> & {
       send_creator_friend_message: {
         Args: { p_thread_id: string; p_message_id: string; p_body: string };
         Returns: string;
+      };
+      get_my_creator_friend_message_receipt: {
+        Args: { p_profile_id: string; p_thread_id: string; p_message_id: string; p_body: string };
+        Returns: boolean;
+      };
+      get_my_creator_friend_message_notice: {
+        Args: { p_notification_id: string; p_profile_id: string; p_message_id: string };
+        Returns: CreatorFriendMessageNotice[];
       };
     };
   };
@@ -101,6 +119,7 @@ export async function listCreatorFriendMessagePage(
     || typeof row.sent_by_me !== "boolean")) {
     throw new Error("Friend messages were not confirmed by the server.");
   }
+  if (!isOrderedMessagePage(data, before)) throw new Error("Friend messages were not confirmed by the server.");
   const messages = data.slice(0, limit);
   const last = messages.at(-1);
   return {
@@ -132,4 +151,68 @@ export async function sendCreatorFriendMessage(
     throw new Error("The message was not confirmed by the server.");
   }
   return data.toLowerCase();
+}
+
+export async function confirmCreatorFriendMessage(
+  client: SupabaseClient<Database>, attempt: CreatorFriendMessageAttempt,
+): Promise<boolean> {
+  if (!uuid.test(attempt.profileId) || !uuid.test(attempt.threadId) || !uuid.test(attempt.messageId)
+      || !attempt.body || attempt.body.trim() !== attempt.body || Array.from(attempt.body).length > 4000) {
+    throw new Error("Invalid friend message receipt request.");
+  }
+  const messageId = attempt.messageId.toLowerCase();
+  const { data, error } = await chatClient(client).rpc("get_my_creator_friend_message_receipt", {
+    p_profile_id: attempt.profileId.toLowerCase(),
+    p_thread_id: attempt.threadId.toLowerCase(),
+    p_message_id: messageId,
+    p_body: attempt.body,
+  });
+  if (error?.code === "PGRST202" || error?.code === "42883") {
+    // Older backends can still confirm an exact message on the first history page.
+    const page = await listCreatorFriendMessagePage(client, attempt.threadId);
+    const existing = page.messages.find((message) => message.message_id === messageId);
+    if (existing && (!existing.sent_by_me || existing.body !== attempt.body)) {
+      throw Object.assign(new Error("This message ID has a different saved message."), { code: "23505" });
+    }
+    return Boolean(existing);
+  }
+  if (error) throw error;
+  if (typeof data !== "boolean") throw new Error("The message receipt was not confirmed by the server.");
+  return data;
+}
+
+export async function getCreatorFriendMessageNotice(
+  client: SupabaseClient<Database>, target: {
+    notificationId: string; profileId: string; messageId: string;
+  },
+): Promise<CreatorFriendMessageNotice | null> {
+  if (![target.notificationId, target.profileId, target.messageId].every((value) => uuid.test(value))) {
+    throw new Error("Invalid friend message notification.");
+  }
+  const notificationId = target.notificationId.toLowerCase();
+  const profileId = target.profileId.toLowerCase();
+  const messageId = target.messageId.toLowerCase();
+  const { data, error } = await chatClient(client).rpc("get_my_creator_friend_message_notice", {
+    p_notification_id: notificationId,
+    p_profile_id: profileId,
+    p_message_id: messageId,
+  });
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length > 1) {
+    throw new Error("The linked friend message was not confirmed by the server.");
+  }
+  const notice = data[0];
+  if (!notice) return null;
+  if (!uuid.test(notice.message_id) || notice.message_id.toLowerCase() !== messageId
+      || !uuid.test(notice.profile_id) || notice.profile_id.toLowerCase() !== profileId
+      || typeof notice.body !== "string" || notice.body.trim() !== notice.body
+      || Array.from(notice.body).length < 1 || Array.from(notice.body).length > 4000
+      || !Number.isFinite(Date.parse(notice.sent_at))
+      || typeof notice.sender_display_name !== "string"
+      || notice.sender_display_name.trim() !== notice.sender_display_name
+      || Array.from(notice.sender_display_name).length < 1
+      || Array.from(notice.sender_display_name).length > 120) {
+    throw new Error("The linked friend message was not confirmed by the server.");
+  }
+  return notice;
 }

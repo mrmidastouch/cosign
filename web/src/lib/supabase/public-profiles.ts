@@ -10,6 +10,13 @@ const uuidSegment = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 const profileMediaObjectName = new RegExp(
   `^${uuidSegment}/${uuidSegment}\\.(?:jpg|jpeg|png|webp)$`, "i",
 );
+let anonymousClient: SupabaseClient<Database> | null = null;
+
+function exactHandlePattern(handle: string): string {
+  // Handles are unique case-insensitively. Escape Postgres LIKE operators (and
+  // PostgREST's `*` wildcard alias) so this remains an exact handle lookup.
+  return handle.replace(/[\\%_*]/g, "\\$&");
+}
 
 type PublicIdentity = Pick<ProfileRow,
   "id" | "handle" | "display_name" | "avatar_path" | "bio" | "published_at"
@@ -26,10 +33,19 @@ export type PublishedProfile =
 // Public routes must never inherit a viewer's cookies: owner RLS also permits
 // unpublished profiles, while the public URL must only show published data.
 export function createAnonymousSupabaseClient(): SupabaseClient<Database> {
+  if (anonymousClient) return anonymousClient;
   const { url, publishableKey } = getSupabaseConfig();
-  return createClient<Database>(url, publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  anonymousClient = createClient<Database>(url, publishableKey, {
+    // Public reads must not share the authenticated browser client's auth
+    // storage key. This client never persists or refreshes a session.
+    auth: {
+      storageKey: "cosign-public-anonymous",
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
   });
+  return anonymousClient;
 }
 
 export async function getPublishedProfile(
@@ -40,7 +56,7 @@ export async function getPublishedProfile(
 
   const { data: identity, error } = await client.from("profiles")
     .select("id,kind,handle,display_name,avatar_path,bio,published_at")
-    .eq("handle", handle)
+    .ilike("handle", exactHandlePattern(handle))
     .not("published_at", "is", null)
     .maybeSingle();
   if (error) throw error;
@@ -62,7 +78,7 @@ export async function getPublishedProfile(
       .maybeSingle();
     if (detailError) throw detailError;
     if (!details) throw new Error("Published Creator profile is missing its finalized details.");
-    const featured_accounts = await listPublicCreatorFeaturedAccounts(client, handle);
+    const featured_accounts = await listPublicCreatorFeaturedAccounts(client, identity.handle);
     return { ...publicIdentity, kind: "creator", details: { ...details, featured_accounts } };
   }
 

@@ -1,0 +1,489 @@
+.site {
+  --cosign-public-rail-gutter: 0px;
+  --page-panel: var(--cosign-public-surface);
+  --page-ink: var(--cosign-public-ink);
+  --page-muted: var(--cosign-public-muted);
+  --page-accent: var(--cosign-public-accent);
+  --page-border: var(--cosign-public-border);
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--cosign-public-background);
+  color: var(--page-ink);
+  color-scheme: dark;
+}
+
+.main { position: relative; }
+
+/* A shared twelve-column rail keeps public content aligned while role pages
+   use different proportions for their product previews. */
+.intro {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+  width: min(var(--cosign-public-rail-width), calc(100% - 56px));
+  min-height: 0;
+  margin: 0 auto;
+  padding: 68px 0 76px;
+  border-bottom: 1px solid var(--page-border);
+}
+
+.site :global(.page-hero) {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  grid-column: 1 / span 5;
+}
+
+.site :global(.page-hero-inner) {
+  width: 100%;
+  max-width: 650px;
+  min-width: 0;
+  margin: 0;
+}
+
+.site :global(.eyebrow) {
+  margin: 0 0 19px;
+  color: var(--page-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .13em;
+}
+
+.site :global(.page-hero h1) {
+  max-width: 660px;
+  margin: 0 0 20px;
+  color: var(--page-ink);
+  font-size: clamp(44px, 4.1vw, 58px);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1.07;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.site :global(.hero-lede) {
+  max-width: 550px;
+  margin: 0;
+  color: var(--page-muted);
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.site :global(.hero-actions) {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px 18px;
+  margin-top: 27px;
+}
+
+.site :global(.hero-actions > *) { min-width: 0; max-width: 100%; }
+
+.site :global(.hero-actions .primary-link) {
+  min-height: 48px;
+  margin: 0;
+  padding: 0 17px;
+  border: 1px solid var(--cosign-public-accent);
+  border-radius: 7px;
+  background: var(--cosign-public-accent);
+  box-shadow: none;
+  color: #21182f;
+  font-size: 13px;
+  font-weight: 730;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.site :global(.hero-actions .primary-link)::after { margin-left: 9px; content: "↗"; font-size: 15px; }
+.site :global(.hero-actions .primary-link:hover),
+.site :global(.hero-actions .primary-link:focus-visible) { background: var(--cosign-public-accent-strong); color: #21182f; transform: none; }
+
+.site :global(.text-link) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+  color: var(--page-ink);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+
+.site :global(.text-link:hover),
+.site :global(.text-link:focus-visible) { color: var(--page-accent); text-decoration: underline; }
+
+.introWorkflow {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+.intro > .introWorkflow { grid-column: 6 / -1; width: 100%; max-width: none; margin: 0; }
+.mobileWorkflow { display: none; }
+.previewSlot { grid-column: 7 / -1; width: 100%; align-self: center; }
+.brandPage .hero { grid-column: 1 / span 5; }
+.brandPage .previewSlot { grid-column: 7 / -1; }
+
+.howIntro {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  padding-bottom: 72px;
+}
+.howIntro > :global(.page-hero) { grid-column: 1 / span 5; }
+.howIntro > .introWorkflow { grid-column: 7 / -1; padding-left: 0; border-left: 0; }
+.hero { position: relative; }
+
+.site :global(.content-section) {
+  width: min(var(--cosign-public-rail-width), calc(100% - 56px));
+  margin: 0 auto;
+  padding: 76px 0;
+}
+
+.site :global(.section-lede) {
+  max-width: 680px;
+  margin: 16px 0 30px;
+  color: var(--page-muted);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.site :global(.category-grid) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 30px;
+  border-top: 1px solid var(--page-border);
+  border-bottom: 1px solid var(--page-border);
+}
+
+.site :global(.category-card) {
+  min-height: 0;
+  padding: 24px 22px 25px 0;
+  border: 0;
+  border-right: 1px solid var(--page-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.site :global(.category-card + .category-card) { padding-left: 22px; }
+.site :global(.category-card:last-child) { border-right: 0; }
+.site :global(.category-mark) { width: 18px; height: 1px; margin: 0 0 18px; border-radius: 0; background: var(--page-accent); }
+.site :global(.category-card h3) { margin: 0 0 8px; color: var(--page-ink); font-size: 18px; font-weight: 680; letter-spacing: -.03em; }
+.site :global(.category-card p) { max-width: 350px; margin: 0; color: var(--page-muted); font-size: 14px; line-height: 1.6; }
+
+.site :global(.flow-section) {
+  border-block: 1px solid var(--page-border);
+  background: transparent;
+}
+
+.contentBand {
+  width: 100%;
+  padding: clamp(64px, 7vw, 88px) 0 84px;
+  background: #f6f4f9;
+  color: #211c29;
+}
+
+.contentRail {
+  width: min(var(--cosign-public-rail-width), calc(100% - 56px));
+  margin-inline: auto;
+}
+
+.workflowHeading { max-width: 790px; }
+
+.workflowHeading h2 {
+  max-width: 740px;
+  margin: 0;
+  color: #211c29;
+  font-size: clamp(30px, 3vw, 38px);
+  font-weight: 610;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.workflowHeading > p:last-child {
+  max-width: 640px;
+  margin: 14px 0 0;
+  color: #686271;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.roleSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 26px 0 0;
+  padding: 0;
+  border-block: 1px solid #e0dbe6;
+  list-style: none;
+}
+
+.roleStep {
+  min-width: 0;
+  padding: 18px 22px 20px 0;
+}
+
+.roleStep h3 {
+  margin: 0 0 7px;
+  color: #211c29;
+  font-size: 18px;
+  font-weight: 610;
+  letter-spacing: 0;
+  line-height: 1.28;
+}
+
+.roleStep p { max-width: 370px; margin: 0; color: #686271; font-size: 14px; line-height: 1.55; }
+.roleStep + .roleStep { padding-left: 22px; border-left: 1px solid #e0dbe6; }
+
+.featuredCampaign {
+  display: grid;
+  grid-template-columns: minmax(250px, .78fr) minmax(0, 1.22fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 54px);
+  margin-top: 27px;
+  padding: 22px 0;
+  border-block: 1px solid #e0dbe6;
+}
+
+.featuredCampaignImage { min-width: 0; margin: 0; }
+.featuredCampaignImage img { display: block; width: 100%; height: clamp(270px, 27vw, 350px); border-radius: 9px; background: #e7e0d8; object-fit: cover; }
+.featuredCampaignDetails { min-width: 0; }
+.featuredCampaignBrand { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #686271; font-size: 14px; font-weight: 600; }
+.featuredCampaignKind { display: inline-flex; min-height: 28px; align-items: center; padding: 0 11px; border: 1px solid #d9d2e6; border-radius: 999px; color: #59429f; font-size: 13px; font-weight: 600; }
+.featuredCampaignDetails > h3 { max-width: 670px; margin: 17px 0 8px; color: #211c29; font-size: clamp(23px, 2.3vw, 30px); font-weight: 600; letter-spacing: -.02em; line-height: 1.18; text-wrap: balance; }
+.featuredCampaignTerms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 23px 0 0; border-block: 1px solid #e0dbe6; }
+.featuredCampaignTerms > div { min-width: 0; padding: 13px 16px 13px 0; }
+.featuredCampaignTerms > div + div { padding-left: 17px; border-left: 1px solid #e0dbe6; }
+.featuredCampaignTerms dt { color: #686271; font-size: 13px; }
+.featuredCampaignTerms dd { margin: 5px 0 0; color: #211c29; font-size: 15px; font-weight: 610; line-height: 1.45; }
+.featuredCampaignFooter { margin-top: 16px; }
+.featuredCampaignFooter a { display: inline-flex; min-height: 44px; align-items: center; gap: 9px; color: #59429f; font-size: 14px; font-weight: 650; text-decoration: none; }
+.featuredCampaignFooter a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* The Brand page puts its compact decision list beside the heading. */
+.brandPage .contentRail {
+  display: grid;
+  grid-template-columns: minmax(260px, .72fr) minmax(0, 1.28fr);
+  align-items: start;
+  gap: 46px clamp(48px, 7vw, 96px);
+}
+
+.brandPage .workflowHeading { grid-column: 1; }
+.brandPage .roleSteps {
+  grid-column: 2;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  border-top: 0;
+}
+
+.brandPage .roleStep,
+.brandPage .roleStep + .roleStep {
+  display: grid;
+  grid-template-columns: minmax(150px, .72fr) minmax(0, 1.28fr);
+  align-items: baseline;
+  gap: 10px 26px;
+  padding: 18px 0;
+  border-right: 0;
+  border-left: 0;
+  border-bottom: 1px solid #e0dbe6;
+}
+
+.brandPage .roleStep h3,
+.brandPage .roleStep p { margin: 0; }
+.nextStep {
+  display: flex;
+  width: min(var(--cosign-public-rail-width), calc(100% - 56px));
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  margin: 0 auto;
+  padding: 64px 0 84px;
+}
+
+.nextStep > div:first-child { max-width: 650px; }
+.nextStep h2 { margin: 13px 0 10px; color: var(--page-ink); font-size: clamp(30px, 3.2vw, 42px); font-weight: 600; letter-spacing: -.02em; line-height: 1.12; text-wrap: balance; }
+.nextStep > div:first-child > p:last-child { max-width: 540px; margin: 0; color: var(--page-muted); font-size: 15px; line-height: 1.6; }
+.nextStepActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.nextStepActions :global(.primary-link) { display: inline-flex; min-height: 48px; align-items: center; padding: 0 17px; border: 1px solid var(--cosign-public-accent); border-radius: 7px; background: var(--cosign-public-accent); box-shadow: none; color: #fffdf9; font-size: 13px; font-weight: 730; text-decoration: none; }
+.nextStepActions :global(.primary-link)::after { margin-left: 9px; content: "↗"; font-size: 15px; }
+.nextStepActions :global(.primary-link:hover), .nextStepActions :global(.primary-link:focus-visible) { background: var(--cosign-public-accent-strong); color: #fffdf9; }
+.brandNextStep, .creatorNextStep { border-top: 1px solid var(--page-border); }
+
+@media (max-width: 900px) {
+  .intro { grid-template-columns: minmax(0, 1fr); gap: 46px; min-height: 0; padding: 74px 0 68px; }
+  .intro > :global(.page-hero) { grid-column: auto; }
+  .previewSlot { display: block; grid-column: auto; width: 100%; max-width: 760px; }
+  .intro > .introWorkflow { display: block; grid-column: auto; max-width: 760px; padding-left: 0; border-left: 0; }
+  .mobileWorkflow { display: block; }
+  .howIntro { grid-template-columns: minmax(0, 1fr); }
+  .howIntro > .introWorkflow { grid-column: auto; }
+  .nextStep { align-items: flex-start; flex-direction: column; gap: 22px; }
+  .roleSteps { grid-template-columns: minmax(0, 1fr); }
+  .roleStep, .roleStep + .roleStep { padding: 17px 0; border-left: 0; border-bottom: 1px solid #e0dbe6; }
+  .brandPage .contentRail { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .brandPage .workflowHeading, .brandPage .roleSteps { grid-column: 1; }
+  .brandPage .roleStep, .brandPage .roleStep + .roleStep { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+
+@media (max-width: 760px) {
+  .intro, .site :global(.content-section), .nextStep { width: calc(100% - 40px); }
+  .intro { gap: 40px; padding: 62px 0 56px; }
+  .site :global(.page-hero h1) { font-size: clamp(38px, 9vw, 48px); font-weight: 620; letter-spacing: -.025em; }
+  .site :global(.eyebrow) { margin-bottom: 15px; }
+  .site :global(.hero-lede) { font-size: 14px; line-height: 1.56; }
+  .site :global(.hero-actions) { gap: 8px 12px; margin-top: 21px; }
+  .site :global(.hero-actions .primary-link) { min-height: 46px; padding-inline: 14px; font-size: 12px; }
+  .site :global(.content-section) { padding: 60px 0; }
+  .site :global(.category-grid) { grid-template-columns: minmax(0, 1fr); }
+  .site :global(.category-card), .site :global(.category-card + .category-card) { padding: 18px 0; border-right: 0; }
+  .site :global(.category-card + .category-card) { border-top: 1px solid var(--page-border); }
+  .site :global(.category-mark) { margin-bottom: 13px; }
+  .contentBand { padding: 58px 0 66px; }
+  .contentRail { width: calc(100% - 40px); }
+  .workflowHeading h2 { font-size: clamp(29px, 7vw, 36px); }
+  .workflowHeading > p:last-child { font-size: 14px; }
+  .roleSteps { gap: 0; margin-top: 22px; }
+  .roleStep h3 { font-size: 17px; }
+  .roleStep p { font-size: 13px; }
+  .featuredCampaign { grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 22px; padding: 16px 0; }
+  .featuredCampaignImage img { height: clamp(220px, 58vw, 320px); }
+  .featuredCampaignDetails > h3 { margin-top: 13px; font-size: clamp(22px, 6vw, 27px); }
+  .featuredCampaignTerms { margin-top: 18px; }
+  .featuredCampaignTerms > div { padding-block: 12px; }
+  .featuredCampaignTerms > div + div { padding-left: 12px; }
+  .productPreview > img { width: 120%; margin-left: -10%; }
+  .nextStep { gap: 20px; padding: 52px 0 64px; }
+  .nextStepActions { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site :global(.hero-actions .primary-link) { transition: none; }
+}
+
+@media (min-width: 901px) {
+  .site {
+    --page-panel: var(--cosign-public-surface);
+    --page-ink: var(--cosign-public-ink);
+    --page-muted: var(--cosign-public-muted);
+    --page-accent: var(--cosign-public-accent);
+    --page-border: var(--cosign-public-border);
+    color-scheme: dark;
+    background: var(--cosign-public-background);
+  }
+
+  .intro {
+    width: 100%;
+    margin: 0;
+    padding: 66px max(32px, calc((100vw - var(--cosign-public-rail-width)) / 2)) 68px;
+    border: 0;
+    background: transparent;
+  }
+
+  .howIntro { padding-bottom: 68px; }
+  .howIntro > :global(.page-hero) { grid-column: 1 / span 5; }
+  .howIntro > .introWorkflow { display: block; grid-column: 7 / -1; }
+
+}
+
+/* Creator and Brand pages share navigation, but use their own editorial
+   proportions and accent colors instead of repeating the same hero. */
+.creatorPage {
+  --cosign-public-canvas: #18241c;
+  --cosign-public-background: #18241c;
+  --cosign-public-accent: #cbf36d;
+  --cosign-public-accent-strong: #e0ff9b;
+  --page-accent: #cbf36d;
+}
+.brandPage {
+  --cosign-public-canvas: #182531;
+  --cosign-public-background: #182531;
+  --cosign-public-surface: #253845;
+  --cosign-public-surface-soft: #253845;
+  --cosign-public-accent: #acd9ed;
+  --cosign-public-accent-strong: #d1effb;
+  --cosign-public-border: rgb(218 235 244 / 20%);
+  --cosign-public-border-strong: rgb(218 235 244 / 38%);
+  --page-accent: #acd9ed;
+}
+.creatorPage .intro {
+  min-height: 480px;
+  align-items: center;
+  padding-block: clamp(58px, 7vw, 96px);
+}
+.creatorPage :global(.page-hero h1) {
+  max-width: 9ch;
+  font-size: clamp(48px, 5.4vw, 76px);
+  font-weight: 650;
+  letter-spacing: -.055em;
+  line-height: 1.01;
+}
+.creatorPage :global(.hero-lede), .brandPage :global(.hero-lede) { font-size: 17px; line-height: 1.6; }
+.creatorPage .previewSlot {
+  padding: 28px;
+  border: 1px solid #526b59;
+  background: #243a2a;
+}
+.brandPage .intro {
+  min-height: 490px;
+  align-items: center;
+  padding-block: clamp(60px, 7vw, 98px);
+}
+.brandPage .hero { grid-column: 7 / -1; grid-row: 1; }
+.brandPage .previewSlot {
+  grid-column: 1 / span 5;
+  grid-row: 1;
+  padding: 28px;
+  border: 1px solid #506778;
+  background: #233a49;
+}
+.brandPage :global(.page-hero h1) {
+  max-width: 10ch;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(47px, 5.2vw, 72px);
+  font-weight: 400;
+  letter-spacing: -.04em;
+  line-height: 1.02;
+}
+.site :global(.hero-actions .primary-link) {
+  min-height: 50px;
+  border-color: var(--cosign-public-accent);
+  border-radius: 5px;
+  background: var(--cosign-public-accent);
+  color: #18221c;
+  font-size: 14px;
+}
+.site :global(.hero-actions .primary-link)::after { content: none; }
+.site :global(.hero-actions .primary-link:hover),
+.site :global(.hero-actions .primary-link:focus-visible) { background: var(--cosign-public-accent-strong); color: #18221c; }
+.creatorPage .contentBand { background: #f3f6ef; color: #202b23; }
+.brandPage .contentBand { background: #edf3f6; color: #202d36; }
+.workflowHeading h2 { color: #243029; font-size: clamp(34px, 4vw, 52px); letter-spacing: -.045em; }
+.brandPage .workflowHeading h2 { color: #243540; font-family: Georgia, 'Times New Roman', serif; font-weight: 400; }
+.roleStep h3, .featuredCampaignDetails > h3 { color: #243029; }
+.roleStep p, .workflowHeading > p:last-child { color: #526158; font-size: 15px; }
+.featuredCampaign { border-color: #ccd8cd; }
+.featuredCampaignImage img { border-radius: 2px; }
+.featuredCampaignKind { border-color: #b8cdb6; color: #365d3c; border-radius: 3px; }
+.featuredCampaignFooter a { color: #315c42; }
+@media (max-width: 900px) {
+  .creatorPage .intro, .brandPage .intro { min-height: 0; }
+  .brandPage .hero, .brandPage .previewSlot { grid-column: auto; grid-row: auto; }
+  .creatorPage .previewSlot, .brandPage .previewSlot { padding: 20px; }
+}
+@media (max-width: 760px) {
+  .creatorPage :global(.page-hero h1), .brandPage :global(.page-hero h1) { font-size: clamp(42px, 10vw, 58px); }
+  .creatorPage :global(.hero-lede), .brandPage :global(.hero-lede) { font-size: 16px; }
+}
+
+/* Let the campaign photography stand on its own without a second frame. */
+.creatorPage .previewSlot, .brandPage .previewSlot {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}

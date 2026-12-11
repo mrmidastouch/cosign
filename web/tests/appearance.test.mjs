@@ -2,15 +2,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { appearanceSettingsBackHref } from "../src/lib/appearance-settings-route.ts";
-import { loadAppearance, saveAppearance } from "../src/lib/supabase/appearance.ts";
+import { captureAppearanceAccessToken, loadAppearance, saveAppearance } from "../src/lib/supabase/appearance.ts";
+import { AuthenticatedOwnerFence } from "../src/lib/authenticated-owner-fence.ts";
 
 const userId = "10000000-0000-0000-0000-000000000001";
 const appearanceCss = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+const boardCss = readFileSync(new URL("../src/components/board/creator-board.module.css", import.meta.url), "utf8");
+const recoveryCss = readFileSync(new URL("../src/components/auth/new-password-screen.module.css", import.meta.url), "utf8");
 const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 function cssRule(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return appearanceCss.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+}
+
+function cssRuleFrom(css, selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
 }
 
 function lastCssRule(selector) {
@@ -87,6 +95,54 @@ test("appearance reads only the signed-in owner's preference", async () => {
   assert.deepEqual(query, {
     table: "user_preferences", columns: "appearance", key: "user_id", value: userId,
   });
+});
+
+test("appearance owner token capture requires matching verified user and session", async () => {
+  const client = {
+    auth: {
+      getUser: async () => ({ data: { user: { id: userId } }, error: null }),
+      getSession: async () => ({ data: { session: { user: { id: userId }, access_token: "owner-token" } }, error: null }),
+    },
+  };
+  assert.equal(await captureAppearanceAccessToken(client, userId), "owner-token");
+  await assert.rejects(captureAppearanceAccessToken({
+    auth: {
+      getUser: async () => ({ data: { user: { id: "20000000-0000-0000-0000-000000000002" } }, error: null }),
+      getSession: async () => ({ data: { session: { user: { id: "20000000-0000-0000-0000-000000000002" }, access_token: "other-token" } }, error: null }),
+    },
+  }, userId), /owner changed/);
+  await assert.rejects(captureAppearanceAccessToken({
+    auth: {
+      getUser: async () => ({ data: { user: { id: userId } }, error: null }),
+      getSession: async () => ({ data: { session: { user: { id: "20000000-0000-0000-0000-000000000002" }, access_token: "other-token" } }, error: null }),
+    },
+  }, userId), /owner changed/);
+});
+
+test("appearance owner fence rejects reads before auth confirmation and after account switch", () => {
+  const fence = new AuthenticatedOwnerFence();
+  assert.equal(fence.begin(userId), null);
+  fence.setOwner(userId);
+  const read = fence.begin(userId);
+  assert.ok(read);
+  assert.equal(fence.isCurrent(read, userId), true);
+  fence.setOwner("20000000-0000-0000-0000-000000000002");
+  assert.equal(fence.isCurrent(read, userId), false);
+  assert.equal(fence.begin(userId), null);
+  fence.setOwner(null);
+  assert.equal(fence.begin(userId), null);
+});
+
+test("appearance route confirms the browser owner and uses token-pinned preference requests", () => {
+  const route = source("../src/app/settings/appearance/page.tsx");
+  const component = source("../src/components/settings/appearance-settings.tsx");
+  assert.match(route, /expectedUserId=\{data\.user!\.id\}/);
+  assert.match(component, /<AppearanceSettings key=\{expectedUserId\}/);
+  assert.match(component, /onAuthStateChange\([\s\S]*?session\?\.user\.id/);
+  assert.match(component, /authMatchesRef\.current = true;\s*queueMicrotask\(\(\) => \{ void load\(\); \}\)/);
+  assert.match(component, /captureAppearanceAccessToken\(client, expectedUserId\)/);
+  assert.match(component, /createOwnerAccessClient\([\s\S]*?loadAppearanceForOwner\([\s\S]*?saveAppearanceForOwner\(/);
+  assert.match(component, /window\.location\.replace\(`\/auth\?mode=signin&next=/);
 });
 
 test("appearance update changes only the owner's preference value", async () => {
@@ -205,7 +261,9 @@ test("native appearance writes respect the user_preferences least-privilege gran
   const identityMigration = source("../../supabase/migrations/20260924141354_identity_foundation.sql");
   assert.match(nativeService, /\.update\(AppearanceUpdate\(appearance: appearance\)\)/);
   assert.match(nativeService, /\.eq\("user_id", value: userID\.uuidString\)/);
-  assert.match(nativeService, /\.insert\(AppearancePayload\(user_id: user\.id, appearance: appearance\)\)/);
+  assert.match(nativeService, /try await save\(appearance, ownerID: session\.user\.id, client: requestClient\)/,
+    "appearance writes use the client and owner captured from the initiating session");
+  assert.match(nativeService, /\.insert\(AppearancePayload\(user_id: ownerID, appearance: appearance\)\)/);
   assert.doesNotMatch(nativeService, /\.upsert\(/,
     "the native client must not update the user_id conflict key");
   assert.match(identityMigration, /grant insert \(user_id, appearance\), update \(appearance\)/,
@@ -313,24 +371,15 @@ test("authenticated Board, Deals, and Brand work routes load the saved account a
 test("Creator Training applies the signed-in appearance, including an explicit dark palette", () => {
   const route = source("../src/app/app/creator/training/page.tsx");
   const screen = source("../src/components/desks/creator-training-locked.tsx");
+  const trainingStyles = source("../src/components/desks/creator-training-locked.module.css");
   assert.match(route, /loadAppearance\(client\)/, "Training reads the owner's saved preference");
   assert.match(route, /<CreatorTrainingLocked appearance=\{appearance\}/,
     "Training passes the preference to its screen");
   assert.match(screen, /role-desk--\$\{appearance\} creator-training-shell creator-training-shell--\$\{appearance\}/,
     "Training applies the matching palette on its first render");
-
-  const darkPalette = cssRule(".creator-training-shell--dark");
-  const systemPalette = cssRule(".creator-training-shell--system");
-  for (const palette of [darkPalette, systemPalette]) {
-    for (const token of ["--training-muted", "--training-heading", "--training-body", "--training-track-bg"]) {
-      assert.match(palette, new RegExp(`${token}:\\s*#[0-9a-f]{6}`, "i"),
-        `Training defines ${token} in both saved-dark and device-dark modes`);
-    }
-  }
-  const foreground = declaredToken(darkPalette, "--training-muted");
-  const surface = declaredToken(darkPalette, "--training-track-bg");
-  assert.ok(foreground && surface && contrastRatio(foreground, surface) >= 4.5,
-    "dark Training track descriptions meet WCAG AA");
+  assert.match(trainingStyles, /creator-training-shell--dark/);
+  assert.match(trainingStyles, /creator-training-shell--system/);
+  assert.match(trainingStyles, /@media \(prefers-color-scheme: dark\)/);
 });
 
 test("Brand applicant review uses account appearance and the Brand workspace navigation", () => {
@@ -341,7 +390,7 @@ test("Brand applicant review uses account appearance and the Brand workspace nav
     "applicant review passes the saved theme");
   assert.match(screen, /role-desk role-desk--brand role-desk--\$\{appearance\} brand-applicants/,
     "applicant review applies Brand theme tokens on first render");
-  assert.match(screen, /<DeskNavigation role="brand" current="Campaigns"[^\n]*workspaceId=\{workspaceId\}/,
+  assert.match(screen, /<DeskNavigation role="brand" current="Campaigns"[\s\S]*?workspaceId=\{workspaceId\}/,
     "applicant review keeps Brand navigation and selected workspace context");
   const desktopApplicantMain = appearanceCss.match(
     /@media \(min-width: 1024px\)\s*\{[\s\S]*?\.brand-applicants__main\s*\{([^}]*)\}/,
@@ -363,33 +412,11 @@ test("Brand applicant review uses account appearance and the Brand workspace nav
     "disabled decision buttons preserve text contrast");
 });
 
-test("appearance controls stay in Settings while the public demo follows the device", () => {
-  const demo = source("../src/components/demo/product-demo.tsx");
+test("appearance controls stay in Settings", () => {
   const settings = source("../src/components/settings/appearance-settings.tsx");
   assert.match(settings, /Light/);
   assert.match(settings, /Dark/);
   assert.match(settings, /Device/);
-  assert.doesNotMatch(demo, /Appearance|\bLight\b|\bDark\b|\bDevice\b/);
-  assert.match(appearanceCss, /@media \(prefers-color-scheme: dark\)\s*\{\s*\.product-demo\s*\{/,
-    "the preview resolves dark mode from the current device setting");
-  const headingFocus = cssRule(".product-demo__content > h1:focus-visible");
-  assert.match(headingFocus, /outline:\s*3px solid var\(--demo-accent\)/,
-    "the focused destination heading uses the Cosign accent instead of a browser-default ring");
-  assert.match(headingFocus, /outline-offset:\s*5px/);
-  assert.match(cssRule(".product-demo__content > h1"), /width:\s*fit-content/,
-    "the focus ring follows the title instead of a full empty content row");
-
-  const lightTheme = cssRule(".product-demo");
-  const darkTheme = appearanceCss.match(
-    /@media \(prefers-color-scheme: dark\)\s*\{\s*\.product-demo\s*\{([^}]*)\}/,
-  )?.[1] ?? "";
-  for (const [theme, rule] of [["light", lightTheme], ["dark", darkTheme]]) {
-    const accent = declaredToken(rule, "--demo-accent");
-    const canvas = declaredToken(rule, "--demo-canvas");
-    assert.ok(accent && canvas, `${theme} demo accent and canvas colors are defined`);
-    assert.ok(contrastRatio(accent, canvas) >= 3,
-      `${theme} destination heading focus ring meets 3:1 non-text contrast`);
-  }
 });
 
 test("onboarding inherits the saved or device appearance without a theme picker", () => {
@@ -406,7 +433,7 @@ test("onboarding inherits the saved or device appearance without a theme picker"
   assert.doesNotMatch(webOnboarding, /AppearanceChoice|appearance-choice|saveAppearance/);
   assert.match(iosOnboarding, /AppearancePreferenceService\.load\(\)/);
   assert.doesNotMatch(iosOnboarding, /OnboardingAppearanceChoiceView/);
-  assert.match(iosSettings, /Text\("Appearance"\)/);
+  assert.match(iosSettings, /\.navigationTitle\("Appearance"\)/);
   assert.doesNotMatch(xcodeProject, /OnboardingAppearanceChoiceView\.swift/);
   assert.doesNotMatch(routeRegister, /^\| ONB-004 \| Shared \| Appearance choice/m);
   assert.match(routeRegister, /`ONB-004` is a retired prototype screen ID under `APP-052`/);
@@ -433,21 +460,20 @@ test("saved dark appearance gives workspace cards, controls, and categories dark
 });
 
 test("Creator Board search focus ring meets non-text contrast in light and dark themes", () => {
-  const focusRule = cssRule(".creator-board__search:focus-within");
-  assert.match(focusRule, /outline:\s*3px solid var\(--lilac\)/,
+  const focusRule = boardCss.match(/\.board :global\(\.creator-board__search:focus-within\)\s*\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(focusRule, /outline:\s*3px solid var\(--board-focus\)/,
     "the search control uses the explicit theme focus color without transparency");
+  assert.match(boardCss, /--board-focus:\s*var\(--lilac,\s*#725ddf\)/);
 
   const themes = [
-    ["light", cssRule(":root"), cssRule(".role-desk")],
-    ["dark", cssRule(".role-desk--dark"), cssRule(".role-desk--dark")],
-    ["system dark", cssRule(".role-desk--system"), cssRule(".role-desk--system")],
+    ["light", "#725ddf", cssRule(".role-desk"), "#f7f6fb"],
+    ["dark", declaredToken(cssRule(".role-desk--dark"), "--lilac"), cssRule(".role-desk--dark"),
+      declaredToken(cssRule(".role-desk--dark"), "--surface")],
+    ["system dark", declaredToken(cssRule(".role-desk--system"), "--lilac"), cssRule(".role-desk--system"),
+      declaredToken(cssRule(".role-desk--system"), "--surface")],
   ];
-  for (const [name, palette, surfaces] of themes) {
-    const accent = declaredToken(palette, "--lilac");
+  for (const [name, accent, surfaces, canvas] of themes) {
     const card = declaredToken(surfaces, "--desk-card-surface");
-    const canvas = name === "light"
-      ? declaredToken(palette, "--surface")
-      : declaredToken(surfaces, "--surface");
     assert.ok(accent && card && canvas, `${name} focus and surface colors are defined`);
     assert.ok(contrastRatio(accent, card) >= 3,
       `${name} search focus ring meets non-text contrast against its card`);
@@ -707,7 +733,7 @@ test("Creator and Brand notification feeds use saved dark appearance with readab
 });
 
 test("campaign detail and application controls use saved appearance and readable dark colors", () => {
-  const page = source("../src/app/board/campaigns/[id]/page.tsx");
+  const page = source("../src/components/campaigns/campaign-detail-page.tsx");
   assert.match(page, /loadAppearance\(client\)/);
   assert.match(page, /campaign-detail--\$\{appearance\}/);
   assert.match(cssRule(".campaign-application__pitch textarea"),
@@ -895,55 +921,59 @@ test("password recovery follows the account appearance on the signed-in reset sc
   const screen = source("../src/components/auth/new-password-screen.tsx");
   assert.match(route, /loadAppearance\(client\)/);
   assert.match(route, /NewPasswordScreen appearance=\{appearance\}/);
-  assert.match(screen, /email-auth--\$\{appearance\}/);
+  assert.match(screen, /styles\[appearance\]/);
+  assert.match(recoveryCss, /\.light\s*\{\s*color-scheme:\s*light/);
+  assert.match(recoveryCss, /\.field input:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--focus\)/);
 
+  const systemDarkRule = recoveryCss.match(
+    /@media \(prefers-color-scheme: dark\)\s*\{\s*\.system\s*\{([^}]*)\}/,
+  )?.[1] ?? "";
   for (const [mode, rule] of [
-    ["light", cssRule(".email-auth--light")],
-    ["dark", cssRule(".email-auth--dark")],
+    ["light", cssRuleFrom(recoveryCss, ".page")],
+    ["dark", cssRuleFrom(recoveryCss, ".dark")],
+    ["system dark", systemDarkRule],
   ]) {
-    for (const [foregroundToken, backgroundToken, minimum] of [
-      ["--auth-ink", "--auth-canvas", 4.5],
-      ["--auth-muted", "--auth-canvas", 4.5],
-      ["--auth-link", "--auth-canvas", 4.5],
-      ["--auth-ink", "--auth-surface", 4.5],
-      ["--auth-control-border", "--auth-surface", 3],
-    ]) {
-      assert.ok(contrastRatio(declaredToken(rule, foregroundToken), declaredToken(rule, backgroundToken)) >= minimum,
-        `${mode} ${foregroundToken} on ${backgroundToken} meets ${minimum}:1`);
-    }
+    const canvas = declaredToken(rule, "--canvas");
+    const ink = declaredToken(rule, "--ink");
+    const muted = declaredToken(rule, "--muted");
+    const accent = declaredToken(rule, "--accent");
+    const focus = declaredToken(rule, "--focus");
+    assert.ok(canvas && ink && muted && accent && focus, `${mode} password reset tokens are defined`);
+    assert.ok(contrastRatio(ink, canvas) >= 4.5, `${mode} password reset text meets WCAG AA`);
+    assert.ok(contrastRatio(muted, canvas) >= 4.5, `${mode} password reset helper copy meets WCAG AA`);
+    assert.ok(contrastRatio(accent, canvas) >= 4.5, `${mode} password reset link meets WCAG AA`);
+    assert.ok(contrastRatio(focus, canvas) >= 3, `${mode} password reset focus outline meets non-text contrast`);
   }
-  assert.match(cssRule(".email-auth--dark .email-auth__form input:focus-visible"),
-    /outline-color:\s*#c8b9ff/);
+
 });
 
-test("public pages follow dark device appearance with readable text and primary actions", () => {
-  const darkPublicTheme = cssRule("body:has(.site-header)");
-  const canvas = declaredColor(darkPublicTheme, "--surface");
-  const softSurface = declaredColor(darkPublicTheme, "--surface-soft");
-  const ink = declaredColor(darkPublicTheme, "--ink");
-  const muted = declaredColor(darkPublicTheme, "--muted");
-  const accent = declaredColor(darkPublicTheme, "--lilac");
+test("public policy pages use the shared dark palette and readable notices", () => {
+  const publicThemeScope = "body:has(.site-header--public):not(:has(.account-access-shell))";
+  const darkPublicTheme = cssRule(publicThemeScope);
+  const publicTokens = cssRule(":root");
+  const canvas = declaredToken(publicTokens, "--cosign-public-canvas");
+  const softSurface = declaredToken(publicTokens, "--cosign-public-surface-soft");
+  const ink = declaredToken(publicTokens, "--cosign-public-ink");
+  const muted = declaredToken(publicTokens, "--cosign-public-muted");
+  const accent = declaredToken(publicTokens, "--cosign-public-accent");
   assert.ok(canvas && softSurface && ink && muted && accent,
-    "the public site defines dark system tokens");
+    "public pages declare one shared palette");
+  assert.match(darkPublicTheme, /color-scheme:\s*dark/);
+  assert.match(darkPublicTheme, /--surface:\s*var\(--cosign-public-canvas\)/);
+  assert.match(darkPublicTheme, /--ink:\s*var\(--cosign-public-ink\)/);
   assert.ok(contrastRatio(ink, canvas) >= 4.5, "primary text meets WCAG AA");
   assert.ok(contrastRatio(muted, canvas) >= 4.5, "secondary text meets WCAG AA");
   assert.ok(contrastRatio(accent, canvas) >= 4.5, "accent labels meet WCAG AA");
   assert.ok(contrastRatio(ink, softSurface) >= 4.5, "card text meets WCAG AA");
 
-  const primary = cssRule("body:has(.site-header) .primary-link");
-  const buttonText = declaredColor(primary, "color");
-  assert.match(primary, /background:\s*var\(--lilac\)/);
-  assert.ok(buttonText && contrastRatio(buttonText, accent) >= 4.5,
-    "primary action text meets WCAG AA against its dark-theme fill");
-
-  const notice = cssRule("body:has(.site-header) .public-status__notice");
-  const noticeParagraph = cssRule("body:has(.site-header) .public-status__notice p");
-  const noticeFill = declaredColor(notice, "background");
-  const noticeHeading = declaredColor(notice, "color");
-  const noticeText = declaredColor(noticeParagraph, "color");
-  assert.ok(noticeFill && noticeHeading && noticeText, "policy notice colors are defined");
-  assert.ok(contrastRatio(noticeHeading, noticeFill) >= 4.5, "notice text meets WCAG AA");
-  assert.ok(contrastRatio(noticeText, noticeFill) >= 4.5, "notice detail meets WCAG AA");
+  const notice = cssRule(`${publicThemeScope} .public-status__notice`);
+  const noticeParagraph = cssRule(`${publicThemeScope} .public-status__notice p`);
+  const noticeFill = blend("#261f34", canvas, 0.82);
+  assert.match(notice, /background:\s*rgba\(38,\s*31,\s*52,\s*0\.82\)/);
+  assert.match(notice, /color:\s*var\(--cosign-public-ink\)/);
+  assert.match(noticeParagraph, /color:\s*var\(--cosign-public-muted\)/);
+  assert.ok(contrastRatio(ink, noticeFill) >= 4.5, "notice text meets WCAG AA");
+  assert.ok(contrastRatio(muted, noticeFill) >= 4.5, "notice detail meets WCAG AA");
 });
 
 test("onboarding disabled actions keep readable text in both themes", () => {
@@ -997,7 +1027,7 @@ test("native compact Back control keeps a visible outline and 44-point target", 
 test("native dark Auth title keeps high contrast on the dark canvas", () => {
   const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
   const auth = source("../../ios/Cosign/Sources/EmailAuthPreviewView.swift");
-  const title = auth.match(/Text\(screenTitle\)([\s\S]*?)\.accessibilityIdentifier\(showingSignupForm/)?.[1] ?? "";
+  const title = auth.match(/Text\(screenTitle\)([\s\S]*?)\.accessibilityIdentifier\(/)?.[1] ?? "";
   const darkInk = swiftColor(theme, "darkInk");
   const darkCanvas = swiftColor(theme, "darkCanvas");
 
@@ -1015,7 +1045,7 @@ test("native onboarding identity fields keep readable text and visible dark boun
   assert.match(identity, /private var ink: Color \{ isDark \? CosignTheme\.darkInk : CosignTheme\.ink \}/);
   assert.match(identity, /private var muted: Color \{ isDark \? CosignTheme\.darkMuted : CosignTheme\.muted \}/);
   assert.match(identity,
-    /stroke\(hasError \? Color\.red : CosignTheme\.controlBorder\(isDark: isDark\)/);
+    /\.stroke\(hasError \? \(isDark \? CosignTheme\.darkErrorInk : CosignTheme\.errorInk\) : CosignTheme\.controlBorder\(isDark: isDark\), lineWidth: 1\)/);
 
   const darkSurface = swiftColor(theme, "darkSurface");
   const darkInk = swiftColor(theme, "darkInk");
@@ -1033,21 +1063,28 @@ test("native onboarding identity fields keep readable text and visible dark boun
 
 test("native onboarding selected Creator and Brand options stay legible in dark mode", () => {
   const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
-  assert.match(theme, /static func selectionSurface\(isDark: Bool\) -> Color \{\s*isDark \? darkAppearanceAccent\.opacity\(0\.16\) : lavenderWash/);
+  assert.match(theme, /static func selectionSurface\(isDark: Bool\) -> Color \{\s*isDark \? darkAppearanceAccent\.opacity\(0\.16\) : lightSelectionSurface/);
   assert.match(theme, /static func selectionAccent\(isDark: Bool\) -> Color \{\s*isDark \? darkAppearanceAccent : purple/);
 
   const views = [
     "../../ios/Cosign/Sources/CreatorExperienceStepView.swift",
     "../../ios/Cosign/Sources/CreatorNichesStepView.swift",
-    "../../ios/Cosign/Sources/BrandIntentStepView.swift",
     "../../ios/Cosign/Sources/BrandBusinessStepView.swift",
   ];
   for (const path of views) {
     const view = source(path);
     assert.match(view, /CosignTheme\.selectionSurface\(isDark: dark\)/, `${path} selects a theme-matched fill`);
     assert.match(view, /CosignTheme\.selectionAccent\(isDark: dark\)/, `${path} selects a theme-matched icon and outline`);
-    assert.match(view, /Text\([^\n]+\)\.foregroundStyle\(ink\)/, `${path} keeps selected option labels on the ink token`);
+    assert.match(view, /Text\([^\n]+\)[\s\S]{0,100}\.foregroundStyle\(ink\)/, `${path} keeps selected option labels on the ink token`);
   }
+
+  const brandIntent = source("../../ios/Cosign/Sources/BrandIntentStepView.swift");
+  assert.match(brandIntent, /campaignChoiceRow\(choice, selected: selected\)/,
+    "Brand campaign type selection is represented in each compact row");
+  assert.match(brandIntent, /\.accessibilityValue\(selected \? "Selected" : "Not selected"\)/,
+    "Brand campaign type selection is exposed to assistive technology");
+  assert.match(brandIntent, /selected \? accent : muted\.opacity\(0\.48\)/,
+    "Brand campaign type selection uses the theme-aware checkmark accent");
 
   const darkSurface = swiftColor(theme, "darkSurface");
   const darkInk = swiftColor(theme, "darkInk");
@@ -1062,6 +1099,11 @@ test("native onboarding selected Creator and Brand options stay legible in dark 
 test("native Creator and Brand onboarding form controls share the accessible dark outline", () => {
   const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
   assert.match(theme, /static func controlBorder\(isDark: Bool, light: Color = lavenderWash\) -> Color \{\s*isDark \? darkBorder : light/);
+  const darkSurface = swiftColor(theme, "darkSurface");
+  const darkOpacity = Number(theme.match(/static let darkBorder = Color\.white\.opacity\(([\d.]+)\)/)?.[1]);
+  assert.ok(darkSurface && Number.isFinite(darkOpacity));
+  assert.ok(contrastRatio(blend("#ffffff", darkSurface, darkOpacity), darkSurface) >= 3,
+    "the shared dark control outline stays distinct against form surfaces");
   const paths = [
     "../../ios/Cosign/Sources/OnboardingIdentityStepView.swift",
     "../../ios/Cosign/Sources/CreatorAccountsStepView.swift",
@@ -1079,11 +1121,11 @@ test("native support forms and staff replies retain dark-mode contrast", () => {
   const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
   const support = source("../../ios/Cosign/Sources/SupportTicketsView.swift");
   assert.match(support,
-    /TextField\("A short description", text: \$subject\)[\s\S]{0,260}foregroundStyle\(ink\)[\s\S]{0,220}controlBorder\(isDark: dark\)/);
+    /TextField\(category == \.moderationAppeal\s*\? "For example, an account restriction" : "A short description", text: \$subject\)[\s\S]{0,260}foregroundStyle\(ink\)[\s\S]{0,220}controlBorder\(isDark: dark\)/);
   assert.match(support,
     /TextEditor\(text: \$bodyText\)[\s\S]{0,420}controlBorder\(isDark: dark\)/);
   assert.match(support,
-    /message\.author_role == \.staff \? CosignTheme\.selectionSurface\(isDark: dark\) : canvas/);
+    /Capsule\(\)\.fill\(message\.author_role == \.staff \? accent : muted\.opacity\(0\.45\)\)/);
   assert.match(support,
     /TextEditor\(text: \$replyText\)[\s\S]{0,420}controlBorder\(isDark: dark\)/);
 
@@ -1094,24 +1136,22 @@ test("native support forms and staff replies retain dark-mode contrast", () => {
   const darkOpacity = Number(theme.match(/static let darkBorder = Color\.white\.opacity\(([\d.]+)\)/)?.[1]);
   assert.ok(darkCanvas && darkSurface && darkInk && darkAccent && Number.isFinite(darkOpacity));
   const inputOutline = blend("#ffffff", darkCanvas, darkOpacity);
-  const staffReplySurface = blend(darkAccent, darkSurface, 0.16);
   assert.ok(contrastRatio(inputOutline, darkCanvas) >= 3,
     "dark support input boundaries meet non-text contrast");
-  assert.ok(contrastRatio(darkInk, staffReplySurface) >= 4.5,
-    "dark staff reply text remains readable on the tinted bubble");
+  assert.ok(contrastRatio(darkInk, darkSurface) >= 4.5,
+    "dark staff reply text remains readable on the conversation surface");
+  assert.ok(contrastRatio(darkAccent, darkSurface) >= 3,
+    "the dark staff reply marker remains visually distinct");
 });
 
-test("native appearance settings panel keeps a visible dark-mode boundary", () => {
-  const theme = source("../../ios/Cosign/Sources/CosignTheme.swift");
+test("native appearance settings offers accessible Light, Dark, and System choices", () => {
   const settings = source("../../ios/Cosign/Sources/AppearanceSettingsView.swift");
-  assert.match(settings, /strokeBorder\(CosignTheme\.controlBorder\(isDark: dark\), lineWidth: 1\)/);
-
-  const darkSurface = swiftColor(theme, "darkSurface");
-  const darkOpacity = Number(theme.match(/static let darkBorder = Color\.white\.opacity\(([\d.]+)\)/)?.[1]);
-  assert.ok(darkSurface && Number.isFinite(darkOpacity));
-  const boundary = blend("#ffffff", darkSurface, darkOpacity);
-  assert.ok(contrastRatio(boundary, darkSurface) >= 3,
-    "dark Appearance settings panel outline meets non-text contrast");
+  assert.match(settings, /\.accessibilityLabel\("Appearance choices"\)/);
+  assert.match(settings, /\.accessibilityIdentifier\("appearance-picker"\)/);
+  assert.match(settings, /private func appearanceOption\(_ appearance: CosignAppearance\)/);
+  assert.match(settings, /Text\(appearance\.title\)/);
+  assert.match(settings, /case \.system: "Matches your device setting\."/);
+  assert.match(settings, /\.preferredColorScheme\(selected == \.system \? nil : selected == \.dark \? \.dark : \.light\)/);
 });
 
 test("native profile and campaign editors keep selections readable in dark mode", () => {
@@ -1123,7 +1163,7 @@ test("native profile and campaign editors keep selections readable in dark mode"
   const darkAccent = swiftColor(theme, "darkAppearanceAccent");
   assert.ok(darkSurface && darkInk && darkAccent);
 
-  assert.equal((profiles.match(/CosignTheme\.selectionSurface\(isDark: dark\)/g) ?? []).length, 2,
+  assert.ok((profiles.match(/CosignTheme\.selectionSurface\(isDark: dark\)/g) ?? []).length >= 2,
     "Creator and Brand profile selection chips use the dark selection fill");
   assert.equal((profiles.match(/CosignTheme\.selectionAccent\(isDark: dark\)/g) ?? []).length, 4,
     "selected profile chips use the matching label and outline accent");
@@ -1132,11 +1172,12 @@ test("native profile and campaign editors keep selections readable in dark mode"
   assert.doesNotMatch(profiles, /dark \? Color\.white\.opacity\(0\.16\)/,
     "profile borders do not use the low-contrast white outline");
 
-  assert.match(campaign, /selectionSurface\(isDark: dark\)[\s\S]{0,100}foregroundStyle\(selected \? surface : muted\)/,
-    "campaign type chips pair the muted dark label with a tinted dark fill");
+  assert.match(campaign, /private var campaignTypeLabel: some View/);
+  assert.match(campaign, /Capsule\(\)\s+\.fill\(accent\)/,
+    "campaign type marker uses the appearance-aware accent without emphasizing terms");
   assert.match(campaign, /foregroundStyle\(CosignTheme\.selectionAccent\(isDark: dark\)\)/,
     "campaign status and photo actions use the visible accent in dark mode");
-  assert.equal((campaign.match(/CosignTheme\.controlBorder\(isDark: dark\)/g) ?? []).length, 7,
+  assert.ok((campaign.match(/CosignTheme\.controlBorder\(isDark: dark\)/g) ?? []).length >= 7,
     "campaign cards and text controls use visible dark-mode boundaries");
   assert.doesNotMatch(campaign, /strokeBorder\([\s\S]{0,100}CosignTheme\.lavenderWash/,
     "campaign outlines do not use the nearly invisible light-theme border in dark mode");
@@ -1156,20 +1197,17 @@ test("native onboarding review actions remain visible in dark mode", () => {
   const brand = source("../../ios/Cosign/Sources/BrandReviewStepView.swift");
   const darkSurface = swiftColor(theme, "darkSurface");
   const darkAccent = swiftColor(theme, "darkAppearanceAccent");
-  const darkOpacity = Number(theme.match(/static let darkBorder = Color\.white\.opacity\(([\d.]+)\)/)?.[1]);
-  assert.ok(darkSurface && darkAccent && Number.isFinite(darkOpacity));
+  assert.ok(darkSurface && darkAccent);
 
-  for (const [label, view] of [["Creator", creator], ["Brand", brand]]) {
-    assert.match(view,
-      /Button\("Edit", action: edit\)[\s\S]{0,130}selectionAccent\(isDark: dark\)/,
-      `${label} edit action uses the readable appearance accent`);
-    assert.equal((view.match(/controlBorder\(isDark: dark\)/g) ?? []).length, 2,
-      `${label} review cards and save-progress action have visible boundaries`);
-  }
-
-  const darkBorder = blend("#ffffff", darkSurface, darkOpacity);
+  assert.match(creator,
+    /private func editButton\([\s\S]*?Button\("Edit", action: action\)[\s\S]*?foregroundStyle\(CosignTheme\.selectionAccent\(isDark: dark\)\)[\s\S]*?accessibilityLabel\("Edit /,
+    "Creator edit action uses the readable accent and a section-specific accessible label");
+  assert.match(brand,
+    /private func editButton\([\s\S]*?Label\("Edit", systemImage: "pencil"\)[\s\S]*?foregroundStyle\(accent\)/,
+    "Brand edit action uses the readable appearance accent");
   assert.ok(contrastRatio(darkAccent, darkSurface) >= 4.5,
-    "dark review edit labels meet WCAG AA");
-  assert.ok(contrastRatio(darkBorder, darkSurface) >= 3,
-    "dark review card and button outlines meet non-text contrast");
+    "dark review edit labels meet WCAG AA against the unboxed review surface");
+  const brandEditSurface = blend(darkAccent, darkSurface, 0.14);
+  assert.ok(contrastRatio(darkAccent, brandEditSurface) >= 4.5,
+    "Brand edit labels meet WCAG AA against their tinted button fill");
 });

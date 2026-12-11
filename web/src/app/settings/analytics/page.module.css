@@ -1,0 +1,84 @@
+.shell {
+  --analytics-canvas: #f1f4ef;
+  --analytics-surface: #fff;
+  --analytics-ink: #202723;
+  --analytics-muted: #56645b;
+  --analytics-line: #cad8ce;
+  --analytics-accent: #285842;
+  --analytics-on-accent: #fff;
+  min-height: 100svh;
+  background: var(--analytics-canvas);
+  color: var(--analytics-ink);
+}
+
+.shell:global(.role-desk--creator),
+.shell:global(.role-desk--brand) {
+  background:
+    radial-gradient(ellipse at 90% 0, var(--desk-page-glow), transparent 38rem),
+    var(--analytics-canvas);
+}
+
+.shell:global(.role-desk--dark) {
+  --analytics-canvas: #171e1b;
+  --analytics-surface: #242f28;
+  --analytics-ink: #f1f5f1;
+  --analytics-muted: #bac9bd;
+  --analytics-line: #405047;
+  --analytics-accent: #b7e5c6;
+  --analytics-on-accent: #17251b;
+  color-scheme: dark;
+}
+
+.shell:global(.role-desk--light) { color-scheme: light; }
+
+@media (prefers-color-scheme: dark) {
+  .shell:global(.role-desk--system) {
+    --analytics-canvas: #171e1b;
+    --analytics-surface: #242f28;
+    --analytics-ink: #f1f5f1;
+    --analytics-muted: #bac9bd;
+    --analytics-line: #405047;
+    --analytics-accent: #b7e5c6;
+    --analytics-on-accent: #17251b;
+    color-scheme: dark;
+  }
+}
+
+.page {
+  min-height: calc(100svh - 72px);
+  padding: clamp(28px, 4vw, 46px) clamp(20px, 4vw, 54px) 76px;
+}
+
+.inner {
+  width: min(100%, 980px);
+  margin: 0 auto;
+}
+
+.back {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 28px;
+  padding: 0 14px;
+  border: 1px solid var(--analytics-line);
+  border-radius: 999px;
+  background: var(--analytics-surface);
+  color: var(--analytics-ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--analytics-accent) 62%, white);
+  outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+  .page { min-height: calc(100svh - 64px); padding: 26px 18px 108px; }
+}
+
+@media (max-width: 420px) {
+  .page { padding: 20px 14px 104px; }
+  .back { margin-bottom: 22px; }
+}

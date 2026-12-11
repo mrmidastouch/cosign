@@ -17,14 +17,16 @@ export default async function SupportQueuePage() {
   if (!supportTicketsPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) await redirectToSignIn();
+  const userId = data.user?.id;
+  if (error || !userId) return redirectToSignIn();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   try {
-    return <SupportQueue initial={await listSupportTickets(client, "open")} appearance={appearance}/>;
+    return <SupportQueue key={userId.toLowerCase()} initial={await listSupportTickets(client, "open")}
+      appearance={appearance} userId={userId}/>;
   } catch (cause) {
     if (cause instanceof SupportTicketError && cause.operation === "unavailable") notFound();
-    return <SupportQueue initial={{
+    return <SupportQueue key={userId.toLowerCase()} initial={{
       items: [], hasMore: false, nextCursor: null,
-    }} appearance={appearance} initialLoadError/>;
+    }} appearance={appearance} userId={userId} initialLoadError/>;
   }
 }

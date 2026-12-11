@@ -1,0 +1,118 @@
+.fieldsHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 4px;
+  padding: 0 0 15px;
+  border-bottom: 1px solid var(--brand-border);
+}
+
+.fieldsHeader h2 {
+  margin: 0;
+  color: var(--brand-ink);
+  font-size: 18px;
+  font-weight: 720;
+  letter-spacing: -.025em;
+}
+
+.fieldsHeader p {
+  margin: 4px 0 0;
+  color: var(--brand-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.fieldsHeader > span {
+  flex: none;
+  padding-top: 2px;
+  color: var(--brand-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--brand-border);
+}
+
+.row:last-child { border-bottom: 0; }
+
+.number {
+  padding-top: 3px;
+  color: var(--setup-accent-deep);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 760;
+  letter-spacing: .04em;
+}
+
+.field { min-width: 0; }
+
+.field label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 9px;
+  margin: 0 0 7px;
+  color: var(--brand-ink);
+  font-size: 14px;
+  font-weight: 680;
+  line-height: 1.4;
+}
+
+.field label small {
+  color: var(--brand-muted);
+  font-size: 12px;
+  font-weight: 450;
+}
+
+.field input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--brand-border);
+  border-radius: 11px;
+  background: var(--setup-soft);
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: 16px;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.field input::placeholder { color: var(--brand-muted); opacity: .8; }
+
+.field input:focus-visible {
+  border-color: var(--setup-accent);
+  outline: 3px solid color-mix(in srgb, var(--setup-accent) 25%, transparent);
+  outline-offset: 2px;
+  background: var(--setup-surface);
+  box-shadow: 0 0 0 1px var(--setup-accent);
+}
+
+.field input[aria-invalid="true"] { border-color: var(--setup-error); }
+
+@media (max-width: 480px) {
+  .row { grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 12px 0; }
+  .fieldsHeader { padding-bottom: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field input { transition: none; }
+}

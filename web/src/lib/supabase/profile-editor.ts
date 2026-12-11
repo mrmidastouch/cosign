@@ -44,7 +44,19 @@ export type BrandProfileSave = Omit<BrandEditableProfile,
   "profile_revision" | "contact_email" | "work_email_verified" | "bio">;
 
 type CreatorEditRow = CreatorEditableProfile;
-type BrandEditRow = BrandEditableProfile;
+type BrandEditRow = Omit<BrandEditableProfile, "avatar_path"> & { avatar_path: string | null };
+type CreatorUpdateArgs = {
+  p_profile_id: string; p_expected_revision: number; p_request_id: string;
+  p_handle: string; p_display_name: string; p_avatar_path: string | null;
+  p_bio: string | null; p_experience: string; p_campaign_types: string[];
+  p_niches: string[]; p_creative_signature: string[]; p_work_example_urls: string[];
+};
+type BrandUpdateArgs = {
+  p_profile_id: string; p_expected_revision: number; p_request_id: string;
+  p_handle: string; p_display_name: string; p_avatar_path: string;
+  p_website: string | null; p_years_in_business: number; p_industry: string;
+  p_about: string | null; p_campaign_types: string[]; p_partnership_goal: string | null;
+};
 
 type ProfileEditorDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
@@ -60,25 +72,15 @@ type ProfileEditorDatabase = Omit<Database, "public"> & {
         Returns: BrandEditRow[];
       };
       update_my_creator_profile: {
-        Args: {
-          p_profile_id: string; p_expected_revision: number; p_request_id: string;
-          p_handle: string; p_display_name: string; p_avatar_path: string | null;
-          p_bio: string | null; p_experience: string; p_campaign_types: string[];
-          p_niches: string[]; p_creative_signature: string[];
-          p_work_example_urls: string[];
-        };
+        Args: CreatorUpdateArgs;
         Returns: number;
       };
+      update_my_creator_profile_web: { Args: CreatorUpdateArgs; Returns: number };
       update_my_brand_profile: {
-        Args: {
-          p_profile_id: string; p_expected_revision: number; p_request_id: string;
-          p_handle: string; p_display_name: string; p_avatar_path: string;
-          p_website: string | null; p_years_in_business: number; p_industry: string;
-          p_about: string | null; p_campaign_types: string[];
-          p_partnership_goal: string | null;
-        };
+        Args: BrandUpdateArgs;
         Returns: number;
       };
+      update_my_brand_profile_web: { Args: BrandUpdateArgs; Returns: number };
     };
   };
 };
@@ -110,8 +112,8 @@ function editorClient(client: SupabaseClient<Database>) {
   return client as unknown as SupabaseClient<ProfileEditorDatabase>;
 }
 
-function mapError(error: { code?: string | null }): ProfileEditorError {
-  if (error.code === "40001") return new ProfileEditorError("conflict");
+function mapError(error: { code?: string | null; message?: string | null }): ProfileEditorError {
+  if (error.code === "40001" || (error.code === "P0001" && error.message === "profile_changed")) return new ProfileEditorError("conflict");
   if (error.code === "42501") return new ProfileEditorError("unavailable");
   if (error.code === "23505") return new ProfileEditorError("handle-unavailable");
   if (error.code === "22023") return new ProfileEditorError("invalid");
@@ -126,6 +128,15 @@ function validCommon(row: { profile_id: string; profile_revision: number;
     && row.campaign_types.length > 0 && row.campaign_types.length <= 3
     && row.campaign_types.every((value) => campaignTypes.has(value as CampaignType))
     && new Set(row.campaign_types).size === row.campaign_types.length;
+}
+
+export async function readConfirmedProfile<T extends { profile_revision: number }>(
+  load: () => Promise<T>, confirmedRevision: number,
+): Promise<T | null> {
+  // The save receipt identifies the original revision, which another session
+  // may already have superseded. Never reopen edits on an older read.
+  const current = await load().catch(() => null);
+  return current && current.profile_revision >= confirmedRevision ? current : null;
 }
 
 export async function loadMyCreatorProfileForEdit(
@@ -156,13 +167,13 @@ export async function loadMyBrandProfileForEdit(
   if (error) throw mapError(error);
   if (!Array.isArray(data) || data.length !== 1 || !validCommon(data[0])
       || data[0].profile_id.toLowerCase() !== profileId.toLowerCase()
-      || typeof data[0].avatar_path !== "string"
+      || (data[0].avatar_path !== null && typeof data[0].avatar_path !== "string")
       || !Number.isSafeInteger(data[0].years_in_business)
       || typeof data[0].industry !== "string"
       || typeof data[0].work_email_verified !== "boolean") {
     throw new ProfileEditorError("unavailable");
   }
-  return data[0];
+  return { ...data[0], avatar_path: data[0].avatar_path ?? "" };
 }
 
 export async function saveMyCreatorProfile(
@@ -173,7 +184,7 @@ export async function saveMyCreatorProfile(
       || !Number.isSafeInteger(attempt.expectedRevision) || attempt.expectedRevision < 1) {
     throw new ProfileEditorError("invalid");
   }
-  const { data, error } = await editorClient(client).rpc("update_my_creator_profile", {
+  const args = {
     p_profile_id: attempt.profile_id,
     p_expected_revision: attempt.expectedRevision,
     p_request_id: attempt.requestId,
@@ -186,7 +197,9 @@ export async function saveMyCreatorProfile(
     p_niches: attempt.niches,
     p_creative_signature: attempt.creative_signature,
     p_work_example_urls: attempt.work_example_urls,
-  });
+  };
+  // The legacy RPC can retry a stale revision indefinitely on PostgREST.
+  const { data, error } = await editorClient(client).rpc("update_my_creator_profile_web", args);
   if (error) throw mapError(error);
   if (typeof data !== "number" || !Number.isSafeInteger(data)
       || data < attempt.expectedRevision) throw new ProfileEditorError("retryable");
@@ -201,7 +214,7 @@ export async function saveMyBrandProfile(
       || !Number.isSafeInteger(attempt.expectedRevision) || attempt.expectedRevision < 1) {
     throw new ProfileEditorError("invalid");
   }
-  const { data, error } = await editorClient(client).rpc("update_my_brand_profile", {
+  const args = {
     p_profile_id: attempt.profile_id,
     p_expected_revision: attempt.expectedRevision,
     p_request_id: attempt.requestId,
@@ -214,7 +227,8 @@ export async function saveMyBrandProfile(
     p_about: attempt.about,
     p_campaign_types: attempt.campaign_types,
     p_partnership_goal: attempt.partnership_goal,
-  });
+  };
+  const { data, error } = await editorClient(client).rpc("update_my_brand_profile_web", args);
   if (error) throw mapError(error);
   if (typeof data !== "number" || !Number.isSafeInteger(data)
       || data < attempt.expectedRevision) throw new ProfileEditorError("retryable");

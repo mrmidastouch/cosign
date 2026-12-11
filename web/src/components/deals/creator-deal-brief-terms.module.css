@@ -1,0 +1,35 @@
+.terms {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  color: var(--workspace-copy, var(--muted, inherit));
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.terms > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
+}
+
+.terms dt {
+  font-weight: 650;
+}
+
+.terms dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 480px) {
+  .terms {
+    gap: 10px;
+  }
+
+  .terms > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+  }
+}

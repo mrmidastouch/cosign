@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { NotificationFeed } from "@/components/notification-feed";
+import { DeskNavigation } from "@/components/desks/desk-navigation";
+import { RoleWorkspaceHeader } from "@/components/desks/role-workspace-header";
 import {
   brandNotificationPreferencesPreviewReady,
+  brandCampaignPreviewReady,
+  brandContractsPreviewReady,
+  brandCreatorDiscoveryPreviewReady,
+  brandDeskPreviewReady,
   brandNotificationsPreviewReady,
 } from "@/lib/onboarding-preview-gate";
 import { listActiveBrandInboxWorkspaces } from "@/lib/supabase/brand-private-inbox";
@@ -22,16 +29,24 @@ export default async function BrandNotificationsPage({
   if (workspace && !uuid.test(workspace)) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const options = await listActiveBrandInboxWorkspaces(client, data.user.id);
   if (options.length === 0) notFound();
-  if (workspace && !options.some((option) =>
-    option.id === workspace.toLowerCase())) notFound();
-  const backHref = workspace
-    ? `/brand/inbox?workspace=${encodeURIComponent(workspace.toLowerCase())}`
-    : "/brand/inbox";
-  return <NotificationFeed role="brand" backHref={backHref} appearance={appearance}
+  const selected = workspace
+    ? options.find((option) => option.id === workspace.toLowerCase())
+    : options[0];
+  if (!selected) notFound();
+  const workspaceQuery = `workspace=${encodeURIComponent(selected.id)}`;
+  return <NotificationFeed role="brand" userId={data.user.id}
+    backHref={`/brand/inbox?${workspaceQuery}`} appearance={appearance}
     preferencesHref={brandNotificationPreferencesPreviewReady()
-      ? notificationPreferencesHref("brand", workspace) : undefined} />;
+      ? notificationPreferencesHref("brand", selected.id) : undefined}
+    workspaceHeader={<RoleWorkspaceHeader role="brand" name={selected.name}
+      profileHref={`/app/brand/profile/edit?${workspaceQuery}`}
+      avatarUrl={null} notifications={null}/>}
+    navigation={<DeskNavigation role="brand" current="Inbox" workspaceId={selected.id} identityName={selected.name}
+      ready={{ Desk: brandDeskPreviewReady(), Campaigns: brandCampaignPreviewReady(),
+        Creators: brandCreatorDiscoveryPreviewReady(), Contracts: brandContractsPreviewReady(),
+        Inbox: true }}/>} />;
 }

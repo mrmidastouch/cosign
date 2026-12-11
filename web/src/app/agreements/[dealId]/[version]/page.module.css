@@ -1,0 +1,61 @@
+.sheet {
+  width: min(calc(100% - 32px), 50rem);
+  margin: clamp(16px, 4vw, 52px) auto;
+  padding: clamp(22px, 5vw, 52px);
+  border: 1px solid #ded9e6;
+  border-radius: 12px;
+  background: #fff;
+  color: #201b29;
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { color: #564487; font-weight: 700; }
+.sheet h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.5rem); letter-spacing: -.035em; line-height: 1.15; }
+.sheet h2 { margin: 0 0 10px; font-size: 1.22rem; letter-spacing: -.02em; }
+.sheet h3 { margin: 0; font-size: 1rem; }
+.header p, .signature p { margin: 4px 0 0; }
+.print {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #5d4496;
+  border-radius: 8px;
+  background: #5d4496;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.print:focus-visible { outline: 3px solid #7651b0; outline-offset: 3px; }
+.metadata { display: grid; gap: 8px; margin: 18px 0 0; }
+.metadata div { display: grid; grid-template-columns: minmax(7rem, 26%) minmax(0, 1fr); gap: 4px 12px; }
+.metadata dt { font-weight: 650; }
+.metadata dd { margin: 0; min-width: 0; }
+.section, .footer { margin-top: 24px; padding-top: 15px; border-top: 1px solid #ded9e6; }
+.signatures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.signature { min-width: 0; break-inside: avoid; }
+.signer { font-size: 1.15rem; font-weight: 700; }
+.originalText { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.sheet code { font-size: .81em; overflow-wrap: anywhere; }
+
+@media (max-width: 520px) {
+  .metadata div, .signatures { grid-template-columns: minmax(0, 1fr); }
+}
+
+@page { margin: 16mm; }
+
+@media print {
+  :global(html):has(.sheet), :global(body):has(.sheet) { background: #fff; color-scheme: light; }
+  .sheet { width: auto; margin: 0; padding: 0; border: 0; border-radius: 0; color: #000; font-size: 10.5pt; line-height: 1.4; }
+  .print { display: none; }
+  .brand { color: #000; }
+  .sheet h1 { font-size: 24pt; }
+  .sheet h2 { font-size: 13pt; margin-bottom: 5pt; }
+  .sheet h1, .sheet h2, .sheet h3 { break-after: avoid; }
+  .metadata { gap: 4px; margin-top: 10px; }
+  .metadata div { break-inside: avoid; }
+  .section, .footer { margin-top: 13px; padding-top: 8px; border-color: #ddd; }
+  .originalText { orphans: 3; widows: 3; }
+}

@@ -1,0 +1,916 @@
+.theme {
+  --contracts-canvas: #f7f6fb;
+  --contracts-surface: #fff;
+  --contracts-soft: #f0eff6;
+  --contracts-wash: #eae5f8;
+  --contracts-ink: #17151c;
+  --contracts-muted: #676370;
+  --contracts-border: #e8e5ee;
+  --contracts-purple: #725ddf;
+  --contracts-purple-deep: #5e49c2;
+  --contracts-error-bg: #fff0f2;
+  --contracts-error-ink: #912d46;
+  --contracts-success-bg: #ecf8f0;
+  --contracts-success-ink: #24623b;
+  --contracts-shop-ink: #5e49c2;
+  --contracts-shop-wash: #eae5f8;
+  --contracts-ugc-ink: #824068;
+  --contracts-ugc-wash: #fbe9f4;
+  --contracts-meta-ink: #315f79;
+  --contracts-meta-wash: #e5f2f8;
+  min-height: 100svh;
+  color: var(--contracts-ink);
+  background:
+    radial-gradient(ellipse at 90% 0, rgb(234 229 248 / 82%), transparent 46rem),
+    var(--contracts-canvas);
+}
+
+.theme:global(.role-desk--dark) {
+  --contracts-canvas: #0e0d12;
+  --contracts-surface: #24212c;
+  --contracts-soft: #201d27;
+  --contracts-wash: #342a4b;
+  --contracts-ink: #f4f0fa;
+  --contracts-muted: #c0baca;
+  --contracts-border: #45404f;
+  --contracts-purple: #c8b9ff;
+  --contracts-purple-deep: #d2c5ff;
+  --contracts-error-bg: #3a242c;
+  --contracts-error-ink: #ffb7c8;
+  --contracts-success-bg: #20362a;
+  --contracts-success-ink: #c7f2d2;
+  --contracts-shop-ink: #d2c5ff;
+  --contracts-shop-wash: #342a4b;
+  --contracts-ugc-ink: #f1c2df;
+  --contracts-ugc-wash: #482d3e;
+  --contracts-meta-ink: #b8d8e8;
+  --contracts-meta-wash: #243b48;
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse at 90% 0, rgb(66 49 106 / 40%), transparent 46rem),
+    var(--contracts-canvas);
+}
+
+.theme:global(.role-desk--system) { color-scheme: light dark; }
+
+@media (prefers-color-scheme: dark) {
+  .theme:global(.role-desk--system) {
+    --contracts-canvas: #0e0d12;
+    --contracts-surface: #24212c;
+    --contracts-soft: #201d27;
+    --contracts-wash: #342a4b;
+    --contracts-ink: #f4f0fa;
+    --contracts-muted: #c0baca;
+    --contracts-border: #45404f;
+    --contracts-purple: #c8b9ff;
+    --contracts-purple-deep: #d2c5ff;
+    --contracts-error-bg: #3a242c;
+    --contracts-error-ink: #ffb7c8;
+    --contracts-success-bg: #20362a;
+    --contracts-success-ink: #c7f2d2;
+    --contracts-shop-ink: #d2c5ff;
+    --contracts-shop-wash: #342a4b;
+    --contracts-ugc-ink: #f1c2df;
+    --contracts-ugc-wash: #482d3e;
+    --contracts-meta-ink: #b8d8e8;
+    --contracts-meta-wash: #243b48;
+    background:
+      radial-gradient(ellipse at 90% 0, rgb(66 49 106 / 40%), transparent 46rem),
+      var(--contracts-canvas);
+  }
+}
+
+.theme :global(.brand-campaigns__header) {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  min-height: 76px;
+  border-bottom: 1px solid var(--contracts-border);
+  background: color-mix(in srgb, var(--contracts-surface) 84%, transparent);
+  color: var(--contracts-muted);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+
+.theme :global(.brand-campaigns__header img) { width: 118px; }
+
+.theme :global(.brand-contracts__main) {
+  width: min(100%, 1180px);
+  padding: clamp(32px, 4vw, 52px) clamp(18px, 4vw, 42px) 132px;
+}
+
+.theme :global([data-workspace-page-heading]) {
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 21px;
+  border-bottom: 1px solid var(--contracts-border);
+}
+
+.theme :global([data-workspace-page-heading] [data-workspace-page-title]) {
+  font-size: clamp(30px, 3.2vw, 38px);
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+
+.theme :global(.brand-contracts__eyebrow) {
+  color: var(--contracts-purple-deep);
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.theme :global(.brand-contracts__billing) { margin: 0 0 20px; }
+.theme :global(.brand-contracts__accepted) {
+  margin: 0 0 13px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--contracts-border);
+}
+.theme :global(.brand-contracts__accepted h2) {
+  color: var(--contracts-ink);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+.theme :global(.brand-contracts__list) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 14px;
+}
+
+.theme :global(.brand-contracts__card) {
+  display: flex;
+  flex-direction: column;
+  border-color: var(--contracts-border);
+  border-radius: 21px;
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--contracts-wash) 32%, transparent), transparent 44%),
+    var(--contracts-surface);
+  box-shadow: 0 12px 34px rgb(53 36 83 / 5%);
+  transition: border-color 170ms ease, box-shadow 170ms ease;
+}
+
+.theme :global(.brand-contracts__card-header) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 20px 22px 0;
+}
+
+.theme :global(.brand-contracts__card-header .brand-contracts__category-chip) {
+  min-height: 29px;
+  justify-self: start;
+  margin: 0;
+  padding-inline: 11px;
+  border: 1px solid color-mix(in srgb, var(--contracts-purple) 22%, var(--contracts-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--contracts-shop-wash) 68%, var(--contracts-surface));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.theme :global(.brand-contracts__card-header .brand-contracts__category-chip--ugc) {
+  border-color: color-mix(in srgb, var(--contracts-ugc-ink) 25%, var(--contracts-border));
+  background: color-mix(in srgb, var(--contracts-ugc-wash) 68%, var(--contracts-surface));
+  color: var(--contracts-ugc-ink);
+}
+
+.theme :global(.brand-contracts__card-header .brand-contracts__category-chip--meta_ads) {
+  border-color: color-mix(in srgb, var(--contracts-meta-ink) 25%, var(--contracts-border));
+  background: color-mix(in srgb, var(--contracts-meta-wash) 68%, var(--contracts-surface));
+  color: var(--contracts-meta-ink);
+}
+
+.theme :global(.brand-contracts__status) {
+  display: inline-flex;
+  min-height: 27px;
+  align-items: center;
+  gap: 7px;
+  color: var(--contracts-muted);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.theme :global(.brand-contracts__status::before) {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+  opacity: .72;
+}
+
+.theme :global(.brand-contracts__status--signed),
+.theme :global(.brand-contracts__status--completed_archive) { color: var(--contracts-success-ink); }
+
+.theme :global(.brand-contracts__status--draft_generated),
+.theme :global(.brand-contracts__status--brand_review),
+.theme :global(.brand-contracts__status--creator_review),
+.theme :global(.brand-contracts__status--negotiating) { color: var(--contracts-purple-deep); }
+
+.theme :global(.brand-contracts__category) {
+  min-height: 43px;
+  padding-inline: 18px;
+  color: var(--contracts-shop-ink);
+  background: var(--contracts-shop-wash);
+}
+
+.theme :global(.brand-contracts__category--ugc),
+.theme :global(.brand-contracts__category-chip--ugc) {
+  color: var(--contracts-ugc-ink);
+  background: var(--contracts-ugc-wash);
+}
+
+.theme :global(.brand-contracts__category--meta_ads),
+.theme :global(.brand-contracts__category-chip--meta_ads) {
+  color: var(--contracts-meta-ink);
+  background: var(--contracts-meta-wash);
+}
+
+.theme :global(.brand-contracts__category span:last-child) {
+  padding: 5px 9px;
+  border: 1px solid color-mix(in srgb, var(--contracts-ink) 12%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--contracts-surface) 78%, transparent);
+  color: var(--contracts-ink);
+  font-size: 10px;
+}
+
+.theme :global(.brand-contracts__card-header h2) {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 2px 0 0;
+  color: var(--contracts-ink);
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.theme :global(.brand-contracts__subtitle) {
+  grid-column: 1 / -1;
+  margin: -3px 0 0;
+  color: var(--contracts-muted);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.theme :global(.brand-contracts__card-body) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 17px 22px 20px;
+}
+
+.theme :global(.brand-contracts__details) {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) minmax(0, 3fr);
+  align-items: stretch;
+  gap: 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--contracts-border);
+  border-bottom: 1px solid var(--contracts-border);
+}
+
+.theme :global(.brand-contracts__progress) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin: 0;
+  padding: 1px 18px 1px 0;
+  border-right: 1px solid var(--contracts-border);
+}
+
+.theme :global(.brand-contracts__progress-label) {
+  color: var(--contracts-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.theme :global(.brand-contracts__progress strong) {
+  color: var(--contracts-ink);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.theme :global(.brand-contracts__progress p) {
+  max-width: 31ch;
+  margin: 2px 0 0;
+  color: var(--contracts-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.theme :global(.brand-contracts__facts) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  align-content: center;
+  gap: 14px 18px;
+  margin: 0;
+  padding: 1px 0 1px 20px;
+  border: 0;
+}
+
+.theme :global(.brand-contracts__facts > div) {
+  min-width: 0;
+  padding: 0;
+}
+
+.theme :global(.brand-contracts__facts dt) {
+  color: var(--contracts-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.theme :global(.brand-contracts__facts dd) {
+  margin: 3px 0 0;
+  color: var(--contracts-ink);
+  font-size: 15px;
+  font-weight: 680;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.theme :global(.brand-contracts__secondary-terms) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  margin: 11px 0 0;
+  color: var(--contracts-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.theme :global(.brand-contracts__footer) {
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 25px;
+  border-top: 0;
+  color: var(--contracts-muted);
+}
+
+.theme :global(.brand-contracts__footer button) {
+  min-height: 48px;
+  padding-inline: 19px;
+  border-color: var(--desk-accent-ink);
+  background: var(--desk-accent-ink);
+  color: var(--surface);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.theme :global(.brand-contracts__footer a) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  border: 1px solid var(--contracts-border);
+  border-radius: 999px;
+  background: var(--contracts-surface);
+  color: var(--contracts-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.theme :global(.brand-contracts__footer a:focus-visible) {
+  outline: 3px solid var(--contracts-purple);
+  outline-offset: 3px;
+}
+
+.theme :global(.brand-contracts__footer button:disabled) {
+  border-color: var(--contracts-border);
+  background: var(--contracts-soft);
+  color: var(--contracts-muted);
+}
+
+.theme :global(.brand-contracts__more),
+.theme :global(.brand-contracts__message button) {
+  min-height: 48px;
+  border-color: var(--contracts-border);
+  border-radius: 999px;
+  background: var(--contracts-surface);
+  color: var(--contracts-purple-deep);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.theme :global(.brand-contracts__message),
+.theme :global(.brand-contracts__empty) {
+  padding: 34px 22px;
+  border-color: var(--contracts-border);
+  border-radius: 22px;
+  background: var(--contracts-surface);
+  color: var(--contracts-muted);
+  box-shadow: 0 14px 36px rgb(53 36 83 / 5%);
+}
+
+.theme :global(.brand-contracts__empty h2) { color: var(--contracts-ink); }
+.theme :global(.brand-contracts__empty p) { max-width: 60ch; margin-inline: auto; }
+
+.theme :global(.brand-contracts__accepted) {
+  display: flex;
+  align-items: center;
+}
+
+.theme :global(.brand-contracts__list-tools) {
+  width: min(100%, 390px);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.theme :global(.brand-contracts__search-field) {
+  position: relative;
+  min-width: 0;
+  grid-column: 1;
+}
+
+.theme :global(.brand-contracts__search-field svg) {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  width: 18px;
+  height: 18px;
+  color: var(--contracts-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.theme :global(.brand-contracts__search-field input) {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px 0 40px;
+  border: 1px solid var(--contracts-border);
+  border-radius: 12px;
+  background: var(--contracts-surface);
+  color: var(--contracts-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.theme :global(.brand-contracts__search-field input:focus-visible) {
+  border-color: var(--contracts-purple);
+  outline: 3px solid color-mix(in srgb, var(--contracts-purple) 23%, transparent);
+  outline-offset: 2px;
+}
+
+.theme :global(.brand-contracts__search-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.theme :global(.brand-contracts__list-tools > span) {
+  color: var(--contracts-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.theme :global(.brand-contracts__search-empty) { margin-top: 8px; }
+
+.theme :global(.brand-contracts__search-empty button) {
+  min-height: 42px;
+  margin-top: 14px;
+  padding: 0 16px;
+  border: 1px solid var(--contracts-border);
+  border-radius: 999px;
+  background: var(--contracts-soft);
+  color: var(--contracts-purple-deep);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .theme :global(.brand-contracts__details) { grid-template-columns: 1fr; gap: 14px; }
+  .theme :global(.brand-contracts__progress) {
+    padding: 0 0 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--contracts-border);
+  }
+  .theme :global(.brand-contracts__facts) { padding: 0; }
+  .theme :global(.brand-contracts__list-tools) { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 640px) {
+  .theme :global([data-workspace-page-heading]) { align-items: flex-start; }
+}
+
+.theme :global(.brand-contracts__sheet) {
+  border: 1px solid var(--contracts-border);
+  border-radius: 28px 28px 0 0;
+  background: var(--contracts-surface);
+  color: var(--contracts-ink);
+  box-shadow: 0 24px 90px rgb(23 16 36 / 24%);
+}
+
+.theme :global(.brand-contracts__sheet h2) { color: var(--contracts-ink); overflow-wrap: anywhere; text-wrap: balance; }
+
+.theme :global(.brand-contracts__close) {
+  border: 1px solid var(--contracts-border);
+  background: var(--contracts-soft);
+  color: var(--contracts-ink);
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.theme :global(.brand-contracts__close:hover) { transform: rotate(4deg); background: var(--contracts-wash); }
+
+.theme :global(.brand-contracts__category-chip) {
+  background: var(--contracts-shop-wash);
+  color: var(--contracts-shop-ink);
+}
+
+.theme :global(.brand-contracts__privacy-note) {
+  border-color: color-mix(in srgb, var(--contracts-purple) 28%, var(--contracts-border));
+  border-radius: 15px;
+  background: var(--contracts-wash);
+  color: var(--contracts-purple-deep);
+  line-height: 1.55;
+}
+
+.theme :global(.brand-contracts__terms h3) { color: var(--contracts-ink); }
+.theme :global(.brand-contracts__terms dl) { border-color: var(--contracts-border); }
+.theme :global(.brand-contracts__terms dl div + div) { border-top-color: var(--contracts-border); }
+.theme :global(.brand-contracts__terms dt) { color: var(--contracts-muted); }
+.theme :global(.brand-contracts__terms dd) { color: var(--contracts-ink); }
+.theme :global(.brand-contracts__terms > p) { color: var(--contracts-muted); line-height: 1.55; }
+.theme :global(.brand-contracts__terms label) { color: var(--contracts-ink); }
+
+.theme :global(.brand-contracts__campaign-terms) {
+  overflow: hidden;
+  margin: 0 0 5px;
+  border: 1px solid var(--contracts-border);
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--contracts-soft) 72%, var(--contracts-surface));
+}
+
+.theme :global(.brand-contracts__campaign-terms summary) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 12px 15px;
+  color: var(--contracts-ink);
+  font-size: 14px;
+  font-weight: 720;
+  cursor: pointer;
+  list-style: none;
+}
+
+.theme :global(.brand-contracts__campaign-terms summary::-webkit-details-marker) { display: none; }
+.theme :global(.brand-contracts__campaign-terms summary::after) {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border-right: 1.5px solid var(--contracts-muted);
+  border-bottom: 1.5px solid var(--contracts-muted);
+  content: "";
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 160ms ease;
+}
+
+.theme :global(.brand-contracts__campaign-terms[open] summary::after) {
+  transform: rotate(225deg) translate(-2px, -1px);
+}
+
+.theme :global(.brand-contracts__campaign-terms summary small) {
+  margin-left: auto;
+  color: var(--contracts-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.theme :global(.brand-contracts__campaign-terms dl) {
+  margin: 0 13px;
+  background: var(--contracts-surface);
+}
+
+.theme :global(.brand-contracts__campaign-terms > p) { margin: 10px 14px 13px; }
+
+.theme :global(.brand-contracts__terms select),
+.theme :global(.brand-contracts__terms textarea) {
+  border-color: var(--contracts-border);
+  border-radius: 12px;
+  background: var(--contracts-canvas);
+  color: var(--contracts-ink);
+}
+
+.theme :global(.brand-contracts__terms select) {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 44px;
+  padding: 0 36px 0 12px;
+  font: inherit;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.theme :global(.brand-contracts__terms select:disabled),
+.theme :global(.brand-contracts__terms textarea:disabled) {
+  background: var(--contracts-soft);
+  color: var(--contracts-muted);
+}
+
+.installmentEditor {
+  margin: 12px 0;
+  padding: 12px;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--contracts-border);
+  border-radius: 12px;
+}
+
+.installmentEditor > legend,
+.installmentRows legend { padding: 0 5px; font-weight: 650; }
+.installmentDue { white-space: nowrap; }
+.installmentDue::before { content: "· "; }
+@media (max-width: 380px) {
+  .installmentDue { display: block; }
+  .installmentDue::before { content: none; }
+}
+
+.installmentEditor input:not([type="checkbox"]) {
+  min-height: 40px;
+  max-width: 100%;
+  width: 11rem;
+  padding: 6px 10px;
+  border: 1px solid var(--contracts-border);
+  border-radius: 8px;
+  background: var(--contracts-canvas);
+  color: var(--contracts-ink);
+  font: inherit;
+}
+
+.installmentEditor .installmentSummary { margin: 2px 0; }
+.installmentRows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.installmentRows fieldset {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--contracts-border);
+  border-radius: 8px;
+}
+
+.installmentAssignments, .installmentControls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.installmentAssignments label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.installmentControls button {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--contracts-border);
+  border-radius: 8px;
+  background: var(--contracts-surface);
+  color: var(--contracts-ink);
+  font: inherit;
+}
+
+.theme :global(.brand-contracts__signature) {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  margin: 18px 0 4px;
+  padding: 16px;
+  border: 1px solid var(--contracts-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--contracts-soft) 74%, var(--contracts-surface));
+}
+.theme :global(.brand-contracts__signature legend) {
+  padding: 0 5px;
+  color: var(--contracts-ink);
+  font-size: 14px;
+  font-weight: 720;
+}
+.theme :global(.brand-contracts__signature p) {
+  margin: 0;
+  color: var(--contracts-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.theme :global(.brand-contracts__signature > label:not(.brand-contracts__signature-consent)) {
+  margin-top: 3px;
+  color: var(--contracts-ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.theme :global(.brand-contracts__signature > input[type="text"]) {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--contracts-border);
+  border-radius: 11px;
+  background: var(--contracts-canvas);
+  color: var(--contracts-ink);
+}
+.theme :global(.brand-contracts__signature-consent) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 5px;
+  color: var(--contracts-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.theme :global(.brand-contracts__signature-consent input) {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--contracts-purple-deep);
+}
+.theme :global(.brand-contracts__signature:disabled) { opacity: .72; }
+
+.fieldHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 5px;
+}
+
+.fieldHeading :global(label) { margin: 0; }
+
+.characterCount {
+  color: var(--contracts-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.theme :global(.brand-contracts__save-error),
+.theme :global(.brand-contracts__save-notice) { border: 1px solid transparent; border-radius: 13px; }
+.theme :global(.brand-contracts__save-error) { border-color: color-mix(in srgb, var(--contracts-error-ink) 25%, var(--contracts-border)); background: var(--contracts-error-bg); color: var(--contracts-error-ink); }
+.theme :global(.brand-contracts__save-notice) { border-color: color-mix(in srgb, var(--contracts-success-ink) 24%, var(--contracts-border)); background: var(--contracts-success-bg); color: var(--contracts-success-ink); }
+
+.theme :global(.brand-contracts__actions) { gap: 10px; }
+.theme :global(.brand-contracts__actions button) { min-height: 50px; }
+.theme :global(.brand-contracts__save) { border-color: var(--desk-accent-ink); background: var(--desk-accent-ink); color: var(--surface); box-shadow: none; }
+.theme :global(.brand-contracts__send) {
+  border: 1px solid var(--contracts-purple);
+  background: var(--contracts-surface);
+  color: var(--contracts-purple-deep);
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.theme :global(.brand-contracts__send:hover:not(:disabled)) {
+  background: var(--contracts-wash);
+  transform: translateY(-1px);
+}
+.theme :global(.brand-contracts__send:disabled) {
+  border-color: var(--contracts-border);
+  background: var(--contracts-soft);
+  color: var(--contracts-muted);
+  cursor: not-allowed;
+}
+.theme :global(.brand-contracts__legal-note) { color: var(--contracts-muted); line-height: 1.55; }
+
+.theme :global(.brand-contract-template-picker) { gap: 10px; }
+.theme :global(.brand-contract-template-picker__row) { border-color: var(--contracts-border); border-radius: 16px; background: var(--contracts-canvas); }
+.theme :global(.brand-contract-template-picker__row strong) { color: var(--contracts-ink); }
+.theme :global(.brand-contract-template-picker__row span) { color: var(--contracts-muted); }
+.theme :global(.brand-contract-template-picker__row button) { min-height: 46px; background: var(--contracts-purple); border-color: var(--contracts-purple); color: #fff; }
+
+.theme:global(.brand-contracts) :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid var(--contracts-purple-deep);
+  outline-offset: 3px;
+}
+
+.chooser {
+  --contracts-canvas: #f7f6fb;
+  --contracts-surface: #fff;
+  --contracts-ink: #17151c;
+  --contracts-muted: #676370;
+  --contracts-border: #e8e5ee;
+  --contracts-purple: #725ddf;
+  width: min(calc(100% - 36px), 720px);
+  display: grid;
+  align-content: center;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: clamp(52px, 10vh, 110px) 0;
+  color: var(--contracts-ink);
+  background: radial-gradient(ellipse at 90% 0, rgb(234 229 248 / 82%), transparent 44rem), var(--contracts-canvas);
+}
+
+.chooser:global(.role-desk--dark) {
+  --contracts-canvas: #0e0d12;
+  --contracts-surface: #24212c;
+  --contracts-ink: #f4f0fa;
+  --contracts-muted: #c0baca;
+  --contracts-border: #45404f;
+  --contracts-purple: #c8b9ff;
+  color-scheme: dark;
+  background: radial-gradient(ellipse at 90% 0, rgb(66 49 106 / 40%), transparent 44rem), var(--contracts-canvas);
+}
+
+.chooser:global(.role-desk--system) { color-scheme: light dark; }
+
+@media (prefers-color-scheme: dark) {
+  .chooser:global(.role-desk--system) {
+    --contracts-canvas: #0e0d12;
+    --contracts-surface: #24212c;
+    --contracts-ink: #f4f0fa;
+    --contracts-muted: #c0baca;
+    --contracts-border: #45404f;
+    --contracts-purple: #c8b9ff;
+    background: radial-gradient(ellipse at 90% 0, rgb(66 49 106 / 40%), transparent 44rem), var(--contracts-canvas);
+  }
+}
+
+.chooser :global(h1) { margin: 0; color: var(--contracts-ink); font-size: clamp(34px, 5vw, 48px); letter-spacing: -.055em; line-height: 1.05; }
+.chooser :global(p) { margin: 12px 0 22px; color: var(--contracts-muted); line-height: 1.6; }
+.chooser :global(ul) { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+.chooser :global(a) { min-height: 64px; display: flex; align-items: center; padding: 14px 18px; border: 1px solid var(--contracts-border); border-radius: 17px; background: var(--contracts-surface); color: var(--contracts-ink); font-weight: 700; text-decoration: none; box-shadow: 0 8px 24px rgb(53 36 83 / 6%); }
+.chooser :global(a:hover) { border-color: var(--contracts-purple); transform: translateY(-1px); }
+.chooser :global(a:focus-visible) { outline: 3px solid var(--contracts-purple); outline-offset: 3px; }
+
+@supports not (backdrop-filter: blur(1px)) {
+  .theme :global(.brand-campaigns__header) { background: var(--contracts-surface); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme :global(.brand-contracts__card:hover) {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--contracts-purple) 32%, var(--contracts-border));
+    box-shadow: 0 22px 50px rgb(53 36 83 / 10%);
+  }
+  .theme :global(.brand-contracts__footer button:hover:not(:disabled)),
+  .theme :global(.brand-contracts__footer a:hover),
+  .theme :global(.brand-contracts__more:hover:not(:disabled)),
+  .theme :global(.brand-contracts__message button:hover:not(:disabled)) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgb(53 36 83 / 10%);
+  }
+}
+
+@media (min-width: 800px) {
+  .theme :global(.brand-contracts__sheet) {
+    inset: 50% auto auto 50%;
+    width: min(calc(100% - 48px), 780px);
+    max-height: min(88svh, 880px);
+    padding: 36px;
+    border-radius: 28px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (max-width: 560px) {
+  .theme :global(.brand-contracts__list) { grid-template-columns: minmax(0, 1fr); }
+  .theme :global(.brand-contracts__footer) { align-items: stretch; flex-direction: column; }
+  .theme :global(.brand-contracts__footer a) { justify-content: center; }
+  .theme :global(.brand-contracts__footer button) { width: 100%; margin-left: 0; }
+  .theme :global(.brand-contracts__actions) { grid-template-columns: minmax(0, 1fr); }
+  .theme :global(.brand-contracts__actions button) { width: 100%; }
+  .theme :global(.brand-contracts__terms dl div) { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 9px; }
+  .theme :global(.brand-contracts__card-header) { padding-inline: 16px; }
+  .theme :global(.brand-contracts__card-body) { padding: 12px 16px 16px; }
+  .theme :global(.brand-contracts__facts) { gap: 8px; }
+  .theme :global(.brand-contracts__campaign-terms summary) { flex-wrap: wrap; }
+  .theme :global(.brand-contract-template-picker__row button) { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme :global(*) { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+.theme:global(.role-desk--brand) {
+  --contracts-canvas: var(--surface);
+  --contracts-surface: var(--desk-card-surface);
+  --contracts-soft: var(--surface-soft);
+  --contracts-wash: var(--desk-active-surface);
+  --contracts-ink: var(--ink);
+  --contracts-muted: var(--muted);
+  --contracts-border: var(--desk-line);
+  --contracts-purple: var(--desk-accent-ink);
+  --contracts-purple-deep: var(--desk-accent-strong);
+  background: var(--contracts-canvas);
+}
+.theme :global(.brand-campaigns__header) {
+  background: var(--contracts-canvas);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.theme :global(.brand-contracts__card) { border-radius: 8px; box-shadow: none; background: var(--contracts-surface); }

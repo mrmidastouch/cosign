@@ -60,6 +60,38 @@ function validateCount(
   return [];
 }
 
+function isPlaceholderWorkHost(host: string): boolean {
+  const normalized = host.toLowerCase().replace(/\.$/, "");
+  return normalized === "example.com" || normalized.endsWith(".example.com");
+}
+
+export function isPlaceholderCreatorWorkExampleURL(value: string): boolean {
+  try { return isPlaceholderWorkHost(new URL(value).hostname); }
+  catch { return false; }
+}
+
+function creatorWorkExampleIdentity(value: string): string | null {
+  const url = value.trim();
+  if (url.length < 10 || url.length > 2048) return null;
+  const parts = /^(https?):\/\/([a-z0-9][a-z0-9.-]*)(?::([0-9]{1,5}))?(\/\S*)?$/i.exec(url);
+  if (!parts) return null;
+  try {
+    if (isPlaceholderWorkHost(new URL(url).hostname)) return null;
+  } catch {
+    return null;
+  }
+  // Match the database's equivalence rules without rewriting the saved URL.
+  const scheme = parts[1].toLowerCase();
+  const host = parts[2].toLowerCase().replace(/\.$/, "");
+  const port = parts[3];
+  const defaultPort = scheme === "https" ? 443 : 80;
+  return `${scheme}://${host}${port && Number(port) !== defaultPort ? `:${port}` : ""}${parts[4] ?? "/"}`;
+}
+
+export function isUsableCreatorWorkExampleURL(value: string): boolean {
+  return creatorWorkExampleIdentity(value) !== null;
+}
+
 export function validateCreatorStep(
   fields: CreatorDraftFields,
   screen: CreatorDraftFields["current_screen"],
@@ -78,16 +110,31 @@ export function validateCreatorStep(
         ...validateCount(fields.creative_signature, "creative_signature", "Creative Signature traits", 3, 5),
       ];
     case "CON-ONB-004": {
-      const issues = validateCount(fields.work_example_urls, "work_example_urls", "work examples", 3, 6);
+      const populatedCount = fields.work_example_urls.filter((value) => value.trim()).length;
+      const identities = fields.work_example_urls.map(creatorWorkExampleIdentity);
+      const usableCount = identities.filter(Boolean).length;
+      const issues: ValidationIssue[] = [];
+      const seen = new Set<string>();
+      if (usableCount < 3 || populatedCount > 6 || fields.work_example_urls.length > 6) {
+        issues.push({ field: "work_example_urls", message: "Add 3–6 shareable links to published work." });
+      }
       for (const [index, value] of fields.work_example_urls.entries()) {
         if (!value.trim()) continue;
-        try {
-          const url = new URL(value);
-          if (url.protocol === "http:" || url.protocol === "https:") continue;
-        } catch {
-          // Show the same field-level guidance for malformed and unsupported URLs.
+        if (isPlaceholderCreatorWorkExampleURL(value)) {
+          issues.push({
+            field: `work_example_urls.${index}`,
+            message: "Use a shareable work link; example.com is a placeholder.",
+          });
+          continue;
         }
-        issues.push({ field: `work_example_urls.${index}`, message: "Enter a valid web link starting with http:// or https://." });
+        const identity = identities[index];
+        if (!identity) {
+          issues.push({ field: `work_example_urls.${index}`, message: "Enter a valid web link starting with http:// or https://." });
+        } else if (seen.has(identity)) {
+          issues.push({ field: `work_example_urls.${index}`, message: "Use a different work link." });
+        } else {
+          seen.add(identity);
+        }
       }
       return issues;
     }

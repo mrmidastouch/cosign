@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import { runWithOwnerAccess } from "./owner-access.ts";
+import { parseContractInstallments, type ContractInstallment } from "../contract-payment-plan.ts";
 
 export type BrandContractStage =
   | "accepted_or_outreach" | "contract_pending" | "signed_pre_start"
@@ -39,6 +41,7 @@ export type BrandContractPage = {
 export type BrandContractDraftInput = {
   paymentSchedule: ContractPaymentSchedule;
   additionalTerms: string;
+  paymentInstallments?: ContractInstallment[];
 };
 export type BrandContractTemplate = {
   template_id: string;
@@ -79,15 +82,24 @@ type ContractSaveRow = {
   contract_state: "draft_generated";
   payment_schedule: ContractPaymentSchedule;
   additional_terms: string | null;
+  payment_installments?: unknown;
 };
 type TemplatePageRow = BrandContractTemplate;
 type TemplateSaveRow = BrandContractTemplate;
 
+function withPendingContractAccess<T>(
+  client: SupabaseClient<Database>, expectedUserId: string,
+  request: (ownerClient: SupabaseClient<PendingDatabase>) => Promise<T>,
+): Promise<T> {
+  return runWithOwnerAccess(client, expectedUserId, (ownerClient) =>
+    request(ownerClient as unknown as SupabaseClient<PendingDatabase>));
+}
+
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
     Functions: Omit<Database["public"]["Functions"],
-      "list_brand_contract_cards" | "save_brand_contract_draft_terms"
-      | "list_brand_contract_templates" | "save_brand_contract_template"> & {
+      "list_brand_contract_cards" | "get_brand_contract_card" | "save_brand_contract_draft_terms"
+      | "save_brand_contract_draft_payment_plan" | "list_brand_contract_templates" | "save_brand_contract_template"> & {
       list_brand_contract_cards: {
         Args: {
           p_workspace_id: string;
@@ -97,12 +109,27 @@ type PendingDatabase = Omit<Database, "public"> & {
         };
         Returns: BrandContractCard[];
       };
+      get_brand_contract_card: {
+        Args: { p_workspace_id: string; p_deal_id: string };
+        Returns: BrandContractCard[];
+      };
       save_brand_contract_draft_terms: {
         Args: {
           p_deal_id: string;
           p_expected_version: number;
           p_request_id: string;
           p_payment_schedule: ContractPaymentSchedule;
+          p_additional_terms: string;
+        };
+        Returns: ContractSaveRow[];
+      };
+      save_brand_contract_draft_payment_plan: {
+        Args: {
+          p_deal_id: string;
+          p_expected_version: number;
+          p_request_id: string;
+          p_payment_schedule: ContractPaymentSchedule;
+          p_payment_installments: ContractInstallment[];
           p_additional_terms: string;
         };
         Returns: ContractSaveRow[];
@@ -207,6 +234,7 @@ function isTemplate(value: unknown): value is BrandContractTemplate {
 
 export async function listBrandContractTemplates(
   client: SupabaseClient<Database>,
+  expectedUserId: string,
   workspaceId: string,
   before: BrandContractTemplateCursor | null = null,
   limit = 20,
@@ -217,29 +245,31 @@ export async function listBrandContractTemplates(
         || !Number.isFinite(Date.parse(before.updatedAt))))) {
     throw new Error("Invalid Brand contract template page request.");
   }
-  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
-  const { data, error } = await pendingClient.rpc("list_brand_contract_templates", {
-    p_workspace_id: workspaceId.toLowerCase(),
-    p_before_at: before?.updatedAt ?? null,
-    p_before_id: before?.templateId.toLowerCase() ?? null,
-    p_limit: limit + 1,
+  return withPendingContractAccess(client, expectedUserId, async (pendingClient) => {
+    const { data, error } = await pendingClient.rpc("list_brand_contract_templates", {
+      p_workspace_id: workspaceId.toLowerCase(),
+      p_before_at: before?.updatedAt ?? null,
+      p_before_id: before?.templateId.toLowerCase() ?? null,
+      p_limit: limit + 1,
+    });
+    if (error) throw error;
+    if (!Array.isArray(data) || data.length > limit + 1 || data.some((row) => !isTemplate(row))) {
+      throw new Error("Brand contract templates were not confirmed by the server.");
+    }
+    const templates = data.slice(0, limit);
+    const last = templates.at(-1);
+    return {
+      templates,
+      nextCursor: data.length > limit && last
+        ? { updatedAt: last.updated_at, templateId: last.template_id }
+        : null,
+    };
   });
-  if (error) throw error;
-  if (!Array.isArray(data) || data.length > limit + 1 || data.some((row) => !isTemplate(row))) {
-    throw new Error("Brand contract templates were not confirmed by the server.");
-  }
-  const templates = data.slice(0, limit);
-  const last = templates.at(-1);
-  return {
-    templates,
-    nextCursor: data.length > limit && last
-      ? { updatedAt: last.updated_at, templateId: last.template_id }
-      : null,
-  };
 }
 
 export async function saveBrandContractTemplate(
   client: SupabaseClient<Database>,
+  expectedUserId: string,
   workspaceId: string,
   attempt: TemplateSaveAttempt,
 ): Promise<BrandContractTemplate> {
@@ -258,31 +288,32 @@ export async function saveBrandContractTemplate(
       || Array.from(additionalTerms).length > 5000) {
     throw new Error("Invalid Brand contract template.");
   }
-  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
-  const { data, error } = await pendingClient.rpc("save_brand_contract_template", {
-    p_workspace_id: workspaceId.toLowerCase(),
-    p_template_id: attempt.templateId?.toLowerCase() ?? null,
-    p_expected_version: attempt.expectedVersion,
-    p_request_id: attempt.requestId.toLowerCase(),
-    p_name: name,
-    p_campaign_kind: attempt.input.campaignKind,
-    p_payment_schedule: attempt.input.paymentSchedule,
-    p_additional_terms: additionalTerms,
+  return withPendingContractAccess(client, expectedUserId, async (pendingClient) => {
+    const { data, error } = await pendingClient.rpc("save_brand_contract_template", {
+      p_workspace_id: workspaceId.toLowerCase(),
+      p_template_id: attempt.templateId?.toLowerCase() ?? null,
+      p_expected_version: attempt.expectedVersion,
+      p_request_id: attempt.requestId.toLowerCase(),
+      p_name: name,
+      p_campaign_kind: attempt.input.campaignKind,
+      p_payment_schedule: attempt.input.paymentSchedule,
+      p_additional_terms: additionalTerms,
+    });
+    if (error) throw error;
+    if (!Array.isArray(data) || data.length !== 1 || !isTemplate(data[0])) {
+      throw new Error("Brand contract template save was not confirmed by the server.");
+    }
+    const template = data[0];
+    if (template.template_id.toLowerCase() !== (attempt.templateId ?? template.template_id).toLowerCase()
+        || template.version !== attempt.expectedVersion + 1
+        || template.name !== name
+        || template.campaign_kind !== attempt.input.campaignKind
+        || template.payment_schedule !== attempt.input.paymentSchedule
+        || template.additional_terms !== (additionalTerms || null)) {
+      throw new Error("Brand contract template save was not confirmed by the server.");
+    }
+    return template;
   });
-  if (error) throw error;
-  if (!Array.isArray(data) || data.length !== 1 || !isTemplate(data[0])) {
-    throw new Error("Brand contract template save was not confirmed by the server.");
-  }
-  const template = data[0];
-  if (template.template_id.toLowerCase() !== (attempt.templateId ?? template.template_id).toLowerCase()
-      || template.version !== attempt.expectedVersion + 1
-      || template.name !== name
-      || template.campaign_kind !== attempt.input.campaignKind
-      || template.payment_schedule !== attempt.input.paymentSchedule
-      || template.additional_terms !== (additionalTerms || null)) {
-    throw new Error("Brand contract template save was not confirmed by the server.");
-  }
-  return template;
 }
 
 const definitiveTemplateCodes = new Set([
@@ -370,6 +401,7 @@ export class BrandContractTemplateSaveSession {
 
 export async function listBrandContractCards(
   client: SupabaseClient<Database>,
+  expectedUserId: string,
   workspaceId: string,
   before: BrandContractCursor | null = null,
   limit = 20,
@@ -380,29 +412,51 @@ export async function listBrandContractCards(
         || !Number.isFinite(Date.parse(before.acceptedAt))))) {
     throw new Error("Invalid Brand contracts page request.");
   }
-  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
-  const { data, error } = await pendingClient.rpc("list_brand_contract_cards", {
-    p_workspace_id: workspaceId.toLowerCase(),
-    p_before_at: before?.acceptedAt ?? null,
-    p_before_id: before?.dealId.toLowerCase() ?? null,
-    p_limit: limit + 1,
+  return withPendingContractAccess(client, expectedUserId, async (pendingClient) => {
+    const { data, error } = await pendingClient.rpc("list_brand_contract_cards", {
+      p_workspace_id: workspaceId.toLowerCase(),
+      p_before_at: before?.acceptedAt ?? null,
+      p_before_id: before?.dealId.toLowerCase() ?? null,
+      p_limit: limit + 1,
+    });
+    if (error) throw error;
+    if (!Array.isArray(data) || data.length > limit + 1 || data.some((row) => !isCard(row))) {
+      throw new Error("Brand contract cards were not confirmed by the server.");
+    }
+    const contracts = data.slice(0, limit);
+    const last = contracts.at(-1);
+    return {
+      contracts,
+      nextCursor: data.length > limit && last
+        ? { acceptedAt: last.accepted_at, dealId: last.deal_id }
+        : null,
+    };
   });
-  if (error) throw error;
-  if (!Array.isArray(data) || data.length > limit + 1 || data.some((row) => !isCard(row))) {
-    throw new Error("Brand contract cards were not confirmed by the server.");
+}
+
+export async function getBrandContractCard(
+  client: SupabaseClient<Database>, expectedUserId: string, workspaceId: string, dealId: string,
+): Promise<BrandContractCard | null> {
+  if (!uuid.test(workspaceId) || !uuid.test(dealId)) {
+    throw new Error("Invalid Brand contract request.");
   }
-  const contracts = data.slice(0, limit);
-  const last = contracts.at(-1);
-  return {
-    contracts,
-    nextCursor: data.length > limit && last
-      ? { acceptedAt: last.accepted_at, dealId: last.deal_id }
-      : null,
-  };
+  const requestedDealId = dealId.toLowerCase();
+  return withPendingContractAccess(client, expectedUserId, async (pendingClient) => {
+    const { data, error } = await pendingClient.rpc("get_brand_contract_card", {
+      p_workspace_id: workspaceId.toLowerCase(), p_deal_id: requestedDealId,
+    });
+    if (error) throw error;
+    if (!Array.isArray(data) || data.length > 1 || data.some((row) =>
+      !isCard(row) || row.deal_id.toLowerCase() !== requestedDealId)) {
+      throw new Error("Brand contract card was not confirmed by the server.");
+    }
+    return data[0] ?? null;
+  });
 }
 
 export async function saveBrandContractDraftTerms(
   client: SupabaseClient<Database>,
+  expectedUserId: string,
   dealId: string,
   expectedVersion: number,
   requestId: string,
@@ -419,31 +473,48 @@ export async function saveBrandContractDraftTerms(
       || Array.from(additionalTerms).length > 5000) {
     throw new Error("Invalid Brand contract draft.");
   }
-  const pendingClient = client as unknown as SupabaseClient<PendingDatabase>;
-  const { data, error } = await pendingClient.rpc("save_brand_contract_draft_terms", {
-    p_deal_id: dealId.toLowerCase(),
-    p_expected_version: expectedVersion,
-    p_request_id: requestId.toLowerCase(),
-    p_payment_schedule: input.paymentSchedule,
-    p_additional_terms: additionalTerms,
+  const installments = input.paymentInstallments === undefined ? undefined
+    : parseContractInstallments(input.paymentInstallments);
+  if (installments === null || (installments !== undefined &&
+      (input.paymentSchedule === "on_completion" ? installments.length !== 0 : installments.length < 2))) {
+    throw Object.assign(new Error("Invalid Brand contract payment plan."), { code: "22023" });
+  }
+  return withPendingContractAccess(client, expectedUserId, async (pendingClient) => {
+    const args = {
+      p_deal_id: dealId.toLowerCase(),
+      p_expected_version: expectedVersion,
+      p_request_id: requestId.toLowerCase(),
+      p_payment_schedule: input.paymentSchedule,
+      p_additional_terms: additionalTerms,
+    };
+    const { data, error } = installments?.length
+      ? await pendingClient.rpc("save_brand_contract_draft_payment_plan", { ...args, p_payment_installments: installments })
+      : await pendingClient.rpc("save_brand_contract_draft_terms", args);
+    if (error?.code === "PGRST202" && installments?.length) {
+      throw Object.assign(new Error("Installment drafts are unavailable on this backend."), {
+        code: "22023", details: "installment_plan_unavailable",
+      });
+    }
+    if (error) throw error;
+    if (!Array.isArray(data) || data.length !== 1) {
+      throw new Error("Brand contract draft save was not confirmed by the server.");
+    }
+    const candidate: unknown = data[0];
+    if (typeof candidate !== "object" || candidate === null || Array.isArray(candidate)) {
+      throw new Error("Brand contract draft save was not confirmed by the server.");
+    }
+    const row = candidate as ContractSaveRow;
+    if (typeof row.deal_id !== "string"
+        || row.deal_id.toLowerCase() !== dealId.toLowerCase()
+        || !Number.isInteger(row.contract_version)
+        || row.contract_version !== expectedVersion + 1
+        || row.contract_state !== "draft_generated"
+        || row.payment_schedule !== input.paymentSchedule
+        || row.additional_terms !== (additionalTerms || null)
+        || (installments?.length && JSON.stringify(parseContractInstallments(row.payment_installments))
+          !== JSON.stringify(installments))) {
+      throw new Error("Brand contract draft save was not confirmed by the server.");
+    }
+    return row.contract_version;
   });
-  if (error) throw error;
-  if (!Array.isArray(data) || data.length !== 1) {
-    throw new Error("Brand contract draft save was not confirmed by the server.");
-  }
-  const candidate: unknown = data[0];
-  if (typeof candidate !== "object" || candidate === null || Array.isArray(candidate)) {
-    throw new Error("Brand contract draft save was not confirmed by the server.");
-  }
-  const row = candidate as ContractSaveRow;
-  if (typeof row.deal_id !== "string"
-      || row.deal_id.toLowerCase() !== dealId.toLowerCase()
-      || !Number.isInteger(row.contract_version)
-      || row.contract_version !== expectedVersion + 1
-      || row.contract_state !== "draft_generated"
-      || row.payment_schedule !== input.paymentSchedule
-      || row.additional_terms !== (additionalTerms || null)) {
-    throw new Error("Brand contract draft save was not confirmed by the server.");
-  }
-  return row.contract_version;
 }

@@ -1,0 +1,45 @@
+.heading { align-items: flex-start; flex-wrap: wrap; }
+.heading p { margin: 10px 0 0; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+  align-items: start;
+  gap: 16px;
+  padding-top: 24px;
+}
+
+.section {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--desk-line);
+  border-radius: 14px;
+  background: var(--desk-card-surface);
+}
+.sectionTitle { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.sectionTitle h2 { margin: 0; font-size: 1rem; font-weight: 650; }
+.sectionTitle strong { color: var(--desk-accent-ink); font-variant-numeric: tabular-nums; }
+.section p, .source { color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.section p { margin: 14px 0 0; }
+.section dl { margin: 12px 0 0; }
+.section dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid var(--desk-line); }
+.section dl > div:last-child { padding-bottom: 0; }
+.section dt { color: var(--muted); }
+.section dd { margin: 0; font-variant-numeric: tabular-nums; }
+.source { grid-column: 1 / -1; margin: 0; }
+
+.message { margin-top: 24px; }
+.message h1 { font-size: 1.6rem; }
+.heading button, .message button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--desk-line);
+  border-radius: 8px;
+  background: var(--desk-card-surface);
+  color: var(--desk-accent-ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.heading button { align-self: flex-start; }
+.heading button:disabled, .message button:disabled { cursor: wait; opacity: .65; }

@@ -7,6 +7,7 @@ import { useDraftAutosave } from "@/lib/use-draft-autosave";
 import type { BrandDraft, BrandDraftFields } from "@/lib/supabase/onboarding-drafts";
 import { createProfileMediaUploadPlan, type ProfileMediaUploadPlan } from "@/lib/supabase/profile-media";
 import type { OnboardingAppearance } from "./appearance-mode";
+import styles from "./setup-steps.module.css";
 
 const INDUSTRIES = [
   "Beauty & personal care",
@@ -23,11 +24,12 @@ type Props = {
   draft: BrandDraft;
   onUploadLogo: (plan: ProfileMediaUploadPlan, file: File) => Promise<string>;
   onSave: (draft: BrandDraft, fields: BrandDraftFields) => Promise<BrandDraft>;
+  onReload: (draft: BrandDraft) => Promise<BrandDraft | null>;
   onSaved: (draft: BrandDraft) => void;
   onBack: () => void;
 };
 
-export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, onSave, onSaved, onBack }: Props) {
+export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, onSave, onReload, onSaved, onBack }: Props) {
   const [fields, setFields] = useState<BrandDraftFields>({
     current_screen: "BR-ONB-001",
     logo_path: draft.logo_path,
@@ -41,11 +43,12 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
     partnership_goal: draft.partnership_goal,
   });
   const fieldsRef = useRef(fields);
-  const autosave = useDraftAutosave(draft, fields, onSave);
+  const autosave = useDraftAutosave(draft, fields, onSave, onReload);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [logoName, setLogoName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const actionInFlight = useRef(false);
   const pendingLogo = useRef<{ plan: ProfileMediaUploadPlan; file: File } | null>(null);
   const [customYearsSelected, setCustomYearsSelected] = useState(
     draft.years_in_business !== null && draft.years_in_business >= 5,
@@ -67,7 +70,7 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
   }
 
   async function selectLogo(file: File | undefined) {
-    if (!file || busy) return;
+    if (!file || actionInFlight.current) return;
     try {
       pendingLogo.current = { plan: createProfileMediaUploadPlan(draft.profile_id, "brand", file), file };
     } catch (cause) {
@@ -80,7 +83,8 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
 
   async function uploadPendingLogo() {
     const pending = pendingLogo.current;
-    if (!pending || busy) return;
+    if (!pending || actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     setIssues((old) => ({ ...old, logo_path: "" }));
@@ -92,13 +96,14 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Couldn’t upload the logo. Retry with the same file.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (actionInFlight.current) return;
     const current = fieldsRef.current;
     const validation = validateBrandStep(current, "BR-ONB-001");
     if (customYearsSelected && (current.years_in_business === null || current.years_in_business < 5)) {
@@ -108,6 +113,7 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
     setError(null);
     if (validation.length) return;
 
+    actionInFlight.current = true;
     setBusy(true);
     try {
       const next: BrandDraftFields = {
@@ -124,46 +130,63 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
       if (saved.current_screen !== "BR-ONB-002") throw new Error("The saved step could not be confirmed.");
       onSaved(saved);
     } catch {
-      setError("Couldn’t save this step. Your entries are still here. Reload if this draft changed on another device.");
+      setError("Couldn’t save this step. Check for changes on another device, then retry.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function goBack() {
-    if (busy) return;
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
       await autosave.flush();
       onBack();
     } catch {
-      setError("Couldn’t save your latest changes. Retry the draft save before leaving this step.");
+      setError("Couldn’t save changes. Retry before leaving this step.");
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function retryDraftSave() {
-    try { await autosave.flush(); setError(null); }
-    catch { setError("Couldn’t save your latest changes. Your entries are still here."); }
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
+    setBusy(true);
+    try {
+      if (autosave.status === "conflict") {
+        await autosave.applyChangesToLatestDraft();
+        const next = autosave.currentFields();
+        fieldsRef.current = next;
+        setFields(next);
+        const customYears = next.years_in_business !== null && next.years_in_business >= 5;
+        setCustomYearsSelected(customYears);
+        setExactYears(customYears ? String(next.years_in_business) : "5");
+        setCustomIndustrySelected(Boolean(next.industry && !INDUSTRIES.includes(next.industry as typeof INDUSTRIES[number])));
+      } else await autosave.flush();
+      setError(null);
+    }
+    catch { setError("Draft save failed. Retry the save."); }
+    finally { actionInFlight.current = false; setBusy(false); }
   }
 
   const selectedYear = fields.years_in_business;
 
   return (
-    <main className={`brand-business brand-business--${appearance}`} aria-labelledby="brand-business-title">
+    <main className={`brand-business brand-business--${appearance} ${styles.shell}`} data-setup-step="brand-1" aria-labelledby="brand-business-title">
       <div className="brand-business__inner">
         <button className="brand-business__back" type="button" disabled={busy} onClick={() => { void goBack(); }}>← Back</button>
-        <Image className="brand-business__wordmark" src="/cosign-wordmark.png" alt="Cosign" width={500} height={140} priority />
+        <Image className="brand-business__wordmark" src="/cosign-wordmark-aligned.png" alt="Cosign" width={2100} height={540} priority />
         <p className="brand-business__step">Brand setup · 1 of 3</p>
-        <h1 id="brand-business-title">Tell us about your brand</h1>
-        <p className="brand-business__intro">Your details save to your Brand workspace as you enter them.</p>
+        <h1 id="brand-business-title">Business details</h1>
         <form onSubmit={submit} onBlur={() => { void autosave.flush().catch(() => {}); }} noValidate>
           <div className="brand-business__field">
             <label htmlFor="brand-business-name">Brand or company name</label>
-            <input id="brand-business-name" value={brandName} readOnly aria-describedby="brand-business-name-hint" />
-            <p id="brand-business-name-hint" className="brand-business__hint">Saved with your Cosign handle.</p>
+            <input id="brand-business-name" value={brandName} readOnly />
           </div>
           <div className="brand-business__field">
             <span className="brand-business__field-label">Brand logo</span>
@@ -191,7 +214,7 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
                 ? "brand-business-email-error brand-business-email-hint" : "brand-business-email-hint"}
               onChange={(event) => update("work_email", event.target.value)} />
             {issues.work_email && <p id="brand-business-email-error" className="brand-business__field-error">{issues.work_email}</p>}
-            <p id="brand-business-email-hint" className="brand-business__hint">Use an address you can access. Verification email delivery isn’t connected in this build.</p>
+            <p id="brand-business-email-hint" className="brand-business__hint">Required to finish setup.</p>
           </div>
           <div className="brand-business__field">
             <label htmlFor="brand-business-website">Website <span>Optional</span></label>
@@ -250,8 +273,8 @@ export function BrandBusinessStep({ appearance, brandName, draft, onUploadLogo, 
               onChange={(event) => update("about", event.target.value)} />
           </div>
           {error && <p className="brand-business__error" role="alert">{error}</p>}
-          <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Draft saved" : autosave.status === "saving" ? "Saving draft…" : autosave.status === "error" ? "Draft couldn’t save. Your entries are still here." : "Unsaved changes"}</p>
-          {autosave.status === "error" && <button className="brand-business__retry" type="button" disabled={busy} onClick={() => { void retryDraftSave(); }}>Retry draft save</button>}
+          <p className="brand-business__save-status" role="status">{autosave.status === "saved" ? "Draft saved" : autosave.status === "saving" ? "Saving…" : autosave.status === "conflict" ? "Draft changed elsewhere" : autosave.status === "error" ? "Draft save failed." : "Unsaved changes"}</p>
+          {(autosave.status === "error" || autosave.status === "conflict") && <button className="brand-business__retry" type="button" disabled={busy} onClick={() => { void retryDraftSave(); }}>{autosave.status === "conflict" ? "Apply my changes" : "Retry draft save"}</button>}
           <button className="brand-business__continue" type="submit" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>
         </form>
       </div>

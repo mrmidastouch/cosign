@@ -42,6 +42,15 @@ test("accepts a server-derived balance and configured rank path", () => {
   assert.deepEqual(parseCreatorProgression([row]), row);
 });
 
+test("accepts a starting rank when no earned milestones are configured", () => {
+  const row = { ...unconfigured, rank_configured: true, current_rank_key: "starter",
+    current_rank_name: "Starter", current_rank_credits: 0 };
+  assert.deepEqual(parseCreatorProgression([row]), row);
+  assert.equal(parseCreatorProgression([{ ...row, current_rank_credits: 1, credits_balance: 1 }]), null);
+  assert.equal(parseCreatorProgression([{ ...row, next_rank_key: "rising", next_rank_name: "Rising",
+    next_rank_credits: 250, credits_to_next_rank: 250 }]), null);
+});
+
 test("rejects malformed balances and ambiguous RPC results", () => {
   assert.equal(parseCreatorProgression([{ ...unconfigured, credits_balance: -1 }]), null);
   assert.equal(parseCreatorProgression([{ ...unconfigured, credits_balance: Number.MAX_SAFE_INTEGER + 1 }]), null);

@@ -1,0 +1,16 @@
+.review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-block-start: 16px;
+}
+
+.status {
+  margin: 0;
+  font-weight: 650;
+}
+
+.review p[role="alert"] {
+  flex-basis: 100%;
+}

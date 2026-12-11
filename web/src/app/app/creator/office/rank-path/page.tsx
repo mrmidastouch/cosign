@@ -7,6 +7,7 @@ import { loadAppearance } from "@/lib/supabase/appearance";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
+import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -17,8 +18,9 @@ export const metadata: Metadata = {
 export default async function CreatorRankPathPage() {
   if (!creatorRankPathPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
-  const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) await redirectToSignIn();
+  const { data: auth, error: authError } = await getRequestAuthResponse(client);
+  const user = auth.user;
+  if (authError || !user) return redirectToSignIn();
 
   const resume = await loadCreatorOnboardingResume(client).catch(() => null);
   if (!resume || resume.kind !== "creator_ready") notFound();
@@ -26,5 +28,5 @@ export default async function CreatorRankPathPage() {
     loadAppearance(client).catch(() => null),
     loadMyCreatorRankPath(client),
   ]);
-  return <CreatorRankPath snapshot={snapshot} appearance={appearance ?? "system"}/>;
+  return <CreatorRankPath userId={user.id} snapshot={snapshot} appearance={appearance ?? "system"}/>;
 }

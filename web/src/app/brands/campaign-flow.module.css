@@ -1,0 +1,416 @@
+.visual {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 650px);
+  min-width: 0;
+  justify-self: center;
+  padding: 4px 0 10px;
+  isolation: isolate;
+}
+
+.visual::before {
+  position: absolute;
+  z-index: -1;
+  inset: 9% -8% 4%;
+  border-radius: 48% 52% 44% 56%;
+  background:
+    radial-gradient(ellipse at 38% 45%, rgb(166 125 238 / 10%), transparent 48%),
+    radial-gradient(ellipse at 76% 54%, rgb(109 134 205 / 9%), transparent 42%);
+  content: "";
+  filter: blur(24px);
+  pointer-events: none;
+}
+
+.header {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 4px 11px;
+  border-bottom: 1px solid rgb(218 203 255 / 12%);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #e7d9ff;
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .17em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.title::before {
+  width: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #bd99ff, #b8c8ff);
+  content: "";
+}
+
+.headerNote {
+  margin: 0;
+  color: #c1b6ce;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-align: right;
+}
+
+.plot {
+  position: relative;
+  width: 100%;
+  height: 405px;
+  min-width: 0;
+  margin-top: 6px;
+  isolation: isolate;
+}
+
+.desktopRoute,
+.mobileRoute {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mobileRoute { display: none; }
+
+.routeUnderlay,
+.mobileUnderlay {
+  fill: none;
+  stroke: var(--workflow-track);
+  stroke-width: 11px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.routeNodes,
+.mobileNodes { pointer-events: none; }
+
+.stages {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage,
+.selection {
+  position: absolute;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.stage { top: 0; height: 100%; }
+
+.stageCopy,
+.optionCopy {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.stageCopy strong,
+.optionCopy strong {
+  color: #f7f3ff;
+  font-size: 15px;
+  font-weight: 730;
+  letter-spacing: -.035em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.stageCopy > span,
+.optionCopy > span {
+  color: #d2cada;
+  font-size: 12px;
+  font-weight: 520;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.brief {
+  left: 6.8%;
+  width: 170px;
+}
+
+.brief .stageCopy {
+  position: absolute;
+  bottom: calc(50% + 19px);
+  left: 8px;
+  width: 152px;
+}
+
+.selection {
+  inset: 0;
+}
+
+.selectionHeading {
+  position: absolute;
+  top: 50%;
+  left: 21.4%;
+  width: 0;
+  height: 0;
+}
+
+.selectionHeading strong {
+  position: absolute;
+  top: 19px;
+  left: 0;
+  color: #ddd0f4;
+  font-size: 11px;
+  font-weight: 720;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.branchOptions {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  width: min(19%, 150px);
+  min-width: 0;
+  transform: translate(-50%, -50%);
+}
+
+.applications {
+  top: 23.5%;
+  left: 43.2%;
+}
+
+.outreach {
+  top: 76.5%;
+  left: 43.2%;
+}
+
+.optionPoint {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--workflow-creator);
+  border-radius: 50%;
+  background: #20192e;
+  box-shadow: 0 0 0 4px rgb(176 135 246 / 9%);
+}
+
+.outreach .optionPoint {
+  border-color: var(--workflow-brand);
+  border-style: dashed;
+  box-shadow: 0 0 0 4px rgb(141 162 232 / 8%);
+}
+
+.optionCopy {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: max-content;
+  max-width: 154px;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.applications .optionCopy strong { color: var(--workflow-creator-bright); }
+.outreach .optionCopy strong { color: var(--workflow-brand-bright); }
+
+.agreement {
+  left: 77.2%;
+  width: 128px;
+  transform: translateX(-50%);
+}
+
+.agreement .stageCopy {
+  position: absolute;
+  bottom: calc(50% + 19px);
+  left: 50%;
+  width: 126px;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.delivery {
+  left: 95%;
+  width: 120px;
+  transform: translateX(-100%);
+}
+
+.delivery .stageCopy {
+  position: absolute;
+  top: calc(50% + 19px);
+  right: 8px;
+  width: 106px;
+  text-align: right;
+}
+
+@media (max-width: 1040px) {
+  .plot { height: 430px; }
+  .desktopRoute { display: none; }
+  .mobileRoute { display: block; }
+
+  .stages {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 72px 210px 74px 74px;
+    align-items: start;
+  }
+
+  .stages > .brief,
+  .stages > .agreement,
+  .stages > .delivery {
+    position: relative;
+    top: auto;
+    left: auto;
+    display: block;
+    grid-column: 1;
+    width: 100%;
+    height: auto;
+    transform: none;
+    text-align: center;
+  }
+
+  .stages > .brief {
+    display: grid;
+    grid-row: 1;
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: start;
+    gap: 9px;
+    text-align: left;
+  }
+
+  .brief .stageCopy {
+    position: static;
+    width: auto;
+    grid-column: 2;
+    transform: none;
+  }
+
+  .stages > .selection {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
+
+  .selectionHeading {
+    top: 50px;
+    left: 50%;
+  }
+
+  .selectionHeading strong {
+    top: -28px;
+    font-size: 11px;
+  }
+
+  .branchOptions {
+    top: 42px;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    padding-top: 36px;
+  }
+
+  .branchOptions > .option {
+    position: relative;
+    top: auto;
+    left: auto;
+    display: block;
+    align-content: start;
+    align-items: start;
+    justify-items: stretch;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    transform: none;
+  }
+
+  .optionPoint {
+    position: absolute;
+    top: 0;
+    width: 12px;
+    height: 12px;
+  }
+
+  .applications .optionPoint { left: calc(8.333333% - 6px); }
+  .outreach .optionPoint { right: calc(8.333333% - 6px); }
+
+  .optionCopy,
+  .applications .optionCopy,
+  .outreach .optionCopy {
+    position: static;
+    width: auto;
+    max-width: none;
+    padding-top: 4px;
+    text-align: left;
+    transform: none;
+  }
+
+  .applications .optionCopy { padding-left: calc(8.333333% + 14px); }
+  .outreach .optionCopy {
+    padding-right: calc(8.333333% + 14px);
+    text-align: right;
+  }
+  .optionCopy strong { font-size: 14px; }
+  .optionCopy > span { font-size: 12px; }
+
+  .stages > .agreement { grid-row: 3; }
+  .stages > .delivery { grid-row: 4; }
+
+  .agreement .stageCopy,
+  .delivery .stageCopy {
+    position: static;
+    width: auto;
+    max-width: 300px;
+    margin: 12px auto 0;
+    text-align: center;
+    transform: none;
+  }
+
+  .stageCopy strong { font-size: 14px; }
+  .stageCopy > span { font-size: 12px; }
+}
+
+@media (max-width: 480px) {
+  .header { align-items: flex-start; gap: 12px; }
+  .title { flex: none; }
+  .headerNote { max-width: 130px; font-size: 9px; line-height: 1.4; }
+  .plot { margin-top: 9px; }
+  .stageCopy strong,
+  .optionCopy strong { font-size: 13px; }
+  .stageCopy > span,
+  .optionCopy > span { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .briefRoute,
+  .applicationRoute,
+  .outreachRoute,
+  .sharedRoute,
+  .mobileBriefRoute,
+  .mobileApplicationRoute,
+  .mobileOutreachRoute,
+  .mobileSharedRoute { filter: none; }
+}

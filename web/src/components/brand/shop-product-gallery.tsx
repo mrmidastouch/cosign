@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
 import {
   createShopMediaPreviewUrl, createShopMediaUploadPlan,
   uploadAndRegisterShopMedia, type ShopMediaUploadPlan,
@@ -9,8 +10,9 @@ import {
 
 type PendingPhoto = { plan: ShopMediaUploadPlan; file: File; replaceIndex: number | null };
 
-export function ShopProductGallery({ campaignId, paths, onChange }: {
+export function ShopProductGallery({ campaignId, userId, paths, onChange }: {
   campaignId: string;
+  userId: string;
   paths: string[];
   onChange: (paths: string[]) => void;
 }) {
@@ -24,27 +26,34 @@ export function ShopProductGallery({ campaignId, paths, onChange }: {
   const replaceIndex = useRef<number | null>(null);
 
   useEffect(() => {
+    if (paths.length === 0) {
+      setPreviewUrls({});
+      return;
+    }
     let active = true;
     const uniquePaths = [...new Set(paths)];
-    Promise.allSettled(uniquePaths.map(async (path) => [
-      path, await createShopMediaPreviewUrl(client, campaignId, path),
-    ] as const)).then((results) => {
+    runWithOwnerAccess(client, userId, (owner) => Promise.allSettled(uniquePaths.map(async (path) => [
+      path, await createShopMediaPreviewUrl(owner, campaignId, path),
+    ] as const))).then((results) => {
       if (!active) return;
       const next: Record<string, string> = {};
       for (const result of results) {
         if (result.status === "fulfilled") next[result.value[0]] = result.value[1];
       }
       setPreviewUrls(next);
+    }, () => {
+      if (active) setPreviewUrls({});
     });
     return () => { active = false; };
-  }, [client, campaignId, paths]);
+  }, [client, campaignId, paths, userId]);
 
   async function sendPhoto(attempt: PendingPhoto) {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      const path = await uploadAndRegisterShopMedia(client, attempt.plan, attempt.file);
+      const path = await runWithOwnerAccess(client, userId, (owner) =>
+        uploadAndRegisterShopMedia(owner, attempt.plan, attempt.file));
       if (attempt.replaceIndex === null) {
         onChange([...paths, path]);
       } else {

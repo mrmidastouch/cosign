@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import type { OnboardingAppearance } from "./appearance-mode";
+import styles from "./role-choice.module.css";
 
 export type SignupRole = "creator" | "brand";
 
@@ -16,12 +17,12 @@ const choices: { role: SignupRole; title: string; description: string }[] = [
   {
     role: "creator",
     title: "Creator",
-    description: "Find the right work and keep your partnerships in one place.",
+    description: "Find campaigns and manage your deals.",
   },
   {
     role: "brand",
     title: "Brand",
-    description: "Build campaigns and work closely with creators.",
+    description: "Find creators and run campaigns.",
   },
 ];
 
@@ -33,52 +34,79 @@ export function RoleChoice({ appearance, onContinue, busy = false }: Props) {
     if (selected && !busy) onContinue(selected);
   }
 
-  return (
-    <main className={`role-choice role-choice--${appearance}`} aria-labelledby="role-choice-title">
-      <div className="role-choice__inner">
-        <Image
-          src="/cosign-wordmark.png"
-          alt="Cosign"
-          width={2100}
-          height={540}
-          className="role-choice__wordmark"
-          priority
-        />
-        <p className="role-choice__step">Getting started · Choose your path</p>
-        <h1 id="role-choice-title">Are you a creator or a brand?</h1>
-        <p className="role-choice__intro">Choose the space you want to set up first.</p>
+  const appearanceClass = appearance === "dark" ? styles.dark : styles.light;
 
-        <form onSubmit={handleSubmit}>
-          <fieldset className="role-choice__fieldset" disabled={busy}>
-            <legend className="visually-hidden">Choose an account type</legend>
-            <div className="role-choice__options">
-              {choices.map(({ role, title, description }) => (
-                <label
-                  className={`role-choice__option${selected === role ? " role-choice__option--selected" : ""}`}
-                  key={role}
-                >
-                  <input
-                    className="role-choice__radio"
-                    type="radio"
-                    name="signup-role"
-                    value={role}
-                    checked={selected === role}
-                    onChange={() => setSelected(role)}
-                    required
-                  />
-                  <span className="role-choice__indicator" aria-hidden="true" />
-                  <span className="role-choice__option-copy">
-                    <strong>{title}</strong>
-                    <span>{description}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <button className="role-choice__continue" type="submit" disabled={!selected || busy}>
-            {busy ? "Continuing…" : "Continue"}
-          </button>
-        </form>
+  return (
+    <main className={`${styles.shell} ${appearanceClass}`} aria-labelledby="role-choice-title">
+      <div className={styles.frame}>
+        <header className={styles.topbar}>
+          <Image
+            src="/cosign-wordmark-aligned.png"
+            alt="Cosign"
+            width={2100}
+            height={540}
+            className={styles.wordmark}
+            priority
+          />
+        </header>
+
+        <div className={styles.content}>
+          <h1 className={styles.title} id="role-choice-title">Choose your role</h1>
+          <form className={styles.selection} onSubmit={handleSubmit}>
+            <fieldset className={styles.fieldset} disabled={busy}>
+              <legend className={styles.srOnly}>Choose an account type</legend>
+              <div className={styles.options}>
+                {choices.map(({ role, title, description }) => {
+                  const isSelected = selected === role;
+
+                  return (
+                    <label
+                      className={`${styles.option}${isSelected ? ` ${styles.optionSelected}` : ""}`}
+                      key={role}
+                    >
+                      <input
+                        className={styles.radio}
+                        type="radio"
+                        name="signup-role"
+                        value={role}
+                        checked={isSelected}
+                        onChange={() => setSelected(role)}
+                        required
+                      />
+                      <span className={styles.optionTop}>
+                        <Image
+                          src={role === "creator"
+                            ? "/images/onboarding/creator-role.png"
+                            : "/images/onboarding/brand-role.png"}
+                          alt=""
+                          aria-hidden="true"
+                          width={640}
+                          height={585}
+                          className={styles.roleArtwork}
+                        />
+                        <span className={styles.selectionMark} aria-hidden="true" />
+                      </span>
+                      <span className={styles.optionCopy}>
+                        <strong>{title}</strong>
+                        <span>{description}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <button className={styles.continue} type="submit" disabled={!selected || busy}>
+              <span>
+                {busy
+                  ? "Continuing…"
+                  : selected
+                    ? `Continue as ${selected === "creator" ? "Creator" : "Brand"}`
+                    : "Continue"}
+              </span>
+              <span className={styles.buttonArrow} aria-hidden="true">→</span>
+            </button>
+          </form>
+        </div>
       </div>
     </main>
   );

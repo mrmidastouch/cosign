@@ -29,6 +29,9 @@ export type CampaignDraftForm = {
   requiredPlatform: string;
   usageTerms: string;
   revisionRounds: string;
+  creatorAccountSetup: string;
+  followerMinimum: string;
+  accountAgeMinimum: string;
   creativeScope: string;
   plannedAdBudget: string;
   adBudgetCurrencyCode: string;
@@ -68,6 +71,7 @@ export function formFromSnapshot(snapshot: CampaignSnapshot): CampaignDraftForm 
     })),
     productName: "", shopProductUrl: "", productVideoUrl: "", productImagePaths: [],
     postingModel: "", requiredPlatform: "", usageTerms: "", revisionRounds: "",
+    creatorAccountSetup: "", followerMinimum: "", accountAgeMinimum: "",
     creativeScope: "", plannedAdBudget: "", adBudgetCurrencyCode: "USD",
   };
   switch (snapshot.kind) {
@@ -82,6 +86,9 @@ export function formFromSnapshot(snapshot: CampaignSnapshot): CampaignDraftForm 
       form.requiredPlatform = snapshot.details?.required_platform ?? "";
       form.usageTerms = snapshot.details?.usage_terms ?? "";
       form.revisionRounds = snapshot.details?.revision_rounds?.toString() ?? "";
+      form.creatorAccountSetup = snapshot.details?.creator_account_setup ?? "";
+      form.followerMinimum = snapshot.details?.follower_minimum?.toString() ?? "";
+      form.accountAgeMinimum = snapshot.details?.account_age_minimum ?? "";
       break;
     case "meta_ads":
       form.creativeScope = snapshot.details?.creative_scope ?? "";
@@ -108,6 +115,52 @@ function moneyMinor(value: string, label: string, currency: string): number | nu
   const minor = Number(whole) * 10 ** digits + Number(fraction.padEnd(digits, "0") || "0");
   if (!Number.isSafeInteger(minor)) throw new Error(`${label} is too large.`);
   return minor;
+}
+
+export function metaAdsBudgetCurrencyIssue(currencyCode: string): string | null {
+  const currency = currencyCode.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency) || typeof Intl.supportedValuesOf !== "function" ||
+      !Intl.supportedValuesOf("currency").includes(currency)) {
+    return "Enter a supported ISO ad budget currency, such as USD.";
+  }
+  return null;
+}
+
+export function metaAdsBudgetAmountIssue(amount: string, currencyCode: string): string | null {
+  if (metaAdsBudgetCurrencyIssue(currencyCode)) return null;
+  try {
+    moneyMinor(amount, "Planned ad budget", currencyCode.trim().toUpperCase());
+    return null;
+  } catch (cause) {
+    return cause instanceof Error ? cause.message : "Check the planned Meta ad budget.";
+  }
+}
+
+const ugcAccountSetups = new Set(["new_account", "existing_account"]);
+const ugcAccountAges = new Set(["none", "3_months", "6_months", "1_year"]);
+
+export function ugcCreatorRequirementIssue(
+  form: Pick<CampaignDraftForm, "creatorAccountSetup" | "followerMinimum" | "accountAgeMinimum">,
+  requireComplete = false,
+): string | null {
+  const setup = form.creatorAccountSetup.trim();
+  const age = form.accountAgeMinimum.trim();
+  const followers = form.followerMinimum.trim();
+  if (setup && !ugcAccountSetups.has(setup)) return "Choose a valid Creator account type.";
+  if (requireComplete && !setup) return "Choose whether the Creator should use a new or existing account.";
+  if (setup === "new_account" && age) {
+    return "Account age requirements only apply to existing accounts.";
+  }
+  if (setup === "existing_account" && age && !ugcAccountAges.has(age)) {
+    return "Choose a valid minimum age for the existing account.";
+  }
+  if (requireComplete && setup === "existing_account" && !ugcAccountAges.has(age)) {
+    return "Choose an account age requirement, or select no minimum.";
+  }
+  if (followers && (!/^\d+$/.test(followers) || Number(followers) > 100_000_000)) {
+    return "Follower minimum must be a whole number from 0 to 100,000,000.";
+  }
+  return null;
 }
 
 function optionalHttp(value: string, label: string): void {
@@ -182,6 +235,8 @@ export function saveInputFromForm(
         shopProductUrl: form.shopProductUrl, productVideoUrl: form.productVideoUrl,
         productImagePaths: [...form.productImagePaths] };
     case "ugc": {
+      const requirementIssue = ugcCreatorRequirementIssue(form);
+      if (requirementIssue) throw new Error(requirementIssue);
       const knownPlatforms: SocialPlatform[] = ["tiktok", "tiktok_shop", "instagram", "facebook", "youtube"];
       const required = form.requiredPlatform.trim().toLowerCase()
         .replace(/^tiktok shop$/, "tiktok_shop");
@@ -195,7 +250,11 @@ export function saveInputFromForm(
       }
       return { ...base, kind: form.kind, postingModel: form.postingModel,
         requiredPlatform: form.requiredPlatform, usageTerms: form.usageTerms,
-        revisionRounds: revisionRounds ? Number(revisionRounds) : null };
+        revisionRounds: revisionRounds ? Number(revisionRounds) : null,
+        creatorAccountSetup: form.creatorAccountSetup.trim() || null,
+        followerMinimum: form.followerMinimum.trim() ? Number(form.followerMinimum.trim()) : null,
+        accountAgeMinimum: form.creatorAccountSetup.trim() === "existing_account"
+          ? form.accountAgeMinimum.trim() || null : null };
     }
     case "meta_ads": {
       if (form.requiredTwoAccountPlatforms.some((platform) =>
@@ -203,9 +262,10 @@ export function saveInputFromForm(
         throw new Error("Meta Ads briefs can require two Instagram or Facebook accounts.");
       }
       const adCurrency = form.adBudgetCurrencyCode.trim().toUpperCase();
-      if (!/^[A-Z]{3}$/.test(adCurrency)) {
-        throw new Error("Ad budget currency needs a three-letter code.");
-      }
+      const currencyIssue = metaAdsBudgetCurrencyIssue(adCurrency);
+      if (currencyIssue) throw new Error(currencyIssue);
+      const amountIssue = metaAdsBudgetAmountIssue(form.plannedAdBudget, adCurrency);
+      if (amountIssue) throw new Error(amountIssue);
       return { ...base, kind: form.kind, creativeScope: form.creativeScope,
         plannedAdBudgetMinor: moneyMinor(form.plannedAdBudget, "Planned ad budget", adCurrency),
         adBudgetCurrencyCode: adCurrency, usageTerms: form.usageTerms };

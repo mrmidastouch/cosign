@@ -1,0 +1,410 @@
+.scope {
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 86% 2%, rgb(194 177 241 / 18%), transparent 38rem),
+    #f7f6fb;
+}
+
+.scope[data-appearance="dark"] {
+  background:
+    radial-gradient(ellipse at 86% 2%, rgb(123 92 205 / 20%), transparent 40rem),
+    #0e0d12;
+}
+
+@media (prefers-color-scheme: dark) {
+  .scope[data-appearance="system"] {
+    background:
+      radial-gradient(ellipse at 86% 2%, rgb(123 92 205 / 20%), transparent 40rem),
+      #0e0d12;
+  }
+}
+
+.scope :global(.deal-chat) {
+  width: 100%;
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 86% 2%, color-mix(in srgb, var(--chat-accent) 10%, transparent), transparent 40rem),
+    var(--chat-canvas);
+}
+
+.scope :global(.deal-chat__header) {
+  position: sticky;
+  z-index: 8;
+  top: 0;
+  min-height: 76px;
+  padding: max(12px, env(safe-area-inset-top)) max(18px, calc((100vw - 248px - 1080px) / 2));
+  border-bottom-color: color-mix(in srgb, var(--chat-border) 80%, transparent);
+  background: color-mix(in srgb, var(--chat-surface) 88%, transparent);
+  box-shadow: 0 8px 26px rgb(42 30 67 / 6%);
+  backdrop-filter: blur(22px) saturate(142%);
+  -webkit-backdrop-filter: blur(22px) saturate(142%);
+}
+
+.scope :global(.deal-chat__header a) {
+  border-radius: 14px;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.scope :global(.deal-chat__header a:hover) {
+  background: var(--chat-subtle);
+  transform: translateX(-2px);
+}
+
+.scope :global(.deal-chat__header strong) { font-size: 15px; letter-spacing: -0.015em; }
+.scope :global(.deal-chat__header span) { font-size: 11px; }
+
+.scope :global(.brand-room__main) {
+  width: min(100%, 1080px);
+  padding: 23px clamp(18px, 3vw, 36px) 40px;
+}
+
+.scope :global([data-campaign-room]) :global(.brand-room__main) {
+  width: 100%;
+  max-width: none;
+  flex: 1;
+  margin: 0;
+  padding: 15px 17px 18px;
+}
+
+.scope :global([data-campaign-room]) :global(.brand-room__tabs) {
+  gap: 4px;
+  padding: 4px;
+}
+
+.scope :global([data-campaign-room]) :global(.brand-room__tabs button) {
+  min-height: 44px;
+  font-size: 13px;
+}
+
+.scope :global([data-campaign-room]) :global(.deal-chat__bottom) {
+  position: static;
+  margin-top: auto;
+  padding: 11px 15px 13px;
+  border-top: 1px solid var(--chat-border);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.scope :global([data-campaign-room]) :global(.deal-chat__bottom form) {
+  width: 100%;
+  margin: 0;
+}
+
+.scope :global(.brand-room__tabs) {
+  gap: 7px;
+  padding: 5px;
+  border-color: var(--chat-border);
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--chat-subtle) 80%, var(--chat-surface));
+}
+
+.scope :global(.brand-room__tabs button) {
+  min-height: 46px;
+  border-radius: 12px;
+  color: var(--chat-muted);
+  font-size: 12px;
+  font-weight: 740;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.scope :global(.brand-room__tabs button:hover) {
+  background: color-mix(in srgb, var(--chat-accent) 8%, var(--chat-surface));
+  color: var(--chat-accent);
+}
+
+.scope :global(.brand-room__tabs button.is-selected) {
+  border-color: color-mix(in srgb, var(--chat-accent) 30%, var(--chat-border));
+  background: var(--chat-surface);
+  color: var(--chat-accent);
+  box-shadow: 0 3px 12px rgb(42 30 67 / 7%);
+}
+
+.scope :global(.brand-room__brief) {
+  margin-top: 15px;
+  padding: clamp(20px, 2.5vw, 28px);
+  border: 1px solid var(--chat-border);
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--chat-accent) 11%, transparent), transparent 34rem),
+    var(--chat-surface);
+  box-shadow: 0 14px 36px rgb(42 30 67 / 6%);
+}
+
+.scope :global(.brand-room__brief h1) {
+  max-width: 880px;
+  margin: 0 0 12px;
+  color: var(--chat-ink);
+  font-size: clamp(28px, 3.3vw, 36px);
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.scope :global(.brand-room__brief > p:not(.brand-room__hint)) {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  margin: 0 0 14px;
+  padding: 7px 10px;
+  border: 1px solid var(--chat-border);
+  border-radius: 999px;
+  background: var(--chat-subtle);
+  color: var(--chat-copy);
+  font-size: 12px;
+}
+
+.scope :global(.brand-room__brief > div) {
+  margin-top: 14px;
+  padding: 13px 0 0;
+  border-top: 1px solid var(--chat-border);
+}
+
+.scope :global(.brand-room__brief h2) {
+  margin: 0 0 7px;
+  color: var(--chat-ink);
+  font-size: 14px;
+  font-weight: 760;
+  letter-spacing: -0.015em;
+}
+
+.scope :global(.brand-room__brief > div p) {
+  margin: 0;
+  color: var(--chat-copy);
+  font-size: 14px;
+  line-height: 1.58;
+}
+
+.scope :global(.brand-room__brief .brand-room__hint) {
+  margin: 24px 0 0;
+  padding: 14px 15px;
+  border: 1px solid color-mix(in srgb, var(--chat-accent) 25%, var(--chat-border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--chat-accent) 8%, var(--chat-surface));
+  color: var(--chat-copy);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.scope :global(.brand-room__hint a) {
+  min-height: 44px;
+  border-radius: 8px;
+  color: var(--chat-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.scope :global(.brand-room__channel-note) {
+  margin: 18px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--chat-border);
+  border-radius: 14px;
+  background: var(--chat-surface);
+  color: var(--chat-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.scope :global(.deal-chat__status) {
+  max-width: 680px;
+  margin: 34px auto;
+  padding: 25px 21px;
+  border: 1px solid var(--chat-border);
+  border-radius: 19px;
+  background: var(--chat-surface);
+  box-shadow: 0 11px 30px rgb(42 30 67 / 5%);
+  color: var(--chat-muted);
+  line-height: 1.6;
+}
+
+.scope :global(.deal-chat__status p) { margin: 0 0 12px; }
+
+.scope :global(.deal-chat__status button),
+.scope :global(.deal-chat__older) {
+  min-height: 46px;
+  border-color: var(--chat-control-border);
+  border-radius: 14px;
+  background: var(--chat-surface);
+  color: var(--chat-accent);
+  font-weight: 740;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+.scope :global(.deal-chat__status button:hover),
+.scope :global(.deal-chat__older:hover:not(:disabled)) {
+  border-color: var(--chat-accent);
+  background: var(--chat-subtle);
+  transform: translateY(-1px);
+}
+
+.scope :global(.deal-chat__messages) { gap: 20px; }
+.scope :global(.deal-chat__message) { max-width: min(82%, 670px); }
+
+.scope :global(.deal-chat__message > span),
+.scope :global(.deal-chat__message time) {
+  margin-inline: 10px;
+  color: var(--chat-muted);
+  font-size: 10px;
+}
+
+.scope :global(.deal-chat__message.is-mine > span),
+.scope :global(.deal-chat__message.is-mine time) { text-align: right; }
+
+.scope :global(.deal-chat__message p) {
+  padding: 14px 17px;
+  border: 1px solid var(--chat-border);
+  border-radius: 19px 19px 19px 6px;
+  background: var(--chat-surface);
+  box-shadow: 0 7px 20px rgb(42 30 67 / 5%);
+  color: var(--chat-copy);
+  font-size: 14px;
+  line-height: 1.62;
+}
+
+.scope :global(.deal-chat__message.is-mine p) {
+  border-color: color-mix(in srgb, var(--chat-action) 65%, transparent);
+  border-radius: 19px 19px 6px 19px;
+  background: var(--chat-action);
+  color: #fff;
+}
+
+.scope :global(.deal-chat__bottom) {
+  z-index: 7;
+  padding: 13px max(18px, calc((100vw - 248px - 1080px) / 2)) max(13px, env(safe-area-inset-bottom));
+  border-top-color: var(--chat-border);
+  background: color-mix(in srgb, var(--chat-surface) 94%, transparent);
+  box-shadow: 0 -12px 32px rgb(42 30 67 / 6%);
+  backdrop-filter: blur(20px) saturate(138%);
+  -webkit-backdrop-filter: blur(20px) saturate(138%);
+}
+
+.scope :global(.deal-chat__bottom form) { width: min(100%, 1080px); margin-inline: auto; gap: 10px; }
+.scope :global(.deal-chat__bottom textarea) { min-height: 52px; border-color: var(--chat-control-border); border-radius: 17px; background: var(--chat-subtle); line-height: 1.45; }
+.scope :global(.deal-chat__bottom textarea::placeholder) { color: var(--chat-muted); opacity: 1; }
+
+.scope :global(.deal-chat__bottom button),
+.scope :global(.brand-room__retry button) {
+  min-width: 92px;
+  min-height: 48px;
+  border-radius: 14px;
+  background: var(--chat-action);
+  font-weight: 760;
+  transition: filter 150ms ease, transform 150ms ease;
+}
+
+.scope :global(.deal-chat__bottom button:hover:not(:disabled)),
+.scope :global(.brand-room__retry button:hover:not(:disabled)) { filter: brightness(1.06); transform: translateY(-1px); }
+.scope :global(.deal-chat__bottom button:disabled),
+.scope :global(.brand-room__retry button:disabled) { background: var(--chat-disabled-bg); color: var(--chat-muted); }
+
+.scope :global(.deal-chat__notice) {
+  width: min(100%, 1080px);
+  margin: 0 auto 10px;
+  padding: 10px 13px;
+  border: 1px solid color-mix(in srgb, var(--chat-alert) 35%, var(--chat-border));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--chat-alert) 9%, var(--chat-surface));
+  color: var(--chat-alert);
+}
+
+.scope :global(.deal-chat__read-only) {
+  width: min(100%, 1080px);
+  margin: 0 auto;
+  padding: 12px 14px;
+  border: 1px solid var(--chat-border);
+  border-radius: 13px;
+  background: var(--chat-subtle);
+  color: var(--chat-muted);
+}
+
+.scope .readOnlyChannel { display: flex; flex-direction: column; }
+
+.channelPermission {
+  width: min(100%, 700px);
+  margin: auto auto 20px;
+  padding: 13px 15px;
+  border: 1px solid var(--chat-border);
+  border-radius: 13px;
+  background: var(--chat-subtle);
+  color: var(--chat-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.scope :global(a:focus-visible),
+.scope :global(button:focus-visible),
+.scope :global(textarea:focus-visible) {
+  outline: 3px solid var(--chat-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 620px) {
+  .scope :global([data-campaign-room]) :global(.brand-room__main) { padding: 13px 12px 16px; }
+  .scope :global([data-campaign-room]) :global(.deal-chat__bottom) { padding-inline: 12px; }
+  .scope :global(.deal-chat__header) { min-height: 66px; padding-inline: 14px; }
+  .scope :global(.brand-room__main) { padding: 16px 12px 28px; }
+  .scope :global(.brand-room__tabs) { gap: 3px; padding: 4px; }
+  .scope :global(.brand-room__tabs button) { padding-inline: 5px; font-size: 11px; }
+  .scope :global([data-campaign-room]) :global(.brand-room__tabs button) { font-size: 11px; line-height: 1.2; white-space: nowrap; }
+  .scope :global(.brand-room__brief) { margin-top: 13px; padding: 19px 16px; border-radius: 19px; }
+  .scope :global(.deal-chat__message) { max-width: 91%; }
+  .scope :global(.deal-chat__bottom) { padding-inline: 12px; }
+  .scope :global(.deal-chat__bottom) { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .scope :global(.deal-chat__bottom form) { align-items: stretch; flex-direction: column; }
+  .scope :global(.deal-chat__bottom button) { align-self: flex-end; }
+  .scope :global([data-campaign-room]) :global(.deal-chat__bottom form) { align-items: end; flex-direction: row; }
+  .scope :global([data-campaign-room]) :global(.deal-chat__bottom form > button) { width: auto; min-width: 80px; }
+  .scope :global([data-campaign-room]) :global(.deal-chat__bottom textarea) { font-size: 16px; }
+}
+
+@media (max-width: 350px) {
+  .scope :global([data-campaign-room]) :global(.brand-room__tabs) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr); }
+  .scope :global([data-campaign-room]) :global(.brand-room__tabs button) { padding-inline: 2px; font-size: 10px; }
+  .scope :global([data-campaign-room]) :global(.deal-chat__bottom form) { align-items: stretch; flex-direction: column; }
+  .scope :global([data-campaign-room]) :global(.deal-chat__bottom form > button) { align-self: flex-end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scope :global(.deal-chat__header a),
+  .scope :global(.brand-room__tabs button),
+  .scope :global(.deal-chat__status button),
+  .scope :global(.deal-chat__older),
+  .scope :global(.deal-chat__bottom button),
+  .scope :global(.brand-room__retry button) { transition: none; }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .scope :global(.deal-chat__header),
+  .scope :global(.deal-chat__bottom) { background: var(--chat-surface); }
+}
+
+/* Use the Creator workspace theme in the room, including system dark mode. */
+.scope[data-appearance] { background: var(--surface); }
+.scope :global([data-campaign-room]) {
+  --chat-canvas: var(--surface);
+  --chat-surface: var(--desk-card-surface);
+  --chat-subtle: var(--desk-subtle-surface);
+  --chat-ink: var(--ink);
+  --chat-muted: var(--muted);
+  --chat-copy: var(--ink);
+  --chat-border: var(--desk-line);
+  --chat-control-border: color-mix(in srgb, var(--muted) 60%, var(--desk-line));
+  --chat-accent: var(--desk-accent-ink);
+  --chat-action: #285c3e;
+  --chat-alert: #9d3041;
+  --chat-disabled-bg: var(--desk-subtle-surface);
+  background: var(--chat-canvas);
+}
+.scope[data-appearance="dark"] :global([data-campaign-room]) { --chat-alert: #ffb5c4; }
+@media (prefers-color-scheme: dark) {
+  .scope[data-appearance="system"] :global([data-campaign-room]) { --chat-alert: #ffb5c4; }
+}
+.scope :global([data-campaign-room]) :global(.deal-chat__header) {
+  background: var(--chat-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
