@@ -400,8 +400,8 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     olderLockRef.current = { roomKey, channel, token };
     setLoadingMore(true);
     try {
-      const page = await runWithOwnerAccess(client, userId,
-        (ownerClient) => listCampaignRoomPage(ownerClient, context.campaignId, channel, { before: cursor }));
+      const page = await withBoardReadTimeout(runWithOwnerAccess(client, userId,
+        (ownerClient) => listCampaignRoomPage(ownerClient, context.campaignId, channel, { before: cursor })));
       if (olderLockRef.current?.token !== token || !canApply(ownerRead)
           || currentRoomKey.current !== roomKey || currentTab.current !== channel) return;
       const merged = mergeDealMessageHistory(messagesRef.current, page.messages);

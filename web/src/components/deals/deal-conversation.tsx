@@ -505,8 +505,8 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
     setLoadingMore(true);
     setOlderLoadError(false);
     try {
-      const page = await runWithOwnerAccess(client, expectedOwnerId,
-        (ownerClient) => listDealMessagePage(ownerClient, dealId, { before: cursor }));
+      const page = await withBoardReadTimeout(runWithOwnerAccess(client, expectedOwnerId,
+        (ownerClient) => listDealMessagePage(ownerClient, dealId, { before: cursor })));
       if (olderLockRef.current?.token !== token || currentRouteKey.current !== requestedRouteKey
           || !ownerFence.current.isCurrent(ownerRead, expectedOwnerId)) return;
       const mergedMessages = mergeDealMessageHistory(messagesRef.current, page.messages);
