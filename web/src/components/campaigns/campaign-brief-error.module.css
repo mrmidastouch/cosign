@@ -10,10 +10,10 @@
 .actions a { background: transparent; color: #eee7f8; }
 .actions :is(button, a):focus-visible, .header a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-.page { background: #151b19; color: #f8faf5; }
-.main p { color: #c1cec5; }
-.actions button { border-color: #cbf36d; background: #cbf36d; color: #172018; }
-.actions a { border-color: #50655a; color: #e1eae2; }
+.page { background: #13111a; color: #f7f5fb; }
+.main p { color: #b9b3c9; }
+.actions button { border-color: #cbb8ff; background: #cbb8ff; color: #13111a; }
+.actions a { border-color: rgba(215, 200, 255, 0.34); color: #f7f5fb; }
 @media (max-width: 420px) {
   .actions { flex-direction: column; align-items: stretch; }
   .actions button, .actions a { width: 100%; text-align: center; }

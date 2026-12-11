@@ -23,16 +23,16 @@
   --cosign-radius-pill: 999px;
   --cosign-shadow-soft: 0 12px 36px rgb(53 36 83 / 7%);
   --cosign-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --cosign-public-canvas: #151b19;
-  --cosign-public-surface: #202a26;
-  --cosign-public-surface-soft: #26312c;
-  --cosign-public-ink: #f8faf5;
-  --cosign-public-muted: #c1cec5;
-  --cosign-public-soft: #a5b4aa;
-  --cosign-public-accent: #cbf36d;
-  --cosign-public-accent-strong: #e0ff9b;
-  --cosign-public-border: rgba(224, 240, 227, 0.19);
-  --cosign-public-border-strong: rgba(224, 240, 227, 0.38);
+  --cosign-public-canvas: #13111a;
+  --cosign-public-surface: #191624;
+  --cosign-public-surface-soft: #221e30;
+  --cosign-public-ink: #f7f5fb;
+  --cosign-public-muted: #b9b3c9;
+  --cosign-public-soft: #9f97b4;
+  --cosign-public-accent: #cbb8ff;
+  --cosign-public-accent-strong: #d7c8ff;
+  --cosign-public-border: rgba(215, 200, 255, 0.16);
+  --cosign-public-border-strong: rgba(215, 200, 255, 0.34);
   --cosign-public-rail-width: 1264px;
   --cosign-public-rail-gutter: 28px;
   --cosign-public-background: var(--cosign-public-canvas);
@@ -99,9 +99,9 @@ body:has(.site-header--public):not(:has(.account-access-shell)) {
   --muted: var(--cosign-public-muted);
   --surface: var(--cosign-public-canvas);
   --surface-soft: var(--cosign-public-surface-soft);
-  --lavender: #28352f;
+  --lavender: #272138;
   --lilac: var(--cosign-public-accent);
-  --lilac-ink: #dcf5ba;
+  --lilac-ink: #d7c8ff;
   --border: var(--cosign-public-border);
   background: var(--cosign-public-background);
 }
@@ -111,7 +111,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .primary-link {
   border: 1px solid var(--cosign-public-accent);
   background: var(--cosign-public-accent);
   box-shadow: none;
-  color: #21182f;
+  color: #13111a;
   transition: background-color 160ms ease, border-color 160ms ease;
 }
 
@@ -120,7 +120,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .primary-link:fo
   border-color: var(--cosign-public-accent-strong);
   background: var(--cosign-public-accent-strong);
   box-shadow: none;
-  color: #21182f;
+  color: #13111a;
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public {
@@ -211,7 +211,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
   border-color: var(--cosign-public-accent);
   border-radius: 5px;
   background: var(--cosign-public-accent);
-  color: #172018;
+  color: #13111a;
   box-shadow: none;
 }
 
@@ -219,7 +219,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth--primary:focus-visible {
   border-color: var(--cosign-public-accent-strong);
   background: var(--cosign-public-accent-strong);
-  color: #172018;
+  color: #13111a;
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-footer--public {
@@ -255,7 +255,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-footer--pu
 body:has(.site-header--public):not(:has(.account-access-shell)) .skip-link:focus {
   border-radius: 8px;
   background: var(--cosign-public-accent);
-  color: #172018;
+  color: #13111a;
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__hero {
@@ -4264,7 +4264,7 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
   }
   .site-mobile-menu a:hover { background: rgb(255 255 255 / 8%); }
   .site-mobile-menu .site-nav__auth { margin-top: 4px; border: 1px solid var(--cosign-public-border-strong); }
-  .site-mobile-menu .site-nav__auth--primary { background: var(--cosign-public-accent); color: #172018; }
+  .site-mobile-menu .site-nav__auth--primary { background: var(--cosign-public-accent); color: #13111a; }
 }
 
 /* At high zoom or in a short landscape viewport, fixed chrome can cover the page. */

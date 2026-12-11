@@ -136,12 +136,12 @@
   .step p { max-width: 100%; }
 }
 
-.workflow { background: #f2f5ef; color: #202b23; }
-.heading h2 { color: #202b23; }
-.headingAccent { color: #496c3e; }
-.heading p { color: #526158; }
-.visual { border-radius: 3px; }
-.iconTile { border-radius: 3px; background: #e0eadc; }
-.step + .step { border-left-color: #ccd8cd; }
-.step h3 { color: #202b23; }
-.step p { color: #526158; }
+.workflow { background: #f8f6fc; color: #171422; }
+.heading h2 { color: #171422; }
+.headingAccent { color: #4f3cc9; }
+.heading p { color: #5a546b; }
+.visual { border-radius: 6px; }
+.iconTile { border-radius: 6px; background: #efeaf9; }
+.step + .step { border-left-color: #e6e0f2; }
+.step h3 { color: #171422; }
+.step p { color: #5a546b; }

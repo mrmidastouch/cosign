@@ -93,7 +93,7 @@
   border-radius: 7px;
   background: var(--cosign-public-accent);
   box-shadow: none;
-  color: #21182f;
+  color: #13111a;
   font-size: 13px;
   font-weight: 730;
   transition: background-color 160ms ease, transform 160ms ease;
@@ -101,7 +101,7 @@
 
 .site :global(.hero-actions .primary-link)::after { margin-left: 9px; content: "↗"; font-size: 15px; }
 .site :global(.hero-actions .primary-link:hover),
-.site :global(.hero-actions .primary-link:focus-visible) { background: var(--cosign-public-accent-strong); color: #21182f; transform: none; }
+.site :global(.hero-actions .primary-link:focus-visible) { background: var(--cosign-public-accent-strong); color: #13111a; transform: none; }
 
 .site :global(.text-link) {
   display: inline-flex;
@@ -184,8 +184,8 @@
 .contentBand {
   width: 100%;
   padding: clamp(64px, 7vw, 88px) 0 84px;
-  background: #f6f4f9;
-  color: #211c29;
+  background: #f8f6fc;
+  color: #171422;
 }
 
 .contentRail {
@@ -310,9 +310,9 @@
 .nextStep h2 { margin: 13px 0 10px; color: var(--page-ink); font-size: clamp(30px, 3.2vw, 42px); font-weight: 600; letter-spacing: -.02em; line-height: 1.12; text-wrap: balance; }
 .nextStep > div:first-child > p:last-child { max-width: 540px; margin: 0; color: var(--page-muted); font-size: 15px; line-height: 1.6; }
 .nextStepActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.nextStepActions :global(.primary-link) { display: inline-flex; min-height: 48px; align-items: center; padding: 0 17px; border: 1px solid var(--cosign-public-accent); border-radius: 7px; background: var(--cosign-public-accent); box-shadow: none; color: #fffdf9; font-size: 13px; font-weight: 730; text-decoration: none; }
+.nextStepActions :global(.primary-link) { display: inline-flex; min-height: 48px; align-items: center; padding: 0 17px; border: 1px solid var(--cosign-public-accent); border-radius: 7px; background: var(--cosign-public-accent); box-shadow: none; color: #13111a; font-size: 13px; font-weight: 730; text-decoration: none; }
 .nextStepActions :global(.primary-link)::after { margin-left: 9px; content: "↗"; font-size: 15px; }
-.nextStepActions :global(.primary-link:hover), .nextStepActions :global(.primary-link:focus-visible) { background: var(--cosign-public-accent-strong); color: #fffdf9; }
+.nextStepActions :global(.primary-link:hover), .nextStepActions :global(.primary-link:focus-visible) { background: var(--cosign-public-accent-strong); color: #13111a; }
 .brandNextStep, .creatorNextStep { border-top: 1px solid var(--page-border); }
 
 @media (max-width: 900px) {
@@ -391,25 +391,27 @@
 
 }
 
-/* Creator and Brand pages share navigation, but use their own editorial
-   proportions and accent colors instead of repeating the same hero. */
+/* Creator and Brand pages share navigation and the unified editorial palette,
+   while using distinct proportions for their product previews. */
 .creatorPage {
-  --cosign-public-canvas: #18241c;
-  --cosign-public-background: #18241c;
-  --cosign-public-accent: #cbf36d;
-  --cosign-public-accent-strong: #e0ff9b;
-  --page-accent: #cbf36d;
+  --cosign-public-canvas: #13111a;
+  --cosign-public-background: #13111a;
+  --cosign-public-surface: #191624;
+  --cosign-public-surface-soft: #221e30;
+  --cosign-public-accent: #cbb8ff;
+  --cosign-public-accent-strong: #d7c8ff;
+  --page-accent: #cbb8ff;
 }
 .brandPage {
-  --cosign-public-canvas: #182531;
-  --cosign-public-background: #182531;
-  --cosign-public-surface: #253845;
-  --cosign-public-surface-soft: #253845;
-  --cosign-public-accent: #acd9ed;
-  --cosign-public-accent-strong: #d1effb;
-  --cosign-public-border: rgb(218 235 244 / 20%);
-  --cosign-public-border-strong: rgb(218 235 244 / 38%);
-  --page-accent: #acd9ed;
+  --cosign-public-canvas: #13111a;
+  --cosign-public-background: #13111a;
+  --cosign-public-surface: #191624;
+  --cosign-public-surface-soft: #221e30;
+  --cosign-public-accent: #cbb8ff;
+  --cosign-public-accent-strong: #d7c8ff;
+  --cosign-public-border: rgba(215, 200, 255, 0.16);
+  --cosign-public-border-strong: rgba(215, 200, 255, 0.34);
+  --page-accent: #cbb8ff;
 }
 .creatorPage .intro {
   min-height: 480px;
@@ -426,8 +428,8 @@
 .creatorPage :global(.hero-lede), .brandPage :global(.hero-lede) { font-size: 17px; line-height: 1.6; }
 .creatorPage .previewSlot {
   padding: 28px;
-  border: 1px solid #526b59;
-  background: #243a2a;
+  border: 1px solid var(--cosign-public-border);
+  background: var(--cosign-public-surface);
 }
 .brandPage .intro {
   min-height: 490px;
@@ -439,8 +441,8 @@
   grid-column: 1 / span 5;
   grid-row: 1;
   padding: 28px;
-  border: 1px solid #506778;
-  background: #233a49;
+  border: 1px solid var(--cosign-public-border);
+  background: var(--cosign-public-surface);
 }
 .brandPage :global(.page-hero h1) {
   max-width: 10ch;
@@ -455,22 +457,26 @@
   border-color: var(--cosign-public-accent);
   border-radius: 5px;
   background: var(--cosign-public-accent);
-  color: #18221c;
+  color: #13111a;
   font-size: 14px;
 }
 .site :global(.hero-actions .primary-link)::after { content: none; }
 .site :global(.hero-actions .primary-link:hover),
-.site :global(.hero-actions .primary-link:focus-visible) { background: var(--cosign-public-accent-strong); color: #18221c; }
-.creatorPage .contentBand { background: #f3f6ef; color: #202b23; }
-.brandPage .contentBand { background: #edf3f6; color: #202d36; }
-.workflowHeading h2 { color: #243029; font-size: clamp(34px, 4vw, 52px); letter-spacing: -.045em; }
-.brandPage .workflowHeading h2 { color: #243540; font-family: Georgia, 'Times New Roman', serif; font-weight: 400; }
-.roleStep h3, .featuredCampaignDetails > h3 { color: #243029; }
-.roleStep p, .workflowHeading > p:last-child { color: #526158; font-size: 15px; }
-.featuredCampaign { border-color: #ccd8cd; }
-.featuredCampaignImage img { border-radius: 2px; }
-.featuredCampaignKind { border-color: #b8cdb6; color: #365d3c; border-radius: 3px; }
-.featuredCampaignFooter a { color: #315c42; }
+.site :global(.hero-actions .primary-link:focus-visible) { border-color: var(--cosign-public-accent-strong); background: var(--cosign-public-accent-strong); color: #13111a; }
+.creatorPage .contentBand { background: #f8f6fc; color: #171422; }
+.brandPage .contentBand { background: #f8f6fc; color: #171422; }
+.workflowHeading h2 { color: #171422; font-size: clamp(34px, 4vw, 52px); letter-spacing: -.045em; }
+.brandPage .workflowHeading h2 { color: #171422; font-family: Georgia, 'Times New Roman', serif; font-weight: 400; }
+.roleStep h3, .featuredCampaignDetails > h3 { color: #171422; }
+.roleStep p, .workflowHeading > p:last-child { color: #5a546b; font-size: 15px; }
+.roleSteps, .roleStep + .roleStep, .brandPage .roleStep, .brandPage .roleStep + .roleStep { border-color: #e6e0f2; }
+.featuredCampaign { border-color: #e6e0f2; }
+.featuredCampaignTerms, .featuredCampaignTerms > div + div { border-color: #e6e0f2; }
+.featuredCampaignBrand, .featuredCampaignTerms dt { color: #5a546b; }
+.featuredCampaignTerms dd { color: #171422; }
+.featuredCampaignImage img { border-radius: 4px; }
+.featuredCampaignKind { border-color: #d7cef0; background: #efeaf9; color: #4f3cc9; border-radius: 4px; }
+.featuredCampaignFooter a { color: #4f3cc9; }
 @media (max-width: 900px) {
   .creatorPage .intro, .brandPage .intro { min-height: 0; }
   .brandPage .hero, .brandPage .previewSlot { grid-column: auto; grid-row: auto; }

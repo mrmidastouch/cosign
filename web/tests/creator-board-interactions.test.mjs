@@ -55,7 +55,7 @@ test("published results use open editorial rows instead of repeated framed cards
   assert.match(styles, /\.publicDirectory :global\(\.creator-board__card-footer\)\.timing \.intakeStatus \{[\s\S]*?border: 0;[\s\S]*?border-radius: 0;[\s\S]*?background: transparent;/);
   assert.match(styles, /\.board :global\(\.creator-board__card-footer\)\.timing \.intakeStatus\.isOpen \{[\s\S]*?padding: 0;[\s\S]*?border: 0;[\s\S]*?border-radius: 0;[\s\S]*?background: transparent;/);
   assert.match(styles, /\.board :global\(\.creator-board__card-footer\)\.timing \.intakeStatus\.isOpen::before \{[\s\S]*?border-radius: 50%;[\s\S]*?background: var\(--board-open-dot\);/);
-  assert.match(styles, /\.publicDirectory :global\(\.creator-board__card-footer\)\.timing \.intakeStatus\.isOpen::before \{[\s\S]*?background: #4c9b6b;/);
+  assert.match(styles, /\.publicDirectory :global\(\.creator-board__card-footer\)\.timing \.intakeStatus\.isOpen::before \{[\s\S]*?background: #5b46e5;/);
   assert.doesNotMatch(styles, /transform: translateY\(-2px\)/);
 });
 

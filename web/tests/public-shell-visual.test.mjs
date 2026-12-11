@@ -13,12 +13,12 @@ const workspacePreview = readFileSync(new URL("../src/components/home-workspace-
 const board = readFileSync(new URL("../src/components/board/creator-board.module.css", import.meta.url), "utf8");
 
 test("marketing pages keep their dark palette and the public directory has its own desktop surface", () => {
-  assert.match(globals, /--cosign-public-canvas:\s*#151b19;/);
+  assert.match(globals, /--cosign-public-canvas:\s*#13111a;/);
   assert.match(globals, /body:has\(\.site-header--public\):not\(:has\(\.account-access-shell\)\)\s*\{\s*color-scheme:\s*dark;/);
   assert.match(publicPages, /\.site\s*\{[^}]*background:\s*var\(--cosign-public-background\);[^}]*color-scheme:\s*dark/s);
-  assert.match(home, /\.site\s*\{[^}]*background:\s*#0c0a10;[^}]*color-scheme:\s*dark/s);
+  assert.match(home, /\.site\s*\{[^}]*background:\s*#13111a;[^}]*color-scheme:\s*dark/s);
   assert.match(publicPages, /\.site\s+:global\(\.page-hero\)\s*\{[^}]*background:\s*transparent/s);
-  assert.match(board, /@media \(min-width: 901px\)[\s\S]*?\.board\.publicDirectory:global\(\.role-desk--creator\.role-desk--dark\)\s*\{[^}]*--surface:\s*#f5f3f0/s);
+  assert.match(board, /@media \(min-width: 901px\)[\s\S]*?\.board\.publicDirectory:global\(\.role-desk--creator\.role-desk--dark\)\s*\{[^}]*--surface:\s*#f8f6fc/s);
 });
 
 test("the shared header uses the optically aligned wordmark as a centered image", () => {
@@ -52,9 +52,9 @@ test("public footer has its own navigation and avoids duplicating the main desti
 });
 
 test("public primary actions keep dark readable labels on a pale accent", () => {
-  assert.match(globals, /body:has\(\.site-header--public\):not\(:has\(\.account-access-shell\)\) \.primary-link\s*\{[^}]*border-radius:\s*8px;[^}]*background:\s*var\(--cosign-public-accent\);[^}]*color:\s*#21182f;/s);
-  assert.match(home, /\.heroActions :global\(\.primary-link\)\s*\{[^}]*border-radius:\s*7px;[^}]*background:\s*#cbb2ff;[^}]*color:\s*#21172e;/s);
-  assert.match(publicPages, /\.site :global\(\.hero-actions \.primary-link\)\s*\{[^}]*border-radius:\s*7px;[^}]*background:\s*var\(--cosign-public-accent\);[^}]*color:\s*#21182f;/s);
+  assert.match(globals, /body:has\(\.site-header--public\):not\(:has\(\.account-access-shell\)\) \.primary-link\s*\{[^}]*border-radius:\s*8px;[^}]*background:\s*var\(--cosign-public-accent\);[^}]*color:\s*#13111a;/s);
+  assert.match(home, /\.heroActions :global\(\.primary-link\)\s*\{[^}]*border-radius:\s*7px;[^}]*background:\s*#cbb8ff;[^}]*color:\s*#13111a;/s);
+  assert.match(publicPages, /\.site :global\(\.hero-actions \.primary-link\)\s*\{[^}]*border-radius:\s*7px;[^}]*background:\s*var\(--cosign-public-accent\);[^}]*color:\s*#13111a;/s);
 });
 
 test("marketing previews describe imagery and label the illustrative workflow", () => {
@@ -74,20 +74,20 @@ test("marketing previews describe imagery and label the illustrative workflow", 
 });
 
 test("Creator and Brand content bands use a shared light surface and one-column phone layout", () => {
-  assert.match(publicPages, /\.contentBand\s*\{[^}]*background:\s*#f6f4f9;[^}]*color:\s*#211c29/s);
+  assert.match(publicPages, /\.contentBand\s*\{[^}]*background:\s*#f8f6fc;[^}]*color:\s*#171422/s);
   assert.match(publicPages, /@media \(max-width: 900px\)[\s\S]*?\.brandPage \.contentRail\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s);
   assert.match(publicPages, /\.contentRail\s*\{[^}]*width:\s*min\(var\(--cosign-public-rail-width\),/s);
 });
 
 test("desktop published campaign cards keep their details and action on one surface", () => {
   assert.match(board,
-    /@media \(min-width: 901px\)[\s\S]*?\.publicDirectory :global\(\.creator-board__card\)\.campaign\s*\{[^}]*background:\s*#fffdfb/s,
+    /@media \(min-width: 901px\)[\s\S]*?\.publicDirectory :global\(\.creator-board__card\)\.campaign\s*\{[^}]*background:\s*#ffffff/s,
     "the published brief card has one light surface");
   assert.match(board,
-    /@media \(min-width: 901px\)[\s\S]*?\.publicDirectory \.campaignDetails\s*\{[^}]*background:\s*transparent;[^}]*color:\s*#26232a;[^}]*border-left:\s*1px solid #e8e4e8/s,
+    /@media \(min-width: 901px\)[\s\S]*?\.publicDirectory \.campaignDetails\s*\{[^}]*background:\s*transparent;[^}]*color:\s*#171422;[^}]*border-left:\s*1px solid #e6e0f2/s,
     "the compensation and action rail shares the card surface and uses a quiet divider");
   assert.match(board,
-    /\.publicDirectory \.termsList li strong\s*\{[^}]*color:\s*#285b3c;[^}]*font-size:\s*22px/,
+    /\.publicDirectory \.termsList li strong\s*\{[^}]*color:\s*#4f3cc9;[^}]*font-size:\s*22px/,
     "compensation remains prominent with the workspace accent");
   assert.match(board,
     /@media \(max-width: 560px\)[\s\S]*?\.campaignDetails \{ grid-template-columns: minmax\(0, 1fr\); align-items: start;/,
@@ -97,6 +97,7 @@ test("desktop published campaign cards keep their details and action on one surf
 test("marketing hero titles, preview rails, and workflow steps fit narrower screens", () => {
   assert.match(homePage, /<h1 className=\{styles\.heroTitle\}/);
   assert.match(home, /\.heroInner\s*\{[^}]*width:\s*min\(var\(--cosign-public-rail-width\),/s);
+  assert.match(home, /@media \(max-width: 720px\)[\s\S]*?\.heroInner,\s*\.howSite \.heroInner\s*\{\s*min-height:\s*0;/s);
   assert.match(home, /\.heroTitle\s*\{[^}]*font-size:\s*clamp\(46px, 4\.3vw, 62px\)/s);
   assert.match(home, /\.heroTitle\s*\{[^}]*font-size:\s*clamp\(39px, 10vw, 50px\)/s);
   assert.match(publicPages, /\.intro\s*\{[^}]*grid-template-columns:\s*repeat\(12, minmax\(0, 1fr\)\);/s);
