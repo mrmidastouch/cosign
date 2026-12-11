@@ -120,10 +120,14 @@ export function StaffPartnerAccess({ session, appearance, initialAccounts }: {
       remember(change);
       let committed: boolean;
       try {
-        committed = await runWithStaffSession(client, session, (staff) => commitPartnerChange(staff, change, retry));
+        committed = await withBoardReadTimeout(runWithStaffSession(client, session, (staff) => commitPartnerChange(staff, change, retry)));
       } catch (cause) {
-        if (partnerChangeError(cause) && alive.current && !accessLost.current) remember(null);
-        // An unknown result remains stored for an exact receipt check.
+        const known = partnerChangeError(cause);
+        if (known && alive.current && !accessLost.current) remember(null);
+        if (!known && !partnerAccessDenied(cause) && !(cause instanceof OwnerSessionMismatchError)) {
+          // An unknown result remains stored for an exact receipt check.
+          return;
+        }
         throw cause;
       }
       if (!alive.current || accessLost.current || !committed) return;
