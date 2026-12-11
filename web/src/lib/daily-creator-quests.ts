@@ -10,7 +10,13 @@ export function reconcileDailyQuestSnapshot(
   previous: DailyCreatorQuests | null, incoming: DailyCreatorQuests | null,
   failed: boolean, sameOwner: boolean, enabled: boolean,
 ): DailyCreatorQuests | null {
-  return failed && sameOwner && enabled ? previous : incoming;
+  if (!enabled || !sameOwner) return incoming;
+  if (failed) return previous;
+  // A server-rendered refresh can finish after the mounted client has already
+  // loaded the next day. Keep the newer frozen day, but honor an explicit
+  // unavailable response so disabled or unverifiable rewards disappear.
+  if (previous && incoming && Date.parse(incoming.ends_at) < Date.parse(previous.ends_at)) return previous;
+  return incoming;
 }
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;

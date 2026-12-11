@@ -44,4 +44,10 @@ test('server refresh failure retains only the same owner’s verified snapshot',
   assert.equal(reconcileDailyQuestSnapshot(oldDay, null, false, true, true), null, 'explicit unavailable clears old data');
   const newDay = { ...oldDay, ends_at: '2026-11-29T05:00:00Z' };
   assert.equal(reconcileDailyQuestSnapshot(oldDay, newDay, false, true, true), newDay);
+  assert.equal(reconcileDailyQuestSnapshot(newDay, oldDay, false, true, true), newDay,
+    'a late server response cannot roll a mounted owner back to an older day');
+  assert.equal(reconcileDailyQuestSnapshot(newDay, oldDay, false, false, true), oldDay,
+    'a new owner is never shown the prior owner’s snapshot');
+  assert.equal(reconcileDailyQuestSnapshot(newDay, null, false, true, true), null,
+    'an explicit unavailable response still removes the snapshot');
 });
