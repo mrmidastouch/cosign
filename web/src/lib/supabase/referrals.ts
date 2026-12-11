@@ -46,13 +46,15 @@ export type ReferralDashboard = {
 
 export type ReferralClaim = { claim_id: string; amount_minor: number; currency_code: string };
 
-export type ReferralErrorKind = "owner_changed" | "unavailable" | "invalid_response";
+export type ReferralErrorKind = "owner_changed" | "unavailable" | "invalid_response" | "claim_unconfirmed";
 
 export class ReferralServiceError extends Error {
   readonly kind: ReferralErrorKind;
   constructor(kind: ReferralErrorKind) {
     super(kind === "owner_changed"
       ? "Your sign-in changed. Sign in again to view referrals."
+      : kind === "claim_unconfirmed"
+        ? "The claim could not be confirmed. Try again to check the same claim."
       : kind === "invalid_response"
         ? "The referral dashboard returned information Cosign couldn’t confirm. Try again."
         : "Referrals couldn’t load right now. Check your connection and try again.");
@@ -74,6 +76,26 @@ type ReferralDatabase = Omit<Database, "public"> & {
 };
 
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+async function withReferralDeadline<T>(
+  request: (isExpired: () => boolean) => Promise<T>, timeoutMs: number, kind: ReferralErrorKind,
+): Promise<T> {
+  let expired = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      request(() => expired),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          expired = true;
+          reject(new ReferralServiceError(kind));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 const rewardTypes = new Set([
   "transaction_commission", "creator_earnings_100", "creator_earnings_1000",
   "creator_earnings_5000", "brand_first_paid_campaign", "brand_creator_payouts_10000",
@@ -147,15 +169,16 @@ function parseDashboard(value: Json): ReferralDashboard | null {
 }
 
 export async function loadReferralDashboard(
-  client: SupabaseClient<Database>, expectedOwnerId: string,
+  client: SupabaseClient<Database>, expectedOwnerId: string, timeoutMs = 15000,
 ): Promise<ReferralDashboard> {
   try {
-    const data = await runWithOwnerAccess(client, expectedOwnerId, async (ownerClient) => {
+    const data = await withReferralDeadline((isExpired) => runWithOwnerAccess(client, expectedOwnerId, async (ownerClient) => {
+      if (isExpired()) throw new ReferralServiceError("unavailable");
       const referralClient = ownerClient as unknown as SupabaseClient<ReferralDatabase>;
       const response = await referralClient.rpc("get_referral_dashboard");
       if (response.error) throw response.error;
       return response.data;
-    });
+    }), timeoutMs, "unavailable");
     const dashboard = parseDashboard(data);
     if (!dashboard) throw new ReferralServiceError("invalid_response");
     return dashboard;
@@ -167,13 +190,14 @@ export async function loadReferralDashboard(
 }
 
 export async function claimReferralRewards(
-  client: SupabaseClient<Database>, expectedOwnerId: string, currencyCode: string,
+  client: SupabaseClient<Database>, expectedOwnerId: string, currencyCode: string, timeoutMs = 15000,
 ): Promise<ReferralClaim> {
   if (!/^[A-Z]{3}$/.test(currencyCode)) throw new ReferralServiceError("invalid_response");
   try {
     const storageKey = `cosign.referral.claim.${expectedOwnerId.toLowerCase()}.${currencyCode}`;
     let requestId = "";
-    const data = await runWithOwnerAccess(client, expectedOwnerId, async (ownerClient) => {
+    const data = await withReferralDeadline((isExpired) => runWithOwnerAccess(client, expectedOwnerId, async (ownerClient) => {
+      if (isExpired()) throw new ReferralServiceError("claim_unconfirmed");
       requestId = localStorage.getItem(storageKey) ?? crypto.randomUUID();
       if (!uuidPattern.test(requestId)) throw new ReferralServiceError("invalid_response");
       localStorage.setItem(storageKey, requestId);
@@ -184,7 +208,7 @@ export async function claimReferralRewards(
       });
       if (response.error) throw response.error;
       return response.data;
-    });
+    }), timeoutMs, "claim_unconfirmed");
     if (!Array.isArray(data) || data.length !== 1 || !data[0] ||
         !uuidPattern.test(data[0].claim_id) || !Number.isSafeInteger(data[0].amount_minor) ||
         data[0].amount_minor <= 0 || data[0].currency_code !== currencyCode) {

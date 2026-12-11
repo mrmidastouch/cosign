@@ -55,3 +55,43 @@ test("a changed stored session stops a referral claim before any RPC", async () 
   await assert.rejects(claimReferralRewards(context.client, OWNER_ID, "USD"), /sign-in changed/);
   assert.equal(context.calls.length, 0);
 });
+
+test("a timed-out claim retries the same request and ignores its late response", async () => {
+  const values = new Map();
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: (key) => values.delete(key),
+  } });
+  try {
+    let resolveFirst;
+    let count = 0;
+    const context = createOwnerRpcClient(() => ++count === 1
+      ? new Promise((resolve) => { resolveFirst = resolve; })
+      : Promise.resolve({ data: [claim] }));
+    await assert.rejects(claimReferralRewards(context.client, OWNER_ID, "USD", 20), /could not be confirmed/);
+    assert.equal(values.size, 1);
+    assert.deepEqual(await claimReferralRewards(context.client, OWNER_ID, "USD", 1000), claim);
+    assert.equal(context.calls[0].args.p_request_id, context.calls[1].args.p_request_id);
+    const key = `cosign.referral.claim.${OWNER_ID.toLowerCase()}.USD`;
+    values.set(key, "cccccccc-cccc-4ccc-8ccc-cccccccccccc");
+    resolveFirst({ data: [claim] });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(values.get(key), "cccccccc-cccc-4ccc-8ccc-cccccccccccc");
+  } finally {
+    if (originalStorage) Object.defineProperty(globalThis, "localStorage", originalStorage);
+    else delete globalThis.localStorage;
+  }
+});
+
+test("a timed-out owner check cannot dispatch a late claim", async () => {
+  let resume;
+  const context = createOwnerRpcClient(async () => ({ data: [claim] }));
+  const getUser = context.client.auth.getUser;
+  context.client.auth.getUser = () => new Promise((resolve) => { resume = async () => resolve(await getUser()); });
+  await assert.rejects(claimReferralRewards(context.client, OWNER_ID, "USD", 20), /could not be confirmed/);
+  await resume();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(context.calls.length, 0);
+});
