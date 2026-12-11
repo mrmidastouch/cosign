@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { NotificationFeed } from "@/components/notification-feed";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { RoleWorkspaceHeader } from "@/components/desks/role-workspace-header";
@@ -28,7 +29,7 @@ export default async function BrandNotificationsPage({
   if (workspace && !uuid.test(workspace)) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const options = await listActiveBrandInboxWorkspaces(client, data.user.id);
   if (options.length === 0) notFound();

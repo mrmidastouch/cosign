@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { DealConversation } from "@/components/deals/deal-conversation";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { RoleWorkspaceHeader } from "@/components/desks/role-workspace-header";
@@ -40,7 +41,7 @@ export default async function BrandConversationPage({
   catch { notFound(); }
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const options = await listActiveBrandInboxWorkspaces(client, data.user.id);
   const selected = options.find((option) => option.id === workspace.toLowerCase());

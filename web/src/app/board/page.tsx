@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { ConnectedCreatorBoard } from "@/components/board/creator-board";
 import { ProductAnalyticsProvider } from "@/components/analytics/product-analytics-provider";
 import {
@@ -19,7 +20,7 @@ export default async function BoardPage() {
   if (!boardPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await getRequestAuthResponse(client);
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const [savedAppearance, resume, initialPage] = await Promise.all([
     loadAppearance(client).catch(() => null),
     loadCreatorOnboardingResume(client),

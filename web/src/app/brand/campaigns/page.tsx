@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { ConnectedBrandCampaigns } from "@/components/brand/brand-campaigns";
 import { ProductAnalyticsProvider } from "@/components/analytics/product-analytics-provider";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
@@ -24,7 +25,7 @@ export default async function BrandCampaignsPage({ searchParams }: PageProps) {
   if (!brandCampaignPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await getRequestAuthResponse(client);
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const { workspace, stage } = await searchParams;
   if (workspace && !uuidPattern.test(workspace)) notFound();
   const appearancePromise = loadAppearance(client).catch(() => null).then((preference) => preference ?? "system");

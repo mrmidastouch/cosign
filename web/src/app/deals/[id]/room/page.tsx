@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { CampaignRoomView } from "@/components/campaign-room";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { ProductAnalyticsProvider } from "@/components/analytics/product-analytics-provider";
@@ -26,7 +27,7 @@ export default async function CreatorCampaignRoomPage({
   if (!validDealId(id)) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";
   const resume = await loadCreatorOnboardingResume(client);
   if (resume.kind !== "creator_ready") notFound();

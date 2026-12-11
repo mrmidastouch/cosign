@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { ProductAnalyticsProvider } from "@/components/analytics/product-analytics-provider";
 import { BrandCampaignCloseListing } from "@/components/brand/brand-campaign-close-listing";
 import { BrandCampaignOverview, type CampaignOverviewModel } from "@/components/brand/brand-campaign-overview";
@@ -56,7 +57,7 @@ export default async function BrandCampaignOverviewPage({ params, searchParams }
 
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const [appearance, resume] = await Promise.all([
     loadAppearance(client).catch(() => null),
     loadBrandOnboardingResume(client, workspace?.toLowerCase()).catch((cause: unknown) => {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { BrandCampaignEditor } from "@/components/brand/brand-campaign-editor";
 import { BrandCampaignAccessBoundary } from "@/components/brand/brand-campaign-access-boundary";
 import { ProductAnalyticsProvider } from "@/components/analytics/product-analytics-provider";
@@ -30,7 +31,7 @@ export default async function BrandCampaignEditPage({ params, searchParams }: Pa
   if (!uuidPattern.test(id) || (workspace && !uuidPattern.test(workspace))) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const resume = await loadBrandOnboardingResume(client, workspace?.toLowerCase()).catch((cause: unknown) => {
     if (cause instanceof Error && cause.message === "Brand workspace is unavailable.") notFound();
     throw cause;

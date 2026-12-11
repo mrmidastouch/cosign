@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { BrandContracts } from "@/components/brand/brand-contracts";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import contractStyles from "@/components/brand/brand-contracts.module.css";
@@ -25,7 +26,7 @@ export default async function BrandContractsPage({
       || (deal && !workspace)) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const workspaces = await listActiveBrandInboxWorkspaces(client, data.user.id);
   if (workspaces.length === 0) notFound();
   const appearance = await loadAppearance(client).catch(() => null) ?? "system";

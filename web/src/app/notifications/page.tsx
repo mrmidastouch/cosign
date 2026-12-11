@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { NotificationFeed } from "@/components/notification-feed";
 import { ProductAnalyticsProvider } from "@/components/analytics/product-analytics-provider";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
@@ -24,7 +25,7 @@ export default async function CreatorNotificationsPage() {
   if (!creatorNotificationsPreviewReady()) notFound();
   const client = await createServerSupabaseClient();
   const { data, error } = await getRequestAuthResponse(client);
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const [resume, savedAppearance] = await Promise.all([
     loadCreatorOnboardingResume(client),
     loadAppearance(client).catch(() => null),

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { ProductAnalyticsProvider } from "@/components/analytics/product-analytics-provider";
 import { BrandApplicants } from "@/components/brand/brand-applicants";
 import { BrandCampaignAccessBoundary } from "@/components/brand/brand-campaign-access-boundary";
@@ -33,7 +34,7 @@ export default async function BrandApplicantDetailPage({ params, searchParams }:
   }
   const client = await createServerSupabaseClient();
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const access = await loadBrandApplicantAccess(client, data.user.id, workspace, id).catch((cause: unknown) => {
     if (isBrandApplicantAccessError(cause)) notFound();
     throw cause;
