@@ -102,9 +102,6 @@
   gap: clamp(14px, 2vw, 22px);
   margin-top: clamp(16px, 2.2vw, 24px);
 }
-.profile[data-profile-kind="brand"] > :global(.public-profile__grid:last-child) {
-  grid-template-columns: minmax(0, 1fr);
-}
 .profile :global(.public-profile__grid.public-profile__single-grid) { grid-template-columns: minmax(0, 1fr); }
 .profile :global(.public-profile__stack) { display: grid; min-width: 0; gap: clamp(14px, 2vw, 22px); }
 .profile :global(.public-profile__panel) {
@@ -297,7 +294,7 @@
 }
 
 @media (max-width: 880px) {
-  .profile[data-profile-kind="brand"] > :global(.public-profile__grid:last-child) { grid-template-columns: minmax(0, 1fr); }
+  .profile[data-profile-kind="brand"] > :global(.public-profile__grid) { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 700px) {
