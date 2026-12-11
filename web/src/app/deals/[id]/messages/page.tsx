@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { DealConversation } from "@/components/deals/deal-conversation";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { ProductAnalyticsProvider } from "@/components/analytics/product-analytics-provider";
@@ -8,6 +8,7 @@ import { contentReportsPreviewReady, dealChatPreviewReady, dealReviewsPreviewRea
   creatorCommunityPreviewReady } from "@/lib/onboarding-preview-gate";
 import { loadCreatorOnboardingResume } from "@/lib/supabase/onboarding-resume";
 import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
+import { redirectToSignIn } from "@/lib/supabase/redirect-to-sign-in";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { parseDealMessageNotice, validDealId, type DealMessageNoticeQuery } from "@/lib/supabase/deal-messages";
 import { getCreatorDealWorkspace } from "@/lib/supabase/creator-deal-workspace";
@@ -35,7 +36,7 @@ export default async function DealMessagesPage({
   catch { notFound(); }
   const client = await createServerSupabaseClient();
   const { data, error } = await getRequestAuthResponse(client);
-  if (error || !data.user) redirect("/");
+  if (error || !data.user) return redirectToSignIn();
   const [resume, savedAppearance] = await Promise.all([
     loadCreatorOnboardingResume(client),
     loadAppearance(client).catch(() => null),

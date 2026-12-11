@@ -46,6 +46,8 @@ test("only authenticated product routes are eligible for deep-link resumption", 
 });
 
 test("protected-route sign-in links preserve only the safe internal return destination", () => {
+  const approval = "/deals/22222222-2222-4222-8222-222222222222/messages?completionNotice=11111111-1111-4111-8111-111111111111&completionRequest=33333333-3333-4333-8333-333333333333";
+  assert.equal(new URL(emailAuthSignInHref(approval), "https://cosign.invalid").searchParams.get("next"), approval);
   assert.equal(emailAuthSignInHref("/app/creator/community/friends/123/messages?tab=recent"),
     "/auth?mode=signin&next=%2Fapp%2Fcreator%2Fcommunity%2Ffriends%2F123%2Fmessages%3Ftab%3Drecent");
   assert.equal(emailAuthSignInHref("/app/support?mode=bug"),
