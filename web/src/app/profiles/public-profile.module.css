@@ -53,6 +53,7 @@
   width: clamp(76px, 8vw, 94px);
   aspect-ratio: 1;
   height: auto;
+  margin: 0;
   border: 2px solid var(--profile-surface);
   background: var(--profile-lavender);
   color: var(--profile-accent);
