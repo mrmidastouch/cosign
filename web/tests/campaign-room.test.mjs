@@ -35,6 +35,20 @@ test("stalled room sends and history reads release the exact message for retry",
   assert.equal(session.pendingAttempt, null);
 });
 
+test("a denied room history check never retries the pinned send", async () => {
+  for (const code of ["42501", "28000"]) {
+    let sends = 0;
+    const session = new CampaignRoomSendSession(async () => {
+      sends++;
+      throw new Error("response lost");
+    }, async () => { throw { code }; }, () => messageId);
+    await assert.rejects(session.sendNew(campaignId, "main", "Hello"), /response lost/);
+    await assert.rejects(session.retryPending(), { code });
+    assert.equal(sends, 1);
+    assert.equal(session.pendingAttempt.messageId, messageId);
+  }
+});
+
 test("room message limit counts Unicode code points", async () => {
   const body = "😀".repeat(4000);
   const client = {rpc: async (_name, args) => { assert.equal(args.p_body, body); return {data: messageId, error: null}; }};

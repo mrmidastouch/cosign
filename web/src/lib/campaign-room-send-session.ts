@@ -99,7 +99,12 @@ export class CampaignRoomSendSession {
       let recent: DealMessage[];
       try {
         recent = await this.read(attempt.campaignId, attempt.channel);
-      } catch {
+      } catch (cause) {
+        // An authorization failure is not a transient history outage. Let the
+        // mounted room close instead of attempting another send after access
+        // or the signed-in session has been revoked.
+        if (typeof cause === "object" && cause !== null && "code" in cause
+            && (cause.code === "42501" || cause.code === "28000")) throw cause;
         // The room RPC is idempotent for this exact message ID, channel,
         // owner, and body. If history is unavailable, let that RPC confirm
         // the pinned attempt instead of trapping the user in retry.

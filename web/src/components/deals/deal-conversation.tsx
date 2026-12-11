@@ -627,9 +627,13 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
             await refreshConfirmedMessage(ownerRead, requestedRouteKey);
             return;
           }
-        } catch {
+        } catch (receiptCause) {
           if (currentRouteKey.current !== requestedRouteKey
               || !ownerFence.current.isCurrent(ownerRead, expectedOwnerId)) return;
+          if (lostConversationAccess(receiptCause)) {
+            clearRevokedConversation();
+            return;
+          }
           if (!session.pendingAttempt) {
             setPending(false);
             setMessagePreview(null);
