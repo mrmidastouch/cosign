@@ -3960,14 +3960,26 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
 @media (max-width: 370px) {
   body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2px 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px 0;
   }
 
   body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav a {
     grid-row: auto;
     grid-column: auto;
     justify-self: stretch;
+    padding-inline: 0;
+  }
+
+  body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth {
+    grid-column: span 2;
+    justify-self: stretch;
+    margin-inline: 3px;
+  }
+
+  body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav:has(.site-nav__auth--primary):not(:has(.site-nav__auth:not(.site-nav__auth--primary))) .site-nav__auth--primary {
+    grid-column: 1 / -1;
+    width: auto;
   }
 }
 
