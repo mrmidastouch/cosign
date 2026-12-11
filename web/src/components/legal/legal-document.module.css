@@ -1,0 +1,66 @@
+.page {
+  width: min(calc(100% - 48px), 760px);
+  margin: 0 auto;
+  padding: clamp(36px, 5vw, 58px) 0 clamp(48px, 6vw, 72px);
+  color: var(--ink);
+}
+
+.heading h1 {
+  margin: 0 0 10px;
+  font-size: clamp(34px, 4vw, 46px);
+  font-weight: 660;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.meta {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.intro {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.section {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.section h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
+
+.section p,
+.section li {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.section p {
+  margin: 0 0 12px;
+}
+
+.section ul {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.section a {
+  color: var(--lilac-ink);
+  text-decoration: underline;
+}
