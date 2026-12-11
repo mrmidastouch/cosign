@@ -645,6 +645,12 @@
 
 .installmentEditor > legend,
 .installmentRows legend { padding: 0 5px; font-weight: 650; }
+.installmentDue { white-space: nowrap; }
+.installmentDue::before { content: "· "; }
+@media (max-width: 380px) {
+  .installmentDue { display: block; }
+  .installmentDue::before { content: none; }
+}
 
 .installmentEditor input:not([type="checkbox"]) {
   min-height: 40px;
@@ -671,7 +677,7 @@
 }
 
 .installmentAssignments, .installmentControls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.installmentAssignments label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.installmentAssignments label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .installmentControls button {
   min-height: 38px;
   padding: 0 10px;

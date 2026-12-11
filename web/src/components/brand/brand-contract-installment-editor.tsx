@@ -31,7 +31,7 @@ export function BrandContractInstallmentEditor({ schedule, currency, signedTotal
         const due = installmentDate(draft.firstDate, sequence, schedule);
         return <li key={sequence}>
           <fieldset>
-            <legend>Installment {sequence}{due ? ` · ${due}` : ""}</legend>
+            <legend>Installment {sequence}{due && <> <span className={styles.installmentDue}>{due}</span></>}</legend>
             <label htmlFor={`brand-contract-installment-amount-${sequence}`}>Amount in {currency}</label>
             <input id={`brand-contract-installment-amount-${sequence}`} type="text" inputMode="decimal" maxLength={23}
               value={row.amount} onChange={(event) => changeRow(index, { ...row, amount: event.currentTarget.value })} />
