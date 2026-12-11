@@ -28,6 +28,7 @@ export class BrandWorkEmailVerificationError extends Error {
 }
 
 const BRAND_WORK_EMAIL_STAGING_SUPABASE_URL = "https://uezrfdruqotvwzlzglqi.supabase.co";
+const BRAND_WORK_EMAIL_PRODUCTION_SUPABASE_URL = "https://hecmarjdbxnconcipnxp.supabase.co";
 const LOCAL_SUPABASE_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 // Both the server page gate and the browser action use this target check. The
@@ -41,6 +42,9 @@ export function brandWorkEmailVerificationTargetAllowed(
     // Deliberately require the exact canonical Staging URL. This also rejects
     // credentials, explicit ports (including :443), path, query, and fragment.
     return supabaseURL === BRAND_WORK_EMAIL_STAGING_SUPABASE_URL;
+  }
+  if (backendEnvironment === "production") {
+    return supabaseURL === BRAND_WORK_EMAIL_PRODUCTION_SUPABASE_URL;
   }
   if (backendEnvironment !== "development" || supabaseURL !== supabaseURL.trim()) return false;
 
@@ -62,6 +66,18 @@ export function brandWorkEmailVerificationTargetAllowed(
   } catch {
     return false;
   }
+}
+
+// Production is default-off: the server-side COSIGN_ENABLE_BRAND_WORK_EMAIL_VERIFICATION
+// flag must be "true". That variable is not exposed to browsers, so the browser
+// action relies on the server gate (which hides the UI) plus the public preview flag.
+export function brandWorkEmailVerificationEnvironmentAllowed(
+  backendEnvironment: string | undefined,
+): boolean {
+  if (backendEnvironment === "development" || backendEnvironment === "staging") return true;
+  if (backendEnvironment !== "production") return false;
+  return typeof window !== "undefined"
+    || process.env.COSIGN_ENABLE_BRAND_WORK_EMAIL_VERIFICATION === "true";
 }
 
 async function responseErrorCode(error: unknown): Promise<BrandWorkEmailVerificationErrorCode> {
@@ -88,7 +104,7 @@ async function invoke(
 ): Promise<FunctionSuccessResult> {
   const backendEnvironment = process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV;
   const previewEnabled = process.env.NEXT_PUBLIC_COSIGN_ENABLE_BRAND_WORK_EMAIL_VERIFICATION_PREVIEW === "true";
-  if (!previewEnabled || !["development", "staging"].includes(backendEnvironment ?? "")) {
+  if (!previewEnabled || !brandWorkEmailVerificationEnvironmentAllowed(backendEnvironment)) {
     throw new BrandWorkEmailVerificationError("provider_not_configured");
   }
   if (!brandWorkEmailVerificationTargetAllowed(

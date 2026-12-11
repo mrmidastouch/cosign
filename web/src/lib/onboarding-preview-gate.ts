@@ -3,7 +3,7 @@ import { getSiteOrigin } from "./site-origin";
 import { brandBillingPreviewAllowed } from "./brand-billing-preview.mjs";
 import { authEmailDeliveryReady, authFlowAvailable, isAuthPreviewEnvironment } from "./auth-availability.mjs";
 import { accountLifecyclePreviewAllowed } from "./account-lifecycle-preview.mjs";
-import { brandWorkEmailVerificationTargetAllowed } from "./supabase/brand-work-email-verification";
+import { brandWorkEmailVerificationEnvironmentAllowed, brandWorkEmailVerificationTargetAllowed } from "./supabase/brand-work-email-verification";
 import { tiktokConnectionPreviewAllowed } from "./tiktok-web-connection.mjs";
 import { instagramConnectionPreviewAllowed } from "./instagram-web-connection.mjs";
 import { creatorWalletWithdrawalPreviewAllowed } from "./creator-wallet-withdrawal-preview";
@@ -23,7 +23,7 @@ export function onboardingPreviewReady(): boolean {
 // landing page from reading a production session when the preview is closed.
 export function brandWorkEmailVerificationPreviewReady(): boolean {
   if (process.env.NEXT_PUBLIC_COSIGN_ENABLE_BRAND_WORK_EMAIL_VERIFICATION_PREVIEW !== "true"
-      || !["development", "staging"].includes(process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV ?? "")) return false;
+      || !brandWorkEmailVerificationEnvironmentAllowed(process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV)) return false;
   try {
     const config = getSupabaseConfig();
     if (!brandWorkEmailVerificationTargetAllowed(

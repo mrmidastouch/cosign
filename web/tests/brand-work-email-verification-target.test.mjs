@@ -60,11 +60,21 @@ test("development accepts only root local Supabase URLs on port 54321", () => {
   }
 });
 
-test("production and unsupported environments are always rejected", () => {
-  assert.equal(brandWorkEmailVerificationTargetAllowed(
-    "production",
-    "https://hecmarjdbxnconcipnxp.supabase.co",
-  ), false);
+test("production accepts only the exact Production URL", () => {
+  const prod = "https://hecmarjdbxnconcipnxp.supabase.co";
+  assert.equal(brandWorkEmailVerificationTargetAllowed("production", prod), true);
+  for (const url of [
+    "https://uezrfdruqotvwzlzglqi.supabase.co",
+    "https://other-project.supabase.co",
+    prod + "/",
+    prod + ":443",
+    "http://localhost:54321",
+  ]) {
+    assert.equal(brandWorkEmailVerificationTargetAllowed("production", url), false, url);
+  }
+});
+
+test("unsupported environments are always rejected", () => {
   assert.equal(brandWorkEmailVerificationTargetAllowed("test", "http://localhost:54321"), false);
   assert.equal(brandWorkEmailVerificationTargetAllowed(undefined, "http://localhost:54321"), false);
 });
@@ -77,8 +87,8 @@ test("the UI preview gate and function invocation share the strict target check"
     /brandWorkEmailVerificationTargetAllowed\([\s\S]*?config\.url,/,
     "the server preview gate must validate the configured Supabase URL");
   assert.match(gateSource,
-    /!\["development", "staging"\]\.includes\(process\.env\.NEXT_PUBLIC_COSIGN_BACKEND_ENV \?\? ""\)/,
-    "the server preview gate must reject Production before opening the preview");
+    /!brandWorkEmailVerificationEnvironmentAllowed\(process\.env\.NEXT_PUBLIC_COSIGN_BACKEND_ENV\)/,
+    "the server preview gate must apply the environment allowlist (production needs the opt-in flag)");
 
   const original = {
     env: process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV,
@@ -116,11 +126,26 @@ test("the UI preview gate and function invocation share the strict target check"
     process.env.NEXT_PUBLIC_COSIGN_ENABLE_BRAND_WORK_EMAIL_VERIFICATION_PREVIEW = "true";
     process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "production";
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://hecmarjdbxnconcipnxp.supabase.co";
+    delete process.env.COSIGN_ENABLE_BRAND_WORK_EMAIL_VERIFICATION;
     await assert.rejects(
       requestBrandWorkEmailVerification(client, "brand-profile"),
       (error) => error instanceof BrandWorkEmailVerificationError && error.code === "provider_not_configured",
     );
-    assert.equal(invocationCount, 0);
+    assert.equal(invocationCount, 0, "production is default-off without the opt-in flag");
+
+    process.env.COSIGN_ENABLE_BRAND_WORK_EMAIL_VERIFICATION = "true";
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://uezrfdruqotvwzlzglqi.supabase.co";
+    await assert.rejects(
+      requestBrandWorkEmailVerification(client, "brand-profile"),
+      (error) => error instanceof BrandWorkEmailVerificationError && error.code === "provider_not_configured",
+    );
+    assert.equal(invocationCount, 0, "production rejects the wrong host");
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://hecmarjdbxnconcipnxp.supabase.co";
+    await requestBrandWorkEmailVerification(client, "brand-profile");
+    assert.equal(invocationCount, 1);
+    invocationCount = 0;
+    delete process.env.COSIGN_ENABLE_BRAND_WORK_EMAIL_VERIFICATION;
 
     process.env.NEXT_PUBLIC_COSIGN_BACKEND_ENV = "staging";
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://uezrfdruqotvwzlzglqi.supabase.co";
