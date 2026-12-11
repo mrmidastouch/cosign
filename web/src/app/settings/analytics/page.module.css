@@ -1,10 +1,10 @@
 .shell {
-  --analytics-canvas: #f1f4ef;
-  --analytics-surface: #fff;
-  --analytics-ink: #202723;
-  --analytics-muted: #56645b;
-  --analytics-line: #cad8ce;
-  --analytics-accent: #285842;
+  --analytics-canvas: var(--cosign-canvas, #f7f6fb);
+  --analytics-surface: var(--cosign-surface, #fff);
+  --analytics-ink: var(--cosign-ink, #17151c);
+  --analytics-muted: var(--cosign-muted, #676370);
+  --analytics-line: var(--cosign-border, #e8e5ee);
+  --analytics-accent: var(--cosign-purple-deep, #5e49c2);
   --analytics-on-accent: #fff;
   min-height: 100svh;
   background: var(--analytics-canvas);
@@ -19,13 +19,13 @@
 }
 
 .shell:global(.role-desk--dark) {
-  --analytics-canvas: #171e1b;
-  --analytics-surface: #242f28;
-  --analytics-ink: #f1f5f1;
-  --analytics-muted: #bac9bd;
-  --analytics-line: #405047;
-  --analytics-accent: #b7e5c6;
-  --analytics-on-accent: #17251b;
+  --analytics-canvas: #17151d;
+  --analytics-surface: #24212c;
+  --analytics-ink: #f4f0fa;
+  --analytics-muted: #c0baca;
+  --analytics-line: #45404f;
+  --analytics-accent: #c8b9ff;
+  --analytics-on-accent: #221641;
   color-scheme: dark;
 }
 
@@ -33,13 +33,13 @@
 
 @media (prefers-color-scheme: dark) {
   .shell:global(.role-desk--system) {
-    --analytics-canvas: #171e1b;
-    --analytics-surface: #242f28;
-    --analytics-ink: #f1f5f1;
-    --analytics-muted: #bac9bd;
-    --analytics-line: #405047;
-    --analytics-accent: #b7e5c6;
-    --analytics-on-accent: #17251b;
+    --analytics-canvas: #17151d;
+    --analytics-surface: #24212c;
+    --analytics-ink: #f4f0fa;
+    --analytics-muted: #c0baca;
+    --analytics-line: #45404f;
+    --analytics-accent: #c8b9ff;
+    --analytics-on-accent: #221641;
     color-scheme: dark;
   }
 }

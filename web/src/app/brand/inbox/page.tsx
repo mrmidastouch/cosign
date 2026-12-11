@@ -33,7 +33,7 @@ export default async function BrandInboxPage({
   if (!workspace && options.length > 1) {
     return <ProductAnalyticsProvider userId={data.user.id} role="brand">
       <main className={`role-desk role-desk--brand role-desk--${appearance} brand-campaigns__chooser ${inboxStyles.chooser}`}>
-        <WorkspacePageHeading className="workspace-page-heading--flush" eyebrow="Brand workspace" title="Choose a Brand workspace"
+        <WorkspacePageHeading className="workspace-page-heading--flush" title="Choose a Brand workspace"
           description="Select the workspace whose conversations you want to see."/>
         <ul>{options.map((option) => <li key={option.id}>
           <a href={`/brand/inbox?workspace=${encodeURIComponent(option.id)}`}>

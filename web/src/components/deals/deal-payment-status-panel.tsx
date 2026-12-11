@@ -768,13 +768,13 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
   if (stage === null || !actionableStages.has(stage)) {
     if (!loading && !failed) return role === "creator"
       ? <section className={styles.panel} aria-label="Deal payment status">
-        <div className={styles.heading}><div><p className={styles.eyebrow}>Deal payment</p><h2>Payment</h2></div></div>
+        <div className={styles.heading}><div><h2>Payment</h2></div></div>
         <p className={styles.detail}>Payment details will appear when they are available.</p>
       </section>
       : null;
     return <section className={styles.panel} aria-label="Deal payment status">
       <div className={styles.heading}>
-        <div><p className={styles.eyebrow}>Deal payment</p><h2>Payment</h2></div>
+        <div><h2>Payment</h2></div>
         <button type="button" className={styles.refresh} onClick={() => { void refresh(); }}
           disabled={loading || busy || stripeTestIntentBusy} aria-label="Refresh deal payment status">Refresh</button>
       </div>
@@ -797,7 +797,7 @@ export function DealPaymentStatusPanel({ dealId, userId, role, initialStage,
 
   return <section id={role === "brand" ? "deal-payment" : undefined} className={styles.panel} aria-labelledby={`payment-heading-${dealId}`}>
     <div className={styles.heading}>
-      <div><p className={styles.eyebrow}>{completionPhase || disputeStage ? "Deal review" : "Deal payment"}</p>
+      <div>
         <h2 id={`payment-heading-${dealId}`}>{disputeStage ? "Under review" : completionPhase ? "Completion" : "Payment"}</h2></div>
       <button type="button" className={styles.refresh} onClick={() => { void refresh(); }}
         disabled={loading || busy || stripeTestIntentBusy} aria-label="Refresh completion and payment status">Refresh</button>

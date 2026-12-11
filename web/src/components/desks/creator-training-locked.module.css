@@ -18,7 +18,7 @@
   .theme:global(.creator-training-shell--system) {
     background:
       radial-gradient(ellipse at 87% 2%, rgb(83 62 131 / 24%), transparent 35rem),
-      #100f14;
+      var(--surface);
   }
 }
 
@@ -132,7 +132,7 @@
 }
 .status {
   margin: 0;
-  border-radius: 8px;
+  border-radius: var(--cosign-radius-card, 16px);
   box-shadow: none;
 }
 .theme :global(.creator-training-header) { max-width: none; }

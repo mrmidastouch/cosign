@@ -178,28 +178,19 @@ struct CreatorQuestListView: View {
                         streakCard
                     }
 
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: CosignTheme.cardStackSpacing) {
                         if let daily = dailyQuests {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Daily quests")
-                                    .font(.title3.weight(.semibold))
-                                    .tracking(-0.25)
-                                    .foregroundStyle(ink)
-                                    .accessibilityAddTraits(.isHeader)
-                                Text("Resets daily in \(daily.time_zone). Only verified work counts.")
-                                    .font(.caption)
-                                    .foregroundStyle(muted)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
+                            CosignSectionHeader(
+                                title: "Daily quests",
+                                detail: "Resets daily in \(daily.time_zone). Only verified work counts.",
+                                isDark: dark
+                            )
                         } else {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text("Tasks & rewards")
-                                    .font(.title3.weight(.semibold))
-                                    .tracking(-0.25)
-                                    .foregroundStyle(ink)
-                                    .accessibilityAddTraits(.isHeader)
-                                Spacer(minLength: 8)
-                            }
+                            Text("Tasks & rewards")
+                                .font(.system(.title3, design: .rounded, weight: .bold))
+                                .tracking(-0.3)
+                                .foregroundStyle(ink)
+                                .accessibilityAddTraits(.isHeader)
                         }
 
                         if CreatorProgressDisplay.shouldShowInitialLoading(
@@ -420,9 +411,9 @@ struct CreatorQuestListView: View {
                 .accessibilityIdentifier("creator.progress.streak.error")
             }
         }
-        .padding(16)
+        .padding(CosignTheme.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(glassCard(cornerRadius: CosignTheme.featuredRadius))
+        .background(glassCard(cornerRadius: CosignTheme.cardRadius))
         .accessibilityElement(children: .contain)
     }
 
@@ -460,7 +451,7 @@ struct CreatorQuestListView: View {
                 }
             }
         }
-        .background(glassCard(cornerRadius: CosignTheme.featuredRadius))
+        .background(glassCard(cornerRadius: CosignTheme.cardRadius))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Creator tasks, status, and Credits")
     }
@@ -696,7 +687,7 @@ struct CreatorQuestListView: View {
                 .foregroundStyle(muted)
             Spacer(minLength: 0)
         }
-        .padding(17)
+        .padding(CosignTheme.cardPadding)
         .frame(minHeight: 72)
         .background(glassCard(cornerRadius: CosignTheme.cardRadius))
         .accessibilityElement(children: .combine)
@@ -720,7 +711,7 @@ struct CreatorQuestListView: View {
                 }
             }
         }
-        .padding(16)
+        .padding(CosignTheme.cardPadding)
         .background(glassCard(cornerRadius: CosignTheme.cardRadius))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("creator.progress.tasks.error")
@@ -767,7 +758,8 @@ struct CreatorQuestListView: View {
                 }
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, CosignTheme.cardPadding)
+        .padding(.vertical, 8)
         .background(glassCard(cornerRadius: CosignTheme.cardRadius))
         .accessibilityElement(children: .contain)
     }
@@ -829,7 +821,7 @@ struct CreatorQuestListView: View {
                 .foregroundStyle(ink)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(17)
+        .padding(CosignTheme.cardPadding)
         .background(glassCard(cornerRadius: CosignTheme.cardRadius))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("creator.progress.tasks.empty")
@@ -897,7 +889,7 @@ struct CreatorQuestListView: View {
                 }
             }
         }
-        .background(glassCard(cornerRadius: CosignTheme.featuredRadius))
+        .background(glassCard(cornerRadius: CosignTheme.cardRadius))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Today’s daily quests and Credits")
         .accessibilityIdentifier("creator.progress.daily.list")

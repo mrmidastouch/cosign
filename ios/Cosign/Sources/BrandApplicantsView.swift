@@ -305,7 +305,7 @@ struct BrandApplicantsView: View {
         ZStack {
             CosignWorkspaceBackground(isDark: dark)
             ScrollView {
-                VStack(alignment: .leading, spacing: 17) {
+                VStack(alignment: .leading, spacing: CosignTheme.sectionSpacing) {
                     Button { dismiss() } label: {
                         Label(backButtonTitle, systemImage: "chevron.left")
                             .font(.subheadline.weight(.semibold))
@@ -3065,9 +3065,8 @@ private struct BrandApplicantProfileSheet: View {
 
     private func detailLine(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label.uppercased())
-                .font(.caption2.weight(.bold))
-                .tracking(0.55)
+            Text(label)
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(muted)
             Text(value)
                 .font(.body)

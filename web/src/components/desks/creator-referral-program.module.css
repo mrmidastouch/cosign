@@ -1,10 +1,10 @@
 .shell {
-  --referral-canvas: #f8f7fb;
-  --referral-surface: #fff;
-  --referral-ink: #292535;
-  --referral-muted: #716d7a;
-  --referral-line: #e8e4ef;
-  --referral-accent: #6547bd;
+  --referral-canvas: var(--cosign-canvas, #f7f6fb);
+  --referral-surface: var(--desk-card-surface, #fff);
+  --referral-ink: var(--ink, #17151c);
+  --referral-muted: var(--desk-muted-ink, #676370);
+  --referral-line: var(--desk-line, #e8e5ee);
+  --referral-accent: var(--desk-accent-ink, #5e44b8);
   min-height: 100svh;
   padding-bottom: 108px;
   background: var(--referral-canvas);
@@ -208,7 +208,7 @@
 .shell:global(.role-desk--creator) .status {
   padding: clamp(22px, 3vw, 30px);
   border-left-width: 3px;
-  border-radius: 4px 8px 8px 4px;
+  border-radius: 4px var(--cosign-radius-card, 16px) var(--cosign-radius-card, 16px) 4px;
   background: var(--referral-surface);
 }
 .shell:global(.role-desk--creator) .status h2 { margin: 10px 0 6px; line-height: 1.2; }
@@ -224,9 +224,9 @@
 .shell:global(.role-desk--creator) .codeRow > div { min-width: 0; }
 .shell:global(.role-desk--creator) .codeRow strong { overflow-wrap: anywhere; }
 .shell:global(.role-desk--creator) .linkField { width: min(100%, 620px); }
-.shell:global(.role-desk--creator) .linkField input { border-radius: 8px; }
+.shell:global(.role-desk--creator) .linkField input { border-radius: var(--cosign-radius-field, 12px); }
 .shell:global(.role-desk--creator) .dashboard { gap: 14px; align-items: start; }
-.shell:global(.role-desk--creator) .card { padding: clamp(19px, 2.5vw, 26px); border-radius: 8px; }
+.shell:global(.role-desk--creator) .card { padding: clamp(19px, 2.5vw, 26px); border-radius: var(--cosign-radius-card, 16px); }
 .shell:global(.role-desk--creator) .metrics { gap: 0; margin-top: 13px; border-block: 1px solid var(--referral-line); }
 .shell:global(.role-desk--creator) .metrics > div { min-width: 0; padding: 14px 14px 14px 0; border: 0; border-radius: 0; }
 .shell:global(.role-desk--creator) .metrics > div + div { padding-left: 16px; border-left: 1px solid var(--referral-line); }
@@ -234,7 +234,7 @@
 .shell:global(.role-desk--creator) .sectionHeading { align-items: flex-start; }
 .shell:global(.role-desk--creator) .sectionHeading > div { min-width: 0; }
 .shell:global(.role-desk--creator) .action,
-.shell:global(.role-desk--creator) .claim { border-radius: 8px; color: var(--referral-surface); }
+.shell:global(.role-desk--creator) .claim { border-radius: var(--cosign-radius-pill, 999px); color: var(--referral-surface); }
 @media (max-width: 640px) {
   .shell:global(.role-desk--creator) .main { gap: 20px; }
   .shell:global(.role-desk--creator) .status,

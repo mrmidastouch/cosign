@@ -66,7 +66,7 @@ test("quest screens use account-owned verified activity and handle unavailable d
 
 test("Creator Office provides the quest status entry on both clients", () => {
   assert.match(office, /href="\/app\/creator\/office\/quests"/);
-  assert.match(office, /<strong>Tasks and rewards<\/strong>/);
+  assert.match(office, /<strong>\{ready\.dailyQuests \? "Daily quests" : "Tasks and rewards"\}<\/strong>/);
   assert.match(nativeOffice, /Button\(action: onOpenQuests\)/);
   assert.match(nativeOffice, /onOpenQuests: \{ path\.append\(\.quests\) \}/);
   assert.match(nativeOffice, /case \.quests:\s*screenWithNavigationDock\(CreatorQuestListView\(/);

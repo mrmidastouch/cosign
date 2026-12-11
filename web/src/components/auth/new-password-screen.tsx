@@ -90,7 +90,6 @@ export function NewPasswordScreen({ appearance = "system", expectedUserId, retur
         <div className={styles.heading}>
           <LockMark complete={complete} />
           <div>
-            <p className={styles.eyebrow}>Account security</p>
             <h1 id="recovery-title">{complete ? "Password updated" : "Choose a new password"}</h1>
           </div>
         </div>

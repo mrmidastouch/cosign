@@ -855,20 +855,15 @@ struct BrandTeamMembersView: View {
 
     private func sectionHeading(_ eyebrow: String, title: String, count: Int?) -> some View {
         HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(eyebrow.uppercased())
-                    .font(.caption2.weight(.bold))
-                    .tracking(1.1)
-                    .foregroundStyle(accent)
-                Text(title)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(ink)
-                    .accessibilityAddTraits(.isHeader)
-            }
+            Text(title)
+                .font(.system(.title3, design: .rounded, weight: .bold))
+                .tracking(-0.3)
+                .foregroundStyle(ink)
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             if let count {
                 Text("\(count)")
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(.semibold).monospacedDigit())
                     .foregroundStyle(muted)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)

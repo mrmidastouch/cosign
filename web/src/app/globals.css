@@ -99,10 +99,10 @@ body:has(.site-header--public):not(:has(.account-access-shell)) {
   --muted: var(--cosign-public-muted);
   --surface: var(--cosign-public-canvas);
   --surface-soft: var(--cosign-public-surface-soft);
-  --lavender: #30283f;
+  --lavender: #28352f;
   --lilac: var(--cosign-public-accent);
-  --lilac-ink: #d8c8ff;
-  --border: rgba(218, 203, 255, 0.16);
+  --lilac-ink: #dcf5ba;
+  --border: var(--cosign-public-border);
   background: var(--cosign-public-background);
 }
 
@@ -128,26 +128,18 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
   z-index: 10;
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-  width: min(
-    calc(var(--cosign-public-rail-width) + var(--cosign-public-rail-gutter) + var(--cosign-public-rail-gutter)),
-    calc(100vw - 56px)
-  );
-  max-width: calc(100vw - 56px);
+  width: min(var(--cosign-public-rail-width), calc(100% - 64px));
+  max-width: none;
   min-width: 0;
-  margin: 18px auto 0;
-  padding: 11px min(
-    calc(var(--cosign-public-rail-gutter) + var(--cosign-public-rail-gutter)),
-    max(0px, calc((100vw - var(--cosign-public-rail-width)) / 2))
-  );
-  border: 1px solid rgba(216, 190, 255, 0.3);
-  border-radius: 999px;
-  background:
-    radial-gradient(150% 190% at 2% 0%, rgba(160, 118, 220, 0.2), transparent 48%),
-    linear-gradient(112deg, rgba(48, 34, 68, 0.86), rgba(38, 27, 57, 0.78) 48%, rgba(58, 37, 78, 0.86));
-  box-shadow: 0 14px 42px rgba(14, 10, 23, 0.2), 0 3px 26px rgba(147, 112, 211, 0.12), inset 0 1px 0 rgba(243, 232, 255, 0.16);
-  backdrop-filter: blur(34px) saturate(175%);
-  -webkit-backdrop-filter: blur(34px) saturate(175%);
-  transition: border-color 260ms ease, box-shadow 260ms ease, background 260ms ease;
+  margin: 0 auto;
+  padding: 17px 0;
+  border: 0;
+  border-bottom: 1px solid var(--cosign-public-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .wordmark-link {
@@ -174,7 +166,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 4px;
-  color: rgba(224, 214, 241, 0.92);
+  color: var(--cosign-public-muted);
   font-size: 13px;
 }
 
@@ -184,56 +176,58 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
   min-height: 44px;
   flex: 0 0 auto;
   padding: 0 12px;
-  border-radius: 999px;
-  color: rgba(224, 214, 241, 0.92);
+  border-radius: 4px;
+  color: var(--cosign-public-muted);
   white-space: nowrap;
   text-decoration: none;
-  transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease, color 220ms ease, transform 220ms ease;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav a:hover,
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav a:focus-visible {
-  background: linear-gradient(135deg, rgba(199, 176, 255, 0.16), rgba(159, 126, 221, 0.09));
+  background: rgb(255 255 255 / 8%);
   color: var(--cosign-public-ink);
-  transform: translateY(-1px);
+  transform: none;
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth {
   margin-left: 4px;
-  border: 1px solid rgba(211, 192, 255, 0.28);
-  background: linear-gradient(135deg, rgba(196, 170, 255, 0.12), rgba(135, 105, 187, 0.08));
-  border-radius: 999px;
-  color: #f1eaff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--cosign-public-border-strong);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--cosign-public-ink);
+  box-shadow: none;
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth:hover,
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth:focus-visible {
-  border-color: rgba(222, 207, 255, 0.42);
-  background: linear-gradient(135deg, rgba(201, 177, 255, 0.2), rgba(146, 112, 201, 0.13));
-  color: #fff;
+  border-color: var(--cosign-public-ink);
+  background: rgb(255 255 255 / 8%);
+  color: var(--cosign-public-ink);
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth--primary {
   margin-left: 2px;
-  border-color: transparent;
-  background: linear-gradient(135deg, #e0d1ff, #b89aff 72%, #a984f4);
-  border-radius: 999px;
-  color: #21182f;
-  box-shadow: 0 6px 24px rgba(160, 120, 246, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  border-color: var(--cosign-public-accent);
+  border-radius: 5px;
+  background: var(--cosign-public-accent);
+  color: #172018;
+  box-shadow: none;
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth--primary:hover,
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth--primary:focus-visible {
-  background: #e5d9ff;
-  color: #21182f;
+  border-color: var(--cosign-public-accent-strong);
+  background: var(--cosign-public-accent-strong);
+  color: #172018;
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .site-footer--public {
   position: relative;
-  max-width: var(--cosign-public-rail-width);
+  width: min(var(--cosign-public-rail-width), calc(100% - 64px));
+  max-width: none;
   margin: 0 auto;
-  padding: 34px var(--cosign-public-rail-gutter) 42px;
+  padding: 32px 0 40px;
   align-items: flex-start;
   border-top-color: var(--cosign-public-border);
   color: var(--cosign-public-soft);
@@ -259,14 +253,14 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-footer--pu
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .skip-link:focus {
-  border-radius: 999px;
-  background: #e2d3ff;
-  color: #1e172c;
+  border-radius: 8px;
+  background: var(--cosign-public-accent);
+  color: #172018;
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__hero {
   border-color: var(--cosign-public-border);
-  background: radial-gradient(circle at 85% 20%, rgba(112, 72, 182, 0.14), transparent 50%), var(--cosign-public-surface);
+  background: var(--cosign-public-surface);
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__panel,
@@ -277,29 +271,29 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile_
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__avatar {
   border-color: var(--cosign-public-surface);
-  background: #30283f;
+  background: var(--cosign-public-surface-soft);
   color: var(--cosign-public-accent);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.32);
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__chips li {
   border-color: var(--cosign-public-border-strong);
-  background: rgba(169, 135, 255, 0.12);
-  color: #e5dcff;
+  background: var(--cosign-public-surface-soft);
+  color: var(--cosign-public-ink);
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__view-campaigns,
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__campaign-action,
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__campaign-pages a {
   border-color: var(--cosign-public-border-strong);
-  background: rgba(169, 135, 255, 0.12);
-  color: #e5dcff;
+  background: var(--cosign-public-surface-soft);
+  color: var(--cosign-public-ink);
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__view-campaigns:hover,
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__campaign-action:hover {
   border-color: var(--cosign-public-accent);
-  background: rgba(169, 135, 255, 0.2);
+  background: rgb(255 255 255 / 10%);
 }
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile__campaign-pay {
@@ -318,7 +312,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .public-profile_
 
 body:has(.site-header--public):not(:has(.account-access-shell)) .public-status__notice {
   border-color: var(--cosign-public-border-strong);
-  background: rgba(38, 31, 52, 0.82);
+  background: var(--cosign-public-surface);
   color: var(--cosign-public-ink);
 }
 
@@ -3940,7 +3934,8 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
   }
 
   body:has(.site-header--public):not(:has(.account-access-shell)) .site-footer--public {
-    padding: 28px 24px 34px;
+    width: calc(100% - 40px);
+    padding: 28px 0 34px;
     align-items: flex-start;
     flex-direction: column;
   }
@@ -4045,53 +4040,7 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
 }
 
 /* A quieter shared shell keeps the product content, rather than decoration,
-   as the focal point across public and authenticated pages. */
-body:has(.site-header--public):not(:has(.account-access-shell)) {
-  --lavender: #28352f;
-  --lilac-ink: #dcf5ba;
-  --border: var(--cosign-public-border);
-}
-body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public {
-  width: min(var(--cosign-public-rail-width), calc(100% - 64px));
-  max-width: none;
-  margin-top: 0;
-  padding: 17px 0;
-  border: 0;
-  border-bottom: 1px solid var(--cosign-public-border);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none;
-}
-body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav a {
-  border-radius: 4px;
-  color: var(--cosign-public-muted);
-}
-body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav a:hover,
-body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav a:focus-visible {
-  background: rgb(255 255 255 / 8%);
-  color: var(--cosign-public-ink);
-  transform: none;
-}
-body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth {
-  border: 1px solid var(--cosign-public-border-strong);
-  border-radius: 5px;
-  background: transparent;
-  color: var(--cosign-public-ink);
-  box-shadow: none;
-}
-body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth--primary {
-  border-color: var(--cosign-public-accent);
-  background: var(--cosign-public-accent);
-  color: #172018;
-  box-shadow: none;
-}
-body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth--primary:hover,
-body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav .site-nav__auth--primary:focus-visible {
-  background: var(--cosign-public-accent-strong);
-  color: #172018;
-}
+   as the focal point across authenticated pages. */
 
 .role-desk.role-desk--creator,
 .role-desk.role-desk--brand {
@@ -4257,6 +4206,11 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
 @media (max-width: 900px) {
   body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public {
     position: relative;
+    width: calc(100% - 40px);
+    max-width: none;
+    margin-top: 0;
+    padding: 14px 0;
+    border-radius: 0;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -4294,7 +4248,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
     padding: 8px;
     border: 1px solid var(--cosign-public-border-strong);
     border-radius: 8px;
-    background: #1d2922;
+    background: var(--cosign-public-surface);
     box-shadow: 0 12px 30px rgb(0 0 0 / 24%);
   }
   .site-mobile-menu a {

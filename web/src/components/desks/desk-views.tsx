@@ -93,8 +93,7 @@ export function DeskEntryFailure({ role, appearance, workspaceId }: {
   const label = role === "creator" ? "Creator" : "Brand";
   return <div className={`role-desk role-desk--${appearance}`}>
     <main className="desk-workspace-chooser" role="alert">
-      <p className="role-desk__eyebrow">{label} Desk</p>
-      <h1>Your Desk could not load.</h1>
+      <h1>Your {label} Desk could not load.</h1>
       <p>Your account and workspace were not changed. Reload to check the current server state.</p>
       <DeskRetryForm role={role} workspaceId={workspaceId} primary/>
     </main>
@@ -119,7 +118,6 @@ export function CreatorDeskSetupView({ appearance, name, handle, currentScreen, 
     </header>
     <main className={`role-desk__main ${creatorDeskStyles.setupMain}`} aria-labelledby="creator-setup-desk-title">
       <div className={creatorDeskStyles.setupIntro}>
-        <p className="role-desk__eyebrow">Creator workspace</p>
         <h1 id="creator-setup-desk-title">Your Creator profile is in progress.</h1>
         <p>You’re signed in as <strong>{name || "Creator"}</strong> (@{handle}). Continue setup from the step you reached.</p>
       </div>
@@ -187,7 +185,6 @@ export function BrandDeskSetupView({ appearance, name, handle, workspaceId, curr
     </header>
     <main className={`role-desk__main ${brandSetupStyles.main}`} aria-labelledby="brand-setup-desk-title">
       <div className={brandSetupStyles.intro}>
-        <p className="role-desk__eyebrow">Brand workspace</p>
         <h1 id="brand-setup-desk-title">Your Brand profile is in progress.</h1>
         <p>You’re signed in as <strong>{name || "Brand"}</strong> (@{handle}). Continue setup from the step you reached.</p>
       </div>

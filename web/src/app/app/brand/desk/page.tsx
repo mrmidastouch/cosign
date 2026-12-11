@@ -42,7 +42,7 @@ export default async function BrandDeskPage({ searchParams }: PageProps) {
   if (resume.kind === "choose_brand_workspace") {
     return <div className={`role-desk role-desk--${appearance}`}>
       <main className="desk-workspace-chooser">
-        <WorkspacePageHeading className="workspace-page-heading--flush" eyebrow="Brand Desk" title="Choose a Brand workspace"
+        <WorkspacePageHeading className="workspace-page-heading--flush" title="Choose a Brand workspace"
           description="Select the workspace whose priorities you want to see."/>
         <ul>{resume.workspaces.map((option) => <li key={option.workspaceId}>
           <a href={`/app/brand/desk?workspace=${encodeURIComponent(option.workspaceId)}`}>

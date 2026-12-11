@@ -10,13 +10,12 @@ type WorkspacePageHeadingProps = {
   className?: string;
 };
 
-export function WorkspacePageHeading({ eyebrow, title, description, actions, id, className }: WorkspacePageHeadingProps) {
+export function WorkspacePageHeading({ title, description, actions, id, className }: WorkspacePageHeadingProps) {
   const headingClass = [styles.heading, className]
     .filter(Boolean).join(" ");
 
   return <div className={headingClass} data-workspace-page-heading>
     <div className={styles.copy}>
-      {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
       <h1 id={id} className={styles.title} data-workspace-page-title>{title}</h1>
       {description && <p className={styles.description}>{description}</p>}
     </div>

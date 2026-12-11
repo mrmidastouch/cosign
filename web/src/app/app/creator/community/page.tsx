@@ -26,7 +26,7 @@ function CircleInvitationUnavailable({ appearance }: { appearance: "light" | "da
       <span className="role-desk__role">Creator Community</span>
     </header>
     <main className={`role-desk__main community-main ${styles.main}`}>
-      <WorkspacePageHeading eyebrow="Creator to Creator" title="Circle invitation unavailable"/>
+      <WorkspacePageHeading title="Circle invitation unavailable"/>
       <p className="community-empty" role="status">
         This Circle invitation can’t be opened in this environment right now.
         Return to Notifications to check for updates.

@@ -326,7 +326,7 @@ export function CreatorDealContractPanel({
   if (!visible && !failure && !(loading && (busy || stage === "signed_pre_start"))) {
     return <section className={styles.panel} aria-labelledby="deal-contract-heading">
       <div className={styles.heading}>
-        <div><p className={styles.eyebrow}>Agreement</p><h2 id="deal-contract-heading">Contract</h2></div>
+        <div><h2 id="deal-contract-heading">Contract</h2></div>
         <button type="button" className={styles.refresh} onClick={() => void refresh()}
           disabled={loading} aria-label="Refresh contract status">Refresh</button>
       </div>
@@ -340,7 +340,6 @@ export function CreatorDealContractPanel({
   return <section className={styles.panel} aria-labelledby="deal-contract-heading">
     <div className={styles.heading}>
       <div>
-        <p className={styles.eyebrow}>Agreement</p>
         <h2 id="deal-contract-heading">Contract</h2>
       </div>
       <div className={styles.headingMeta}>

@@ -48,7 +48,7 @@ export default async function BrandBillingRoute({ searchParams }: PageProps) {
   }
   if (resume.kind === "choose_brand_workspace") {
     return <main className={`role-desk role-desk--brand role-desk--${appearance} brand-billing__chooser ${styles.chooser}`}>
-      <WorkspacePageHeading className="workspace-page-heading--flush" eyebrow="Brand settings" title="Choose a Brand workspace"
+      <WorkspacePageHeading className="workspace-page-heading--flush" title="Choose a Brand workspace"
         description="Select the workspace whose billing screen you want to open."/>
       <ul>{resume.workspaces.map((option) => <li key={option.workspaceId}>
         <a href={`/app/brand/billing?workspace=${encodeURIComponent(option.workspaceId)}`}>

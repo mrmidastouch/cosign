@@ -245,7 +245,6 @@ export function BrandContractTemplatePanel({ workspaceId, userId, onUse }: {
         <button className="brand-contract-templates__close" type="button"
           aria-label="Close reusable terms editor" disabled={hasPendingResult || saveBusy}
           onClick={closeEditor}>×</button>
-        <p className="brand-contracts__eyebrow">Brand workspace</p>
         <h2 id={`brand-contract-template-${kindId}-title`}>
           {editor.template ? "Edit reusable terms" : "New reusable terms"}
         </h2>

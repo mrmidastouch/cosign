@@ -255,14 +255,12 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
         </li>;})}
       </ol> : quests === null ? <section className={styles.state} role="alert" aria-labelledby="creator-quests-state-title">
         <div className={styles.stateCopy}>
-          <span className={`${styles.badge} ${styles.badgeUnavailable}`}><span aria-hidden="true"/>Unavailable</span>
           <h2 id="creator-quests-state-title">Quests couldn’t load</h2>
           <p>Check your connection and try again.</p>
           <form action="" method="get"><button className={styles.retry} type="submit">Try again</button></form>
         </div>
       </section> : quests.length === 0 ? <section className={styles.state} role="status" aria-labelledby="creator-quests-state-title">
         <div className={styles.stateCopy}>
-          <span className={`${styles.badge} ${styles.badgeEmpty}`}><span aria-hidden="true"/>No quests</span>
           <h2 id="creator-quests-state-title">Nothing to complete yet</h2>
           <p>New quests will appear here when they’re available.</p>
         </div>

@@ -41,12 +41,10 @@
   gap: 13px;
   min-height: 0;
   padding: 16px 18px;
-  border-color: color-mix(in srgb, var(--desk-accent-ink) 18%, var(--desk-line));
-  border-radius: 21px;
-  background: color-mix(in srgb, var(--desk-card-surface) 79%, transparent);
-  box-shadow: 0 10px 27px rgb(53 36 83 / 6%), inset 0 1px 0 var(--desk-glass-edge);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-color: var(--desk-line);
+  border-radius: var(--cosign-radius-card, 16px);
+  background: var(--desk-card-surface);
+  box-shadow: none;
 }
 :global(.creator-office.role-desk--creator) .officeIdentity :global(.creator-office__avatar) {
   width: 60px;
@@ -220,8 +218,8 @@
   gap: 12px;
   padding: 17px;
   border: 1px solid var(--desk-line);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--desk-card-surface) 92%, transparent);
+  border-radius: var(--cosign-radius-card, 16px);
+  background: var(--desk-card-surface);
 }
 .dailyFeaturedHeading {
   display: flex;
@@ -319,8 +317,8 @@
   gap: 8px;
   padding: 15px;
   border: 1px solid var(--desk-line);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--desk-card-surface) 86%, var(--desk-active-surface));
+  border-radius: var(--cosign-radius-field, 12px);
+  background: var(--desk-subtle-surface);
   color: var(--office-muted);
   text-align: center;
 }
@@ -357,10 +355,9 @@
   gap: 12px 22px;
   margin: 0 0 18px;
   padding: 18px 20px;
-  border: 1px solid color-mix(in srgb, var(--desk-accent-ink) 18%, var(--desk-line));
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--desk-card-surface) 78%, transparent);
-  box-shadow: inset 0 1px 0 var(--desk-glass-edge);
+  border: 1px solid var(--desk-line);
+  border-radius: var(--cosign-radius-card, 16px);
+  background: var(--desk-card-surface);
 }
 .featuredPreferenceCopy { min-width: 0; }
 .featuredPreference h3 { margin: 0; color: var(--office-ink); font-size: 15px; letter-spacing: -.02em; }
@@ -563,12 +560,3 @@
   .officeQuestLink,
   .officeLinks > a { transition: none; }
 }
-
-:global(.creator-office.role-desk--creator) .officeProgressionWrap :global(.creator-office__progression) {
-  border-color: #648c70;
-  border-radius: 8px;
-  background: linear-gradient(140deg, #1d3d2d, #315d42);
-  box-shadow: none;
-}
-.officeBalanceHeading, .officeRankCopy > span { color: #e5f4e6; }
-.officeBalanceValueRow :global(.creator-office__credit-caption), .officeRankDetails > p { color: #c1dbc6; }

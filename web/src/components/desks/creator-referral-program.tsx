@@ -150,7 +150,6 @@ export function CreatorReferralProgram({ appearance, identityName, userId, role,
       <WorkspacePageHeading
         id="creator-referral-title"
         className={styles.heading}
-        eyebrow={roleName}
         title="Referral program"
         description="Refer a Creator or Brand. Track signups, qualifying activity, and rewards in one place."
       />
@@ -183,7 +182,7 @@ export function CreatorReferralProgram({ appearance, identityName, userId, role,
 
         <section className={styles.dashboard} aria-label="Referral activity">
           <article className={styles.card}>
-            <p className={styles.eyebrow}>Your referrals</p>
+            <h2>Your referrals</h2>
             <div className={styles.metrics}>
               <div><strong>{dashboard.summary.signups}</strong><span>Signed up</span></div>
               <div><strong>{dashboard.summary.qualified}</strong><span>Qualified</span></div>
@@ -206,7 +205,7 @@ export function CreatorReferralProgram({ appearance, identityName, userId, role,
           </article>
 
           <article className={styles.card}>
-            <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>Attributed accounts</p><h2>People who joined</h2></div><span>{dashboard.referrals.length} shown</span></div>
+            <div className={styles.sectionHeading}><div><h2>People who joined</h2></div><span>{dashboard.referrals.length} shown</span></div>
             {dashboard.referrals.length === 0 ? <p className={styles.empty}>No one has joined through your code yet.</p> :
               <ul className={styles.records}>{dashboard.referrals.map((invite) => <li key={invite.id}>
                 <span className={styles.recordMark} aria-hidden="true">{invite.display_name.slice(0, 1).toUpperCase()}</span>
@@ -216,7 +215,7 @@ export function CreatorReferralProgram({ appearance, identityName, userId, role,
           </article>
 
           <article className={styles.card}>
-            <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>Reward history</p><h2>Earned and pending</h2></div><span>{dashboard.rewards.length} shown</span></div>
+            <div className={styles.sectionHeading}><div><h2>Earned and pending</h2></div><span>{dashboard.rewards.length} shown</span></div>
             {dashboard.rewards.length === 0 ? <p className={styles.empty}>Qualified rewards will appear here with their release dates.</p> :
               <ul className={styles.records}>{dashboard.rewards.map((reward) => {
                 const remaining = rewardRemaining(reward);
@@ -232,7 +231,6 @@ export function CreatorReferralProgram({ appearance, identityName, userId, role,
           </article>
 
           <article className={styles.card}>
-            <p className={styles.eyebrow}>Program rules</p>
             <h2>When rewards count</h2>
             <ul className={styles.rules}>
               <li>Any Creator or Brand account may refer either role. Each new account keeps its original attribution.</li>

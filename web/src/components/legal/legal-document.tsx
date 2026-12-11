@@ -12,6 +12,16 @@ export type LegalSection = {
   after?: string[];
 };
 
+function renderLegalText(text: string) {
+  if (!text.includes(SUPPORT_EMAIL)) return text;
+  const parts = text.split(SUPPORT_EMAIL);
+  return parts.flatMap((part, idx) =>
+    idx < parts.length - 1
+      ? [part, <a key={`email-${idx}`} href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>]
+      : [part],
+  );
+}
+
 export function LegalDocument({
   id,
   title,
@@ -37,13 +47,13 @@ export function LegalDocument({
             <h2 id={`${id}-s${index + 1}`}>
               {index + 1}. {section.heading}
             </h2>
-            {section.paragraphs?.map((text) => <p key={text}>{text}</p>)}
+            {section.paragraphs?.map((text) => <p key={text}>{renderLegalText(text)}</p>)}
             {section.items && (
               <ul>
-                {section.items.map((item) => <li key={item}>{item}</li>)}
+                {section.items.map((item) => <li key={item}>{renderLegalText(item)}</li>)}
               </ul>
             )}
-            {section.after?.map((text) => <p key={text}>{text}</p>)}
+            {section.after?.map((text) => <p key={text}>{renderLegalText(text)}</p>)}
           </section>
         ))}
       </main>

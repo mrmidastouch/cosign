@@ -58,11 +58,14 @@ enum CosignTheme {
     static let softBorder = Color(red: 229.0 / 255, green: 225.0 / 255, blue: 235.0 / 255)
     static let darkSoftBorder = Color(red: 118.0 / 255, green: 110.0 / 255, blue: 132.0 / 255)
     static let fieldRadius: CGFloat = 12
+    static let controlRadius: CGFloat = 14
     static let cardRadius: CGFloat = 18
     static let featuredRadius: CGFloat = 24
     static let mobileContentInset: CGFloat = 20
     static let workspaceContentMaxWidth: CGFloat = 620
     static let cardPadding: CGFloat = 16
+    static let sectionSpacing: CGFloat = 18
+    static let cardStackSpacing: CGFloat = 12
     static let backButtonLightBorder = Color(red: 142.0 / 255, green: 122.0 / 255, blue: 196.0 / 255)
     static let darkBorder = Color.white.opacity(0.36)
     static let wordmarkOpticalCenterOffset: CGFloat = 0.08167
@@ -939,5 +942,158 @@ struct CosignBackButton: View {
         .foregroundStyle(isDark ? CosignTheme.darkInk : CosignTheme.ink)
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
+    }
+}
+
+/// Unified opaque content card for Creator and Brand workspace screens.
+/// Light mode uses the approved pale lilac wash (`contentGlassWash`) without
+/// translucent gray casts; dark mode uses `darkSurface` with a subtle violet wash.
+struct CosignCardStyle: ViewModifier {
+    let isDark: Bool
+    var padding: CGFloat = CosignTheme.cardPadding
+    var cornerRadius: CGFloat = CosignTheme.cardRadius
+    var emphasized: Bool = false
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .padding(padding)
+            .background {
+                if isDark {
+                    shape.fill(CosignTheme.darkSurface)
+                        .overlay {
+                            shape.fill(CosignTheme.darkAppearanceAccent.opacity(emphasized ? 0.11 : 0.06))
+                        }
+                } else {
+                    shape.fill(CosignTheme.contentGlassWash)
+                }
+            }
+            .overlay {
+                shape.strokeBorder(CosignTheme.contentBorderStyle(isDark: isDark), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .shadow(
+                color: CosignTheme.purple.opacity(isDark ? 0.08 : (emphasized ? 0.07 : 0.035)),
+                radius: emphasized ? 18 : 12,
+                x: 0,
+                y: emphasized ? 8 : 5
+            )
+    }
+}
+
+/// Shared surface for workspace inputs, search bars, filter menus, and load-more controls.
+struct CosignControlSurfaceStyle: ViewModifier {
+    let isDark: Bool
+    var cornerRadius: CGFloat = CosignTheme.controlRadius
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .background {
+                if isDark {
+                    shape.fill(CosignTheme.darkSurface)
+                        .overlay { shape.fill(CosignTheme.darkAppearanceAccent.opacity(0.06)) }
+                } else {
+                    shape.fill(CosignTheme.contentGlassWash)
+                }
+            }
+            .overlay {
+                shape.strokeBorder(
+                    isDark ? CosignTheme.darkSoftBorder : CosignTheme.softBorder,
+                    lineWidth: 1
+                )
+                .allowsHitTesting(false)
+            }
+            .contentShape(shape)
+    }
+}
+
+/// Shared primary CTA style across Creator and Brand workspaces.
+struct CosignPrimaryButtonStyle: ButtonStyle {
+    let isDark: Bool
+    var fullWidth: Bool = true
+    var cornerRadius: CGFloat = CosignTheme.controlRadius
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let fill = isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(isEnabled ? (isDark ? CosignTheme.darkCanvas : Color.white) : (isDark ? CosignTheme.darkMuted : CosignTheme.muted))
+            .padding(.horizontal, 16)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 46)
+            .background(isEnabled ? fill : (isDark ? CosignTheme.darkSoftBorder.opacity(0.4) : CosignTheme.softBorder), in: shape)
+            .opacity(configuration.isPressed ? 0.86 : 1)
+            .contentShape(shape)
+    }
+}
+
+/// Shared secondary button style across Creator and Brand workspaces.
+struct CosignSecondaryButtonStyle: ButtonStyle {
+    let isDark: Bool
+    var fullWidth: Bool = false
+    var cornerRadius: CGFloat = CosignTheme.controlRadius
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(CosignTheme.selectionAccent(isDark: isDark))
+            .padding(.horizontal, 14)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 44)
+            .cosignControlSurface(isDark: isDark, cornerRadius: cornerRadius)
+            .opacity(configuration.isPressed ? 0.82 : 1)
+    }
+}
+
+/// Clean section heading with optional 1-line subtitle and hairline rule.
+struct CosignSectionHeader: View {
+    let title: String
+    var detail: String? = nil
+    let isDark: Bool
+
+    private var ink: Color { isDark ? CosignTheme.darkInk : CosignTheme.ink }
+    private var muted: Color { isDark ? CosignTheme.darkMuted : CosignTheme.muted }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(.title3, design: .rounded, weight: .bold))
+                .tracking(-0.3)
+                .foregroundStyle(ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let detail {
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension View {
+    func cosignCard(
+        isDark: Bool,
+        padding: CGFloat = CosignTheme.cardPadding,
+        cornerRadius: CGFloat = CosignTheme.cardRadius,
+        emphasized: Bool = false
+    ) -> some View {
+        modifier(CosignCardStyle(
+            isDark: isDark,
+            padding: padding,
+            cornerRadius: cornerRadius,
+            emphasized: emphasized
+        ))
+    }
+
+    func cosignControlSurface(
+        isDark: Bool,
+        cornerRadius: CGFloat = CosignTheme.controlRadius
+    ) -> some View {
+        modifier(CosignControlSurfaceStyle(isDark: isDark, cornerRadius: cornerRadius))
     }
 }

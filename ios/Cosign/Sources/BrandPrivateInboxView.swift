@@ -567,8 +567,8 @@ struct BrandPrivateInboxView: View {
         .padding(.leading, 13)
         .padding(.trailing, 5)
         .frame(minHeight: 48)
-        .background(inboxCardSurface(cornerRadius: 15, tint: CosignTheme.selectionAccent(isDark: dark)))
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(
+        .background(inboxCardSurface(cornerRadius: CosignTheme.controlRadius, tint: CosignTheme.selectionAccent(isDark: dark)))
+        .overlay(RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous).strokeBorder(
             dark ? CosignTheme.darkSoftBorder : CosignTheme.softBorder, lineWidth: 1
         ))
     }
@@ -623,9 +623,9 @@ struct BrandPrivateInboxView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(15)
-        .background(inboxContentSurface(cornerRadius: 16, tint: CosignTheme.selectionAccent(isDark: dark)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(
+        .padding(CosignTheme.cardPadding)
+        .background(inboxContentSurface(cornerRadius: CosignTheme.cardRadius, tint: CosignTheme.selectionAccent(isDark: dark)))
+        .overlay(RoundedRectangle(cornerRadius: CosignTheme.cardRadius, style: .continuous).strokeBorder(
             dark ? CosignTheme.darkSoftBorder : CosignTheme.softBorder, lineWidth: 1
         ))
         .accessibilityElement(children: .combine)
@@ -663,9 +663,9 @@ struct BrandPrivateInboxView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(inboxContentSurface(cornerRadius: 20, tint: CosignTheme.selectionAccent(isDark: dark)))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(
+        .padding(CosignTheme.cardPadding)
+        .background(inboxContentSurface(cornerRadius: CosignTheme.cardRadius, tint: CosignTheme.selectionAccent(isDark: dark)))
+        .overlay(RoundedRectangle(cornerRadius: CosignTheme.cardRadius, style: .continuous).strokeBorder(
             dark ? CosignTheme.darkSoftBorder : CosignTheme.softBorder, lineWidth: 1
         ))
         .accessibilityElement(children: .contain)
@@ -683,9 +683,9 @@ struct BrandPrivateInboxView: View {
                 retryConversationsButton
             }
         }
-        .padding(12)
-        .background(inboxContentSurface(cornerRadius: 16, tint: CosignTheme.selectionAccent(isDark: dark)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(
+        .padding(CosignTheme.cardPadding)
+        .background(inboxContentSurface(cornerRadius: CosignTheme.cardRadius, tint: CosignTheme.selectionAccent(isDark: dark)))
+        .overlay(RoundedRectangle(cornerRadius: CosignTheme.cardRadius, style: .continuous).strokeBorder(
             dark ? CosignTheme.darkSoftBorder : CosignTheme.softBorder, lineWidth: 1
         ))
         .accessibilityElement(children: .contain)
@@ -724,9 +724,9 @@ struct BrandPrivateInboxView: View {
                 retryRoomsButton
             }
         }
-        .padding(12)
-        .background(inboxContentSurface(cornerRadius: 16, tint: CosignTheme.selectionAccent(isDark: dark)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(
+        .padding(CosignTheme.cardPadding)
+        .background(inboxContentSurface(cornerRadius: CosignTheme.cardRadius, tint: CosignTheme.selectionAccent(isDark: dark)))
+        .overlay(RoundedRectangle(cornerRadius: CosignTheme.cardRadius, style: .continuous).strokeBorder(
             dark ? CosignTheme.darkSoftBorder : CosignTheme.softBorder, lineWidth: 1
         ))
         .accessibilityElement(children: .contain)

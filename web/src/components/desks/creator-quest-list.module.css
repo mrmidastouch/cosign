@@ -310,10 +310,10 @@
 .shell:global(.role-desk--creator) .topbar {
   padding-inline: max(var(--workspace-page-gutter), calc((100% - var(--workspace-page-width)) / 2 + var(--workspace-page-gutter)));
 }
-.back { border-radius: 8px; }
+.back { border-radius: var(--cosign-radius-pill, 999px); }
 .main { width: min(calc(100% - 48px), 1040px); padding-top: clamp(28px, 4vw, 48px); }
 .hero { margin-bottom: 26px; }
-.state { border-radius: 8px; background: var(--quest-surface); box-shadow: none; }
+.state { border-radius: var(--cosign-radius-card, 16px); background: var(--quest-surface); box-shadow: none; }
 .list { gap: 0; border-top: 1px solid var(--quest-line); }
 .quest {
   grid-template-columns: minmax(210px, 1.55fr) minmax(112px, .78fr) minmax(108px, .7fr) 160px;
@@ -334,17 +334,17 @@
   min-width: 0;
   max-width: 100%;
   padding-block: 8px;
-  border-radius: 8px;
+  border-radius: var(--cosign-radius-pill, 999px);
   line-height: 1.3;
   text-align: center;
   white-space: normal;
 }
 .actionLink > span { flex: none; }
 .heroHeading :global(p) { overflow-wrap: anywhere; }
-.questGlyph { border-radius: 8px; }
+.questGlyph { border-radius: var(--cosign-radius-field, 12px); }
 .questCopy h2 { font-size: 16px; overflow-wrap: anywhere; }
 .questCopy p { overflow-wrap: anywhere; }
-.tag { border-radius: 6px; }
+.tag { border-radius: var(--cosign-radius-pill, 999px); }
 @media (max-width: 760px) {
   .main { width: calc(100% - 32px); padding-top: 28px; }
   .quest { grid-template-columns: minmax(0, 1.35fr) minmax(115px, .7fr); gap: 14px; padding: 18px 8px; }

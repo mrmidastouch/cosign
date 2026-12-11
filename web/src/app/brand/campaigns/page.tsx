@@ -39,7 +39,7 @@ export default async function BrandCampaignsPage({ searchParams }: PageProps) {
     const appearance = await appearancePromise;
     return <ProductAnalyticsProvider userId={data.user.id} role="brand">
       <main className={`role-desk role-desk--brand role-desk--${appearance} brand-campaigns__chooser ${campaignStyles.chooser}`}>
-        <WorkspacePageHeading className="workspace-page-heading--flush" eyebrow="Brand workspace" title="Choose a Brand workspace"
+        <WorkspacePageHeading className="workspace-page-heading--flush" title="Choose a Brand workspace"
           description="Select the workspace whose campaigns you want to manage."/>
         <ul>{resume.workspaces.map((option) => <li key={option.workspaceId}>
           <a href={`/brand/campaigns?workspace=${encodeURIComponent(option.workspaceId)}`}>

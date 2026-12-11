@@ -1,10 +1,10 @@
 .shell {
-  --account-canvas: #f4f1f9;
-  --account-surface: #fff;
-  --account-ink: #292433;
-  --account-muted: #716b7b;
-  --account-line: #e5dfed;
-  --account-accent: #644bc0;
+  --account-canvas: var(--cosign-canvas, #f7f6fb);
+  --account-surface: var(--cosign-surface, #fff);
+  --account-ink: var(--cosign-ink, #17151c);
+  --account-muted: var(--cosign-muted, #676370);
+  --account-line: var(--cosign-border, #e8e5ee);
+  --account-accent: var(--cosign-purple-deep, #5e49c2);
   --account-on-accent: #fff;
   --account-error: #a52d4b;
   --account-success: #217345;
@@ -196,32 +196,4 @@
 }
 
 /* Keep account controls on the same surfaces as the surrounding workspace. */
-.shell {
-  --account-canvas: #f1f4ef;
-  --account-surface: #fff;
-  --account-ink: #202723;
-  --account-muted: #56645b;
-  --account-line: #cad8ce;
-  --account-accent: #285842;
-}
-.shell.dark {
-  --account-canvas: #171e1b;
-  --account-surface: #242f28;
-  --account-ink: #f1f5f1;
-  --account-muted: #bac9bd;
-  --account-line: #405047;
-  --account-accent: #b7e5c6;
-  --account-on-accent: #17251b;
-}
-@media (prefers-color-scheme: dark) {
-  .shell.system {
-    --account-canvas: #171e1b;
-    --account-surface: #242f28;
-    --account-ink: #f1f5f1;
-    --account-muted: #bac9bd;
-    --account-line: #405047;
-    --account-accent: #b7e5c6;
-    --account-on-accent: #17251b;
-  }
-}
-.status { border-radius: 8px; box-shadow: none; }
+.status { border-radius: var(--cosign-radius-card, 16px); box-shadow: none; }

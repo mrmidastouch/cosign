@@ -44,16 +44,16 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 0 17px;
-  border-radius: 9px;
-  background: #6d4ed0;
+  padding: 0 20px;
+  border-radius: var(--cosign-radius-pill, 999px);
+  background: var(--cosign-purple, #725ddf);
   color: #fff;
   font-size: 13px;
   font-weight: 680;
   text-decoration: none;
 }
 
-.createLink:hover { background: #5f43bb; text-decoration: none; }
+.createLink:hover { background: var(--cosign-purple-deep, #5e49c2); text-decoration: none; }
 
 .content {
   display: grid;

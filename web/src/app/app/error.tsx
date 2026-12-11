@@ -13,7 +13,6 @@ export default function WorkspaceError() {
 
   return <main className={styles.screen} aria-labelledby="workspace-error-title">
     <div className={styles.content}>
-      <p className={styles.eyebrow}>Cosign</p>
       <h1 id="workspace-error-title" ref={headingRef} tabIndex={-1}>
         We couldn’t load this page.
       </h1>

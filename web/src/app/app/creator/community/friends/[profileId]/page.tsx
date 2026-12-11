@@ -91,7 +91,7 @@ export default async function CreatorFriendProfilePage({
             {portrait ? <img src={portrait} alt=""/> : profile.display_name.trim()
               .split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase() || "?"}
           </span>
-          <WorkspacePageHeading eyebrow="Creator profile" title={profile.display_name}
+          <WorkspacePageHeading title={profile.display_name}
             description={`@${profile.handle}`}/>
         </div>
         <section className="community-profile-about" aria-labelledby="community-about-title">

@@ -423,24 +423,28 @@ struct PublishedProfileView: View {
     }
 
     private func profileIdentity(_ profile: PublishedProfile) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(profile.identity.kind == .creator ? "Creator" : "Brand")
-                .font(.caption.weight(.bold))
-                .textCase(.uppercase)
-                .tracking(1.15)
-                .foregroundStyle(accent)
-                .accessibilityLabel(profile.identity.kind == .creator ? "Public Creator profile" : "Public Brand profile")
-
+        let roleTitle = profile.identity.kind == .creator ? "Creator" : "Brand"
+        return VStack(alignment: .leading, spacing: 5) {
             Text(profile.identity.display_name)
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .tracking(-0.45)
                 .foregroundStyle(ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text("@\(profile.identity.handle)")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(accent)
-                .textSelection(.enabled)
+            HStack(spacing: 6) {
+                Text("@\(profile.identity.handle)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(accent)
+                    .textSelection(.enabled)
+                Text("·")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(muted)
+                    .accessibilityHidden(true)
+                Text(roleTitle)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(muted)
+                    .accessibilityLabel(profile.identity.kind == .creator ? "Public Creator profile" : "Public Brand profile")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

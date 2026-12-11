@@ -101,7 +101,6 @@ export function BrandWorkEmailVerification() {
     <main className={styles.shell}>
       <section className={styles.card} aria-labelledby="brand-email-verification-title"
         aria-busy={viewState === "loading" || viewState === "checking"}>
-        <p className={styles.eyebrow}>Cosign · Brand setup</p>
         <h1 id="brand-email-verification-title">{title}</h1>
         <p className={styles.description} id="brand-email-verification-status" role="status">{description}</p>
         {viewState === "ready" && <button className={styles.primary} type="button" onClick={() => { void verify(); }}>

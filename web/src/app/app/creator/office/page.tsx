@@ -51,6 +51,7 @@ export default async function CreatorOfficePage() {
       support: supportTicketsPreviewReady(),
       appearance: appearanceSettingsPreviewReady(),
       rankPath: creatorRankPathPreviewReady(),
+      dailyQuests: process.env.COSIGN_DAILY_QUESTS_ENABLED === "true",
     }}/>;
   } catch {
     return <CreatorOfficeLoadFailure appearance={appearance}/>;

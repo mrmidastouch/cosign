@@ -952,11 +952,12 @@ test("public policy pages use the shared dark palette and readable notices", () 
   const darkPublicTheme = cssRule(publicThemeScope);
   const publicTokens = cssRule(":root");
   const canvas = declaredToken(publicTokens, "--cosign-public-canvas");
+  const surface = declaredToken(publicTokens, "--cosign-public-surface");
   const softSurface = declaredToken(publicTokens, "--cosign-public-surface-soft");
   const ink = declaredToken(publicTokens, "--cosign-public-ink");
   const muted = declaredToken(publicTokens, "--cosign-public-muted");
   const accent = declaredToken(publicTokens, "--cosign-public-accent");
-  assert.ok(canvas && softSurface && ink && muted && accent,
+  assert.ok(canvas && surface && softSurface && ink && muted && accent,
     "public pages declare one shared palette");
   assert.match(darkPublicTheme, /color-scheme:\s*dark/);
   assert.match(darkPublicTheme, /--surface:\s*var\(--cosign-public-canvas\)/);
@@ -968,12 +969,11 @@ test("public policy pages use the shared dark palette and readable notices", () 
 
   const notice = cssRule(`${publicThemeScope} .public-status__notice`);
   const noticeParagraph = cssRule(`${publicThemeScope} .public-status__notice p`);
-  const noticeFill = blend("#261f34", canvas, 0.82);
-  assert.match(notice, /background:\s*rgba\(38,\s*31,\s*52,\s*0\.82\)/);
+  assert.match(notice, /background:\s*var\(--cosign-public-surface\)/);
   assert.match(notice, /color:\s*var\(--cosign-public-ink\)/);
   assert.match(noticeParagraph, /color:\s*var\(--cosign-public-muted\)/);
-  assert.ok(contrastRatio(ink, noticeFill) >= 4.5, "notice text meets WCAG AA");
-  assert.ok(contrastRatio(muted, noticeFill) >= 4.5, "notice detail meets WCAG AA");
+  assert.ok(contrastRatio(ink, surface) >= 4.5, "notice text meets WCAG AA");
+  assert.ok(contrastRatio(muted, surface) >= 4.5, "notice detail meets WCAG AA");
 });
 
 test("onboarding disabled actions keep readable text in both themes", () => {

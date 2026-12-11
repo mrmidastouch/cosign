@@ -21,17 +21,6 @@
   background-color: var(--cosign-public-canvas);
 }
 
-.site::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background-image: var(--cosign-public-grid);
-  background-size: var(--cosign-public-grid-size) var(--cosign-public-grid-size);
-  content: "";
-  mask-image: linear-gradient(to bottom, #000 0, transparent var(--cosign-public-grid-fade));
-  pointer-events: none;
-}
-
 .main {
   position: relative;
   display: grid;
@@ -49,7 +38,7 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.8fr);
   align-items: center;
   gap: clamp(32px, 6vw, 78px);
-  width: min(100% - 56px, 1264px);
+  width: min(var(--cosign-public-rail-width), calc(100% - 64px));
   margin: 0 auto;
   padding: clamp(60px, 7vw, 88px) 0;
 }
@@ -131,7 +120,7 @@
 }
 
 .privateHelp a {
-  color: #d8c8ff;
+  color: var(--page-accent);
   font-weight: 700;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -139,7 +128,7 @@
 
 .privateHelp a:hover,
 .privateHelp a:focus-visible {
-  color: #eee6ff;
+  color: var(--page-accent-strong);
 }
 
 .privateHelp a:focus-visible {
@@ -153,7 +142,7 @@
   display: grid;
   padding: clamp(20px, 2.5vw, 26px);
   border: 1px solid var(--page-border);
-  border-radius: 14px;
+  border-radius: var(--cosign-radius-card);
   background: var(--page-panel);
 }
 
@@ -210,6 +199,3 @@
 @media (prefers-reduced-motion: reduce) {
   .discord { transition: none; }
 }
-
-.privateHelp a { color: var(--page-accent); }
-.privateHelp a:hover, .privateHelp a:focus-visible { color: var(--page-accent-strong); }

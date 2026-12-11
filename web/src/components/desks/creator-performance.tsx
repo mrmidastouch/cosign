@@ -298,7 +298,6 @@ export function CreatorPerformance({
       {!available.tiktok && <p className={styles.status}>TikTok performance controls are unavailable right now.</p>}
 
       {loadFailed ? <section className={styles.stateCard} role="alert">
-        <p className={styles.kicker}>Performance data</p>
         <h2>Couldn’t load your accounts</h2>
         <p>Your TikTok connection status and metrics haven’t been changed.</p>
         <button className={styles.secondary} type="button" onClick={() => {
@@ -368,8 +367,7 @@ function PerformanceAccount({ account, busy, available, onEnable, onRefresh }: {
   onRefresh: () => void;
 }) {
   if (!account.has_video_list_scope) return <section className={styles.stateCard}>
-    <p className={styles.kicker}>TikTok account</p>
-    <h2>{account.provider_display_name || "Connected account"}</h2>
+    <h2>{account.provider_display_name || "Connected TikTok account"}</h2>
     <p>{available ? "Performance sharing is off. Authorize TikTok’s video-list permission to retrieve metrics." : "Performance sharing is off."}</p>
     {available && <button className={styles.primary} type="button" disabled={busy} onClick={onEnable}>
       {busy ? "Opening TikTok…" : "Allow performance data"}
@@ -387,8 +385,7 @@ function PerformanceAccount({ account, busy, available, onEnable, onRefresh }: {
 
   return <section className={styles.accountCard}>
     <div className={styles.accountHeading}>
-      <div><p className={styles.kicker}>TikTok · lifetime snapshots</p>
-        <h2>{account.provider_display_name || "Connected account"}</h2></div>
+      <div><h2>{account.provider_display_name || "Connected TikTok account"}</h2></div>
       {available && <button className={styles.secondary} type="button" disabled={busy} onClick={onRefresh}>
         {busy ? "Refreshing…" : "Refresh data"}
       </button>}

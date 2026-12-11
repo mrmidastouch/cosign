@@ -448,7 +448,7 @@ struct CreatorDealsView: View {
                         ))
                     }
                 }
-                .creatorDealsSurface(isDark: dark, radius: CosignTheme.featuredRadius)
+                .creatorDealsSurface(isDark: dark, radius: CosignTheme.cardRadius)
             }
         }
     }
@@ -465,9 +465,9 @@ struct CreatorDealsView: View {
                 .foregroundStyle(accent)
                 .disabled(loading)
         }
-        .padding(13)
-        .background(CosignTheme.selectionSurface(isDark: dark), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(CosignTheme.controlBorder(isDark: dark), lineWidth: 1))
+        .padding(CosignTheme.cardPadding)
+        .background(CosignTheme.selectionSurface(isDark: dark), in: RoundedRectangle(cornerRadius: CosignTheme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: CosignTheme.cardRadius, style: .continuous).strokeBorder(CosignTheme.controlBorder(isDark: dark), lineWidth: 1))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("creator.deals.outreach-load-retry")
     }

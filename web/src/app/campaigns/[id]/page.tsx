@@ -39,7 +39,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 }
 
 export default function PublicCampaignDetailRoute(props: PageProps) {
-  return <div className={styles.site}>
+  return <div className={`public-marketing-shell ${styles.site}`}>
     <SiteHeader />
     <CampaignDetailPage {...props} publicRoute />
     <SiteFooter />

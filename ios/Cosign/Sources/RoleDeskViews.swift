@@ -2309,18 +2309,7 @@ struct CreatorDeskView: View {
 
     private func nextWorkCard(_ deal: CreatorDealCard) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    nextActionLabel
-                    dealStatusLabel(deal.deal_stage)
-                }
-            } else {
-                HStack(alignment: .center, spacing: 10) {
-                    nextActionLabel
-                    Spacer(minLength: 4)
-                    dealStatusLabel(deal.deal_stage)
-                }
-            }
+            dealStatusLabel(deal.deal_stage)
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(deal.title ?? "Campaign")
@@ -2375,7 +2364,7 @@ struct CreatorDeskView: View {
     }
 
     private var creatorFocusSurface: some View {
-        let shape = RoundedRectangle(cornerRadius: 25, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: CosignTheme.featuredRadius, style: .continuous)
         return ZStack(alignment: .topTrailing) {
             shape.fill(
                 LinearGradient(
@@ -2425,13 +2414,6 @@ struct CreatorDeskView: View {
         .frame(maxWidth: .infinity, minHeight: 48)
         .background(.white, in: Capsule())
         .contentShape(Capsule())
-    }
-
-    private var nextActionLabel: some View {
-        Text("NEXT ACTION")
-            .font(.system(.caption2, design: .rounded, weight: .bold))
-            .tracking(1.6)
-            .foregroundStyle(.white.opacity(0.76))
     }
 
     private func dealStatusLabel(_ stage: CosignDealStage) -> some View {
@@ -3039,11 +3021,6 @@ struct CreatorDeskView: View {
         }
     }
 
-    private func microLabel(_ value: String) -> some View {
-        Text(value.uppercased()).font(.system(size: 10, weight: .bold))
-            .tracking(0.8).foregroundStyle(dark ? CosignTheme.darkMuted : CosignTheme.muted)
-    }
-
     private func statePanel(_ value: String, detail: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
@@ -3192,7 +3169,7 @@ private struct CreatorOfficeView: View {
                     }
                     profileCard
 
-                    sectionTitle("Your progress", title: "Credits & rank")
+                    sectionTitle("Credits & rank")
                     if let progression {
                         VStack(alignment: .leading, spacing: 18) {
                             progressionCard(progression)
@@ -3201,10 +3178,7 @@ private struct CreatorOfficeView: View {
                                     actionRow("View rank path", detail: "See configured ranks and unlocks.", icon: "chart.line.uptrend.xyaxis")
                                 }
                                 .buttonStyle(.plain)
-                                .background(surface, in: RoundedRectangle(cornerRadius: 15))
-                                .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(
-                                    dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
-                                ))
+                                .cosignCard(isDark: dark, padding: 0)
                                 .accessibilityHint("Opens your configured Creator rank path")
                             }
                         }
@@ -3236,58 +3210,44 @@ private struct CreatorOfficeView: View {
                             .frame(maxWidth: .infinity, minHeight: progressionSectionMinimumHeight,
                                    alignment: .topLeading)
                     }
-                    Button(action: onOpenQuests) {
-                        actionRow("Quests", detail: "Track verified tasks and Credits.", icon: "checklist")
-                    }
-                    .buttonStyle(.plain)
-                    .background(surface, in: RoundedRectangle(cornerRadius: 15))
-                    .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(
-                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
-                    ))
 
-                    sectionTitle("Analytics", title: "Creator performance")
-                    Button(action: onOpenPerformance) {
-                        actionRow(
-                            "View performance",
-                            detail: "Review TikTok views and engagement from your recent videos.",
-                            icon: "chart.bar.xaxis"
-                        )
+                    sectionTitle("Tools & earnings")
+                    VStack(spacing: 0) {
+                        Button(action: onOpenQuests) {
+                            actionRow("Quests", detail: "Track verified tasks and Credits.", icon: "checklist")
+                        }
+                        .buttonStyle(.plain)
+                        Divider().padding(.leading, 58)
+                        Button(action: onOpenPerformance) {
+                            actionRow(
+                                "View performance",
+                                detail: "Review TikTok views and engagement from your recent videos.",
+                                icon: "chart.bar.xaxis"
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("creator-performance-office-entry")
+                        Divider().padding(.leading, 58)
+                        Button(action: onOpenWallet) {
+                            actionRow("Open wallet", detail: "Review balance activity and campaign payment records.", icon: "creditcard")
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("creator-wallet-office-entry")
+                        .accessibilityHint("Opens Creator balance activity and campaign payment records.")
+                        Divider().padding(.leading, 58)
+                        Button(action: onOpenReferrals) {
+                            actionRow(
+                                "Referral program",
+                                detail: "Pending launch · links and rewards are not active.",
+                                icon: "person.2.badge.plus"
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("creator-referral-program-entry")
                     }
-                    .buttonStyle(.plain)
-                    .background(surface, in: RoundedRectangle(cornerRadius: 15))
-                    .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(
-                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
-                    ))
-                    .accessibilityIdentifier("creator-performance-office-entry")
+                    .cosignCard(isDark: dark, padding: 0)
 
-                    sectionTitle("Community", title: "Referral program")
-                    Button(action: onOpenReferrals) {
-                        actionRow(
-                            "Referral program",
-                            detail: "Pending launch · links and rewards are not active.",
-                            icon: "person.2.badge.plus"
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .background(surface, in: RoundedRectangle(cornerRadius: 15))
-                    .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(
-                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
-                    ))
-                    .accessibilityIdentifier("creator-referral-program-entry")
-
-                    sectionTitle("Payments", title: "Wallet")
-                    Button(action: onOpenWallet) {
-                        actionRow("Open wallet", detail: "Review balance activity and campaign payment records.", icon: "creditcard")
-                    }
-                    .buttonStyle(.plain)
-                    .background(surface, in: RoundedRectangle(cornerRadius: 15))
-                    .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(
-                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
-                    ))
-                    .accessibilityIdentifier("creator-wallet-office-entry")
-                    .accessibilityHint("Opens Creator balance activity and campaign payment records.")
-
-                    sectionTitle("Account", title: "Profile & settings")
+                    sectionTitle("Profile & settings")
                     VStack(spacing: 0) {
                         NavigationLink {
                             CreatorProfileAccountsView(appearance: appearance)
@@ -3323,18 +3283,16 @@ private struct CreatorOfficeView: View {
                         }
                         .accessibilityIdentifier("creator-office.account-data")
                     }
-                    .background(surface, in: RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(
-                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
-                    ))
+                    .cosignCard(isDark: dark, padding: 0)
 
-                    sectionTitle("Work", title: "Work & learning")
+                    sectionTitle("Work & learning")
                     VStack(spacing: 0) {
                         Button(action: onOpenCalendar) {
                             actionRow("Campaign calendar", detail: "See deadlines from accepted campaign briefs.", icon: "calendar")
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("creator-campaign-calendar-entry")
+                        Divider().padding(.leading, 58)
                         unavailableActionRow(
                             "Training",
                             detail: CreatorTrainingAvailabilityCopy.unavailableReason,
@@ -3349,12 +3307,9 @@ private struct CreatorOfficeView: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .background(surface, in: RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(
-                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
-                    ))
+                    .cosignCard(isDark: dark, padding: 0)
 
-                    sectionTitle("Help", title: "Support")
+                    sectionTitle("Support")
                     VStack(spacing: 0) {
                         Link(destination: CosignSupportLinks.discordInviteURL) {
                             actionRow("Discord support", detail: "Public community. Keep account, campaign, and payment details private.", icon: "bubble.left.and.bubble.right")
@@ -3373,10 +3328,7 @@ private struct CreatorOfficeView: View {
                             )
                         }
                     }
-                    .background(surface, in: RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(
-                        dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
-                    ))
+                    .cosignCard(isDark: dark, padding: 0)
                 }
                 .frame(maxWidth: CosignTheme.workspaceContentMaxWidth, alignment: .leading).frame(maxWidth: .infinity)
                 .padding(.horizontal, CosignTheme.mobileContentInset).padding(.top, 20).padding(.bottom, 34)
@@ -3464,10 +3416,10 @@ private struct CreatorOfficeView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(20)
+        .padding(CosignTheme.cardPadding)
         .frame(maxWidth: .infinity, minHeight: progressionCardMinimumHeight, alignment: .leading)
-        .background(CosignTheme.selectionSurface(isDark: dark), in: RoundedRectangle(cornerRadius: 19))
-        .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(
+        .background(CosignTheme.selectionSurface(isDark: dark), in: RoundedRectangle(cornerRadius: CosignTheme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: CosignTheme.cardRadius, style: .continuous).strokeBorder(
             dark ? CosignTheme.darkSoftBorder : CosignTheme.softBorder,
             lineWidth: 1
         ))
@@ -3827,27 +3779,19 @@ private struct CreatorOfficeView: View {
         .accessibilityLabel("Edit Creator profile")
     }
 
-    private func sectionTitle(_ eyebrow: String, title: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(eyebrow.uppercased()).font(.system(size: 10, weight: .bold))
-                .tracking(0.8).foregroundStyle(muted)
-            Text(title).font(.title3.weight(.bold)).foregroundStyle(ink)
-                .accessibilityAddTraits(.isHeader)
-        }
-        .padding(.top, 8)
+    private func sectionTitle(_ title: String) -> some View {
+        CosignSectionHeader(title: title, isDark: dark)
+            .padding(.top, 6)
     }
 
     private func unavailableCard(title: String, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
             Text(detail).font(.footnote).foregroundStyle(muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-        .background(surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
-            dark ? Color.white.opacity(0.12) : CosignTheme.lavenderWash, lineWidth: 1
-        ))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cosignCard(isDark: dark)
     }
 
     private func actionRow(_ title: String, detail: String, icon: String) -> some View {
@@ -5171,12 +5115,8 @@ private struct CreatorWalletView: View {
                             }
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                    .background(dark ? CosignTheme.darkSoftSurface.opacity(0.76) : CosignTheme.softSurface,
-                                in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(
-                        dark ? Color.white.opacity(0.12) : CosignTheme.softBorder, lineWidth: 1
-                    ))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .cosignCard(isDark: dark)
                     .accessibilityElement(children: .combine)
 
                     VStack(alignment: .leading, spacing: 12) {
@@ -6430,32 +6370,32 @@ struct BrandDeskView: View {
             ZStack {
                 CosignWorkspaceBackground(isDark: dark)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        brandHomeHero.padding(.top, 23)
+                    VStack(alignment: .leading, spacing: CosignTheme.sectionSpacing) {
+                        brandHomeHero.padding(.top, 4)
                         if loading && !hasCurrentCampaignSnapshot {
-                            loadingPanel("Loading campaign overview…").padding(.top, 16)
+                            loadingPanel("Loading campaign overview…")
                         } else if failed && !hasCurrentCampaignSnapshot {
-                            campaignLoadFailure.padding(.top, 17)
+                            campaignLoadFailure
                         } else {
                             if loading && hasCurrentCampaignSnapshot {
-                                loadingPanel("Refreshing campaign overview…").padding(.top, 16)
+                                loadingPanel("Refreshing campaign overview…")
                             }
                             if BrandDeskCampaignRefreshPolicy.shouldShowRefreshWarning(
                                 hasConfirmedSnapshot: hasCurrentCampaignSnapshot,
                                 didFail: refreshFailed
                             ) {
-                                campaignRefreshFailure.padding(.top, 16)
+                                campaignRefreshFailure
                             }
-                            campaignWorkflow.padding(.top, 20)
+                            campaignWorkflow
                             if hasCurrentCampaignSnapshot && !visibleCampaigns.isEmpty {
-                                campaignMixCard.padding(.top, 18)
+                                campaignMixCard
                             }
                         }
                         if creatorsReady {
-                            creatorsSection.padding(.top, 20)
+                            creatorsSection
                         }
-                        supportSection.padding(.top, 20)
-                        referralSection.padding(.top, 20)
+                        supportSection
+                        referralSection
                     }
                     .frame(maxWidth: CosignTheme.workspaceContentMaxWidth, alignment: .leading).frame(maxWidth: .infinity)
                     .padding(.horizontal, CosignTheme.mobileContentInset).padding(.top, 20).padding(.bottom, 32)

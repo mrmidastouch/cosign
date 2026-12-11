@@ -12,7 +12,6 @@ export default function Home() {
         <section className={styles.hero} aria-labelledby="hero-title">
           <div className={styles.heroInner}>
             <div className={styles.heroCopy}>
-              <p className="eyebrow">For creators and brands</p>
               <h1 className={styles.heroTitle} id="hero-title">
                 <span>A workspace for</span>
                 <span>creator campaigns</span>

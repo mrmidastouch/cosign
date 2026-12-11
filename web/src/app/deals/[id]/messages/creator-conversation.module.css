@@ -1,31 +1,31 @@
 .scope {
   display: flow-root;
-  --context-surface: #fbfcf9;
-  --context-border: #d6e0d8;
-  --context-ink: #1b2920;
-  --context-muted: #596b5f;
-  --context-link: #276342;
+  --context-surface: var(--desk-card-surface, #fff);
+  --context-border: var(--desk-line, #e8e5ee);
+  --context-ink: var(--ink, #17151c);
+  --context-muted: var(--desk-muted-ink, #676370);
+  --context-link: var(--desk-accent-ink, #5e44b8);
   min-height: 100svh;
-  background: #eef2ed;
+  background: var(--cosign-canvas, #f7f6fb);
 }
 
 .scope[data-appearance="dark"] {
-  --context-surface: #1d2b22;
-  --context-border: #405348;
-  --context-ink: #edf4ee;
-  --context-muted: #bbcabf;
-  --context-link: #b9e3c7;
-  background: #111b15;
+  --context-surface: #24212c;
+  --context-border: #45404f;
+  --context-ink: #f4f0fa;
+  --context-muted: #c0baca;
+  --context-link: #c8b9ff;
+  background: #17151d;
 }
 
 @media (prefers-color-scheme: dark) {
   .scope[data-appearance="system"] {
-    --context-surface: #1d2b22;
-    --context-border: #405348;
-    --context-ink: #edf4ee;
-    --context-muted: #bbcabf;
-    --context-link: #b9e3c7;
-    background: #111b15;
+    --context-surface: #24212c;
+    --context-border: #45404f;
+    --context-ink: #f4f0fa;
+    --context-muted: #c0baca;
+    --context-link: #c8b9ff;
+    background: #17151d;
   }
 }
 
@@ -64,54 +64,54 @@
 }
 
 .page :global(.deal-chat) {
-  --chat-canvas: #fbfcf9;
-  --chat-surface: #fbfcf9;
-  --chat-subtle: #edf3ed;
-  --chat-ink: #1b2920;
-  --chat-muted: #596b5f;
-  --chat-copy: #26382b;
-  --chat-border: #d6e0d8;
-  --chat-control-border: #a8bcad;
-  --chat-accent: #276342;
-  --chat-action: #285c3e;
-  --chat-disabled-bg: #e0e9e1;
+  --chat-canvas: var(--cosign-surface, #fff);
+  --chat-surface: var(--cosign-surface, #fff);
+  --chat-subtle: var(--cosign-surface-soft, #f0eff6);
+  --chat-ink: var(--cosign-ink, #17151c);
+  --chat-muted: var(--cosign-muted, #676370);
+  --chat-copy: var(--cosign-ink, #17151c);
+  --chat-border: var(--cosign-border, #e8e5ee);
+  --chat-control-border: #8f849f;
+  --chat-accent: var(--cosign-purple-deep, #5e49c2);
+  --chat-action: var(--cosign-purple, #725ddf);
+  --chat-disabled-bg: #eeeaf4;
   width: 100%;
   height: min(780px, calc(100svh - 125px));
   min-height: 420px;
   overflow: hidden;
   border: 1px solid var(--context-border);
-  border-radius: 14px;
+  border-radius: var(--cosign-radius-card, 16px);
   background: var(--chat-canvas);
   box-shadow: none;
 }
 
 .scope[data-appearance="dark"] .page :global(.deal-chat) {
-  --chat-canvas: #18251c;
-  --chat-surface: #1d2b22;
-  --chat-subtle: #293b2f;
-  --chat-ink: #edf4ee;
-  --chat-muted: #bbcabf;
-  --chat-copy: #edf4ee;
-  --chat-border: #405348;
-  --chat-control-border: #718b79;
-  --chat-accent: #b9e3c7;
-  --chat-action: #3c7651;
-  --chat-disabled-bg: #34483a;
+  --chat-canvas: #201d27;
+  --chat-surface: #24212c;
+  --chat-subtle: #2e2938;
+  --chat-ink: #f4f0fa;
+  --chat-muted: #c0baca;
+  --chat-copy: #f4f0fa;
+  --chat-border: #45404f;
+  --chat-control-border: #81758f;
+  --chat-accent: #c8b9ff;
+  --chat-action: #7354d8;
+  --chat-disabled-bg: #393443;
 }
 
 @media (prefers-color-scheme: dark) {
   .scope[data-appearance="system"] .page :global(.deal-chat) {
-    --chat-canvas: #18251c;
-    --chat-surface: #1d2b22;
-    --chat-subtle: #293b2f;
-    --chat-ink: #edf4ee;
-    --chat-muted: #bbcabf;
-    --chat-copy: #edf4ee;
-    --chat-border: #405348;
-    --chat-control-border: #718b79;
-    --chat-accent: #b9e3c7;
-    --chat-action: #3c7651;
-    --chat-disabled-bg: #34483a;
+    --chat-canvas: #201d27;
+    --chat-surface: #24212c;
+    --chat-subtle: #2e2938;
+    --chat-ink: #f4f0fa;
+    --chat-muted: #c0baca;
+    --chat-copy: #f4f0fa;
+    --chat-border: #45404f;
+    --chat-control-border: #81758f;
+    --chat-accent: #c8b9ff;
+    --chat-action: #7354d8;
+    --chat-disabled-bg: #393443;
   }
 }
 
@@ -302,7 +302,7 @@
   gap: 17px;
   padding: 20px;
   border: 1px solid var(--context-border);
-  border-radius: 14px;
+  border-radius: var(--cosign-radius-card, 16px);
   background: var(--context-surface);
   color: var(--context-ink);
   box-shadow: none;

@@ -325,8 +325,8 @@ struct CreatorBoardView: View {
                 searchButton.frame(maxWidth: .infinity)
             }
             .padding(8)
-            .background(boardSurface(cornerRadius: 19))
-            .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(border.opacity(dark ? 0.92 : 0.84), lineWidth: 1))
+            .background(boardSurface(cornerRadius: CosignTheme.cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: CosignTheme.cardRadius, style: .continuous).strokeBorder(border.opacity(dark ? 0.92 : 0.84), lineWidth: 1))
         } else {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) {
@@ -340,8 +340,8 @@ struct CreatorBoardView: View {
                 }
             }
             .padding(6)
-            .background(boardSurface(cornerRadius: 19))
-            .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(border.opacity(dark ? 0.92 : 0.84), lineWidth: 1))
+            .background(boardSurface(cornerRadius: CosignTheme.cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: CosignTheme.cardRadius, style: .continuous).strokeBorder(border.opacity(dark ? 0.92 : 0.84), lineWidth: 1))
         }
     }
 

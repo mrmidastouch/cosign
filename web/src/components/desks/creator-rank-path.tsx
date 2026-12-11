@@ -152,12 +152,8 @@ function CreatorRankPathContent({
       <section className={styles.hero} aria-labelledby="creator-rank-path-title">
         <div className={styles.heroCopy}>
           <WorkspacePageHeading id="creator-rank-path-title" className={styles.heroHeading}
-            eyebrow="Creator progression" title="Your rank path"
+            title="Your rank path"
             description="Ranks move with Credits recorded from verified activity on Cosign."/>
-          <p className={styles.verifiedNote}>
-            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m4.5 10.2 3.4 3.3 7.7-7.7"/></svg>
-            Server-verified progress
-          </p>
         </div>
 
         {currentSnapshot ? <section className={styles.progressPanel} aria-label="Current Creator rank progress">
@@ -177,7 +173,6 @@ function CreatorRankPathContent({
               balance={currentSnapshot.credits_balance}
               creditsInProgress={creditsInProgress} progressRange={progressRange}/>
             <div className={styles.nextRankCopy}>
-              <p className={styles.nextRankEyebrow}>Next rank</p>
               <h2>{nextRank.display_name}</h2>
               <p><strong>{number.format(creditsToNextRank)} Credits to go</strong></p>
               <small>{number.format(progressStart)} to {number.format(nextRank.credits_required)} verified Credits</small>
@@ -187,7 +182,6 @@ function CreatorRankPathContent({
               <span className={styles.progressRingCenter}><strong>✓</strong><small>highest rank</small></span>
             </span>
             <div className={styles.nextRankCopy}>
-              <p className={styles.nextRankEyebrow}>Highest rank</p>
               <h2>{currentRank.display_name}</h2>
               <p><strong>Highest configured rank reached</strong></p>
             </div>
@@ -213,7 +207,6 @@ function CreatorRankPathContent({
       {currentSnapshot && currentSnapshot.rank_path.length > 0 && <section className={styles.rankSection} aria-labelledby="creator-rank-list-title">
         <div className={styles.sectionHeader}>
           <div>
-            <p className={styles.sectionEyebrow}>Milestones</p>
             <h2 id="creator-rank-list-title">The full path</h2>
           </div>
           <span className={styles.rankCount}>{number.format(currentSnapshot.rank_path.length)} configured ranks</span>

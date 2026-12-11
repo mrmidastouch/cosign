@@ -36,7 +36,7 @@ export default async function BrandCreatorDiscoveryPage({ searchParams }: PagePr
   if (resume.kind === "choose_brand_workspace") {
     return <ProductAnalyticsProvider userId={data.user.id} role="brand">
       <main className={`role-desk role-desk--brand role-desk--${appearance} brand-campaigns__chooser ${campaignStyles.chooser}`}>
-        <WorkspacePageHeading className="workspace-page-heading--flush" eyebrow="Brand workspace" title="Choose a Brand workspace"
+        <WorkspacePageHeading className="workspace-page-heading--flush" title="Choose a Brand workspace"
           description="Select the workspace whose Creators you want to explore."/>
         <ul>{resume.workspaces.map((option) => <li key={option.workspaceId}>
           <a href={`/brand/creators?workspace=${encodeURIComponent(option.workspaceId)}`}>

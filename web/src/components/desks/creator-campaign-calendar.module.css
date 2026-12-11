@@ -116,9 +116,9 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 1px solid var(--calendar-line);
-  border-radius: 8px;
+  border-radius: var(--cosign-radius-pill, 999px);
   color: var(--calendar-accent-deep);
   font-size: 13px;
   font-weight: 700;
@@ -130,7 +130,7 @@
 .main { width: min(calc(100% - 48px), 1040px); }
 .headingRow { align-items: flex-start; margin-bottom: 32px; }
 .heading { min-width: 0; }
-.refresh { flex: none; min-height: 44px; border-radius: 8px; }
+.refresh { flex: none; min-height: 44px; border-radius: var(--cosign-radius-pill, 999px); }
 .sections { gap: 34px; }
 .sectionHeading { align-items: baseline; margin-bottom: 12px; }
 .sectionHeading h2 { font-size: 19px; letter-spacing: -.02em; }
@@ -146,11 +146,11 @@
   background: transparent;
   box-shadow: none;
 }
-.dateBlock { min-height: 58px; border-radius: 6px; }
+.dateBlock { min-height: 58px; border-radius: var(--cosign-radius-field, 12px); }
 .copy { gap: 3px; }
 .copy > strong { font-size: 16px; }
 .openDeal { gap: 7px; }
-.state { border-radius: 8px; }
+.state { border-radius: var(--cosign-radius-card, 16px); }
 .notice button { min-height: 44px; }
 @media (max-width: 620px) {
   .main { width: calc(100% - 32px); padding-top: 24px; }

@@ -910,24 +910,9 @@ struct DealConversationView: View {
             .accessibilityHint(realtimePresentation.accessibilityHint)
         }
         .frame(maxWidth: CosignTheme.workspaceContentMaxWidth, alignment: .leading)
-        .padding(14)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-            if dark {
-                shape.fill(surface)
-            } else {
-                shape.fill(CosignTheme.contentGlassWash)
-            }
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(
-                    CosignTheme.contentBorderStyle(isDark: dark),
-                    lineWidth: 1
-                )
-        }
+        .cosignCard(isDark: dark)
         .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, CosignTheme.mobileContentInset)
         .padding(.bottom, 8)
     }
 

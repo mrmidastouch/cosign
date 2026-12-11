@@ -66,7 +66,7 @@ export default async function BrandProfileEditPage({ searchParams }: PageProps) 
   if (resume.kind === "choose_brand_workspace") {
     return <div className={`role-desk role-desk--brand role-desk--${appearance} profile-editor-page profile-editor-page--${appearance} ${layout.shell}`}>
       <main className={`desk-workspace-chooser ${layout.chooser}`}>
-      <WorkspacePageHeading className="workspace-page-heading--flush" eyebrow="Brand profile" title="Choose a Brand workspace"
+      <WorkspacePageHeading className="workspace-page-heading--flush" title="Choose a Brand workspace"
         description="Select the profile you want to edit."/>
       <ul>{resume.workspaces.map((option) => <li key={option.workspaceId}>
         <a href={`/app/brand/profile/edit?workspace=${encodeURIComponent(option.workspaceId)}`}>

@@ -393,14 +393,14 @@
   --chat-border: var(--desk-line);
   --chat-control-border: color-mix(in srgb, var(--muted) 60%, var(--desk-line));
   --chat-accent: var(--desk-accent-ink);
-  --chat-action: #285c3e;
+  --chat-action: var(--cosign-purple, #725ddf);
   --chat-alert: #9d3041;
   --chat-disabled-bg: var(--desk-subtle-surface);
   background: var(--chat-canvas);
 }
-.scope[data-appearance="dark"] :global([data-campaign-room]) { --chat-alert: #ffb5c4; }
+.scope[data-appearance="dark"] :global([data-campaign-room]) { --chat-action: #7354d8; --chat-alert: #ffb5c4; }
 @media (prefers-color-scheme: dark) {
-  .scope[data-appearance="system"] :global([data-campaign-room]) { --chat-alert: #ffb5c4; }
+  .scope[data-appearance="system"] :global([data-campaign-room]) { --chat-action: #7354d8; --chat-alert: #ffb5c4; }
 }
 .scope :global([data-campaign-room]) :global(.deal-chat__header) {
   background: var(--chat-surface);

@@ -61,6 +61,20 @@
 }
 
 .section a {
-  color: var(--lilac-ink);
+  color: var(--cosign-public-accent);
+  font-weight: 600;
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.section a:hover,
+.section a:focus-visible {
+  color: var(--cosign-public-accent-strong);
+}
+
+@media (max-width: 720px) {
+  .page {
+    width: calc(100% - 40px);
+    padding: 32px 0 56px;
+  }
 }

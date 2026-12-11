@@ -478,7 +478,6 @@ export function BrandCampaignPostLinks({ dealID, userID, noticeId }: { dealID: s
   return <section className={`creator-workspace__section ${styles.panel}`} aria-labelledby={headingId}>
     <div className={styles.heading}>
       <div>
-        <p className={styles.eyebrow}>Campaign delivery</p>
         <h2 id={headingId} tabIndex={-1}>Creator campaign posts</h2>
         <p>Posts the Creator linked from the account selected for this campaign.</p>
       </div>

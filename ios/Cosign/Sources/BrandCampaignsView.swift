@@ -385,7 +385,7 @@ struct BrandCampaignsView: View {
         ZStack {
             CosignWorkspaceBackground(isDark: dark)
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: CosignTheme.sectionSpacing) {
                     if !workspaceHeaderIsPresented {
                         header
                         campaignHero
@@ -553,10 +553,10 @@ struct BrandCampaignsView: View {
                     .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 12 : 0)
                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                     .background(campaignControlSurface(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous)
                     ))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous)
                             .strokeBorder(border.opacity(dark ? 0.9 : 0.75), lineWidth: 1)
                     }
                 }
@@ -654,7 +654,7 @@ struct BrandCampaignsView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(CosignTheme.purple)
                     .background(campaignControlSurface(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous)
                     ))
                     .accessibilityIdentifier("brand.campaigns.load-more")
                     .accessibilityLabel(loadingMore ? "Loading more campaigns" :
@@ -694,12 +694,12 @@ struct BrandCampaignsView: View {
             .foregroundStyle(dark ? CosignTheme.darkWarningInk : CosignTheme.warningInk)
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(surface, in: RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous)
                     .strokeBorder(border.opacity(0.85), lineWidth: 1)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityHint("Reloads campaigns for this workspace")
@@ -721,7 +721,7 @@ struct BrandCampaignsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cosignBrandCard(isDark: dark, padding: 17, cornerRadius: 19)
+        .cosignBrandCard(isDark: dark)
     }
 
     private var campaignVisibilityUnconfirmedPanel: some View {
@@ -738,7 +738,7 @@ struct BrandCampaignsView: View {
                 .frame(minHeight: 44)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cosignBrandCard(isDark: dark, padding: 17, cornerRadius: 19)
+        .cosignBrandCard(isDark: dark)
     }
 
     @ViewBuilder private var campaignListControls: some View {
@@ -790,9 +790,9 @@ struct BrandCampaignsView: View {
         .padding(.trailing, campaignSearch.isEmpty ? 14 : 4)
         .frame(maxWidth: .infinity, minHeight: 46)
         .background(campaignControlSurface(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous)
         ))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(border, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous).strokeBorder(border, lineWidth: 1))
     }
 
     private var campaignStatusMenu: some View {
@@ -822,10 +822,10 @@ struct BrandCampaignsView: View {
             .padding(.horizontal, 13)
             .frame(minHeight: 46)
             .background(campaignControlSurface(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous)
             ))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(border, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous).strokeBorder(border, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: CosignTheme.controlRadius, style: .continuous))
         }
         .accessibilityLabel("Filter campaigns by status")
         .accessibilityValue(statusFilter.title)
@@ -853,8 +853,7 @@ struct BrandCampaignsView: View {
             .accessibilityHint("Shows all campaigns currently loaded.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .cosignBrandCard(isDark: dark, padding: 0, cornerRadius: 19)
+        .cosignBrandCard(isDark: dark)
     }
 
     @ViewBuilder private func campaignGroup(
@@ -881,7 +880,7 @@ struct BrandCampaignsView: View {
                         campaignCard(summary, showsDivider: summary.campaign_id != entries.last?.campaign_id)
                     }
                 }
-                .cosignBrandCard(isDark: dark, padding: 0, cornerRadius: 19)
+                .cosignBrandCard(isDark: dark, padding: 0)
             }
         }
     }
@@ -949,7 +948,7 @@ struct BrandCampaignsView: View {
                             campaignCard(summary, showsDivider: summary.campaign_id != pastCampaigns.last?.campaign_id)
                         }
                     }
-                    .cosignBrandCard(isDark: dark, padding: 0, cornerRadius: 19)
+                    .cosignBrandCard(isDark: dark, padding: 0)
                 }
             }
         }
@@ -1284,7 +1283,7 @@ struct BrandCampaignsView: View {
             ZStack {
                 surface.ignoresSafeArea()
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: CosignTheme.sectionSpacing) {
                         HStack {
                             Spacer()
                             Button { selected = nil } label: {

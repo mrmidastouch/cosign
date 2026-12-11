@@ -132,7 +132,7 @@ struct BrandContractsView: View {
             CosignWorkspaceBackground(isDark: dark)
             ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: CosignTheme.sectionSpacing) {
                     if !workspaceHeaderIsPresented {
                         if dynamicTypeSize.isAccessibilitySize {
                             VStack(alignment: .leading, spacing: 8) {
@@ -345,7 +345,7 @@ struct BrandContractsView: View {
                         .id(contracts[index].deal_id)
                     if index < contracts.count - 1 {
                         Rectangle()
-                            .fill(dark ? Color.white.opacity(0.09) : CosignTheme.softBorder)
+                            .fill(dark ? CosignTheme.darkSoftBorder.opacity(0.6) : CosignTheme.softBorder)
                             .frame(height: 1)
                             .padding(.leading, 16)
                             .accessibilityHidden(true)
@@ -475,9 +475,8 @@ struct BrandContractsView: View {
     }
 
     private func contractCampaignTypeLabel(_ contract: BrandContractCard) -> some View {
-        Text(typeLabel(contract.campaign_kind).uppercased())
-            .font(.caption2.weight(.bold))
-            .tracking(1.15)
+        Text(typeLabel(contract.campaign_kind))
+            .font(.caption.weight(.semibold))
             .foregroundStyle(typeTint(contract.campaign_kind))
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             .fixedSize(horizontal: false, vertical: true)
@@ -3735,9 +3734,8 @@ private struct BrandContractTemplateLibrary: View {
                     .accessibilityLabel("Version \(template.version)")
             }
             HStack(spacing: 7) {
-                Text(template.campaign_kind.contractTemplateLabel.uppercased())
-                    .font(.caption2.weight(.bold))
-                    .tracking(0.9)
+                Text(template.campaign_kind.contractTemplateLabel)
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
                 Text("·").foregroundStyle(muted).accessibilityHidden(true)
                 Text(template.payment_schedule.title)

@@ -48,7 +48,7 @@ test("progress links stay compact under the verified Credits and check-in summar
   assert.match(component, /aria-valuetext=\{`\$\{rankProgress\}% through the configured rank path`\}/);
   assert.match(component, /<CreatorStreakCard\/>/);
   assert.match(component, /<strong>Rank path<\/strong>/);
-  assert.match(component, /<strong>Tasks and rewards<\/strong>/);
+  assert.match(component, /<strong>\{ready\.dailyQuests \? "Daily quests" : "Tasks and rewards"\}<\/strong>/);
   assert.doesNotMatch(component, /See your current rank and configured milestones|See which verified activities can earn Credits/);
   assert.match(styles, /\.officeShortcuts\s*\{[^}]*display: flex[^}]*flex-wrap: wrap/);
   assert.match(styles, /\.officeShortcuts \.officeProgressLink,[\s\S]*?padding: 7px 2px;[\s\S]*?border: 0;[\s\S]*?background: transparent;[\s\S]*?box-shadow: none;/);

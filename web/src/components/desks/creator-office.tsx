@@ -25,7 +25,7 @@ export function CreatorOffice({ userId, profile, progression, appearance, ready 
   profile: CreatorOfficeProfile;
   progression: CreatorProgressionSnapshot | null;
   appearance: "light" | "dark" | "system";
-  ready: { desk: boolean; board: boolean; community: boolean; deals: boolean; support: boolean; appearance: boolean; rankPath: boolean };
+  ready: { desk: boolean; board: boolean; community: boolean; deals: boolean; support: boolean; appearance: boolean; rankPath: boolean; dailyQuests?: boolean };
 }) {
   const client = useMemo(() => createBrowserSupabaseClient(), []);
   const router = useRouter();
@@ -79,7 +79,7 @@ function CreatorOfficeContent({ userId, profile, progression, appearance, ready 
   profile: CreatorOfficeProfile;
   progression: CreatorProgressionSnapshot | null;
   appearance: "light" | "dark" | "system";
-  ready: { desk: boolean; board: boolean; community: boolean; deals: boolean; support: boolean; appearance: boolean; rankPath: boolean };
+  ready: { desk: boolean; board: boolean; community: boolean; deals: boolean; support: boolean; appearance: boolean; rankPath: boolean; dailyQuests?: boolean };
 }) {
   const progressionState = useCreatorProgression();
   const router = useRouter();
@@ -128,7 +128,7 @@ function CreatorOfficeContent({ userId, profile, progression, appearance, ready 
             <span aria-hidden="true">→</span>
           </Link>}
           <Link className={`creator-office__quest-link ${styles.officeQuestLink}`} href="/app/creator/office/quests">
-            <strong>Tasks and rewards</strong>
+            <strong>{ready.dailyQuests ? "Daily quests" : "Tasks and rewards"}</strong>
             <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -154,7 +154,7 @@ function CreatorOfficeContent({ userId, profile, progression, appearance, ready 
           </Link>
           {ready.deals && <Link href="/deals"><span className={styles.officeLinkIcon}><OfficeIcon name="history"/></span><span><strong>Work history</strong></span><span aria-hidden="true">→</span></Link>}
           <Link href="/app/creator/office/calendar"><span className={styles.officeLinkIcon}><OfficeIcon name="calendar"/></span><span><strong>Campaign calendar</strong><small>Deadlines from accepted briefs</small></span><span aria-hidden="true">→</span></Link>
-          <Link href="/app/creator/office/wallet"><span className={styles.officeLinkIcon}><OfficeIcon name="wallet"/></span><span><strong>Wallet</strong><small>Payments aren’t available yet</small></span><span aria-hidden="true">→</span></Link>
+          <Link href="/app/creator/office/wallet"><span className={styles.officeLinkIcon}><OfficeIcon name="wallet"/></span><span><strong>Wallet</strong><small>Balance and payout activity</small></span><span aria-hidden="true">→</span></Link>
           <Link href="/settings/account"><span className={styles.officeLinkIcon}><OfficeIcon name="account"/></span><span><strong>Account and data</strong></span><span aria-hidden="true">→</span></Link>
           <Link href="/support"><span className={styles.officeLinkIcon}><OfficeIcon name="community"/></span><span><strong>Cosign community</strong><small>Public Discord support</small></span><span aria-hidden="true">→</span></Link>
           {ready.support && <Link href="/app/support"><span className={styles.officeLinkIcon}><OfficeIcon name="support"/></span><span><strong>Private support</strong></span><span aria-hidden="true">→</span></Link>}
@@ -246,7 +246,6 @@ export function CreatorOfficeLoadFailure({ appearance }: {
 }) {
   return <div className={`role-desk role-desk--${appearance}`}>
     <main className="desk-workspace-chooser creator-office__failure" role="alert">
-      <p className="role-desk__eyebrow">Creator Office</p>
       <h1>Your Office could not load.</h1>
       <p>Your account was not changed. Reload to check your current server profile.</p>
       <form action="" method="get"><button className="onboarding-start__primary" type="submit">Try again</button></form>

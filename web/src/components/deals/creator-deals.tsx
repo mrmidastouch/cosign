@@ -276,7 +276,6 @@ function CreatorOutreachBriefReview({ deal, client }: {
   return <section className={styles.outreachBrief} aria-label="Published campaign brief">
     <header className={styles.outreachBriefHeader}>
       <div>
-        <p className={styles.outreachBriefEyebrow}>Published brief</p>
         <h3>{workspace.title || deal.title || "Campaign"}</h3>
       </div>
       <span>Version {workspace.campaign_version}</span>

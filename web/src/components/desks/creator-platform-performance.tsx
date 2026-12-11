@@ -438,7 +438,7 @@ export function CreatorYouTubePerformanceSection({
 
   return <section className={styles.platformSection} aria-labelledby="youtube-performance-heading">
     <div className={styles.platformHeading}>
-      <div><p className={styles.kicker}>YouTube</p><h2 id="youtube-performance-heading">Channel performance</h2>
+      <div><h2 id="youtube-performance-heading">YouTube performance</h2>
         <p>Read-only video metrics from a recent 28-day reporting window.</p></div>
       {available && !loadFailed && accounts.length === 0 && completion?.result !== "multiple_channels" && <button className={styles.primary} type="button"
         disabled={busyConnectionID === "connect"} onClick={() => void connect()}>
@@ -597,8 +597,8 @@ export function CreatorInstagramPerformanceSection({
   }, [client, router, userId]);
 
   return <section className={styles.platformSection} aria-labelledby="instagram-performance-heading">
-    <div className={styles.platformHeading}><div><p className={styles.kicker}>Instagram</p>
-      <h2 id="instagram-performance-heading">Professional account metrics</h2>
+    <div className={styles.platformHeading}><div>
+      <h2 id="instagram-performance-heading">Instagram performance</h2>
       <p>Current, provider-verified follower and post counts.</p></div></div>
     {feedback && <p className={feedback.kind === "error" ? styles.error : styles.status}
       role={feedback.kind === "error" ? "alert" : "status"}>{feedback.text}</p>}

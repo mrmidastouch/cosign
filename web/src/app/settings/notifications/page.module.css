@@ -1,19 +1,16 @@
 .page:global(.notification-preferences-page) {
-  --prefs-canvas: #f4f1f9;
-  --prefs-surface: #fff;
-  --prefs-ink: #292433;
-  --prefs-muted: #716b7b;
-  --prefs-line: #e5dfed;
-  --prefs-accent: #644bc0;
+  --prefs-canvas: var(--cosign-canvas, #f7f6fb);
+  --prefs-surface: var(--cosign-surface, #fff);
+  --prefs-ink: var(--cosign-ink, #17151c);
+  --prefs-muted: var(--cosign-muted, #676370);
+  --prefs-line: var(--cosign-border, #e8e5ee);
+  --prefs-accent: var(--cosign-purple-deep, #5e49c2);
   --prefs-toggle-track: #d9d6df;
   --prefs-toggle-border: #8d829d;
-  --prefs-toggle-on: #7052cb;
+  --prefs-toggle-on: var(--cosign-purple, #725ddf);
   min-height: 100svh;
   padding: clamp(22px, 4vw, 42px) 18px 72px;
-  background:
-    radial-gradient(ellipse at 83% 0%, rgb(197 178 243 / 22%), transparent 34rem),
-    radial-gradient(ellipse at 3% 42%, rgb(213 205 231 / 21%), transparent 28rem),
-    var(--prefs-canvas);
+  background: var(--prefs-canvas);
   color: var(--prefs-ink);
 }
 
@@ -91,40 +88,4 @@
 }
 
 /* Settings use the same surfaces and content rail as the Creator workspace. */
-.page:global(.notification-preferences-page) {
-  --prefs-canvas: #f1f4ef;
-  --prefs-surface: #fff;
-  --prefs-ink: #202723;
-  --prefs-muted: #56645b;
-  --prefs-line: #cad8ce;
-  --prefs-accent: #285842;
-  --prefs-toggle-track: #dce6de;
-  --prefs-toggle-border: #829487;
-  --prefs-toggle-on: #315f4b;
-  background: var(--prefs-canvas);
-}
-.page:global(.notification-preferences-page--dark) {
-  --prefs-canvas: #171e1b;
-  --prefs-surface: #242f28;
-  --prefs-ink: #f1f5f1;
-  --prefs-muted: #bac9bd;
-  --prefs-line: #405047;
-  --prefs-accent: #b7e5c6;
-  --prefs-toggle-track: #30473a;
-  --prefs-toggle-border: #819587;
-  --prefs-toggle-on: #7bb58a;
-}
-@media (prefers-color-scheme: dark) {
-  .page:global(.notification-preferences-page--system) {
-    --prefs-canvas: #171e1b;
-    --prefs-surface: #242f28;
-    --prefs-ink: #f1f5f1;
-    --prefs-muted: #bac9bd;
-    --prefs-line: #405047;
-    --prefs-accent: #b7e5c6;
-    --prefs-toggle-track: #30473a;
-    --prefs-toggle-border: #819587;
-    --prefs-toggle-on: #7bb58a;
-  }
-}
 .inner:global(.notification-preferences-page__inner) { max-width: 760px; }

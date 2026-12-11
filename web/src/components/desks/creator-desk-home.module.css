@@ -334,18 +334,16 @@ a.workItem:hover { background: color-mix(in srgb, var(--desk-active-surface) 54%
   display: grid;
   gap: 13px;
   padding: clamp(22px, 3vw, 32px);
-  border: 1px solid var(--desk-glass-edge);
-  border-radius: 23px 23px 23px 8px;
-  background: linear-gradient(140deg, var(--desk-glass-surface), var(--desk-card-surface));
-  box-shadow: var(--desk-card-shadow), inset 0 1px 0 var(--desk-glass-edge);
-  backdrop-filter: blur(18px) saturate(135%);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid var(--desk-line);
+  border-radius: var(--cosign-radius-feature, 24px);
+  background: var(--desk-card-surface);
+  box-shadow: var(--cosign-shadow-soft, 0 12px 36px rgb(53 36 83 / 7%));
 }
 .setupMeta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; color: var(--muted); font-size: 10px; font-weight: 760; letter-spacing: .08em; line-height: 1.4; text-transform: uppercase; }
 .setupMeta span:last-child { color: var(--desk-accent-ink); font-variant-numeric: tabular-nums; }
 .setupCard h2 { margin: 3px 0 0; color: var(--ink); font-size: clamp(21px, 2.4vw, 27px); font-weight: 730; letter-spacing: -.045em; line-height: 1.2; }
 .setupTrack { height: 7px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--desk-line) 76%, var(--desk-card-surface)); }
-.setupTrack > span { height: 100%; display: block; border-radius: inherit; background: linear-gradient(90deg, var(--desk-accent-ink), color-mix(in srgb, var(--desk-accent-ink) 64%, #dcbcff)); transition: width 180ms ease; }
+.setupTrack > span { height: 100%; display: block; border-radius: inherit; background: linear-gradient(90deg, var(--desk-accent-ink), var(--lilac, #b9a6ff)); transition: width 180ms ease; }
 .setupCard > p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; text-wrap: pretty; }
 .setupActions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-top: 4px; }
 .setupAction {
@@ -387,7 +385,7 @@ a.workItem:hover { background: color-mix(in srgb, var(--desk-active-surface) 54%
   .setupRoot :global(.role-desk__header) { padding-inline: 18px; }
   .setupMain { min-height: calc(100svh - 64px); align-content: center; gap: 24px; padding-top: 38px; }
   .setupIntro > p:last-child { margin-top: 14px; font-size: 14px; }
-  .setupCard { gap: 12px; padding: 22px; border-radius: 20px 20px 20px 7px; }
+  .setupCard { gap: 12px; padding: 22px; border-radius: var(--cosign-radius-card, 16px); }
   .setupFootnote { grid-column: 1; }
 }
 
