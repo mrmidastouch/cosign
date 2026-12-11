@@ -3977,9 +3977,12 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
     margin-inline: 3px;
   }
 
+  body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav:has(.site-nav__auth--primary) .site-nav__auth--primary {
+    width: auto;
+  }
+
   body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public .site-nav:has(.site-nav__auth--primary):not(:has(.site-nav__auth:not(.site-nav__auth--primary))) .site-nav__auth--primary {
     grid-column: 1 / -1;
-    width: auto;
   }
 }
 
