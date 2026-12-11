@@ -321,6 +321,11 @@
   .workspace { padding-inline: 14px; }
   .heading h1 { font-size: 27px; }
   .headingActions { align-items: center; }
+  .tabs:has(> a:nth-child(4):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
   .reviewLink { min-height: 40px; }
   .details dl, .overviewWithMedia .details dl { grid-template-columns: minmax(0, 1fr); }
   .stat,
