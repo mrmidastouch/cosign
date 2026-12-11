@@ -4252,9 +4252,9 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
 }
 .creator-office__rank-ring::before { background: #315d42; }
 
-/* Keep public navigation compact at phone widths without shrinking its links. */
+/* Keep public navigation compact through tablet widths without shrinking its links. */
 .site-mobile-menu { display: none; }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--public {
     position: relative;
     flex-direction: row;
