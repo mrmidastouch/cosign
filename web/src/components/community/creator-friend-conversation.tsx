@@ -70,10 +70,10 @@ export function CreatorFriendConversation({
   const storageKey = `cosign:creator-friend-message:${userId}:${threadId}`;
   const draftKey = storageKey + ":draft";
   const session = useMemo(() => new CreatorFriendMessageSession(
-    (attempt) => runWithOwnerAccess(client, userId,
-      (ownerClient) => sendCreatorFriendMessage(ownerClient, attempt)),
-    (attempt) => runWithOwnerAccess(client, userId,
-      (ownerClient) => confirmCreatorFriendMessage(ownerClient, attempt)),
+    (attempt) => withBoardReadTimeout(runWithOwnerAccess(client, userId,
+      (ownerClient) => sendCreatorFriendMessage(ownerClient, attempt)), friendReadTimeoutMs),
+    (attempt) => withBoardReadTimeout(runWithOwnerAccess(client, userId,
+      (ownerClient) => confirmCreatorFriendMessage(ownerClient, attempt)), friendReadTimeoutMs),
     () => crypto.randomUUID(),
     (attempt) => {
       if (attempt) window.sessionStorage.setItem(storageKey, JSON.stringify(attempt));

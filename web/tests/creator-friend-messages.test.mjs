@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CreatorFriendMessageSession } from "../src/lib/creator-friend-message-session.ts";
+import { withBoardReadTimeout } from "../src/lib/creator-board-read-timeout.ts";
 import {
   confirmCreatorFriendMessage, getCreatorFriendThread, listCreatorFriendMessagePage,
   sendCreatorFriendMessage,
@@ -151,6 +152,33 @@ test("lost friend message response can be confirmed or retried with the same ID"
   await assert.rejects(retry.sendNew(profileId, threadId, "Next message"), /connection reset/);
   assert.equal(await retry.retryPending(), secondMessageId);
   assert.deepEqual(retriedIds, [secondMessageId, secondMessageId]);
+});
+
+test("a stalled friend send releases the exact attempt for retry and ignores its late response", async () => {
+  let finishFirst;
+  const sent = [];
+  const saved = [];
+  const session = new CreatorFriendMessageSession(
+    (attempt) => {
+      sent.push({ ...attempt });
+      const request = sent.length === 1
+        ? new Promise((resolve) => { finishFirst = resolve; })
+        : Promise.resolve(attempt.messageId);
+      return withBoardReadTimeout(request, 10);
+    },
+    () => withBoardReadTimeout(new Promise(() => {}), 10),
+    () => messageId,
+    (attempt) => saved.push(attempt),
+  );
+  await assert.rejects(session.sendNew(profileId, threadId, "Hello friend"), /timeout/);
+  assert.equal(session.pendingAttempt.messageId, messageId);
+  assert.equal(await session.retryPending(), messageId);
+  assert.deepEqual(sent.map((attempt) => attempt.messageId), [messageId, messageId]);
+  assert.equal(session.pendingAttempt, null);
+  finishFirst(messageId);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(session.pendingAttempt, null);
+  assert.equal(saved.at(-1), null);
 });
 
 test("friend receipt can recover immediately and cannot re-send after access was revoked", async () => {
