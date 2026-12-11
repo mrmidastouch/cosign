@@ -11,7 +11,10 @@ async function matchesWorkerSecret(candidate, expected) {
   return difference === 0;
 }
 
-const stagingSupabaseHost = "uezrfdruqotvwzlzglqi.supabase.co";
+const allowedSupabaseHostsByEnvironment = {
+  staging: "uezrfdruqotvwzlzglqi.supabase.co",
+  production: "hecmarjdbxnconcipnxp.supabase.co",
+};
 
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
@@ -26,12 +29,16 @@ function jsonResponse(status, body) {
 }
 
 export function isDailyQuestReconciliationTargetAllowed({ backendEnvironment, supabaseURL }) {
-  if (backendEnvironment !== "staging" || typeof supabaseURL !== "string") return false;
+  const expectedHost = typeof backendEnvironment === "string"
+      && Object.hasOwn(allowedSupabaseHostsByEnvironment, backendEnvironment)
+    ? allowedSupabaseHostsByEnvironment[backendEnvironment]
+    : null;
+  if (!expectedHost || typeof supabaseURL !== "string") return false;
   try {
     const parsed = new URL(supabaseURL);
     return parsed.protocol === "https:" && !parsed.username && !parsed.password
       && !parsed.port && parsed.pathname === "/" && !parsed.search && !parsed.hash
-      && parsed.hostname === stagingSupabaseHost;
+      && parsed.hostname === expectedHost;
   } catch {
     return false;
   }

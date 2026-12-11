@@ -9,11 +9,19 @@ import {
 const workerSecret = "staging-daily-quest-worker-secret-123456";
 const serviceKey = "sb_secret_staging-service-key";
 const stagingURL = "https://uezrfdruqotvwzlzglqi.supabase.co";
+const productionURL = "https://hecmarjdbxnconcipnxp.supabase.co";
 const configured = {
   enabled: true,
   backendEnvironment: "staging",
   supabaseURL: stagingURL,
   serviceKey,
+  workerSecret,
+};
+const configuredProduction = {
+  enabled: true,
+  backendEnvironment: "production",
+  supabaseURL: productionURL,
+  serviceKey: "sb_secret_production-service-key",
   workerSecret,
 };
 
@@ -28,17 +36,28 @@ function authorizedRequest(overrides = {}) {
   });
 }
 
-test("reconciliation can target only the exact HTTPS Staging project", () => {
+test("reconciliation can target only exact HTTPS Staging or Production env/host pairs", () => {
   assert.equal(isDailyQuestReconciliationTargetAllowed({
     backendEnvironment: "staging", supabaseURL: stagingURL,
   }), true);
+  assert.equal(isDailyQuestReconciliationTargetAllowed({
+    backendEnvironment: "production", supabaseURL: productionURL,
+  }), true);
   for (const invalid of [
-    { backendEnvironment: "production", supabaseURL: "https://hecmarjdbxnconcipnxp.supabase.co" },
+    { backendEnvironment: "staging", supabaseURL: productionURL },
+    { backendEnvironment: "production", supabaseURL: stagingURL },
     { backendEnvironment: "staging", supabaseURL: "https://other.supabase.co" },
+    { backendEnvironment: "production", supabaseURL: "https://other.supabase.co" },
+    { backendEnvironment: "local", supabaseURL: stagingURL },
+    { backendEnvironment: "constructor", supabaseURL: stagingURL },
     { backendEnvironment: "staging", supabaseURL: "http://uezrfdruqotvwzlzglqi.supabase.co" },
+    { backendEnvironment: "production", supabaseURL: "http://hecmarjdbxnconcipnxp.supabase.co" },
     { backendEnvironment: "staging", supabaseURL: `${stagingURL}:8443` },
+    { backendEnvironment: "production", supabaseURL: `${productionURL}:8443` },
     { backendEnvironment: "staging", supabaseURL: `${stagingURL}/other` },
+    { backendEnvironment: "production", supabaseURL: `${productionURL}/other` },
     { backendEnvironment: "staging", supabaseURL: `https://user:pass@uezrfdruqotvwzlzglqi.supabase.co` },
+    { backendEnvironment: "production", supabaseURL: `https://user:pass@hecmarjdbxnconcipnxp.supabase.co` },
   ]) assert.equal(isDailyQuestReconciliationTargetAllowed(invalid), false);
 });
 
@@ -60,6 +79,29 @@ test("authorized Staging request calls reconciliation and aggregate health witho
   for (const call of calls) {
     assert.equal(call.options.method, "POST");
     assert.equal(call.options.headers.apikey, serviceKey);
+    assert.equal("Authorization" in call.options.headers, false);
+    assert.equal(call.options.body, "{}");
+  }
+});
+
+test("authorized Production request calls reconciliation and aggregate health without returning account data", async () => {
+  const calls = [];
+  const response = await handleDailyQuestReconciliationRequest(
+    authorizedRequest(), configuredProduction, async (url, options) => {
+      if (url.endsWith("get_daily_quest_reconciliation_health")) return Response.json({due: 0, deferred: 0, review: 0});
+      calls.push({ url, options });
+      return new Response("1", { status: 200 });
+    },
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.deepEqual(calls.map((call) => call.url), [
+    `${productionURL}/rest/v1/rpc/reconcile_daily_quest_uncaptured`,
+    `${productionURL}/rest/v1/rpc/reconcile_daily_quest_awards`,
+  ]);
+  for (const call of calls) {
+    assert.equal(call.options.method, "POST");
+    assert.equal(call.options.headers.apikey, configuredProduction.serviceKey);
     assert.equal("Authorization" in call.options.headers, false);
     assert.equal(call.options.body, "{}");
   }
