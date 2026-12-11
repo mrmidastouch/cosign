@@ -102,11 +102,11 @@
 .secondary { border-color: #ccd8e1; border-radius: 6px; background: #fff; color: #243e51; }
 
 @media (prefers-color-scheme: dark) {
-  .shell { background: #171e1b; color: #f1f5f1; }
-  .card { border-color: #405047; background: #242f28; }
-  .eyebrow { color: #b7e5c6; }
-  .description { color: #bac9bd; }
-  .primary { border-color: #b7e5c6; background: #b7e5c6; color: #17251d; }
-  .secondary { border-color: #405047; background: #242f28; color: #f1f5f1; }
-  .primary:focus-visible, .secondary:focus-visible { outline-color: #b7e5c6; }
+  .shell { background: #13111a; color: #f7f5fb; }
+  .card { border-color: #3b3452; background: #1d192b; }
+  .eyebrow { color: #cbb8ff; }
+  .description { color: #b9b3c9; }
+  .primary { border-color: #cbb8ff; background: #cbb8ff; color: #13111a; }
+  .secondary { border-color: #3b3452; background: #1d192b; color: #f7f5fb; }
+  .primary:focus-visible, .secondary:focus-visible { outline-color: #cbb8ff; }
 }

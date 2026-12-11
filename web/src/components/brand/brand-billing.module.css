@@ -671,38 +671,38 @@
 
 /* Match billing to the workspace and give the records room to breathe. */
 .theme, .failure, .chooser {
-  --billing-canvas: #f1f4ef;
+  --billing-canvas: #f8f6fc;
   --billing-surface: #fff;
-  --billing-soft: #e8efe9;
-  --billing-ink: #202723;
-  --billing-muted: #56645b;
-  --billing-border: #cad8ce;
-  --billing-accent: #285842;
+  --billing-soft: #efeaf9;
+  --billing-ink: #171422;
+  --billing-muted: #5a546b;
+  --billing-border: #dcd4ec;
+  --billing-accent: #4f3cc9;
   background: var(--billing-canvas);
 }
 .theme:global(.role-desk--dark),
 .failure:global(.role-desk--dark),
 .chooser:global(.role-desk--dark) {
-  --billing-canvas: #171e1b;
-  --billing-surface: #242f28;
-  --billing-soft: #1d2821;
-  --billing-ink: #f1f5f1;
-  --billing-muted: #bac9bd;
-  --billing-border: #405047;
-  --billing-accent: #b7e5c6;
+  --billing-canvas: #13111a;
+  --billing-surface: #1d192b;
+  --billing-soft: #191624;
+  --billing-ink: #f7f5fb;
+  --billing-muted: #b9b3c9;
+  --billing-border: #3b3452;
+  --billing-accent: #cbb8ff;
   background: var(--billing-canvas);
 }
 @media (prefers-color-scheme: dark) {
   .theme:global(.role-desk--system),
   .failure:global(.role-desk--system),
   .chooser:global(.role-desk--system) {
-    --billing-canvas: #171e1b;
-    --billing-surface: #242f28;
-    --billing-soft: #1d2821;
-    --billing-ink: #f1f5f1;
-    --billing-muted: #bac9bd;
-    --billing-border: #405047;
-    --billing-accent: #b7e5c6;
+    --billing-canvas: #13111a;
+    --billing-surface: #1d192b;
+    --billing-soft: #191624;
+    --billing-ink: #f7f5fb;
+    --billing-muted: #b9b3c9;
+    --billing-border: #3b3452;
+    --billing-accent: #cbb8ff;
     background: var(--billing-canvas);
   }
 }

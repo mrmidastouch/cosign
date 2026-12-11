@@ -11,8 +11,8 @@
   --workspace-accent-soft: #ebe6f8;
   --workspace-attention: #805c20;
   --workspace-attention-soft: #f8f0df;
-  --workspace-success: #276447;
-  --workspace-success-soft: #e8f4ec;
+  --workspace-success: #4f3cc9;
+  --workspace-success-soft: #efeaf9;
   --workspace-neutral: #595663;
   min-height: 100svh;
   background:
@@ -52,8 +52,8 @@
   --workspace-accent-soft: #342a4b;
   --workspace-attention: #f1ce8c;
   --workspace-attention-soft: #3b3020;
-  --workspace-success: #a8e0be;
-  --workspace-success-soft: #20372c;
+  --workspace-success: #cbb8ff;
+  --workspace-success-soft: #1d192b;
   --workspace-neutral: #c0baca;
   background:
     radial-gradient(ellipse at 84% 0, rgb(86 66 139 / 28%), transparent 42rem),
@@ -76,8 +76,8 @@
     --workspace-accent-soft: #342a4b;
     --workspace-attention: #f1ce8c;
     --workspace-attention-soft: #3b3020;
-    --workspace-success: #a8e0be;
-    --workspace-success-soft: #20372c;
+    --workspace-success: #cbb8ff;
+    --workspace-success-soft: #1d192b;
     --workspace-neutral: #c0baca;
     background:
       radial-gradient(ellipse at 84% 0, rgb(86 66 139 / 28%), transparent 42rem),

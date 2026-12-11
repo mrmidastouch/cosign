@@ -94,7 +94,7 @@
 .notice,
 .error,
 .caveat { margin: 0; font-size: 13px; line-height: 1.5; }
-.notice { color: var(--workspace-success, #276447); }
+.notice { color: var(--workspace-success, #4f3cc9); }
 .error { color: #a13939; }
 .caveat { color: var(--post-muted); }
 .brandList li > div { min-width: 0; }
@@ -107,14 +107,14 @@
 :global(.creator-workspace--dark) .primaryButton,
 :global(.role-desk--dark) .primaryButton { border-color: var(--post-accent); background: var(--post-accent); color: var(--workspace-canvas, #17151c); }
 :global(.creator-workspace--dark) .notice,
-:global(.role-desk--dark) .notice { color: #a8e0be; }
+:global(.role-desk--dark) .notice { color: #cbb8ff; }
 :global(.creator-workspace--dark) .error,
 :global(.role-desk--dark) .error { color: #ffaaa7; }
 @media (prefers-color-scheme: dark) {
   :global(.creator-workspace--system) .primaryButton,
   :global(.role-desk--system) .primaryButton { border-color: var(--post-accent); background: var(--post-accent); color: var(--workspace-canvas, #17151c); }
   :global(.creator-workspace--system) .notice,
-  :global(.role-desk--system) .notice { color: #a8e0be; }
+  :global(.role-desk--system) .notice { color: #cbb8ff; }
   :global(.creator-workspace--system) .error,
   :global(.role-desk--system) .error { color: #ffaaa7; }
 }

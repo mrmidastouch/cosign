@@ -428,45 +428,45 @@
 
 /* The feed uses ruled, neutral surfaces so unread states remain easy to scan. */
 .theme {
-  --feed-canvas: #f3f5ef;
-  --feed-subtle: #e9eee7;
-  --feed-ink: #1c2920;
-  --feed-muted: #5d6c60;
-  --feed-border: #d7ded4;
-  --feed-control-border: #aebcaf;
-  --feed-accent: #285b3c;
-  --feed-unread: #e4efdf;
-  --feed-unread-border: #9ab898;
-  --feed-dot: #477b4e;
+  --feed-canvas: #f8f6fc;
+  --feed-subtle: #efeaf9;
+  --feed-ink: #191624;
+  --feed-muted: #5a546b;
+  --feed-border: #e6e0f2;
+  --feed-control-border: #b9b3c9;
+  --feed-accent: #4f3cc9;
+  --feed-unread: #efeaf9;
+  --feed-unread-border: #a49bb8;
+  --feed-dot: #4f3cc9;
   background: var(--feed-canvas);
 }
 .theme:global(.notification-feed--dark) {
-  --feed-canvas: #141d18;
-  --feed-surface: #202b23;
-  --feed-subtle: #29372c;
-  --feed-ink: #f1f5ed;
-  --feed-muted: #b9c8ba;
-  --feed-border: #405247;
-  --feed-control-border: #728677;
-  --feed-accent: #c9ed91;
-  --feed-unread: #304332;
-  --feed-unread-border: #759473;
-  --feed-dot: #c9ed91;
+  --feed-canvas: #13111a;
+  --feed-surface: #191624;
+  --feed-subtle: #1d192b;
+  --feed-ink: #f7f5fb;
+  --feed-muted: #b9b3c9;
+  --feed-border: #3b3452;
+  --feed-control-border: #7d7499;
+  --feed-accent: #cbb8ff;
+  --feed-unread: #262138;
+  --feed-unread-border: #7d7499;
+  --feed-dot: #cbb8ff;
   background: var(--feed-canvas);
 }
 @media (prefers-color-scheme: dark) {
   .theme:global(.notification-feed--system) {
-    --feed-canvas: #141d18;
-    --feed-surface: #202b23;
-    --feed-subtle: #29372c;
-    --feed-ink: #f1f5ed;
-    --feed-muted: #b9c8ba;
-    --feed-border: #405247;
-    --feed-control-border: #728677;
-    --feed-accent: #c9ed91;
-    --feed-unread: #304332;
-    --feed-unread-border: #759473;
-    --feed-dot: #c9ed91;
+    --feed-canvas: #13111a;
+    --feed-surface: #191624;
+    --feed-subtle: #1d192b;
+    --feed-ink: #f7f5fb;
+    --feed-muted: #b9b3c9;
+    --feed-border: #3b3452;
+    --feed-control-border: #7d7499;
+    --feed-accent: #cbb8ff;
+    --feed-unread: #262138;
+    --feed-unread-border: #7d7499;
+    --feed-dot: #cbb8ff;
     background: var(--feed-canvas);
   }
 }

@@ -162,14 +162,14 @@
 .recordTopline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .brand { min-width: 0; margin: 0; overflow: hidden; color: var(--wallet-muted); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .status { flex: none; padding: 6px 9px; border: 1px solid var(--wallet-border); border-radius: 999px; color: var(--wallet-muted); font-size: 10px; font-weight: 780; }
-.status[data-status="received"], .status[data-status="cleared"] { border-color: color-mix(in srgb, #4d8e69 34%, var(--wallet-border)); color: #3e7957; }
+.status[data-status="received"], .status[data-status="cleared"] { border-color: color-mix(in srgb, #5b46e5 34%, var(--wallet-border)); color: #4f3cc9; }
 .status[data-status="returned"] { border-color: color-mix(in srgb, #a84456 32%, var(--wallet-border)); color: #9c3d50; }
 .shell:global(.role-desk--dark) .status[data-status="received"],
-.shell:global(.role-desk--dark) .status[data-status="cleared"] { color: #a9e2bd; }
+.shell:global(.role-desk--dark) .status[data-status="cleared"] { color: #cbb8ff; }
 .shell:global(.role-desk--dark) .status[data-status="returned"] { color: #ffabb9; }
 @media (prefers-color-scheme: dark) {
   .shell:global(.role-desk--system) .status[data-status="received"],
-  .shell:global(.role-desk--system) .status[data-status="cleared"] { color: #a9e2bd; }
+  .shell:global(.role-desk--system) .status[data-status="cleared"] { color: #cbb8ff; }
   .shell:global(.role-desk--system) .status[data-status="returned"] { color: #ffabb9; }
 }
 .record h3 { margin: 12px 0 4px; color: var(--wallet-ink); font-size: clamp(17px, 2.4vw, 21px); letter-spacing: -.025em; line-height: 1.25; overflow-wrap: anywhere; }

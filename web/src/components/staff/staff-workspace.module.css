@@ -1,12 +1,12 @@
 .console {
-  --ops-canvas: #f1f4ef;
+  --ops-canvas: #f8f6fc;
   --ops-surface: #fff;
-  --ops-soft: #e8eee9;
-  --ops-ink: #202723;
-  --ops-muted: #56645b;
-  --ops-border: #cad8ce;
-  --ops-accent: #285842;
-  --ops-active: #dfece2;
+  --ops-soft: #efeaf9;
+  --ops-ink: #171422;
+  --ops-muted: #5a546b;
+  --ops-border: #dcd4ec;
+  --ops-accent: #4f3cc9;
+  --ops-active: #e8e1f7;
   min-height: 100svh;
   padding-bottom: 48px;
   background: var(--ops-canvas);
@@ -14,26 +14,26 @@
 }
 
 .console:global(.role-desk--dark) {
-  --ops-canvas: #141d18;
-  --ops-surface: #202b23;
-  --ops-soft: #19251d;
-  --ops-ink: #f1f5ed;
-  --ops-muted: #bac9bd;
-  --ops-border: #405247;
-  --ops-accent: #b7e5c6;
-  --ops-active: #304b39;
+  --ops-canvas: #13111a;
+  --ops-surface: #191624;
+  --ops-soft: #191624;
+  --ops-ink: #f7f5fb;
+  --ops-muted: #b9b3c9;
+  --ops-border: #3b3452;
+  --ops-accent: #cbb8ff;
+  --ops-active: #262138;
 }
 
 @media (prefers-color-scheme: dark) {
   .console:global(.role-desk--system) {
-    --ops-canvas: #141d18;
-    --ops-surface: #202b23;
-    --ops-soft: #19251d;
-    --ops-ink: #f1f5ed;
-    --ops-muted: #bac9bd;
-    --ops-border: #405247;
-    --ops-accent: #b7e5c6;
-    --ops-active: #304b39;
+    --ops-canvas: #13111a;
+    --ops-surface: #191624;
+    --ops-soft: #191624;
+    --ops-ink: #f7f5fb;
+    --ops-muted: #b9b3c9;
+    --ops-border: #3b3452;
+    --ops-accent: #cbb8ff;
+    --ops-active: #262138;
   }
 }
 
@@ -260,7 +260,7 @@
 .referralSubmit:disabled { cursor: not-allowed; opacity: .58; }
 .referralError, .referralSuccess { margin: 14px 0 0; font-size: 13px; line-height: 1.5; }
 .referralError { color: #b42342; }
-.referralSuccess { color: #247047; }
+.referralSuccess { color: #4f3cc9; }
 
 @media (max-width: 640px) {
   .referralConfigFields { grid-template-columns: 1fr; }
@@ -496,7 +496,7 @@
   line-height: 1.5;
 }
 .staffAlert { border-color: color-mix(in srgb, #b3261e 40%, var(--ops-border)); }
-.staffNotice { border-color: color-mix(in srgb, #2b7a46 35%, var(--ops-border)); }
+.staffNotice { border-color: color-mix(in srgb, #4f3cc9 35%, var(--ops-border)); }
 
 .console :is(.staffButton, .staffRevokeButton, .staffTextButton, .staffAddForm input, .staffCapabilities input):focus-visible {
   outline: 3px solid var(--ops-accent);
@@ -968,29 +968,29 @@
 
 /* Staff support uses the same service surfaces as the requester view. */
 .support:global(.staff-support) {
-  --support-primary-bg: #244e38; --support-primary-ink: #fff;
-  --support-bg: #f3f5ef; --support-surface: #fff; --support-input: #fff;
-  --support-border: #d7ded4; --support-text: #1d2a22; --support-muted: #5c6c61;
-  --support-note-bg: #e7eee5; --support-note-text: #2b4c37;
-  --support-hover: #f1f5ef; --support-selected: #e1ece0; --support-link: #285b3c;
-  --support-awaiting-support-bg: #e4eee1; --support-awaiting-support-text: #31593b;
+  --support-primary-bg: #4f3cc9; --support-primary-ink: #fff;
+  --support-bg: #f8f6fc; --support-surface: #fff; --support-input: #fff;
+  --support-border: #e6e0f2; --support-text: #171422; --support-muted: #5a546b;
+  --support-note-bg: #efeaf9; --support-note-text: #4f3cc9;
+  --support-hover: #f8f6fc; --support-selected: #e8e1f7; --support-link: #4f3cc9;
+  --support-awaiting-support-bg: #efeaf9; --support-awaiting-support-text: #4f3cc9;
 }
 .support:global(.staff-support--dark) {
-  --support-primary-bg: #c9ed91; --support-primary-ink: #16241a;
-  --support-bg: #141d18; --support-surface: #202b23; --support-input: #18231b;
-  --support-border: #405247; --support-text: #f1f5ed; --support-muted: #b9c8ba;
-  --support-note-bg: #29392d; --support-note-text: #dbe9d8;
-  --support-hover: #2b392e; --support-selected: #344936; --support-link: #c9ed91;
-  --support-awaiting-support-bg: #344936; --support-awaiting-support-text: #d9efd0;
+  --support-primary-bg: #cbb8ff; --support-primary-ink: #13111a;
+  --support-bg: #13111a; --support-surface: #191624; --support-input: #13111a;
+  --support-border: #3b3452; --support-text: #f7f5fb; --support-muted: #b9b3c9;
+  --support-note-bg: #262138; --support-note-text: #e7dfff;
+  --support-hover: #262138; --support-selected: #262138; --support-link: #cbb8ff;
+  --support-awaiting-support-bg: #262138; --support-awaiting-support-text: #d7c8ff;
 }
 @media (prefers-color-scheme: dark) {
   .support:global(.staff-support--system) {
-    --support-primary-bg: #c9ed91; --support-primary-ink: #16241a;
-    --support-bg: #141d18; --support-surface: #202b23; --support-input: #18231b;
-    --support-border: #405247; --support-text: #f1f5ed; --support-muted: #b9c8ba;
-    --support-note-bg: #29392d; --support-note-text: #dbe9d8;
-    --support-hover: #2b392e; --support-selected: #344936; --support-link: #c9ed91;
-    --support-awaiting-support-bg: #344936; --support-awaiting-support-text: #d9efd0;
+    --support-primary-bg: #cbb8ff; --support-primary-ink: #13111a;
+    --support-bg: #13111a; --support-surface: #191624; --support-input: #13111a;
+    --support-border: #3b3452; --support-text: #f7f5fb; --support-muted: #b9b3c9;
+    --support-note-bg: #262138; --support-note-text: #e7dfff;
+    --support-hover: #262138; --support-selected: #262138; --support-link: #cbb8ff;
+    --support-awaiting-support-bg: #262138; --support-awaiting-support-text: #d7c8ff;
   }
 }
 
@@ -1008,28 +1008,28 @@
 
 /* Keep the report queue readable and consistent with Staff workspace surfaces. */
 .reports:global(.staff-reports) {
-  --staff-canvas: #f1f4ef; --staff-surface: #fff; --staff-subtle: #e8eee9;
-  --staff-ink: #202723; --staff-muted: #56645b; --staff-border: #cad8ce;
-  --staff-accent: #285842; --staff-primary: #285842;
-  --staff-policy: #e8eee9; --staff-policy-ink: #2b4c37;
-  --staff-review-bg: #e1ece0; --staff-review-ink: #31593b;
+  --staff-canvas: #f8f6fc; --staff-surface: #fff; --staff-subtle: #efeaf9;
+  --staff-ink: #171422; --staff-muted: #5a546b; --staff-border: #dcd4ec;
+  --staff-accent: #4f3cc9; --staff-primary: #4f3cc9;
+  --staff-policy: #efeaf9; --staff-policy-ink: #4f3cc9;
+  --staff-review-bg: #e8e1f7; --staff-review-ink: #4f3cc9;
   width: 100%; max-width: none;
   padding-inline: max(18px, calc((100% - 984px) / 2));
 }
 .reports:global(.staff-reports--dark) {
-  --staff-canvas: #141d18; --staff-surface: #202b23; --staff-subtle: #29392d;
-  --staff-ink: #f1f5ed; --staff-muted: #bac9bd; --staff-border: #405247;
-  --staff-accent: #b7e5c6; --staff-primary: #285842;
-  --staff-policy: #29392d; --staff-policy-ink: #dbe9d8;
-  --staff-review-bg: #344936; --staff-review-ink: #d9efd0;
+  --staff-canvas: #13111a; --staff-surface: #191624; --staff-subtle: #262138;
+  --staff-ink: #f7f5fb; --staff-muted: #b9b3c9; --staff-border: #3b3452;
+  --staff-accent: #cbb8ff; --staff-primary: #4f3cc9;
+  --staff-policy: #262138; --staff-policy-ink: #e7dfff;
+  --staff-review-bg: #262138; --staff-review-ink: #d7c8ff;
 }
 @media (prefers-color-scheme: dark) {
   .reports:global(.staff-reports--system) {
-    --staff-canvas: #141d18; --staff-surface: #202b23; --staff-subtle: #29392d;
-    --staff-ink: #f1f5ed; --staff-muted: #bac9bd; --staff-border: #405247;
-    --staff-accent: #b7e5c6; --staff-primary: #285842;
-    --staff-policy: #29392d; --staff-policy-ink: #dbe9d8;
-    --staff-review-bg: #344936; --staff-review-ink: #d9efd0;
+    --staff-canvas: #13111a; --staff-surface: #191624; --staff-subtle: #262138;
+    --staff-ink: #f7f5fb; --staff-muted: #b9b3c9; --staff-border: #3b3452;
+    --staff-accent: #cbb8ff; --staff-primary: #4f3cc9;
+    --staff-policy: #262138; --staff-policy-ink: #e7dfff;
+    --staff-review-bg: #262138; --staff-review-ink: #d7c8ff;
   }
 }
 .reports :global(.staff-reports__toolbar select) {
@@ -1038,7 +1038,7 @@
   background-position: right 17px center, right 12px center; background-size: 5px 5px; background-repeat: no-repeat;
 }
 .reports :global(.staff-report) { border-radius: 8px; box-shadow: none; }
-.reports :global(.staff-report__actions .staff-report__primary:hover) { background: #1d4a30; }
+.reports :global(.staff-report__actions .staff-report__primary:hover) { background: #4332b0; }
 
 .disputes select {
   appearance: none; -webkit-appearance: none; min-height: 44px; padding: 0 34px 0 12px;

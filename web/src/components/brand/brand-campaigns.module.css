@@ -17,7 +17,7 @@
   --brand-shadow: 0 18px 48px rgb(53 36 83 / 7%);
   --brand-error-bg: #fff0f2;
   --brand-error-ink: #912d46;
-  --brand-state-success: #16734b;
+  --brand-state-success: #4f3cc9;
   --brand-state-warning: #8a5d00;
   --brand-state-error: #912d46;
   min-height: 100svh;
@@ -46,7 +46,7 @@
   --brand-shadow: 0 20px 52px rgb(0 0 0 / 28%);
   --brand-error-bg: #3a242c;
   --brand-error-ink: #ffb7c8;
-  --brand-state-success: #92d7b4;
+  --brand-state-success: #cbb8ff;
   --brand-state-warning: #f0c66c;
   --brand-state-error: #ffb7c8;
   color-scheme: dark;
@@ -77,7 +77,7 @@
     --brand-shadow: 0 20px 52px rgb(0 0 0 / 28%);
     --brand-error-bg: #3a242c;
     --brand-error-ink: #ffb7c8;
-    --brand-state-success: #92d7b4;
+    --brand-state-success: #cbb8ff;
     --brand-state-warning: #f0c66c;
     --brand-state-error: #ffb7c8;
     background:

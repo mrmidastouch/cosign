@@ -1,23 +1,23 @@
 .page {
-  --campaign-open-fill: #e8f4eb;
-  --campaign-open-border: #8cc69d;
-  --campaign-open-ink: #266441;
+  --campaign-open-fill: #efeaf9;
+  --campaign-open-border: #b8a9fa;
+  --campaign-open-ink: #4f3cc9;
   min-height: 100svh;
   background: var(--surface);
   color: var(--ink);
 }
 
 .page:global(.role-desk--dark) {
-  --campaign-open-fill: #19362a;
-  --campaign-open-border: #365b46;
-  --campaign-open-ink: #ade3c1;
+  --campaign-open-fill: #191624;
+  --campaign-open-border: #473e66;
+  --campaign-open-ink: #cbb8ff;
 }
 
 @media (prefers-color-scheme: dark) {
   .page:global(.role-desk--system) {
-    --campaign-open-fill: #19362a;
-    --campaign-open-border: #365b46;
-    --campaign-open-ink: #ade3c1;
+    --campaign-open-fill: #191624;
+    --campaign-open-border: #473e66;
+    --campaign-open-ink: #cbb8ff;
   }
 }
 

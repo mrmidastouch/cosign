@@ -221,7 +221,7 @@
 }
 
 .repeatable { border-color: color-mix(in srgb, var(--quest-accent) 26%, var(--quest-line)); background: var(--quest-wash); color: var(--quest-accent-deep); }
-.complete { border-color: color-mix(in srgb, #2f8662 30%, var(--quest-line)); background: color-mix(in srgb, #2f8662 10%, var(--quest-surface)); color: #277452; }
+.complete { border-color: color-mix(in srgb, #4f3cc9 30%, var(--quest-line)); background: color-mix(in srgb, #4f3cc9 10%, var(--quest-surface)); color: #4f3cc9; }
 .pending { background: var(--quest-soft); }
 
 .questMeta {
@@ -250,10 +250,10 @@
 .actionLink > span { font-size: 16px; line-height: 1; }
 .actionLink:focus-visible { outline: 3px solid var(--quest-accent); outline-offset: 3px; }
 
-.shell.dark .complete { border-color: color-mix(in srgb, #78d4aa 34%, var(--quest-line)); background: color-mix(in srgb, #78d4aa 12%, var(--quest-surface)); color: #9be5c1; }
+.shell.dark .complete { border-color: color-mix(in srgb, #cbb8ff 34%, var(--quest-line)); background: color-mix(in srgb, #cbb8ff 12%, var(--quest-surface)); color: #cbb8ff; }
 
 @media (prefers-color-scheme: dark) {
-  .shell.system .complete { border-color: color-mix(in srgb, #78d4aa 34%, var(--quest-line)); background: color-mix(in srgb, #78d4aa 12%, var(--quest-surface)); color: #9be5c1; }
+  .shell.system .complete { border-color: color-mix(in srgb, #cbb8ff 34%, var(--quest-line)); background: color-mix(in srgb, #cbb8ff 12%, var(--quest-surface)); color: #cbb8ff; }
   .shell.system .actionLink { background: var(--quest-accent); color: #241b34; }
   .shell.system .actionLink:hover { background: #d5c9ff; }
 }

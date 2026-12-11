@@ -28,8 +28,8 @@
   --applicant-logo-filter: none;
   --applicant-review-bg: #eaf0fc;
   --applicant-review-ink: #315478;
-  --applicant-success-bg: #e8f5ed;
-  --applicant-success-ink: #275d39;
+  --applicant-success-bg: #efeaf9;
+  --applicant-success-ink: #4f3cc9;
   --applicant-neutral-bg: #f0eff4;
   --applicant-neutral-ink: #5e5968;
   --applicant-pass-bg: #f4edf0;
@@ -73,8 +73,8 @@
   --applicant-logo-filter: brightness(0) invert(1);
   --applicant-review-bg: #263b4e;
   --applicant-review-ink: #c4e0fa;
-  --applicant-success-bg: #203429;
-  --applicant-success-ink: #b3e8c4;
+  --applicant-success-bg: #1d192b;
+  --applicant-success-ink: #cbb8ff;
   --applicant-neutral-bg: #302d38;
   --applicant-neutral-ink: #c0baca;
   --applicant-pass-bg: #422831;
@@ -119,8 +119,8 @@
     --applicant-logo-filter: brightness(0) invert(1);
     --applicant-review-bg: #263b4e;
     --applicant-review-ink: #c4e0fa;
-    --applicant-success-bg: #203429;
-    --applicant-success-ink: #b3e8c4;
+    --applicant-success-bg: #1d192b;
+    --applicant-success-ink: #cbb8ff;
     --applicant-neutral-bg: #302d38;
     --applicant-neutral-ink: #c0baca;
     --applicant-pass-bg: #422831;
@@ -1415,7 +1415,7 @@
 .activeCampaignHeading > span:first-child { color: #d2c2f5; font-size: 12px; font-weight: 600; }
 .campaignStatus { display: inline-flex; align-items: center; gap: 8px; color: #ede8f3; font-size: 12px; font-weight: 550; }
 .campaignStatus i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #b7a9cc; }
-.campaignStatus[data-open="true"] i { background: #61c98b; box-shadow: 0 0 0 3px rgb(97 201 139 / 13%); }
+.campaignStatus[data-open="true"] i { background: #5b46e5; box-shadow: 0 0 0 3px rgb(91 70 229 / 15%); }
 .activeCampaign h2 { margin: 10px 0 15px; color: #fff; font-size: clamp(18px, 2vw, 22px); font-weight: 590; letter-spacing: -.02em; line-height: 1.3; overflow-wrap: anywhere; }
 .activeCampaignBody {
   display: grid;
@@ -1655,78 +1655,78 @@
 /* Keep the review workspace consistent with the rest of the Brand desk. */
 .theme:global(.brand-applicants) {
   --applicant-surface: #fff;
-  --applicant-header: #f1f4ef;
-  --applicant-ink: #202723;
-  --applicant-muted: #56645b;
-  --applicant-link: #285842;
-  --applicant-control-bg: #285842;
-  --applicant-control-border: #285842;
+  --applicant-header: #f8f6fc;
+  --applicant-ink: #171422;
+  --applicant-muted: #5a546b;
+  --applicant-link: #4f3cc9;
+  --applicant-control-bg: #4f3cc9;
+  --applicant-control-border: #4f3cc9;
   --applicant-control-ink: #fff;
   --applicant-filter-bg: #fff;
-  --applicant-filter-border: #cad8ce;
-  --applicant-filter-ink: #56645b;
-  --applicant-selected-bg: #e2efe3;
-  --applicant-selected-border: #6c9675;
-  --applicant-selected-ink: #285842;
-  --applicant-notice-bg: #f1f4ef;
-  --applicant-line: #cad8ce;
-  --applicant-monogram-bg: #e2efe3;
-  --applicant-monogram-ink: #285842;
-  --applicant-state-ink: #285842;
-  --applicant-chip-bg: #e2efe3;
-  --applicant-chip-ink: #285842;
-  --applicant-note: #405e49;
-  --applicant-close-bg: #e8efe9;
-  --applicant-close-ink: #285842;
-  --applicant-focus: #285842;
-  background: #f1f4ef;
+  --applicant-filter-border: #dcd4ec;
+  --applicant-filter-ink: #5a546b;
+  --applicant-selected-bg: #efeaf9;
+  --applicant-selected-border: #7d7499;
+  --applicant-selected-ink: #4f3cc9;
+  --applicant-notice-bg: #f8f6fc;
+  --applicant-line: #dcd4ec;
+  --applicant-monogram-bg: #efeaf9;
+  --applicant-monogram-ink: #4f3cc9;
+  --applicant-state-ink: #4f3cc9;
+  --applicant-chip-bg: #efeaf9;
+  --applicant-chip-ink: #4f3cc9;
+  --applicant-note: #473e66;
+  --applicant-close-bg: #efeaf9;
+  --applicant-close-ink: #4f3cc9;
+  --applicant-focus: #4f3cc9;
+  background: #f8f6fc;
 }
 .theme:global(.brand-applicants--dark) {
-  --applicant-surface: #242f28;
-  --applicant-header: #1d2821;
-  --applicant-ink: #f1f5f1;
-  --applicant-muted: #bac9bd;
-  --applicant-link: #b7e5c6;
-  --applicant-control-bg: #b7e5c6;
-  --applicant-control-border: #b7e5c6;
-  --applicant-control-ink: #17251b;
-  --applicant-filter-bg: #1d2821;
-  --applicant-filter-border: #405047;
-  --applicant-filter-ink: #bac9bd;
-  --applicant-selected-bg: #304b3a;
-  --applicant-selected-border: #7ba78a;
-  --applicant-selected-ink: #d4f0db;
-  --applicant-notice-bg: #1d2821;
-  --applicant-line: #405047;
-  --applicant-monogram-bg: #304b3a;
-  --applicant-monogram-ink: #d4f0db;
-  --applicant-state-ink: #b7e5c6;
-  --applicant-chip-bg: #304b3a;
-  --applicant-chip-ink: #d4f0db;
-  --applicant-note: #c3dfc9;
-  --applicant-close-bg: #304b3a;
-  --applicant-close-ink: #d4f0db;
-  --applicant-focus: #b7e5c6;
-  background: #171e1b;
+  --applicant-surface: #1d192b;
+  --applicant-header: #191624;
+  --applicant-ink: #f7f5fb;
+  --applicant-muted: #b9b3c9;
+  --applicant-link: #cbb8ff;
+  --applicant-control-bg: #cbb8ff;
+  --applicant-control-border: #cbb8ff;
+  --applicant-control-ink: #13111a;
+  --applicant-filter-bg: #191624;
+  --applicant-filter-border: #3b3452;
+  --applicant-filter-ink: #b9b3c9;
+  --applicant-selected-bg: #262138;
+  --applicant-selected-border: #7d7499;
+  --applicant-selected-ink: #d7c8ff;
+  --applicant-notice-bg: #191624;
+  --applicant-line: #3b3452;
+  --applicant-monogram-bg: #262138;
+  --applicant-monogram-ink: #d7c8ff;
+  --applicant-state-ink: #cbb8ff;
+  --applicant-chip-bg: #262138;
+  --applicant-chip-ink: #d7c8ff;
+  --applicant-note: #cbb8ff;
+  --applicant-close-bg: #262138;
+  --applicant-close-ink: #d7c8ff;
+  --applicant-focus: #cbb8ff;
+  background: #13111a;
 }
 @media (prefers-color-scheme: dark) {
   .theme:global(.brand-applicants--system) {
-    --applicant-surface: #242f28; --applicant-header: #1d2821;
-    --applicant-ink: #f1f5f1; --applicant-muted: #bac9bd; --applicant-link: #b7e5c6;
-    --applicant-control-bg: #b7e5c6; --applicant-control-border: #b7e5c6; --applicant-control-ink: #17251b;
-    --applicant-filter-bg: #1d2821; --applicant-filter-border: #405047; --applicant-filter-ink: #bac9bd;
-    --applicant-selected-bg: #304b3a; --applicant-selected-border: #7ba78a; --applicant-selected-ink: #d4f0db;
-    --applicant-notice-bg: #1d2821; --applicant-line: #405047; --applicant-monogram-bg: #304b3a;
-    --applicant-monogram-ink: #d4f0db; --applicant-state-ink: #b7e5c6; --applicant-chip-bg: #304b3a;
-    --applicant-chip-ink: #d4f0db; --applicant-note: #c3dfc9; --applicant-close-bg: #304b3a;
-    --applicant-close-ink: #d4f0db; --applicant-focus: #b7e5c6;
-    background: #171e1b;
+    --applicant-surface: #1d192b; --applicant-header: #191624;
+    --applicant-ink: #f7f5fb; --applicant-muted: #b9b3c9; --applicant-link: #cbb8ff;
+    --applicant-control-bg: #cbb8ff; --applicant-control-border: #cbb8ff; --applicant-control-ink: #13111a;
+    --applicant-filter-bg: #191624; --applicant-filter-border: #3b3452; --applicant-filter-ink: #b9b3c9;
+    --applicant-selected-bg: #262138; --applicant-selected-border: #7d7499; --applicant-selected-ink: #d7c8ff;
+    --applicant-notice-bg: #191624; --applicant-line: #3b3452; --applicant-monogram-bg: #262138;
+    --applicant-monogram-ink: #d7c8ff; --applicant-state-ink: #cbb8ff; --applicant-chip-bg: #262138;
+    --applicant-chip-ink: #d7c8ff; --applicant-note: #cbb8ff; --applicant-close-bg: #262138;
+    --applicant-close-ink: #d7c8ff; --applicant-focus: #cbb8ff;
+    background: #13111a;
   }
 }
-.campaignHeroBand { background: #182a20; }
-.brandEyebrow, .campaignListLink, .activeCampaignHeading > span:first-child { color: #b7e5c6; }
-.activeCampaign { border-radius: 8px; background: #23372a; box-shadow: none; }
-.activeCampaignSummary p, .activeCampaignBody dt { color: #c8d8cc; }
-.campaignKind { color: #d4f0db; }
+.campaignHeroBand { background: #191624; }
+.brandEyebrow, .campaignListLink, .activeCampaignHeading > span:first-child { color: #cbb8ff; }
+.activeCampaign { border-radius: 8px; background: #1d192b; box-shadow: none; }
+.activeCampaignSummary p, .activeCampaignBody dt { color: #c4bdd6; }
+.campaignKind { color: #d7c8ff; }
 .campaignTabs a[aria-current="page"] { border-bottom-color: var(--applicant-link); }
 .reviewGrid { border-radius: 8px; box-shadow: none; }

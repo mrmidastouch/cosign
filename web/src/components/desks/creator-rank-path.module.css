@@ -10,7 +10,7 @@
   --office-wash: #eae5f8;
   --office-track: #e5e1ed;
   --office-chart-track: #d9d2e4;
-  --office-chart-earned: #24784f;
+  --office-chart-earned: #4f3cc9;
   --office-chart-current: #5d43b9;
   --office-chart-active-start: #7654d2;
   --office-chart-active-mid: #9b7de6;
@@ -38,7 +38,7 @@
   --office-wash: #342a4b;
   --office-track: #45404f;
   --office-chart-track: #eee6ff;
-  --office-chart-earned: #8fe0b6;
+  --office-chart-earned: #cbb8ff;
   --office-chart-current: #cdbbff;
   --office-chart-active-start: #8c6be8;
   --office-chart-active-mid: #b29cff;
@@ -68,7 +68,7 @@
     --office-wash: #342a4b;
     --office-track: #45404f;
     --office-chart-track: #eee6ff;
-    --office-chart-earned: #8fe0b6;
+    --office-chart-earned: #cbb8ff;
     --office-chart-current: #cdbbff;
     --office-chart-active-start: #8c6be8;
     --office-chart-active-mid: #b29cff;
@@ -607,7 +607,7 @@
 .streakWeekHeading span:last-child { color: var(--office-ink, #292535); font-variant-numeric: tabular-nums; font-weight: 770; }
 .streakWeekTrack { height: 7px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--office-accent-ink, #725ddf) 13%, var(--office-border, #e8e5ee)); }
 .streakWeekTrack > span { height: 100%; display: block; border-radius: inherit; background: linear-gradient(90deg, var(--office-accent-ink, #725ddf), color-mix(in srgb, var(--office-accent-ink, #725ddf) 70%, white)); transition: width 220ms ease; }
-:global(.creator-streak-card__reward).streakReward { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 7px; margin: -3px 0 0; padding-top: 12px; border-top: 1px solid var(--office-border, #e8e5ee); color: #267451; }
+:global(.creator-streak-card__reward).streakReward { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 7px; margin: -3px 0 0; padding-top: 12px; border-top: 1px solid var(--office-border, #e8e5ee); color: #4f3cc9; }
 .streakReward strong { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .streakReward span { color: var(--office-muted, #716d7a); font-size: 10px; }
 .streakReward small { flex-basis: 100%; color: var(--office-muted, #716d7a); font-size: 9px; line-height: 1.4; }
@@ -627,7 +627,7 @@
 .streakLoadingStats i:nth-child(2) { animation-delay: 100ms; }
 .streakLoadingLabel::before { width: 8px; height: 8px; display: inline-block; margin-right: 8px; border-radius: 50%; background: var(--office-accent-ink, #725ddf); content: ""; }
 
-:global(.creator-office--dark) .streakReward { color: #9be5c1; }
+:global(.creator-office--dark) .streakReward { color: #cbb8ff; }
 :global(.creator-office--dark) .streakMetricCurrent :global(dd) { color: #f1ae78 !important; }
 
 @keyframes streak-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -120% 0; } }
@@ -654,7 +654,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :global(.creator-office--system) .streakReward { color: #9be5c1; }
+  :global(.creator-office--system) .streakReward { color: #cbb8ff; }
   :global(.creator-office--system) .streakMetricCurrent :global(dd) { color: #f1ae78 !important; }
 }
 
@@ -768,7 +768,7 @@
 .rankRow:not(:last-child)::after { position: absolute; z-index: -1; top: 52px; bottom: -9px; left: 35px; width: 2px; border-radius: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--office-accent) 48%, var(--office-border)), var(--office-border)); content: ""; }
 .currentRank { border: 1px solid color-mix(in srgb, var(--office-accent) 62%, var(--office-border)); background: linear-gradient(100deg, color-mix(in srgb, var(--office-wash) 82%, var(--office-surface)), color-mix(in srgb, var(--office-surface) 93%, transparent)); box-shadow: 0 12px 30px color-mix(in srgb, var(--office-accent) 12%, transparent), inset 0 1px 0 rgb(255 255 255 / 79%); }
 .rankBadge { position: relative; z-index: 1; width: 42px; height: 42px; border: 1px solid var(--office-border); border-radius: 50%; background: var(--office-surface); color: var(--office-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.rankBadge_earned { border-color: color-mix(in srgb, #348462 35%, var(--office-border)); background: color-mix(in srgb, #348462 13%, var(--office-surface)); color: var(--office-chart-earned); }
+.rankBadge_earned { border-color: color-mix(in srgb, #4f3cc9 35%, var(--office-border)); background: color-mix(in srgb, #4f3cc9 13%, var(--office-surface)); color: var(--office-chart-earned); }
 .rankBadge_current { border: 2px solid var(--office-accent); background: var(--office-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--office-accent) 15%, transparent); color: var(--office-surface); }
 .rankBadge_upcoming { border-style: dashed; background: var(--office-soft-surface); }
 .rankCopy { gap: 3px; }
@@ -777,7 +777,7 @@
 .unlockNote { color: var(--office-accent-deep) !important; font-weight: 730; }
 .status { min-width: 68px; text-align: center; padding: 7px 10px; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
 .status_current { border-color: color-mix(in srgb, var(--office-accent) 28%, var(--office-border)); background: var(--office-wash); color: var(--office-accent-deep); }
-.status_earned { border-color: color-mix(in srgb, #348462 25%, var(--office-border)); background: color-mix(in srgb, #348462 9%, var(--office-surface)); color: var(--office-chart-earned); }
+.status_earned { border-color: color-mix(in srgb, #4f3cc9 25%, var(--office-border)); background: color-mix(in srgb, #4f3cc9 9%, var(--office-surface)); color: var(--office-chart-earned); }
 .status_upcoming { background: transparent; }
 .access { background: color-mix(in srgb, var(--office-wash) 74%, var(--office-surface)); }
 

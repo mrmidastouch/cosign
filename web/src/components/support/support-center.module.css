@@ -33,10 +33,10 @@
   --support-awaiting-support-text: #49377c;
   --support-awaiting-user-bg: #e8f0fb;
   --support-awaiting-user-text: #285073;
-  --support-resolved-bg: #e8f5ed;
-  --support-resolved-text: #275d39;
-  --support-success-bg: #e8f5ed;
-  --support-success-text: #245b39;
+  --support-resolved-bg: #efeaf9;
+  --support-resolved-text: #4f3cc9;
+  --support-success-bg: #efeaf9;
+  --support-success-text: #4f3cc9;
   --support-error-bg: #fff0f2;
   --support-error-text: #842f43;
   position: relative;
@@ -70,10 +70,10 @@
   --support-awaiting-support-text: #e0d5ff;
   --support-awaiting-user-bg: #263b4e;
   --support-awaiting-user-text: #c4e0fa;
-  --support-resolved-bg: #203429;
-  --support-resolved-text: #b3e8c4;
-  --support-success-bg: #203429;
-  --support-success-text: #b3e8c4;
+  --support-resolved-bg: #1d192b;
+  --support-resolved-text: #cbb8ff;
+  --support-success-bg: #1d192b;
+  --support-success-text: #cbb8ff;
   --support-error-bg: #422831;
   --support-error-text: #ffb5c4;
   color-scheme: dark;
@@ -108,10 +108,10 @@
     --support-awaiting-support-text: #e0d5ff;
     --support-awaiting-user-bg: #263b4e;
     --support-awaiting-user-text: #c4e0fa;
-    --support-resolved-bg: #203429;
-    --support-resolved-text: #b3e8c4;
-    --support-success-bg: #203429;
-    --support-success-text: #b3e8c4;
+    --support-resolved-bg: #1d192b;
+    --support-resolved-text: #cbb8ff;
+    --support-success-bg: #1d192b;
+    --support-success-text: #cbb8ff;
     --support-error-bg: #422831;
     --support-error-text: #ffb5c4;
   }
@@ -550,53 +550,53 @@
 
 /* A quiet, legible service surface for support conversations. */
 .support:global(.support-center) {
-  --support-primary-bg: #244e38;
-  --support-bg: #f3f5ef;
-  --support-border: #d7ded4;
-  --support-text: #1d2a22;
-  --support-muted: #5c6c61;
-  --support-note-bg: #e7eee5;
-  --support-note-text: #2b4c37;
-  --support-hover: #f1f5ef;
-  --support-selected: #e1ece0;
-  --support-link: #285b3c;
-  --support-awaiting-support-bg: #e4eee1;
-  --support-awaiting-support-text: #31593b;
+  --support-primary-bg: #4f3cc9;
+  --support-bg: #f8f6fc;
+  --support-border: #e6e0f2;
+  --support-text: #171422;
+  --support-muted: #5a546b;
+  --support-note-bg: #efeaf9;
+  --support-note-text: #4f3cc9;
+  --support-hover: #f8f6fc;
+  --support-selected: #e8e1f7;
+  --support-link: #4f3cc9;
+  --support-awaiting-support-bg: #efeaf9;
+  --support-awaiting-support-text: #4f3cc9;
   background: var(--support-bg);
 }
 .support:global(.support-center--dark) {
-  --support-primary-bg: #c9ed91;
-  --support-primary-ink: #16241a;
-  --support-bg: #141d18;
-  --support-surface: #202b23;
-  --support-input: #18231b;
-  --support-border: #405247;
-  --support-text: #f1f5ed;
-  --support-muted: #b9c8ba;
-  --support-note-bg: #29392d;
-  --support-note-text: #dbe9d8;
-  --support-hover: #2b392e;
-  --support-selected: #344936;
-  --support-link: #c9ed91;
-  --support-awaiting-support-bg: #344936;
-  --support-awaiting-support-text: #d9efd0;
+  --support-primary-bg: #cbb8ff;
+  --support-primary-ink: #13111a;
+  --support-bg: #13111a;
+  --support-surface: #191624;
+  --support-input: #13111a;
+  --support-border: #3b3452;
+  --support-text: #f7f5fb;
+  --support-muted: #b9b3c9;
+  --support-note-bg: #262138;
+  --support-note-text: #e7dfff;
+  --support-hover: #262138;
+  --support-selected: #262138;
+  --support-link: #cbb8ff;
+  --support-awaiting-support-bg: #262138;
+  --support-awaiting-support-text: #d7c8ff;
 }
 @media (prefers-color-scheme: dark) {
   .support:global(.support-center--system) {
-    --support-primary-bg: #c9ed91;
-    --support-primary-ink: #16241a;
-    --support-bg: #141d18;
-    --support-surface: #202b23;
-    --support-input: #18231b;
-    --support-border: #405247;
-    --support-text: #f1f5ed;
-    --support-muted: #b9c8ba;
-    --support-note-bg: #29392d;
-    --support-note-text: #dbe9d8;
-    --support-hover: #2b392e;
-    --support-selected: #344936;
-    --support-link: #c9ed91;
-    --support-awaiting-support-bg: #344936;
-    --support-awaiting-support-text: #d9efd0;
+    --support-primary-bg: #cbb8ff;
+    --support-primary-ink: #13111a;
+    --support-bg: #13111a;
+    --support-surface: #191624;
+    --support-input: #13111a;
+    --support-border: #3b3452;
+    --support-text: #f7f5fb;
+    --support-muted: #b9b3c9;
+    --support-note-bg: #262138;
+    --support-note-text: #e7dfff;
+    --support-hover: #262138;
+    --support-selected: #262138;
+    --support-link: #cbb8ff;
+    --support-awaiting-support-bg: #262138;
+    --support-awaiting-support-text: #d7c8ff;
   }
 }

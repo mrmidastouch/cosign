@@ -195,9 +195,9 @@
 .alert,
 .notice { margin: 16px 0 0; padding: 12px 15px; border: 1px solid var(--team-border); border-radius: 13px; line-height: 1.5; }
 .alert { border-color: color-mix(in srgb, #b44252 32%, var(--team-border)); background: color-mix(in srgb, #b44252 7%, var(--team-surface)); color: #9d3041; }
-.notice { border-color: color-mix(in srgb, #2c8a60 30%, var(--team-border)); background: color-mix(in srgb, #2c8a60 7%, var(--team-surface)); color: #166a48; }
+.notice { border-color: color-mix(in srgb, #5b46e5 30%, var(--team-border)); background: color-mix(in srgb, #5b46e5 7%, var(--team-surface)); color: #4f3cc9; }
 .page:global(.role-desk--dark) .alert { color: #ffb8bf; }
-.page:global(.role-desk--dark) .notice { color: #a4e4be; }
+.page:global(.role-desk--dark) .notice { color: #cbb8ff; }
 
 @media (max-width: 620px) {
   .main { padding-top: 22px; }

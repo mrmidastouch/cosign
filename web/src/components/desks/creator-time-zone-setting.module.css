@@ -1,17 +1,17 @@
 .shell {
   --time-zone-error: #b42318;
-  --time-zone-success: #28734e;
+  --time-zone-success: #4f3cc9;
   min-height: 100svh;
   padding-bottom: 32px;
 }
 .shell:global(.role-desk--dark) {
   --time-zone-error: #ffb4ab;
-  --time-zone-success: #9de2bd;
+  --time-zone-success: #cbb8ff;
 }
 @media (prefers-color-scheme: dark) {
   .shell:global(.role-desk--system) {
     --time-zone-error: #ffb4ab;
-    --time-zone-success: #9de2bd;
+    --time-zone-success: #cbb8ff;
   }
 }
 .topbar {

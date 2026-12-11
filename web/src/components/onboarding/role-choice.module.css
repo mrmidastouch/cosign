@@ -351,6 +351,6 @@
 }
 
 /* A clear split between the two ways to use Cosign. */
-.shell { --canvas: #f3f5ef; --surface: #fff; --selected-surface: #e8f1df; --ink: #1b2920; --muted: #5d6d60; --border: #d5ded3; --accent: #477b4e; --focus: #285b3c; background: var(--canvas); }
-.dark { --canvas: #141d18; --surface: #202b23; --selected-surface: #304632; --ink: #f1f5ed; --muted: #b9c8ba; --border: #405247; --accent: #c9ed91; --focus: #c9ed91; background: var(--canvas); }
+.shell { --canvas: #f8f6fc; --surface: #fff; --selected-surface: #efeaf9; --ink: #171422; --muted: #5a546b; --border: #e6e0f2; --accent: #4f3cc9; --focus: #4f3cc9; background: var(--canvas); }
+.dark { --canvas: #13111a; --surface: #191624; --selected-surface: #262138; --ink: #f7f5fb; --muted: #b9b3c9; --border: #3b3452; --accent: #cbb8ff; --focus: #cbb8ff; background: var(--canvas); }
 .options { border-radius: 4px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }

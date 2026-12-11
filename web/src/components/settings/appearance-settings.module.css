@@ -6,7 +6,7 @@
   --settings-line: #e8e5ee;
   --settings-accent: #5e49c2;
   --settings-accent-bright: #725ddf;
-  --settings-success: #28653e;
+  --settings-success: #4f3cc9;
   --settings-error: #9b2f49;
   min-height: 100svh;
   padding: 24px 20px 88px;
@@ -24,7 +24,7 @@
   --settings-line: #45404f;
   --settings-accent: #d2c5ff;
   --settings-accent-bright: #bca7ff;
-  --settings-success: #b4e6c2;
+  --settings-success: #cbb8ff;
   --settings-error: #ffb7c8;
   color-scheme: dark;
   background:
@@ -43,7 +43,7 @@
     --settings-line: #45404f;
     --settings-accent: #d2c5ff;
     --settings-accent-bright: #bca7ff;
-    --settings-success: #b4e6c2;
+    --settings-success: #cbb8ff;
     --settings-error: #ffb7c8;
     background:
       radial-gradient(ellipse at 90% 0, rgb(66 49 106 / 38%), transparent 42rem),
@@ -166,7 +166,7 @@
 
 .theme :global(.appearance-settings__save:not(:disabled):hover) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgb(30 55 38 / 16%);
+  box-shadow: 0 6px 16px rgb(79 60 201 / 18%);
 }
 
 .theme :global(.appearance-settings__save:disabled) {
@@ -220,6 +220,6 @@
   .theme :global(*) { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 
-.theme:global(.appearance-settings) { --settings-canvas: #f3f5ef; --settings-ink: #1b2920; --settings-muted: #5d6d60; --settings-line: #d5ded3; --settings-accent: #285b3c; --settings-accent-bright: #477b4e; background: var(--settings-canvas); }
-.theme:global(.appearance-settings--dark) { --settings-canvas: #141d18; --settings-surface: #202b23; --settings-ink: #f1f5ed; --settings-muted: #b9c8ba; --settings-line: #405247; --settings-accent: #c9ed91; --settings-accent-bright: #c9ed91; background: var(--settings-canvas); }
-@media (prefers-color-scheme: dark) { .theme:global(.appearance-settings--system) { --settings-canvas: #141d18; --settings-surface: #202b23; --settings-ink: #f1f5ed; --settings-muted: #b9c8ba; --settings-line: #405247; --settings-accent: #c9ed91; --settings-accent-bright: #c9ed91; background: var(--settings-canvas); } }
+.theme:global(.appearance-settings) { --settings-canvas: #f8f6fc; --settings-ink: #171422; --settings-muted: #5a546b; --settings-line: #e6e0f2; --settings-accent: #4f3cc9; --settings-accent-bright: #4f3cc9; background: var(--settings-canvas); }
+.theme:global(.appearance-settings--dark) { --settings-canvas: #13111a; --settings-surface: #191624; --settings-ink: #f7f5fb; --settings-muted: #b9b3c9; --settings-line: #3b3452; --settings-accent: #cbb8ff; --settings-accent-bright: #cbb8ff; background: var(--settings-canvas); }
+@media (prefers-color-scheme: dark) { .theme:global(.appearance-settings--system) { --settings-canvas: #13111a; --settings-surface: #191624; --settings-ink: #f7f5fb; --settings-muted: #b9b3c9; --settings-line: #3b3452; --settings-accent: #cbb8ff; --settings-accent-bright: #cbb8ff; background: var(--settings-canvas); } }

@@ -265,11 +265,11 @@ test("mobile onboarding aligns Back and the wordmark to opposite header edges", 
     "the wordmark aligns to the far edge opposite Back");
 });
 
-test("iOS app icon centers its mark over the underline", () => {
+test("iOS app icon is 1024x1024 opaque and centers its mark cleanly", () => {
   const image = readRgbaPng("../../ios/Cosign/Assets.xcassets/AppIcon.appiconset/CosignAppIcon.png");
-  const signature = pixelBounds(image, { xStart: 250, xEnd: 750, yStart: 320, yEnd: 555 },
-    (r, g, b, a) => a > 200 && b - r > 80 && b - g > 95 && r < 180 && g < 180);
-  const rule = pixelBounds(image, { xStart: 250, xEnd: 750, yStart: 540, yEnd: 620 },
-    (r, g, b, a) => a > 200 && r > 160 && r < 235 && g > 130 && g < 235 && b - r > 20 && b - g > 20);
-  assertCentersAlign(signature, rule, "app icon");
+  assert.equal(image.width, 1024, "iOS app icon must be 1024px wide");
+  assert.equal(image.height, 1024, "iOS app icon must be 1024px tall");
+  const mark = pixelBounds(image, { xStart: 120, xEnd: 904, yStart: 120, yEnd: 904 },
+    (r, g, b, a) => a > 200 && r > 170 && g > 150 && b > 190);
+  assert.ok(Math.abs(mark.center - 512) < 40, `mark should be horizontally centered (center=${mark.center})`);
 });

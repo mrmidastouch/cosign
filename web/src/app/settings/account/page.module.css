@@ -7,7 +7,7 @@
   --account-accent: var(--cosign-purple-deep, #5e49c2);
   --account-on-accent: #fff;
   --account-error: #a52d4b;
-  --account-success: #217345;
+  --account-success: #4f3cc9;
   min-height: 100svh;
   background: var(--account-canvas);
   color: var(--account-ink);
@@ -29,7 +29,7 @@
   --account-accent: #c8b9ff;
   --account-on-accent: #221641;
   --account-error: #ffacc0;
-  --account-success: #97ddb4;
+  --account-success: #cbb8ff;
   color-scheme: dark;
 }
 
@@ -45,7 +45,7 @@
     --account-accent: #c8b9ff;
     --account-on-accent: #221641;
     --account-error: #ffacc0;
-    --account-success: #97ddb4;
+    --account-success: #cbb8ff;
     color-scheme: dark;
   }
 }

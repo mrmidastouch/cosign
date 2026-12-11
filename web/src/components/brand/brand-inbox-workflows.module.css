@@ -40,28 +40,28 @@
 }
 
 .conversationPage {
-  --workflow-canvas: #eef2ed;
-  --workflow-surface: #fbfcf9;
-  --workflow-border: #d6e0d8;
+  --workflow-canvas: #f3f0fa;
+  --workflow-surface: #faf9fd;
+  --workflow-border: #e6e0f2;
   padding-bottom: 1px;
-  color: #1b2920;
+  color: #171422;
   background: var(--workflow-canvas);
 }
 
 .conversationPage[data-appearance="dark"] {
-  --workflow-canvas: #111b15;
-  --workflow-surface: #1d2b22;
-  --workflow-border: #405348;
-  color: #edf4ee;
+  --workflow-canvas: #13111a;
+  --workflow-surface: #191624;
+  --workflow-border: #3b3452;
+  color: #f7f5fb;
   background: var(--workflow-canvas);
 }
 
 @media (prefers-color-scheme: dark) {
   .conversationPage[data-appearance="system"] {
-    --workflow-canvas: #111b15;
-    --workflow-surface: #1d2b22;
-    --workflow-border: #405348;
-    color: #edf4ee;
+    --workflow-canvas: #13111a;
+    --workflow-surface: #191624;
+    --workflow-border: #3b3452;
+    color: #f7f5fb;
     background: var(--workflow-canvas);
   }
 }
@@ -128,54 +128,54 @@
 .withdrawalActions button:disabled { opacity: .65; cursor: wait; }
 
 .conversationPage :global(.deal-deliverables) {
-  --deliverable-surface: #fbfcf9;
-  --deliverable-subtle: #edf3ed;
-  --deliverable-ink: #1b2920;
-  --deliverable-muted: #596b5f;
-  --deliverable-copy: #26382b;
-  --deliverable-border: #d6e0d8;
-  --deliverable-control-border: #a8bcad;
-  --deliverable-accent: #276342;
-  --deliverable-primary: #285c3e;
-  --deliverable-disabled-bg: #e0e9e1;
+  --deliverable-surface: #faf9fd;
+  --deliverable-subtle: #f3f0fa;
+  --deliverable-ink: #171422;
+  --deliverable-muted: #5a546b;
+  --deliverable-copy: #1d192b;
+  --deliverable-border: #e6e0f2;
+  --deliverable-control-border: #b9b3c9;
+  --deliverable-accent: #4f3cc9;
+  --deliverable-primary: #4f3cc9;
+  --deliverable-disabled-bg: #efeaf9;
   --deliverable-notice-surface: #f5f0df;
   --deliverable-notice-ink: #66552b;
-  --deliverable-feedback-surface: #edf3ed;
-  --deliverable-feedback-border: #759b80;
+  --deliverable-feedback-surface: #f3f0fa;
+  --deliverable-feedback-border: #9e8fe0;
   padding: clamp(17px, 2.2vw, 22px);
 }
 .conversationPage[data-appearance="dark"] :global(.deal-deliverables) {
-  --deliverable-surface: #1d2b22;
-  --deliverable-subtle: #18251c;
-  --deliverable-ink: #edf4ee;
-  --deliverable-muted: #bbcabf;
-  --deliverable-copy: #d3dfd6;
-  --deliverable-border: #405348;
-  --deliverable-control-border: #718b79;
-  --deliverable-accent: #b9e3c7;
-  --deliverable-primary: #3c7651;
-  --deliverable-disabled-bg: #34483a;
+  --deliverable-surface: #191624;
+  --deliverable-subtle: #191624;
+  --deliverable-ink: #f7f5fb;
+  --deliverable-muted: #b9b3c9;
+  --deliverable-copy: #e6e0f2;
+  --deliverable-border: #3b3452;
+  --deliverable-control-border: #7d7499;
+  --deliverable-accent: #cbb8ff;
+  --deliverable-primary: #4f3cc9;
+  --deliverable-disabled-bg: #262138;
   --deliverable-notice-surface: #393527;
   --deliverable-notice-ink: #f0dfa9;
-  --deliverable-feedback-surface: #293b2f;
-  --deliverable-feedback-border: #81ae8d;
+  --deliverable-feedback-surface: #1d192b;
+  --deliverable-feedback-border: #a49bb8;
 }
 @media (prefers-color-scheme: dark) {
   .conversationPage[data-appearance="system"] :global(.deal-deliverables) {
-    --deliverable-surface: #1d2b22;
-    --deliverable-subtle: #18251c;
-    --deliverable-ink: #edf4ee;
-    --deliverable-muted: #bbcabf;
-    --deliverable-copy: #d3dfd6;
-    --deliverable-border: #405348;
-    --deliverable-control-border: #718b79;
-    --deliverable-accent: #b9e3c7;
-    --deliverable-primary: #3c7651;
-    --deliverable-disabled-bg: #34483a;
+    --deliverable-surface: #191624;
+    --deliverable-subtle: #191624;
+    --deliverable-ink: #f7f5fb;
+    --deliverable-muted: #b9b3c9;
+    --deliverable-copy: #e6e0f2;
+    --deliverable-border: #3b3452;
+    --deliverable-control-border: #7d7499;
+    --deliverable-accent: #cbb8ff;
+    --deliverable-primary: #4f3cc9;
+    --deliverable-disabled-bg: #262138;
     --deliverable-notice-surface: #393527;
     --deliverable-notice-ink: #f0dfa9;
-    --deliverable-feedback-surface: #293b2f;
-    --deliverable-feedback-border: #81ae8d;
+    --deliverable-feedback-surface: #1d192b;
+    --deliverable-feedback-border: #a49bb8;
   }
 }
 .conversationPage :global(.deal-deliverables__eyebrow) { display: none; }
@@ -184,17 +184,17 @@
 .conversationPage :global(.deal-deliverable) { padding: 14px; border-radius: 16px; }
 
 .conversationPage :global(.deal-chat) {
-  --chat-canvas: #fbfcf9;
-  --chat-surface: #fbfcf9;
-  --chat-subtle: #edf3ed;
-  --chat-ink: #1b2920;
-  --chat-muted: #596b5f;
-  --chat-copy: #26382b;
-  --chat-border: #d6e0d8;
-  --chat-control-border: #a8bcad;
-  --chat-accent: #276342;
-  --chat-action: #285c3e;
-  --chat-disabled-bg: #e0e9e1;
+  --chat-canvas: #faf9fd;
+  --chat-surface: #faf9fd;
+  --chat-subtle: #f3f0fa;
+  --chat-ink: #171422;
+  --chat-muted: #5a546b;
+  --chat-copy: #1d192b;
+  --chat-border: #e6e0f2;
+  --chat-control-border: #b9b3c9;
+  --chat-accent: #4f3cc9;
+  --chat-action: #4f3cc9;
+  --chat-disabled-bg: #efeaf9;
   width: 100%;
   min-height: 560px;
   margin: 0;
@@ -205,32 +205,32 @@
 }
 
 .conversationPage[data-appearance="dark"] :global(.deal-chat) {
-  --chat-canvas: #18251c;
-  --chat-surface: #1d2b22;
-  --chat-subtle: #293b2f;
-  --chat-ink: #edf4ee;
-  --chat-muted: #bbcabf;
-  --chat-copy: #edf4ee;
-  --chat-border: #405348;
-  --chat-control-border: #718b79;
-  --chat-accent: #b9e3c7;
-  --chat-action: #3c7651;
-  --chat-disabled-bg: #34483a;
+  --chat-canvas: #191624;
+  --chat-surface: #191624;
+  --chat-subtle: #1d192b;
+  --chat-ink: #f7f5fb;
+  --chat-muted: #b9b3c9;
+  --chat-copy: #f7f5fb;
+  --chat-border: #3b3452;
+  --chat-control-border: #7d7499;
+  --chat-accent: #cbb8ff;
+  --chat-action: #4f3cc9;
+  --chat-disabled-bg: #262138;
 }
 
 @media (prefers-color-scheme: dark) {
   .conversationPage[data-appearance="system"] :global(.deal-chat) {
-    --chat-canvas: #18251c;
-    --chat-surface: #1d2b22;
-    --chat-subtle: #293b2f;
-    --chat-ink: #edf4ee;
-    --chat-muted: #bbcabf;
-    --chat-copy: #edf4ee;
-    --chat-border: #405348;
-    --chat-control-border: #718b79;
-    --chat-accent: #b9e3c7;
-    --chat-action: #3c7651;
-    --chat-disabled-bg: #34483a;
+    --chat-canvas: #191624;
+    --chat-surface: #191624;
+    --chat-subtle: #1d192b;
+    --chat-ink: #f7f5fb;
+    --chat-muted: #b9b3c9;
+    --chat-copy: #f7f5fb;
+    --chat-border: #3b3452;
+    --chat-control-border: #7d7499;
+    --chat-accent: #cbb8ff;
+    --chat-action: #4f3cc9;
+    --chat-disabled-bg: #262138;
   }
 }
 

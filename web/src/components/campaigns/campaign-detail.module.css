@@ -240,7 +240,7 @@
 .ugcRows .detailRow:nth-child(-n + 3) { padding-top: 0; }
 .ugcRows .detailRow:last-child { padding-bottom: 0; }
 .detailNote { margin: 17px 0 0 !important; padding-top: 17px; border-top: 1px solid var(--detail-border); color: var(--detail-muted) !important; font-size: 14px !important; line-height: 1.5 !important; }
-.openStatus::before { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #54d49a; content: ""; }
+.openStatus::before { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #5b46e5; content: ""; }
 
 .detailBackdrop :global(.campaign-detail__gallery) { gap: 10px; margin-top: 15px; padding-bottom: 3px; }
 

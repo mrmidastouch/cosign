@@ -1,7 +1,7 @@
 .board {
   --board-focus: var(--lilac, #725ddf);
-  --board-open-ink: #a5d6b2;
-  --board-open-dot: #78bf8e;
+  --board-open-ink: #cbb8ff;
+  --board-open-dot: #cbb8ff;
   min-height: 100svh;
   background:
     radial-gradient(ellipse at 82% 8%, var(--desk-page-glow, rgb(183 161 255 / 16%)), transparent 36rem),

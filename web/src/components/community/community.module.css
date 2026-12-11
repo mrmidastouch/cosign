@@ -1,17 +1,17 @@
 .theme:global(.community-page) {
   --community-surface: #ffffff;
-  --community-subtle: #f1f5f1;
+  --community-subtle: #f7f5fb;
   --community-control: #ffffff;
-  --community-track: #e5ece6;
-  --community-ink: #202723;
-  --community-copy: #43534a;
-  --community-muted: #56645b;
-  --community-accent: #285842;
-  --community-control-border: #a9b9ad;
-  --community-divider: #d5dfd7;
-  --community-avatar-surface: #dbece0;
-  --community-avatar-ink: #285842;
-  --community-primary: #285842;
+  --community-track: #ece7f6;
+  --community-ink: #171422;
+  --community-copy: #4a435c;
+  --community-muted: #5a546b;
+  --community-accent: #4f3cc9;
+  --community-control-border: #c2b8d9;
+  --community-divider: #e6e0f2;
+  --community-avatar-surface: #e8e1f7;
+  --community-avatar-ink: #4f3cc9;
+  --community-primary: #4f3cc9;
   --community-error-surface: #fff4f5;
   --community-error-border: #edd4db;
   --community-error-ink: #7b3647;
@@ -20,33 +20,33 @@
   --community-danger-ink: #7b3647;
   --community-warning-surface: #faf4e7;
   --community-warning-ink: #70562b;
-  --community-success-surface: #eff7f0;
-  --community-success-ink: #316847;
+  --community-success-surface: #efeaf9;
+  --community-success-ink: #4f3cc9;
   --community-chat-surface: #ffffff;
-  --community-chat-message: #f0f4f0;
-  --community-chat-mine: #dbece0;
-  --community-chat-sender: #285842;
-  --community-profile-glow: #eaf3ec;
+  --community-chat-message: #f3f0fa;
+  --community-chat-mine: #e8e1f7;
+  --community-chat-sender: #4f3cc9;
+  --community-profile-glow: #efeaf9;
   min-height: 100svh;
   padding-bottom: max(116px, env(safe-area-inset-bottom));
-  background: #f1f4ef;
+  background: #f8f6fc;
   color: var(--community-ink);
 }
 
 .theme:global(.community-page.role-desk--dark) {
-  --community-surface: #242f28;
-  --community-subtle: #1c2720;
-  --community-control: #1c2720;
-  --community-track: #1c2720;
-  --community-ink: #f1f5f1;
-  --community-copy: #d1ddd3;
-  --community-muted: #bacbbd;
-  --community-accent: #b7e5c6;
-  --community-control-border: #81998a;
-  --community-divider: #405047;
-  --community-avatar-surface: #31483a;
-  --community-avatar-ink: #d3f1dc;
-  --community-primary: #b7e5c6;
+  --community-surface: #1d192b;
+  --community-subtle: #191624;
+  --community-control: #191624;
+  --community-track: #191624;
+  --community-ink: #f7f5fb;
+  --community-copy: #dcd4ec;
+  --community-muted: #b9b3c9;
+  --community-accent: #cbb8ff;
+  --community-control-border: #7d7499;
+  --community-divider: #3b3452;
+  --community-avatar-surface: #262138;
+  --community-avatar-ink: #d7c8ff;
+  --community-primary: #cbb8ff;
   --community-error-surface: #352229;
   --community-error-border: #69414c;
   --community-error-ink: #ffd9e0;
@@ -55,37 +55,37 @@
   --community-danger-ink: #ffd9e0;
   --community-warning-surface: #382d1c;
   --community-warning-ink: #f4dca8;
-  --community-success-surface: #20362a;
-  --community-success-ink: #c7f2d2;
-  --community-chat-surface: #1c2720;
-  --community-chat-message: #2b3a30;
-  --community-chat-mine: #345342;
-  --community-chat-sender: #b7e5c6;
-  --community-profile-glow: #2c4234;
-  background: #171e1b;
+  --community-success-surface: #1d192b;
+  --community-success-ink: #d7c8ff;
+  --community-chat-surface: #191624;
+  --community-chat-message: #1d192b;
+  --community-chat-mine: #262138;
+  --community-chat-sender: #cbb8ff;
+  --community-profile-glow: #262138;
+  background: #13111a;
   color: var(--community-ink);
   color-scheme: dark;
 }
 
 .theme:global(.community-page.role-desk--dark) :global(.community-primary),
 .theme:global(.community-page.role-desk--dark) :global(.community-search button),
-.theme:global(.community-page.role-desk--dark) :global(.friend-chat__bottom form > button) { color: #17251d; }
+.theme:global(.community-page.role-desk--dark) :global(.friend-chat__bottom form > button) { color: #13111a; }
 
 @media (prefers-color-scheme: dark) {
   .theme:global(.community-page.role-desk--system) {
-    --community-surface: #242f28;
-    --community-subtle: #1c2720;
-    --community-control: #1c2720;
-    --community-track: #1c2720;
-    --community-ink: #f1f5f1;
-    --community-copy: #d1ddd3;
-    --community-muted: #bacbbd;
-    --community-accent: #b7e5c6;
-    --community-control-border: #81998a;
-    --community-divider: #405047;
-    --community-avatar-surface: #31483a;
-    --community-avatar-ink: #d3f1dc;
-    --community-primary: #b7e5c6;
+    --community-surface: #1d192b;
+    --community-subtle: #191624;
+    --community-control: #191624;
+    --community-track: #191624;
+    --community-ink: #f7f5fb;
+    --community-copy: #dcd4ec;
+    --community-muted: #b9b3c9;
+    --community-accent: #cbb8ff;
+    --community-control-border: #7d7499;
+    --community-divider: #3b3452;
+    --community-avatar-surface: #262138;
+    --community-avatar-ink: #d7c8ff;
+    --community-primary: #cbb8ff;
     --community-error-surface: #352229;
     --community-error-border: #69414c;
     --community-error-ink: #ffd9e0;
@@ -94,21 +94,21 @@
     --community-danger-ink: #ffd9e0;
     --community-warning-surface: #382d1c;
     --community-warning-ink: #f4dca8;
-    --community-success-surface: #20362a;
-    --community-success-ink: #c7f2d2;
-    --community-chat-surface: #1c2720;
-    --community-chat-message: #2b3a30;
-    --community-chat-mine: #345342;
-    --community-chat-sender: #b7e5c6;
-    --community-profile-glow: #2c4234;
+    --community-success-surface: #1d192b;
+    --community-success-ink: #d7c8ff;
+    --community-chat-surface: #191624;
+    --community-chat-message: #1d192b;
+    --community-chat-mine: #262138;
+    --community-chat-sender: #cbb8ff;
+    --community-profile-glow: #262138;
     background:
-      #171e1b;
-    color: #f1f5f1;
+      #13111a;
+    color: #f7f5fb;
   }
 
   .theme:global(.community-page.role-desk--system) :global(.community-primary),
   .theme:global(.community-page.role-desk--system) :global(.community-search button),
-  .theme:global(.community-page.role-desk--system) :global(.friend-chat__bottom form > button) { color: #1c2720; }
+  .theme:global(.community-page.role-desk--system) :global(.friend-chat__bottom form > button) { color: #191624; }
 }
 
 .theme .header {

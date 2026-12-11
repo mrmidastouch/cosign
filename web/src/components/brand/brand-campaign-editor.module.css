@@ -498,7 +498,7 @@
   transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
-.theme :global(.campaign-editor__top-actions .campaign-editor__save:hover:not(:disabled)) { background: var(--desk-accent-strong); box-shadow: 0 6px 16px rgb(30 55 38 / 16%); transform: translateY(-1px); }
+.theme :global(.campaign-editor__top-actions .campaign-editor__save:hover:not(:disabled)) { background: var(--desk-accent-strong); box-shadow: 0 6px 16px rgb(79 60 201 / 18%); transform: translateY(-1px); }
 .theme :global(.campaign-editor__top-actions .campaign-editor__save:disabled) { background: var(--editor-soft); color: var(--editor-muted); cursor: default; box-shadow: none; }
 
 .theme :global(.campaign-editor__sheet) {

@@ -236,24 +236,24 @@
   .identityFrameDark .back { background: #24212c; }
 }
 
-.identity:global(.identity-step) { --identity-ink: #1b2920; --identity-muted: #5d6d60; --identity-border: #d5ded3; --identity-focus: #285b3c; background: #f3f5ef; }
-.identity:global(.identity-step--dark) { --identity-ink: #f1f5ed; --identity-muted: #b9c8ba; --identity-input: #202b23; --identity-border: #405247; --identity-focus: #c9ed91; background: #141d18; }
+.identity:global(.identity-step) { --identity-ink: #171422; --identity-muted: #5a546b; --identity-border: #e6e0f2; --identity-focus: #4f3cc9; background: #f8f6fc; }
+.identity:global(.identity-step--dark) { --identity-ink: #f7f5fb; --identity-muted: #b9b3c9; --identity-input: #191624; --identity-border: #3b3452; --identity-focus: #cbb8ff; background: #13111a; }
 .identity :global(.identity-step__inner), .identity:global(.identity-step--dark) :global(.identity-step__inner) { border-radius: 4px; background: var(--identity-input); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.identity :global(.identity-step__continue) { border-radius: 6px; background: #285b3c; color: #fff; box-shadow: none; }
-.identity :global(.identity-step__continue:hover:not(:disabled)) { background: #1d4a30; box-shadow: none; }
-.identity :global(.identity-step__continue:disabled) { background: #c6d3c6; color: #526158; box-shadow: none; }
-.identity:global(.identity-step--dark) :global(.identity-step__continue) { background: #c9ed91; color: #17231a; }
-.identity:global(.identity-step--dark) :global(.identity-step__continue:hover:not(:disabled)) { background: #e0ffad; }
-.identity:global(.identity-step--dark) :global(.identity-step__continue:disabled) { background: #405247; color: #b9c8ba; }
-.identityFrame .back { border-color: #d5ded3; background: #fff; color: #285b3c; }
-.identityFrameDark .back { border-color: #405247; background: #202b23; color: #c9ed91; }
-.identityFrame .back:focus-visible { outline-color: #285b3c; }
-.identityFrameDark .back:focus-visible { outline-color: #c9ed91; }
-.state:global(.onboarding-start__status) { background: #f3f5ef; color: #1b2920; }
-.state:global(.onboarding-start__status) h1 { color: #1b2920; }
-.state:global(.onboarding-start__status) p { color: #5d6d60; }
-.state:global(.onboarding-start__status) a, .state:global(.onboarding-start__status) button { border-radius: 6px; background: #285b3c; color: #fff; }
-.stateDark:global(.onboarding-start__status) { background: #141d18; color: #f1f5ed; }
-.stateDark:global(.onboarding-start__status) h1 { color: #f1f5ed; }
-.stateDark:global(.onboarding-start__status) p { color: #b9c8ba; }
-.stateDark:global(.onboarding-start__status) a, .stateDark:global(.onboarding-start__status) button { background: #c9ed91; color: #17231a; }
+.identity :global(.identity-step__continue) { border-radius: 6px; background: #4f3cc9; color: #fff; box-shadow: none; }
+.identity :global(.identity-step__continue:hover:not(:disabled)) { background: #4332b0; box-shadow: none; }
+.identity :global(.identity-step__continue:disabled) { background: #d9d0eb; color: #5a546b; box-shadow: none; }
+.identity:global(.identity-step--dark) :global(.identity-step__continue) { background: #cbb8ff; color: #13111a; }
+.identity:global(.identity-step--dark) :global(.identity-step__continue:hover:not(:disabled)) { background: #e3d8ff; }
+.identity:global(.identity-step--dark) :global(.identity-step__continue:disabled) { background: #3b3452; color: #b9b3c9; }
+.identityFrame .back { border-color: #e6e0f2; background: #fff; color: #4f3cc9; }
+.identityFrameDark .back { border-color: #3b3452; background: #191624; color: #cbb8ff; }
+.identityFrame .back:focus-visible { outline-color: #4f3cc9; }
+.identityFrameDark .back:focus-visible { outline-color: #cbb8ff; }
+.state:global(.onboarding-start__status) { background: #f8f6fc; color: #171422; }
+.state:global(.onboarding-start__status) h1 { color: #171422; }
+.state:global(.onboarding-start__status) p { color: #5a546b; }
+.state:global(.onboarding-start__status) a, .state:global(.onboarding-start__status) button { border-radius: 6px; background: #4f3cc9; color: #fff; }
+.stateDark:global(.onboarding-start__status) { background: #13111a; color: #f7f5fb; }
+.stateDark:global(.onboarding-start__status) h1 { color: #f7f5fb; }
+.stateDark:global(.onboarding-start__status) p { color: #b9b3c9; }
+.stateDark:global(.onboarding-start__status) a, .stateDark:global(.onboarding-start__status) button { background: #cbb8ff; color: #13111a; }
