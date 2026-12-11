@@ -197,6 +197,11 @@
   box-shadow: none;
 }
 .profile :global(.public-profile__campaign-head) { align-items: flex-start; color: var(--profile-muted); font-size: 11px; line-height: 1.4; }
+.profile :global(.public-profile__campaign-head .creator-board__type) {
+  border: 1px solid var(--profile-border);
+  background: var(--profile-lavender);
+  color: var(--profile-accent);
+}
 .profile :global(.public-profile__campaign-head > span:last-child) {
   padding: 5px 8px;
   border: 1px solid var(--profile-border);
