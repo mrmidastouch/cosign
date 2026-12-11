@@ -309,7 +309,12 @@
 .theme :global(.community-analytics-share label span),
 .theme :global(.community-analytics-share > p) { min-width: 0; overflow-wrap: anywhere; }
 .theme :global(.community-analytics-share h2) { color: var(--community-ink); font-size: 16px; }
-.theme :global(.community-analytics-share label) { min-height: 48px; align-items: flex-start; }
+.theme :global(.community-analytics-share label) {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  min-height: 48px;
+}
 .theme :global(.community-analytics-share label span),
 .theme :global(.community-analytics-share label small),
 .theme :global(.community-analytics-share > p) { color: var(--community-copy); }
