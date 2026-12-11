@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { withBoardReadTimeout } from "../src/lib/creator-board-read-timeout.ts";
 import {
   DEAL_MESSAGE_MAX_LENGTH, DealMessageSendSession, limitDealMessageInput,
 } from "../src/lib/deal-message-send-session.ts";
@@ -17,6 +18,24 @@ const message = {
   message_id: messageId, body: "Hello Brand", sent_at: sentAt,
   sender_role: "creator", sent_by_me: true,
 };
+
+test("stalled deal sends and receipts release the same attempt for retry", async () => {
+  let finishFirst;
+  const attempts = [];
+  const session = new DealMessageSendSession((attempt) => {
+    attempts.push(attempt.messageId);
+    return withBoardReadTimeout(attempts.length === 1
+      ? new Promise((resolve) => { finishFirst = resolve; })
+      : Promise.resolve(attempt.messageId), 10);
+  }, () => withBoardReadTimeout(new Promise(() => {}), 10), () => messageId);
+  await assert.rejects(session.sendNew(dealId, "Hello Brand"), /timeout/);
+  await assert.rejects(session.confirmPendingByRead(), /timeout/);
+  assert.equal(await session.retryPending(), messageId);
+  assert.deepEqual(attempts, [messageId, messageId]);
+  finishFirst(messageId);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(session.pendingAttempt, null);
+});
 
 test("a message notice requires two exact IDs and resolves through the current route scope", async () => {
   const noticeId = "a4444444-4444-4444-8444-444444444444";

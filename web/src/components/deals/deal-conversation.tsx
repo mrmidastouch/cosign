@@ -19,6 +19,7 @@ import { startVisibleOnlineRefreshPoll } from "@/lib/visible-online-refresh-poll
 import { DealConversationOwnerFence, type DealConversationOwnerRead } from "@/lib/deal-conversation-owner-fence";
 import { runWithOwnerAccess } from "@/lib/supabase/owner-access";
 import { mergeDealMessageHistory } from "@/lib/deal-message-history";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 
 type LoadState = "loading" | "ready" | "error";
 type MessagePreview = {
@@ -67,10 +68,10 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
   const storageKey = `cosign:deal-message:${userId}:${dealId}`;
   const draftKey = `${storageKey}:draft`;
   const session = useMemo(() => new DealMessageSendSession(
-    (attempt) => runWithOwnerAccess(client, userId,
-      (ownerClient) => sendDealMessage(ownerClient, attempt)),
-    (id, messageId) => runWithOwnerAccess(client, userId,
-      (ownerClient) => loadDealMessageReceipt(ownerClient, id, messageId)),
+    (attempt) => withBoardReadTimeout(runWithOwnerAccess(client, userId,
+      (ownerClient) => sendDealMessage(ownerClient, attempt))),
+    (id, messageId) => withBoardReadTimeout(runWithOwnerAccess(client, userId,
+      (ownerClient) => loadDealMessageReceipt(ownerClient, id, messageId))),
     () => crypto.randomUUID(),
     (attempt) => {
       if (attempt) window.sessionStorage.setItem(storageKey, JSON.stringify(attempt));
@@ -219,12 +220,12 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
     const requestedGeneration = ++refreshGeneration.current;
     const requestedStageGeneration = includeStage
       ? ++stageRefreshGeneration.current : null;
-    const [page, currentStage] = await runWithOwnerAccess(
+    const [page, currentStage] = await withBoardReadTimeout(runWithOwnerAccess(
       client, expectedOwnerId, (ownerClient) => Promise.all([
         listDealMessagePage(ownerClient, dealId),
         includeStage ? loadDealStage(ownerClient, dealId, expectedWorkspaceId) : null,
       ]),
-    ).catch((cause: unknown) => {
+    )).catch((cause: unknown) => {
       if (lostConversationAccess(cause) && currentRouteKey.current === requestedRouteKey
           && ownerFence.current.isCurrent(ownerRead, expectedOwnerId)) clearRevokedConversation();
       throw cause;

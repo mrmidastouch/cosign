@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { withBoardReadTimeout } from "../src/lib/creator-board-read-timeout.ts";
 import { CampaignRoomSendSession } from "../src/lib/campaign-room-send-session.ts";
 import { subscribeToCampaignRoomMessageChanges } from "../src/lib/supabase/message-invalidations.ts";
 import {
@@ -16,6 +17,23 @@ const secondId = "55555555-5555-4555-8555-555555555555";
 const sentAt = "2026-09-25T12:00:00Z";
 const userId = "66666666-6666-4666-8666-666666666666";
 const dealId = "77777777-7777-4777-8777-777777777777";
+
+test("stalled room sends and history reads release the exact message for retry", async () => {
+  let finishFirst;
+  const attempts = [];
+  const session = new CampaignRoomSendSession((attempt) => {
+    attempts.push(attempt.messageId);
+    return withBoardReadTimeout(attempts.length === 1
+      ? new Promise((resolve) => { finishFirst = resolve; })
+      : Promise.resolve(attempt.messageId), 10);
+  }, () => withBoardReadTimeout(new Promise(() => {}), 10), () => messageId);
+  await assert.rejects(session.sendNew(campaignId, "main", "Hello"), /timeout/);
+  assert.equal(await session.retryPending(), messageId);
+  assert.deepEqual(attempts, [messageId, messageId]);
+  finishFirst(messageId);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(session.pendingAttempt, null);
+});
 
 test("room message limit counts Unicode code points", async () => {
   const body = "😀".repeat(4000);

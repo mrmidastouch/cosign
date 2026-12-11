@@ -21,6 +21,7 @@ import { subscribeToCampaignRoomMessageChanges } from "@/lib/supabase/message-in
 import { startVisibleOnlineRefreshPoll } from "@/lib/visible-online-refresh-poll";
 import type { DealMessage } from "@/lib/supabase/deal-messages";
 import { mergeDealMessageHistory } from "@/lib/deal-message-history";
+import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 
 type Tab = "brief" | CampaignRoomChannel;
 type LoadState = "loading" | "ready" | "error";
@@ -175,9 +176,9 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
   const idPrefix = useId().replaceAll(":", "");
   const storageKey = `cosign:campaign-room:${canAnnounce ? "brand" : "creator"}:${userId}:${context.campaignId}`;
   const session = useMemo(() => new CampaignRoomSendSession(
-    (attempt) => runWithOwnerAccess(client, userId, (ownerClient) => sendCampaignRoomMessage(ownerClient, attempt)),
-    async (campaignId, channel) => (await runWithOwnerAccess(client, userId,
-      (ownerClient) => listCampaignRoomPage(ownerClient, campaignId, channel))).messages,
+    (attempt) => withBoardReadTimeout(runWithOwnerAccess(client, userId, (ownerClient) => sendCampaignRoomMessage(ownerClient, attempt))),
+    async (campaignId, channel) => (await withBoardReadTimeout(runWithOwnerAccess(client, userId,
+      (ownerClient) => listCampaignRoomPage(ownerClient, campaignId, channel)))).messages,
     () => crypto.randomUUID(),
     (attempt) => {
       if (attempt) window.sessionStorage.setItem(storageKey, JSON.stringify(attempt));
@@ -224,8 +225,8 @@ function CampaignRoomSession({ context, userId, backHref, backLabel, brandName, 
     const requestedGeneration = ++refreshGeneration.current;
     let page;
     try {
-      page = await runWithOwnerAccess(client, userId,
-        (ownerClient) => listCampaignRoomPage(ownerClient, context.campaignId, channel));
+      page = await withBoardReadTimeout(runWithOwnerAccess(client, userId,
+        (ownerClient) => listCampaignRoomPage(ownerClient, context.campaignId, channel)));
     } catch (cause) {
       if (!canApply(ownerRead) || currentRoomKey.current !== requestedRoomKey || closeDeniedRoom(cause)) return false;
       throw cause;
