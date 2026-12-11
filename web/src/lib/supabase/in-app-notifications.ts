@@ -56,6 +56,28 @@ export function mergeNotificationPageRows(
 
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+type NotificationListener = {
+  onChange: () => void;
+  onReconnect?: () => void;
+  onSubscribed?: () => void;
+};
+type NotificationChannel = ReturnType<SupabaseClient<Database>["channel"]>;
+type SharedNotificationChannel = {
+  channel: NotificationChannel | null;
+  listeners: Set<NotificationListener>;
+  connected: boolean;
+  generation: number;
+  closing: Promise<void> | null;
+  removalQueued: boolean;
+};
+type NotificationChannels = WeakMap<object, Map<string, SharedNotificationChannel>>;
+// The browser client is shared across Next chunks, so its channel registry must
+// also be shared even if this module is included in more than one chunk.
+const notificationRegistryKey = Symbol.for("cosign.notification-channels");
+const notificationRegistryHost = globalThis as typeof globalThis & { [key: symbol]: unknown };
+const notificationChannels = (notificationRegistryHost[notificationRegistryKey] ??=
+  new WeakMap()) as NotificationChannels;
+
 /**
  * Subscribe to owner-scoped notification invalidations. The event carries no
  * notification content; clients must refetch through the owner-authorized RPCs
@@ -69,25 +91,72 @@ export function subscribeToMyNotificationChanges(
   onSubscribed?: () => void,
 ): () => void {
   if (!uuidPattern.test(userId)) throw new Error("Invalid notification owner.");
-  const channel = client.channel(`user:${userId.toLowerCase()}:notifications`, {
-    config: { private: true },
-  });
+  const owner = userId.toLowerCase();
+  let owners = notificationChannels.get(client);
+  if (!owners) {
+    owners = new Map();
+    notificationChannels.set(client, owners);
+  }
+  let entry = owners.get(owner);
+  if (!entry) {
+    entry = { channel: null, listeners: new Set(), connected: false,
+      generation: 0, closing: null, removalQueued: false };
+    owners.set(owner, entry);
+  }
+  const shared = entry;
+  const listener: NotificationListener = { onChange, onReconnect, onSubscribed };
+  shared.listeners.add(listener);
+
+  const start = () => {
+    if (shared.channel || shared.closing || shared.listeners.size === 0) return;
+    const generation = ++shared.generation;
+    const channel = client.channel(`user:${owner}:notifications`, { config: { private: true } });
+    shared.channel = channel;
+    channel.on("broadcast", { event: "notifications_changed" }, () => {
+      if (shared.generation !== generation) return;
+      for (const current of shared.listeners) current.onChange();
+    });
+    channel.subscribe((status) => {
+      if (shared.generation !== generation || status !== "SUBSCRIBED") return;
+      const reconnect = shared.connected;
+      shared.connected = true;
+      for (const current of shared.listeners) {
+        if (reconnect) current.onReconnect?.();
+        else current.onSubscribed?.();
+      }
+    });
+  };
+  if (shared.connected) {
+    queueMicrotask(() => {
+      if (shared.connected && shared.listeners.has(listener)) listener.onSubscribed?.();
+    });
+  } else start();
+
   let active = true;
-  channel.on("broadcast", { event: "notifications_changed" }, () => {
-    if (active) onChange();
-  });
-  let connected = false;
-  channel.subscribe((status) => {
-    if (active && status === "SUBSCRIBED") {
-      if (connected) onReconnect?.();
-      else onSubscribed?.();
-      connected = true;
-    }
-  });
   return () => {
     if (!active) return;
     active = false;
-    void client.removeChannel(channel);
+    shared.listeners.delete(listener);
+    if (shared.listeners.size || shared.removalQueued) return;
+    shared.removalQueued = true;
+    queueMicrotask(() => {
+      shared.removalQueued = false;
+      if (shared.listeners.size || shared.closing) return;
+      const channel = shared.channel;
+      shared.channel = null;
+      shared.connected = false;
+      ++shared.generation;
+      if (!channel) {
+        owners.delete(owner);
+        return;
+      }
+      shared.closing = Promise.resolve().then(() => client.removeChannel(channel))
+        .then(() => {}, () => {}).then(() => {
+          shared.closing = null;
+          if (shared.listeners.size) start();
+          else owners.delete(owner);
+        });
+    });
   };
 }
 

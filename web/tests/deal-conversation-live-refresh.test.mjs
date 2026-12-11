@@ -23,7 +23,7 @@ test("deal conversations refresh through the existing authorized RPCs", () => {
 });
 
 test("private message invalidations use an owner-only topic with no message payload", () => {
-  assert.ok(notifications.includes("client.channel(`user:${userId.toLowerCase()}:notifications`, {"));
+  assert.ok(notifications.includes("client.channel(`user:${owner}:notifications`, {"));
   assert.ok(notifications.includes("config: { private: true }"));
   assert.ok(notifications.includes('channel.on("broadcast", { event: "notifications_changed" }'));
   assert.ok(broadcastMigration.includes("topic = 'user:' || (select auth.uid())::text || ':notifications'"));

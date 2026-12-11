@@ -474,7 +474,7 @@ test("an account change stops undispatched legacy notification reads", async () 
   assert.deepEqual(result.failed, ids.slice(1));
 });
 
-test("live notification invalidations use the private owner topic and contain no client data", () => {
+test("live notification invalidations use the private owner topic and contain no client data", async () => {
   const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const calls = [];
   let onBroadcast;
@@ -514,6 +514,8 @@ test("live notification invalidations use the private owner topic and contain no
   assert.equal(initialSubscriptionRefreshes, 1);
   unsubscribe();
   unsubscribe();
+  await Promise.resolve();
+  await Promise.resolve();
   assert.equal(calls.filter((call) => call.removed).length, 1);
   onBroadcast({ payload: {} });
   onStatus("SUBSCRIBED");
@@ -521,6 +523,47 @@ test("live notification invalidations use the private owner topic and contain no
   assert.equal(reconnects, 1);
   assert.equal(initialSubscriptionRefreshes, 1);
   assert.throws(() => subscribeToMyNotificationChanges(client, "not-a-user", () => {}), /owner/);
+});
+
+test("notification subscribers share a channel and an in-flight removal cannot drop a new subscriber", async () => {
+  const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  let finishRemoval;
+  const channels = [];
+  const client = {
+    channel() {
+      const channel = {
+        on(_type, _filter, callback) { this.broadcast = callback; return this; },
+        subscribe(callback) { this.status = callback; return this; },
+      };
+      channels.push(channel);
+      return channel;
+    },
+    removeChannel() { return new Promise((resolve) => { finishRemoval = resolve; }); },
+  };
+  let first = 0;
+  let second = 0;
+  let third = 0;
+  const stopFirst = subscribeToMyNotificationChanges(client, userId, () => { first++; });
+  const stopSecond = subscribeToMyNotificationChanges(client, userId, () => { second++; });
+  assert.equal(channels.length, 1);
+  channels[0].status("SUBSCRIBED");
+  stopFirst();
+  channels[0].broadcast();
+  assert.equal(first, 0);
+  assert.equal(second, 1);
+  stopSecond();
+  await Promise.resolve();
+  await Promise.resolve();
+  const stopThird = subscribeToMyNotificationChanges(client, userId, () => { third++; });
+  channels[0].broadcast();
+  assert.equal(third, 0);
+  finishRemoval("ok");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(channels.length, 2);
+  channels[1].status("SUBSCRIBED");
+  channels[1].broadcast();
+  assert.equal(third, 1);
+  stopThird();
 });
 
 test("Creator and Brand notification routes pass only the authenticated owner to the live feed", () => {
