@@ -101,12 +101,11 @@ BEGIN
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'cosign_private' AND table_name = 'daily_quest_configuration'
   ) THEN
-    INSERT INTO cosign_private.daily_quest_configuration (singleton, enabled, awards_enabled, updated_at)
-    VALUES (true, true, true, now())
+    INSERT INTO cosign_private.daily_quest_configuration (singleton, enabled, awards_enabled)
+    VALUES (true, true, true)
     ON CONFLICT (singleton) DO UPDATE
       SET enabled = true,
-          awards_enabled = true,
-          updated_at = now();
+          awards_enabled = true;
   END IF;
 END $$;
 
