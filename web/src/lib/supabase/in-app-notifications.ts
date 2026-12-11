@@ -212,6 +212,10 @@ export function notificationDestination(row: InAppNotification, role: Notificati
       && uuidPattern.test(row.notification_id) && uuidPattern.test(row.source_message_id)) {
     return `${row.target_path}?messageNotice=${row.notification_id}&message=${row.source_message_id}`;
   }
+  if (row.event_type === "completion_approved" && role === "creator"
+      && uuidPattern.test(row.notification_id) && uuidPattern.test(row.source_message_id)) {
+    return `${row.target_path}?completionNotice=${row.notification_id}&completionRequest=${row.source_message_id}`;
+  }
   if (row.event_type === "campaign_post_linked") {
     return `${row.target_path}&postNotice=${row.notification_id}#brand-post-links-${row.deal_id}`;
   }

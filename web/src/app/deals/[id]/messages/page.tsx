@@ -11,6 +11,8 @@ import { getRequestAuthResponse } from "@/lib/supabase/request-scope";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { parseDealMessageNotice, validDealId, type DealMessageNoticeQuery } from "@/lib/supabase/deal-messages";
 import { getCreatorDealWorkspace } from "@/lib/supabase/creator-deal-workspace";
+import { parseCompletionNotice } from "@/lib/supabase/creator-completion-notice";
+import { CreatorCompletionNotice } from "@/components/deals/creator-completion-notice";
 import { loadAppearance } from "@/lib/supabase/appearance";
 import styles from "./creator-conversation.module.css";
 
@@ -19,12 +21,17 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function DealMessagesPage({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<DealMessageNoticeQuery> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<DealMessageNoticeQuery & { completionNotice?: string | string[]; completionRequest?: string | string[] }> }) {
   if (!dealChatPreviewReady()) notFound();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!validDealId(id)) notFound();
   let messageNotice;
-  try { messageNotice = parseDealMessageNotice(query); }
+  let completionNotice;
+  try {
+    messageNotice = parseDealMessageNotice(query);
+    completionNotice = parseCompletionNotice(query);
+    if (messageNotice && completionNotice) notFound();
+  }
   catch { notFound(); }
   const client = await createServerSupabaseClient();
   const { data, error } = await getRequestAuthResponse(client);
@@ -49,6 +56,9 @@ export default async function DealMessagesPage({
         ready={{ Desk: creatorDeskPreviewReady(), Board: boardPreviewReady(),
           Community: creatorCommunityPreviewReady(), Deals: true }} />
       <div className={styles.page}>
+        {completionNotice && <CreatorCompletionNotice key={`${data.user.id.toLowerCase()}:${id.toLowerCase()}:${completionNotice.notificationId}:${completionNotice.requestId}`}
+          dealId={id.toLowerCase()} userId={data.user.id}
+          target={completionNotice} className={styles.completionNotice} />}
         <DealConversation key={`${data.user.id.toLowerCase()}:${id.toLowerCase()}`}
           dealId={id.toLowerCase()} userId={data.user.id}
           messageNotice={messageNotice ? { ...messageNotice, campaignId: workspace.campaign_id } : undefined}

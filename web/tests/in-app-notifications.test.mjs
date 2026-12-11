@@ -329,6 +329,8 @@ test("approved completion notices open only the matching Creator deal conversati
   const completionRow = {
     ...row, event_type: "completion_approved", target_path: target,
   };
+  assert.equal(notificationDestination(completionRow, "creator"),
+    `${target}?completionNotice=${notificationId}&completionRequest=${messageId}`);
   assert.equal(safeNotificationPath(target, "creator"), true);
   assert.equal(safeNotificationPath(target, "brand"), false);
   assert.deepEqual((await listMyNotificationPage({ rpc: async () => ({

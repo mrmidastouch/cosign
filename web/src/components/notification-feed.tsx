@@ -526,7 +526,7 @@ function NotificationFeedInstance({ role, userId, backHref, preferencesHref, app
                 : row.event_type === "completion_submitted"
                   ? "Review the Creator’s completed work"
                 : row.event_type === "completion_approved"
-                  ? "Open your deal conversation"
+                  ? "View completion approval"
                 : isCompletionDisputeNotification(row.event_type)
                   ? "Open the completion dispute"
                 : row.event_type === "support_ticket_reply"
