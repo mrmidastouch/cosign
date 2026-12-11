@@ -1015,15 +1015,8 @@
   .theme :global(.brand-creators__fit-dialog-heading) { align-items: flex-start; flex-direction: column; }
   .theme :global(.brand-creators__fit-total) { padding: 0; border: 0; }
   .theme :global(.brand-creators__fit-total strong) { font-size: 25px; }
-  .theme :global(.brand-creators__fit-large) { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: start; }
-  .theme :global(.brand-creators__fit-large .brand-creators__fit-ring) { width: 92px; }
-  .theme :global(.brand-creators__fit-large .brand-creators__fit-ring-center strong) { font-size: 19px; }
-  .theme :global(.brand-creators__fit-large .brand-creators__fit-evidence) { gap: 10px; }
-  .theme :global(.brand-creators__fit-large .brand-creators__fit-evidence-heading) { gap: 5px; }
-  .theme :global(.brand-creators__fit-large .brand-creators__fit-evidence-heading > strong) { gap: 5px; font-size: 10px; }
-  .theme :global(.brand-creators__fit-large .brand-creators__fit-evidence-heading > span) { font-size: 10px; }
-  .theme :global(.brand-creators__fit-large .brand-creators__fit-evidence-heading small) { font-size: 9px; }
-  .theme :global(.brand-creators__fit-large .brand-creators__fit-evidence-status) { font-size: 9px; }
+  .theme :global(.brand-creators__fit-large) { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .theme :global(.brand-creators__fit-large .brand-creators__fit-ring) { justify-self: center; }
   .theme :global(.brand-outreach__heading) { flex-direction: column-reverse; }
   .theme :global(.brand-outreach__heading > button) { align-self: flex-end; }
   .theme :global(.brand-outreach__campaign-error) { align-items: flex-start; flex-direction: column; }

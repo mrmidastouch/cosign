@@ -161,5 +161,5 @@ test("the fit visualization maps weighted dimensions onto an accessible CSS circ
   assert.match(styles, /@media \(max-width: 560px\)[\s\S]*?brand-creators__fit-large\) \{ grid-template-columns: 104px minmax\(0, 1fr\)/);
   assert.match(styles, /@media \(max-width: 560px\)[\s\S]*?fit-large \.brand-creators__fit-ring\) \{ width: 104px; \}/);
   assert.match(styles, /@media \(max-width: 380px\)[\s\S]*?brand-creators__fit-dialog-heading\) \{ align-items: flex-start; flex-direction: column; \}/);
-  assert.match(styles, /@media \(max-width: 380px\)[\s\S]*?brand-creators__fit-large \.brand-creators__fit-ring\) \{ width: 92px; \}/);
+  assert.match(styles, /@media \(max-width: 380px\)[\s\S]*?brand-creators__fit-large\) \{ grid-template-columns: minmax\(0, 1fr\)/);
 });
