@@ -85,7 +85,7 @@ function CreatorOfficeContent({ userId, profile, progression, appearance, ready 
   const router = useRouter();
   const currentProgression = progressionState?.progression ?? progression;
 
-  return <div className={`role-desk role-desk--creator role-desk--${appearance} creator-office creator-office--${appearance}`}>
+  return <div className={`role-desk role-desk--creator role-desk--${appearance} creator-office creator-office--${appearance} ${styles.officeRoot}`}>
     <header className="role-desk__header">
       <Link href="/" aria-label="Cosign home"><img src="/cosign-wordmark-aligned.png" alt="Cosign"/></Link>
       <span className="role-desk__role">Creator Office</span>

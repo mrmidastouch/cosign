@@ -19,7 +19,7 @@
   font-size: clamp(28px, 2.6vw, 32px);
   letter-spacing: -.015em;
 }
-:global(.creator-office.role-desk--creator) :global(.role-desk__header) {
+.officeRoot:global(.creator-office.role-desk--creator) :global(.role-desk__header) {
   padding-inline: max(var(--workspace-page-gutter), calc((100% - var(--workspace-page-width)) / 2 + var(--workspace-page-gutter)));
 }
 .officeIdentityAction { width: 100%; }
