@@ -582,7 +582,7 @@
 .theme :global(.campaign-editor__example) { border-radius: 15px; }
 .theme :global(.campaign-editor__publish) { scroll-margin-top: 100px; padding: clamp(20px, 2.7vw, 30px); border-radius: 22px; }
 .theme :global(.campaign-editor__publish h2) { font-size: 21px; letter-spacing: -.04em; }
-.theme :global(.campaign-editor__publish-confirm button:first-of-type:not(:disabled)) { border-color: var(--editor-purple); background: var(--editor-purple); color: #fff; }
+.theme :global(.campaign-editor__publish-confirm button:first-of-type:not(:disabled)) { border-color: var(--desk-accent-ink); background: var(--desk-accent-ink); color: var(--surface); }
 .theme :global(.campaign-editor__notice) { overflow-wrap: anywhere; line-height: 1.55; }
 .theme :global(.campaign-editor__layout :is(a, button, input, textarea):focus-visible),
 .theme :global(.campaign-editor__back:focus-visible) { outline: 3px solid var(--editor-purple-deep); outline-offset: 3px; }
