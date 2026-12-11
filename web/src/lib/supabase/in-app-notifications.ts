@@ -60,6 +60,7 @@ type NotificationListener = {
   onChange: () => void;
   onReconnect?: () => void;
   onSubscribed?: () => void;
+  onFriendAccessChange?: () => void;
   hasSubscribed: boolean;
 };
 type NotificationChannel = ReturnType<SupabaseClient<Database>["channel"]>;
@@ -92,6 +93,7 @@ export function subscribeToMyNotificationChanges(
   onChange: () => void,
   onReconnect?: () => void,
   onSubscribed?: () => void,
+  onFriendAccessChange?: () => void,
 ): () => void {
   if (!uuidPattern.test(userId)) throw new Error("Invalid notification owner.");
   const owner = userId.toLowerCase();
@@ -107,7 +109,7 @@ export function subscribeToMyNotificationChanges(
     owners.set(owner, entry);
   }
   const shared = entry;
-  const listener: NotificationListener = { onChange, onReconnect, onSubscribed, hasSubscribed: false };
+  const listener: NotificationListener = { onChange, onReconnect, onSubscribed, onFriendAccessChange, hasSubscribed: false };
   shared.listeners.add(listener);
 
   const start = () => {
@@ -119,6 +121,10 @@ export function subscribeToMyNotificationChanges(
     const generation = ++shared.generation;
     const channel = client.channel(`user:${owner}:notifications`, { config: { private: true } });
     shared.channel = channel;
+    channel.on("broadcast", { event: "creator_friend_access_changed" }, () => {
+      if (shared.generation !== generation) return;
+      for (const current of shared.listeners) current.onFriendAccessChange?.();
+    });
     channel.on("broadcast", { event: "notifications_changed" }, () => {
       if (shared.generation !== generation) return;
       for (const current of shared.listeners) current.onChange();

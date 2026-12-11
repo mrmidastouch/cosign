@@ -502,6 +502,9 @@ test("live notification invalidations use the private owner topic and contain no
     topic: `user:${userId}:notifications`, options: { config: { private: true } },
   }]);
   assert.deepEqual(calls[1], {
+    type: "broadcast", filter: { event: "creator_friend_access_changed" },
+  });
+  assert.deepEqual(calls[2], {
     type: "broadcast", filter: { event: "notifications_changed" },
   });
   onBroadcast({ payload: {} });
@@ -523,6 +526,30 @@ test("live notification invalidations use the private owner topic and contain no
   assert.equal(reconnects, 1);
   assert.equal(initialSubscriptionRefreshes, 1);
   assert.throws(() => subscribeToMyNotificationChanges(client, "not-a-user", () => {}), /owner/);
+});
+
+test("Friend access invalidations reach only active interested listeners", async () => {
+  const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const handlers = new Map();
+  const channel = {
+    on(_type, filter, callback) { handlers.set(filter.event, callback); return this; },
+    subscribe() { return this; },
+  };
+  const client = { channel: () => channel, removeChannel: () => Promise.resolve("ok") };
+  let notifications = 0;
+  let accessChanges = 0;
+  const stopFeed = subscribeToMyNotificationChanges(client, userId, () => { notifications++; });
+  const stopFriend = subscribeToMyNotificationChanges(client, userId, () => { notifications++; },
+    undefined, undefined, () => { accessChanges++; });
+  handlers.get("creator_friend_access_changed")({ payload: {} });
+  assert.equal(accessChanges, 1);
+  assert.equal(notifications, 0);
+  stopFriend();
+  handlers.get("creator_friend_access_changed")({ payload: {} });
+  assert.equal(accessChanges, 1);
+  handlers.get("notifications_changed")({ payload: {} });
+  assert.equal(notifications, 1);
+  stopFeed();
 });
 
 test("notification subscribers share a channel and an in-flight removal cannot drop a new subscriber", async () => {

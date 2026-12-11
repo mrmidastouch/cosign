@@ -381,7 +381,7 @@ export function CreatorFriendConversation({
     };
     const unsubscribe = subscribeToMyNotificationChanges(
       client, userId, refreshVisibleThread, refreshVisibleThread,
-      refreshVisibleThread,
+      refreshVisibleThread, refreshVisibleThread,
     );
     // Keep a low-frequency recovery path for reconnects or missed broadcasts.
     const fallbackTimer = window.setInterval(() => {
