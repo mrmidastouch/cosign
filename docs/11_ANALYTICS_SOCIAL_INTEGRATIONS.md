@@ -9,6 +9,12 @@
 
 If Cosign numbers disagree with the provider, treat the provider as correct, investigate, and correct Cosign’s ingestion/attribution.
 
+## Brand campaign activity report
+
+The website report shows current application and deliverable states across all brief versions of the selected campaign. It identifies Cosign campaign records as its source and gives the snapshot time. For eligible UGC work it counts stored provider-verified post links per deal and compares publication dates with each pinned brief's own deadline. Links remain historical evidence after a connection is disconnected. Provider engagement, Shop commerce, and Meta attribution metrics are unavailable until their authorized sources and attribution windows are verified.
+
+Campaign assignments and the existing application or delivery review grants control the sections. [Campaign report API contract](27_API_CONTRACTS.md#campaignsgetbrandcampaignactivityreport)
+
 ## Account concepts
 
 - Connected account: creator authorized/verified ownership when provider permits.
@@ -49,6 +55,27 @@ Keep previously synced values with `Disconnected` label and last-sync timestamp.
 - historical snapshot
 - discrepancy under reconciliation
 
+## First-party product analytics
+
+Product analytics are separate from provider performance metrics and stay
+off until the signed-in account opts in. Events are allowlisted and aggregate:
+they record role, route, event type, and rotating request/session identifiers,
+not campaign IDs, message IDs, message bodies, Creator identities, or payment
+values. Deal-private messages, campaign-room messages, and Creator Circle
+messages use separate event names so activity in one conversation type is not
+misreported as another. The campaign-room event is implemented locally; its
+forward migration must be applied before it can be recorded in Staging.
+
+Creator Office destinations use separate route categories for referrals,
+calendar, wallet, performance, rank path, quests, Daily Featured, public
+profiles, profile settings, and usage analytics. These categories never include
+profile handles, campaign identifiers, or provider account identifiers.
+Creator social-account settings and Brand billing/settings/referrals/public
+profiles also emit their own bounded categories instead of being counted as
+Desk visits.
+
 ## Automatic post tracking/content calendar
 
-Planned future direction. Data models and adapter boundaries should support it, but do not build a costly or fake tracker before provider feasibility and cost are known.
+The iOS Creator Office has a deadline calendar and a manual-to-provider match flow for eligible UGC deals on TikTok, Instagram, and YouTube. Each feed is limited to the exact account selected on the accepted application and provider-verified posts. YouTube reads the selected channel's uploads playlist using the existing `youtube.readonly` grant, then keeps only public videos; it never accepts a pasted URL or client-supplied publish date. The Creator chooses the match; Cosign stores the verified provider URL and publish timestamp, derives whether it was late from the pinned due date, and leaves delivery approval to the Brand. Authorized Brand reviewers can see matched posts in deal review and receive an in-app-only alert for a new match. The alert has no email or push delivery category. YouTube post sync has a separate default-off gate; its migration and Edge Function remain local. Five Edge Function tests and the full ordered migration chain plus rollback-only post-tracking regression pass on disposable PostgreSQL 17; Staging deployment and controlled acceptance remain open.
+
+This is not automatic ingestion or a claim that a post is missing. TikTok returns up to 100 recent public videos; Instagram and YouTube currently scan up to 200 recent provider feed entries. Absence from a snapshot is not proof that no post exists. Scheduled provider polling, automatic calendar/status updates, and campaign post performance metrics remain future implementation work pending provider feasibility, cost, scopes, and coverage guarantees. Never fabricate a match or metric.

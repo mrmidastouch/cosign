@@ -10,9 +10,9 @@ This repository is **not launch-ready**. It contains a tested foundation and sub
 - On 2026-09-30, the fresh PostgreSQL 17.11 disposable migration/security suite passed through migration 60, including username and signup/application race checks. The full web suite (381 checks), TypeScript, and optimized production build passed; the iPhone 18 Pro Light/Dark onboarding/workspace UI test passed 1/1, as did the unsigned arm64 iOS Release Simulator build. See [`docs/03_CURRENT_STATE.md`](docs/03_CURRENT_STATE.md) for scope and limitations.
 - GitHub Actions run [36663874570](https://github.com/mrmidastouch/cosign/actions/runs/36663874570) for commit `d896aaf` failed before its iOS, web, or database job started. GitHub cites failed account payments or an insufficient Actions spending limit. Resolve the billing gate in GitHub Settings → Billing & plans before relying on hosted CI; no billing setting was changed.
 - Production signup and authenticated acceptance remain gated until a trusted HTTPS site origin, Supabase confirmation/recovery redirects and email templates are configured, and controlled Creator and Brand accounts complete end-to-end acceptance. Apple and Google provider credentials and Brand work-email challenge delivery also need founder-owned setup.
-- Domain, hosting, and account-setup steps are in [`docs/34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md`](docs/34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md). A purchased domain is needed before hosted signup and public beta, not for local demos or continued implementation.
-- The shared `Cosign Demo` Xcode scheme and UI regression pass on iPhone 18 Pro and iPhone 17e simulators in Light and Dark. VoiceOver certification, controlled-account acceptance, Apple signing/TestFlight, and full screenshot-based design review remain open.
-- Product routes that depend on unverified account setup remain disabled by default. The accountless tour is for local QA only: the iOS Release configuration defaults it off, and the web forcibly disables it in production even if its preview flag is accidentally enabled.
+- Domain, hosting, and account-setup steps are in [`docs/34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md`](docs/34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md). A purchased domain is needed before hosted signup and public beta.
+- The `Cosign QA` Xcode scheme builds the signed-out app flow. VoiceOver certification, controlled-account acceptance, Apple signing/TestFlight, and full screenshot-based design review remain open.
+- Product routes that depend on unverified account setup remain disabled by default. No accountless product tour is shipped.
 
 Hosted signup and real-account onboarding still need controlled-account acceptance. Creator Community, Circles, support/report review, contract drafts, profile editors, and rank screens are implemented locally and have hosted schema, but remain gated where provider setup, email delivery, or operator readiness is not verified. The Staff capability tables currently have no provisioned accounts.
 
@@ -29,7 +29,9 @@ npm run build
 npm run dev
 ```
 
-The full web test command runs the `.mjs` suite and compiles the onboarding, resume, signup, draft, and public-profile contract tests. Keep the onboarding, Auth, campaign, inbox, and deal preview flags off for hosted environments until their prerequisites are verified. The signed-out website demo also requires `COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW=true`; use this only in local or explicitly opted-in review environments, and keep it false for beta. Configure local Supabase values in the ignored `web/.env.local`; the browser must use a publishable key, never a secret or service-role key. See [`web/.env.example`](web/.env.example).
+If the webpack development server starts but requests hang while macOS file watchers are stuck, use `WATCHPACK_POLLING=true npm run dev -- --webpack`. Polling uses more resources; the normal command remains the default.
+
+The full web test command runs the `.mjs` suite and compiles the onboarding, resume, signup, draft, and public-profile contract tests. Keep the onboarding, Auth, campaign, inbox, and deal preview flags off for hosted environments until their prerequisites are verified. Configure local Supabase values in the ignored `web/.env.local`; the browser must use a publishable key, never a secret or service-role key. See [`web/.env.example`](web/.env.example).
 
 ### Local email-auth development
 
@@ -38,7 +40,7 @@ This flow uses a disposable Supabase stack on your Mac. It does not change the h
 1. Install a Docker-compatible runtime and the Supabase CLI. Supabase documents Docker Desktop and OrbStack for macOS. From the repository root, run `npx supabase start`.
 2. Copy the local API URL and **publishable** key printed by the CLI into `web/.env.local` (copy `web/.env.example` first). Use `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`, `NEXT_PUBLIC_COSIGN_BACKEND_ENV=development`, and `COSIGN_SITE_ORIGIN=http://127.0.0.1:3000`. Set `COSIGN_ENABLE_ONBOARDING_PREVIEW=true` and `COSIGN_ENABLE_EMAIL_AUTH_PREVIEW=true`; enable recovery only when testing password resets. Leave unrelated feature flags false.
 3. Run the website from `web/` with `npm run dev` and open `http://127.0.0.1:3000/auth?mode=signup`. Enter a disposable test address and password. Local confirmations are captured in the local email inbox at `http://127.0.0.1:54324`; open the confirmation message there and follow its link back to the website.
-4. Use `http://127.0.0.1:3001` only when intentionally running the second local web port; it is separately allowlisted. To retain the signed-out product tour during local review, set `COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW=true` in ignored `web/.env.development.local`. The local Auth config also allows the provisional `com.example.cosign://auth/**` callback declared by the iOS Preview build.
+4. Use `http://127.0.0.1:3001` only when intentionally running the second local web port; it is separately allowlisted. The local Auth config also allows the provisional `com.example.cosign://auth/**` callback declared by the iOS Preview build.
 
 The Supabase CLI prints both a publishable key and a secret key. Only the `sb_publishable_…` value belongs in the web or iOS client. Never copy a secret key, `service_role` key, or database password into either app. Local Auth callbacks are configured in [`supabase/config.toml`](supabase/config.toml); restart the local stack with `npx supabase stop` followed by `npx supabase start` after changing that file.
 
@@ -58,13 +60,13 @@ node --env-file=web/.env.local scripts/check-anon-api.mjs
 
 ## iOS
 
-To see the current app without an account, open [`ios/Cosign.xcodeproj`](ios/Cosign.xcodeproj) in Xcode, select **Cosign Demo** and an iPhone Simulator, then press **Run**. The Demo scheme opens directly into the read-only Creator tour; use **Back to sign in** to return to the signed-out screen. The tour lets you switch between Creator and Brand tabs; it labels example content and does not save or send anything. The demo launch argument exists only in this development scheme; release builds do not include this accountless entry.
+To run the signed-out app flow, open [`ios/Cosign.xcodeproj`](ios/Cosign.xcodeproj) in Xcode, select **Cosign QA** and an iPhone Simulator, then press **Run**. The first launch shows a short welcome screen followed by account access. Creator and Brand workspaces require the matching account setup and verified backend configuration.
 
-To connect Xcode's **Cosign Demo** sign-in to the same Supabase project as the website, run `python3 ios/scripts/configure-local-backend.py` from the repository root. It copies only the website's public publishable key and approved project URL into a gitignored Xcode config. The sign-in screen can then use the shared backend; this does not enable signup or password recovery, create an account, or change hosted settings. Signup and authenticated workspaces stay closed until hosted confirmation and account checks pass. A clean checkout without the local config remains disconnected by default.
+To connect Xcode sign-in to the same Supabase project as the website, run `python3 ios/scripts/configure-local-backend.py` from the repository root. It copies only the website's public publishable key and approved project URL into a gitignored Xcode config. This does not enable signup or password recovery, create an account, or change hosted settings. A clean checkout without the local config remains disconnected by default.
 
-The `Cosign Demo` scheme includes a UI regression test for both intro slides, the immediate transition to account access, the unavailable signup explanation, Creator and Brand destinations, and returning without repeating the introduction. In Xcode, choose **Product → Test** (⌘U) to run it.
+The `Cosign QA` scheme contains UI checks for the signed-out entry and production authentication flow. In Xcode, choose **Product → Test** (⌘U) to run them.
 
-To see the website locally, enable the accountless demo flag in `web/.env.development.local`, run `npm run dev -- --port 3001` from `web/`, and open `http://127.0.0.1:3001/demo`. The web demo also switches between Creator and Brand and needs no account.
+To see the website locally, run `npm run dev` from `web/` and open `http://127.0.0.1:3000`. Public pages are available without an account; signed-in areas require a configured Supabase session.
 
 The Xcode project is generated from `ios/project.yml` with XcodeGen:
 

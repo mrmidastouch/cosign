@@ -14,7 +14,7 @@
 - No fake live payment/analytics/signature claims.
 - Privacy/Terms/support URLs live and correct.
 - A valid `PrivacyInfo.xcprivacy` is bundled and matches actual data collection and required-reason API use; update it before enabling iOS account collection.
-- Account deletion flow implemented and tested after retention and provider-disconnection rules are approved; the current route is status-only.
+- Owner-authorized data export and deletion-request/review flows are implemented in source. The deletion schema migrations through `20261029001300` are applied and ledger-verified in Staging. The retryable Storage, relational de-identification, and Auth-erasure worker and trusted scheduler are deployed to Staging; dedicated secrets and all destructive switches remain absent/off pending retention, provider-disconnection, and operational review. See `docs/31_ACCOUNT_LIFECYCLE_READINESS.md`.
 - Support contact staffed/owned.
 - Critical failure matrix tests pass.
 - Dark/light/accessibility reviewed.

@@ -10,14 +10,14 @@
     "lines": 70
   },
   "02_BUILD_DECISIONS.md": {
-    "bytes": 27713,
-    "sha256": "648d7c14b322ad07a7a5e9b768859a3fbbcc1644f8da479fe9e41178062b34c7",
-    "lines": 525
+    "bytes": 28368,
+    "sha256": "1d1545e399b37522e7c6388d5eacf859383124ab02c111008c22291318364236",
+    "lines": 533
   },
   "03_CURRENT_STATE.md": {
-    "bytes": 128832,
-    "sha256": "ffc887b785574a248efffd8aa2fffa4300a2653d16ad6c91ff978ea998e58fc2",
-    "lines": 269
+    "bytes": 528646,
+    "sha256": "c6aebdb3a1cfe6f90aaa32933f6c1ac0bda02d93ba7384494b29943c6ebe1b09",
+    "lines": 1054
   },
   "04_PRODUCT_SCOPE.md": {
     "bytes": 1837,
@@ -25,8 +25,8 @@
     "lines": 40
   },
   "05_DESIGN_PARITY.md": {
-    "bytes": 66792,
-    "sha256": "3b28a52c0ed43d1b382d5f0f574b1abb62b74564e9fda1aed4e5a1ee440464a5",
+    "bytes": 67033,
+    "sha256": "69caf71e29cc71cc42d7c5867381123486b91d45a92217d4ebbae8ce952f7765",
     "lines": 1802
   },
   "06_IOS_APP_SPEC.md": {
@@ -40,8 +40,8 @@
     "lines": 49
   },
   "08_ONBOARDING_AUTH_ROLES.md": {
-    "bytes": 5371,
-    "sha256": "214e15eb8e5bcda0d72b0fdc793f0199babcd056b114f2eaf8082962a5f16f04",
+    "bytes": 5311,
+    "sha256": "435161d122468b4df149b0100428701c52bad9c9181e569f7093f733f6aa6159",
     "lines": 79
   },
   "09_CAMPAIGNS_APPLICATIONS_DEALS.md": {
@@ -50,9 +50,9 @@
     "lines": 70
   },
   "10_PAYMENTS_WALLET_CONTRACTS.md": {
-    "bytes": 4234,
-    "sha256": "fc4bd5d604f3d7e119bb3a1b8fbbf34958fb29bf3b2239891d15984c50b6ec24",
-    "lines": 77
+    "bytes": 7305,
+    "sha256": "c94922af7075abfa55bfcba307b7cd45c26991ad3574e6787a354bc50e06e595",
+    "lines": 88
   },
   "11_ANALYTICS_SOCIAL_INTEGRATIONS.md": {
     "bytes": 2525,
@@ -70,14 +70,14 @@
     "lines": 30
   },
   "14_NOTIFICATIONS_DEEPLINKS.md": {
-    "bytes": 6040,
-    "sha256": "c2417d937593c428a61a7d570a0f30e02de33edfc410acca08b4283fb9e49fb5",
-    "lines": 74
+    "bytes": 8747,
+    "sha256": "598755606eb2c6b25a33b5658b7fadf092e91d412b44be11a37762ba73bbc3d4",
+    "lines": 92
   },
   "15_SECURITY_PRIVACY_STORAGE_BUCKETS.md": {
-    "bytes": 8479,
-    "sha256": "f70c27fc2afa0d591f46588a8e912e7a00bd81e628bd715f50acb266e02af736",
-    "lines": 78
+    "bytes": 9113,
+    "sha256": "37f6eb458e50ac3c2d160cedd5222bb01b323dd1fe42023ba8f94bcd3a7a279c",
+    "lines": 79
   },
   "16_DATABASE_STATE_MACHINES.md": {
     "bytes": 10819,
@@ -95,8 +95,8 @@
     "lines": 29
   },
   "19_SUPPORT_MODERATION_ADMIN.md": {
-    "bytes": 5376,
-    "sha256": "7a9ddd7741470c1153455a53e60deec300c0d43170c74b4696f603d1fd08a71e",
+    "bytes": 5555,
+    "sha256": "7316145cf7bad15635903782fd2e9ae11afba7465a8c1d36a3f55eb80ca4fd2b",
     "lines": 46
   },
   "20_CONTENT_MEDIA_COPY.md": {
@@ -110,9 +110,9 @@
     "lines": 21
   },
   "22_INTEGRATIONS_STOP_GATES.md": {
-    "bytes": 2213,
-    "sha256": "e2a417ecf4a72241b0c197665385debaec82d1c11b88a9d6db440c6641d62e2c",
-    "lines": 44
+    "bytes": 17680,
+    "sha256": "a6c017ce8441e352bcbcf5b681ae4e2865bf99b5fe5fc50d29b3d7b163e288a9",
+    "lines": 123
   },
   "23_REVIEW_PROMPTS_RETENTION.md": {
     "bytes": 1907,
@@ -120,9 +120,9 @@
     "lines": 33
   },
   "24_ROUTE_SCREEN_REGISTER.md": {
-    "bytes": 8345,
-    "sha256": "66a0cd4b99fadde6bf814724f7740cf73b87ce4825903b5f6665fd3bab7a9b44",
-    "lines": 83
+    "bytes": 24294,
+    "sha256": "e1e9e969eebdab89844ffde707e703efc371e7d97620f986a8cd09c95b0e5b57",
+    "lines": 157
   },
   "25_SCREEN_STATE_CONTRACTS.md": {
     "bytes": 2271619,
@@ -135,9 +135,9 @@
     "lines": 23
   },
   "27_API_CONTRACTS.md": {
-    "bytes": 89618,
-    "sha256": "fca35b5075cc7c1508110d35abf02398d2335b6bdc055759630e3c4f4b4fb60a",
-    "lines": 1184
+    "bytes": 97822,
+    "sha256": "ed7d9c62d644d334beb54ceb8836666d42aeb4f6aa7e1c12dac4fee08fdf0401",
+    "lines": 1113
   },
   "27_ASSET_MANIFEST.md": {
     "bytes": 1272,
@@ -145,9 +145,9 @@
     "lines": 40
   },
   "28_MIGRATIONS_RLS_POLICY_PLAN.md": {
-    "bytes": 1467,
-    "sha256": "0c219f4a4af3300f0cf0130773830eb4db3c35446210442b8049df82a89077b3",
-    "lines": 27
+    "bytes": 1922,
+    "sha256": "13398eaf05d1e7327ab985083160b2b00da5b584e07a599c4fec27b8c9636285",
+    "lines": 29
   },
   "29_WEB_IA_ROUTE_MAP.md": {
     "bytes": 2351,
@@ -155,14 +155,14 @@
     "lines": 42
   },
   "30_APP_STORE_RELEASE_CHECKLIST.md": {
-    "bytes": 1545,
-    "sha256": "76c69a27604321263c1b52ca83df01b1b765ef32568dcc6d3ea45629d8a9afe2",
-    "lines": 24
+    "bytes": 2015,
+    "sha256": "7e5432dc469f7445423178d0dcefbd89131d6483510d2c8f7020d9fa5f586141",
+    "lines": 25
   },
   "31_ACCOUNT_LIFECYCLE_READINESS.md": {
-    "bytes": 5998,
-    "sha256": "0e279cd7932fb38cd4b04c9551fc15808ce50ef15d31ff9a949d3f149f33751f",
-    "lines": 47
+    "bytes": 16492,
+    "sha256": "9a468a4eb8cfc21a1272f631d4843c1132266a8fe174249eedd01db6bc110425",
+    "lines": 65
   },
   "31_CHANGE_CONTROL.md": {
     "bytes": 1222,
@@ -170,9 +170,9 @@
     "lines": 35
   },
   "32_OPEN_DECISIONS.md": {
-    "bytes": 1713,
-    "sha256": "776e2bbab78391c137e304380312f6284b0cab5daf51ef5387f81f9b4b636f1d",
-    "lines": 25
+    "bytes": 3612,
+    "sha256": "075a5ab736dca1ff17107e59149cf723817987e71d66d5e11d215d57fbd925ae",
+    "lines": 26
   },
   "33_SOURCE_EVIDENCE_MAP.md": {
     "bytes": 1626,
@@ -180,18 +180,58 @@
     "lines": 19
   },
   "34_DOMAIN_AND_AUTH_LAUNCH_STEPS.md": {
-    "bytes": 3210,
-    "sha256": "694eeacda81cff0395e1ec5bfefd9e627b5025058cb50bbb7fe7729a8c1d9511",
-    "lines": 42
+    "bytes": 5459,
+    "sha256": "2f4860db035edeeff3e015f49004fae9f7e1f88aab794a897fa8349878851e3c",
+    "lines": 45
   },
   "COSIGN_MASTER_BIBLE.md": {
-    "bytes": 4151305,
-    "sha256": "58aeae2538062e18805d5889d9d07f4c0fd358948c0fdf7fcd97a0b1a88c5a4a",
+    "bytes": 4151366,
+    "sha256": "61af42a5051a580bcf71ba95bc8c96c1b8f63fb85d71740158ec9569950b7217",
     "lines": 50146
   },
   "README.md": {
-    "bytes": 2912,
-    "sha256": "f48ef5f989efcbe55a5bffadeb1a417be0b0b6f033b11eb306238411f75040c6",
-    "lines": 65
+    "bytes": 3114,
+    "sha256": "084774ae62127210ee54a9787ac156f23e6ae27b99d033578fbce26f45bf1e7a",
+    "lines": 69
+  },
+  "33_CREATOR_ANALYTICS_SOURCE_DECISION.md": {
+    "bytes": 6133,
+    "sha256": "961933069953d5a3cb21fc971291d96760cfde7eba8029d242e7cdeb63a17bd1",
+    "lines": 104
+  },
+  "35_CREATOR_LOGIN_STREAK_BACKEND_DECISION.md": {
+    "bytes": 3163,
+    "sha256": "2165566e182a486b151641c97b7514b27bebb796be3d3100c0c55dcf8281b32d",
+    "lines": 31
+  },
+  "36_CREATOR_PROGRESSION_QUESTS_CONTRACT.md": {
+    "bytes": 2069,
+    "sha256": "e254a9c6989d8fc8f247c1f67bb5f158212acf6366a7af132a3f0bbc5c9bf8d8",
+    "lines": 25
+  },
+  "37_COUNSEL_REVIEW_PACKET.md": {
+    "bytes": 10411,
+    "sha256": "a19a9bbfcfc62033696e5218da50aa2e0c41d9b92b3a6444d5530c86c5e52836",
+    "lines": 67
+  },
+  "IOS_APP_COMPLETION_CHECKLIST.md": {
+    "bytes": 6663,
+    "sha256": "388ff000dad7ec0013312fc8ee8abe9fe2b87afaaf631b607acec5554203579f",
+    "lines": 46
+  },
+  "OWNER_HANDOFF.local.md": {
+    "bytes": 29099,
+    "sha256": "0a3b828975a1dbd819ced11c9fbc4801f1356f185f50eff80d64b07ea002d496",
+    "lines": 143
+  },
+  "WEB_COMPLETION_CHECKLIST.md": {
+    "bytes": 7050,
+    "sha256": "f0260739eb5dbce70e00c08102f9ae2db6a142889f2f8b89081303bcde0fc2d3",
+    "lines": 50
+  },
+  "payment_system.md": {
+    "bytes": 20142,
+    "sha256": "dc8f120fe40fdca9b8c8c58417a5dd2d383f9019f30feae794b3cef646ece2b8",
+    "lines": 288
   }
 }

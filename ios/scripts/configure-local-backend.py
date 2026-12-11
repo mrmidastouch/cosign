@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 ENV_FILE = ROOT / "web" / ".env.local"
 OUTPUT_FILE = ROOT / "ios" / "Cosign" / "Config" / "Supabase.local.xcconfig"
 APPROVED_HOST = "hecmarjdbxnconcipnxp.supabase.co"
+APPROVED_CUSTOM_HOST = "auth.join-cosign.com"
+APPROVED_URLS = {f"https://{APPROVED_HOST}", f"https://{APPROVED_CUSTOM_HOST}"}
 
 
 def read_env(path: Path) -> dict[str, str]:
@@ -36,7 +38,7 @@ def main() -> None:
     environment = values.get("NEXT_PUBLIC_COSIGN_BACKEND_ENV", "")
     if (
         environment != "production"
-        or url != f"https://{APPROVED_HOST}"
+        or url not in APPROVED_URLS
     ):
         raise SystemExit("The website Supabase URL does not match the approved Cosign project.")
     if not re.fullmatch(r"sb_publishable_[A-Za-z0-9_-]+", key):
@@ -51,7 +53,7 @@ def main() -> None:
         encoding="utf-8",
     )
     os.chmod(OUTPUT_FILE, 0o600)
-    print("Configured the local Xcode Preview and Release builds for the approved Supabase project.")
+    print("Configured the local Xcode Preview and Release builds for an approved Cosign Production endpoint.")
     print("The key is stored only in the gitignored xcconfig; signup and recovery remain disabled.")
 
 

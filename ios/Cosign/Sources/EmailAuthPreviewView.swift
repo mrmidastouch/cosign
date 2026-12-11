@@ -1,93 +1,253 @@
 import SwiftUI
+import Supabase
+
+enum NativeEmailAuthSignupReturnDestination: Equatable {
+    case emailForm
+    case providerChoices
+}
+
+enum NativeEmailAuthEntryPolicy {
+    static func shouldShowSignupFormDirectly(
+        canSignInWithApple: Bool,
+        canSignInWithGoogle: Bool,
+        canSignInWithEmail: Bool,
+        canCreateAccount: Bool
+    ) -> Bool {
+        canCreateAccount
+            && !canSignInWithApple
+            && !canSignInWithGoogle
+            && !canSignInWithEmail
+    }
+
+    static func signupReturnDestination(
+        canSignInWithApple: Bool,
+        canSignInWithGoogle: Bool,
+        canSignInWithEmail: Bool
+    ) -> NativeEmailAuthSignupReturnDestination? {
+        if canSignInWithEmail { return .emailForm }
+        if canSignInWithApple || canSignInWithGoogle { return .providerChoices }
+        return nil
+    }
+}
+
+enum NativeEmailSignInErrorCopyPolicy {
+    /// Provider guidance depends only on app configuration and generic auth copy,
+    /// never on whether an email address belongs to a particular identity.
+    static func message(
+        _ message: String,
+        recoveryEnabled: Bool,
+        googleSignInAvailable: Bool,
+        appleSignInAvailable: Bool
+    ) -> String {
+        let adjustedMessage: String
+        switch message {
+        case "Email or password doesn’t match. Try again or reset your password.":
+            adjustedMessage = recoveryEnabled
+                ? message
+                : "Email or password doesn’t match. Check your details and try again."
+        case "Check your email and password, then try again or reset your password.":
+            adjustedMessage = recoveryEnabled
+                ? message
+                : "Check your email and password, then try again."
+        default:
+            return message
+        }
+
+        let providerGuidance: String
+        switch (googleSignInAvailable, appleSignInAvailable) {
+        case (true, true):
+            providerGuidance = "If you usually sign in with Google or Apple, go back to sign-in choices and choose that provider."
+        case (true, false):
+            providerGuidance = "If you usually sign in with Google, go back to sign-in choices and choose Google."
+        case (false, true):
+            providerGuidance = "If you usually sign in with Apple, go back to sign-in choices and choose Apple."
+        case (false, false):
+            return adjustedMessage
+        }
+        return "\(adjustedMessage) \(providerGuidance)"
+    }
+}
+
+enum NativeEmailSignupConfirmationPolicy {
+    static let defaultsKey = "cosign.pendingEmailSignupConfirmation.v1"
+
+    /// Store the public backend origin only. A pending signup carries no identity or credentials.
+    static func scope(for backendURL: URL?) -> String? {
+        guard let backendURL,
+              let parts = URLComponents(url: backendURL, resolvingAgainstBaseURL: false),
+              let scheme = parts.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              let host = parts.host?.lowercased(), !host.isEmpty,
+              parts.user == nil, parts.password == nil,
+              parts.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
+        var origin = URLComponents()
+        origin.scheme = scheme
+        origin.host = host
+        let defaultPort = scheme == "https" ? 443 : 80
+        origin.port = parts.port == defaultPort ? nil : parts.port
+        return origin.string
+    }
+
+    static func canResume(storedScope: String, backendScope: String?, signupEnabled: Bool) -> Bool {
+        signupEnabled && !storedScope.isEmpty && storedScope == backendScope
+    }
+
+    static func normalizedEmail(_ address: String) -> String? {
+        let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) == nil
+            ? nil : value
+    }
+}
 
 struct EmailAuthPreviewView: View {
-    let accountlessDemoPreviewAvailable: Bool
-    let onAuthenticated: () -> Void
-    let onShowProductPreview: () -> Void
+    private enum FocusedField: Hashable {
+        case email
+        case password
+        case passwordConfirmation
+    }
+
+    private enum SignupConfirmationResumeStep {
+        case waitingForLink
+        case enteringAddress
+    }
+
+    let onAuthenticated: (UUID) -> Void
+    let onBackToWelcome: () -> Void
+    var referralCode: String? = nil
+    var onReferralCodeConsumed: () -> Void = {}
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AppStorage(NativeEmailSignupConfirmationPolicy.defaultsKey)
+    private var pendingSignupConfirmationScope = ""
 
     @State private var showingEmailForm = false
     @State private var showingSignupForm = false
+    @State private var referralSignupIntentDismissed = false
     @State private var signupConfirmationSent = false
     @State private var signupConfirmationResendRequested = false
+    @State private var signupConfirmationResumeStep: SignupConfirmationResumeStep?
+    @State private var resendExistingConfirmationAvailable = false
+    @State private var signInConfirmationMessage: String?
     @State private var email = ""
     @State private var password = ""
     @State private var passwordConfirmation = ""
     @State private var showingRecoveryRequest = false
     @State private var recoveryEmailSent = false
     @State private var busy = false
+    @State private var activeSocialProvider: NativeSocialAuthProvider?
     @State private var errorMessage: String?
+    @State private var errorField: FocusedField?
+    @State private var errorProvider: NativeSocialAuthProvider?
+    @FocusState private var focusedField: FocusedField?
+    @AccessibilityFocusState(for: .voiceOver) private var focusedAuthError: Bool
 
     private var isDark: Bool { colorScheme == .dark }
-    private var canvas: Color { isDark ? CosignTheme.darkCanvas : CosignTheme.canvas }
+    private var accessibilityTextSize: Bool { dynamicTypeSize.isAccessibilitySize }
+    private var authFormSpacing: CGFloat { accessibilityTextSize ? 16 : 11 }
+
+    private var authBackButton: some View {
+        CosignBackButton(title: "Back", isDark: isDark) {
+            focusedField = nil
+            if showingEmailForm || showingRecoveryRequest || showingSignupForm {
+                showingRecoveryRequest = false
+                recoveryEmailSent = false
+                showingSignupForm = false
+                signupConfirmationSent = false
+                signupConfirmationResendRequested = false
+                resendExistingConfirmationAvailable = false
+                showingEmailForm = false
+                password = ""
+                passwordConfirmation = ""
+                clearAuthError()
+            } else {
+                onBackToWelcome()
+            }
+        }
+        .accessibilityIdentifier("authBackButton")
+        .disabled(busy)
+    }
     private var ink: Color { isDark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { isDark ? CosignTheme.darkMuted : CosignTheme.muted }
-    private var surface: Color { isDark ? CosignTheme.darkSurface : .white }
+    private var surface: Color { isDark ? CosignTheme.darkSurface : CosignTheme.softSurface }
     private var border: Color { isDark ? CosignTheme.darkBorder : CosignTheme.lavenderWash }
     private var errorInk: Color { isDark ? CosignTheme.darkErrorInk : CosignTheme.errorInk }
     private var accountServiceAvailable: Bool { (try? CosignBackend.client) != nil }
-    private var providerAvailabilityNote: String {
+    private var canSignInWithApple: Bool {
+        accountServiceAvailable && NativeSocialAuthConfiguration.isEnabled(.apple)
+    }
+    private var canSignInWithGoogle: Bool {
+        accountServiceAvailable && NativeSocialAuthConfiguration.isEnabled(.google)
+    }
+    private var canSignInWithEmail: Bool {
+        accountServiceAvailable && NativeEmailAuthConfiguration.accountEntryEnabled
+    }
+    private var canCreateAccount: Bool {
+        accountServiceAvailable && NativeEmailAuthConfiguration.signupEnabled
+    }
+    private var signupConfirmationBackendScope: String? {
+        NativeEmailSignupConfirmationPolicy.scope(for: CosignBackend.authBackendURL)
+    }
+    private var canResumeSignupConfirmation: Bool {
+        NativeEmailSignupConfirmationPolicy.canResume(
+            storedScope: pendingSignupConfirmationScope, backendScope: signupConfirmationBackendScope,
+            signupEnabled: canCreateAccount
+        )
+    }
+    private var signupReturnDestination: NativeEmailAuthSignupReturnDestination? {
+        NativeEmailAuthEntryPolicy.signupReturnDestination(
+            canSignInWithApple: canSignInWithApple,
+            canSignInWithGoogle: canSignInWithGoogle,
+            canSignInWithEmail: canSignInWithEmail
+        )
+    }
+    private var hasAvailableSignInMethod: Bool {
+        signupReturnDestination != nil
+    }
+    private var authAvailabilityNote: String? {
+        guard accountServiceAvailable else { return nil }
+        if hasAvailableSignInMethod {
+            return canCreateAccount ? nil : "Existing accounts can sign in."
+        }
+        guard canCreateAccount else { return nil }
+        return "Create an account to get started."
+    }
+    private var isSignInUnavailable: Bool {
+        !hasAvailableSignInMethod
+            && !canCreateAccount
+            && !showingEmailForm
+            && !showingRecoveryRequest
+            && !showingSignupForm
+    }
+    private var shouldShowSignupFormDirectly: Bool {
+        if referralCode != nil, !referralSignupIntentDismissed, canCreateAccount {
+            return true
+        }
+        return NativeEmailAuthEntryPolicy.shouldShowSignupFormDirectly(
+            canSignInWithApple: canSignInWithApple,
+            canSignInWithGoogle: canSignInWithGoogle,
+            canSignInWithEmail: canSignInWithEmail,
+            canCreateAccount: canCreateAccount
+        )
+    }
+    private var shouldShowEmailFormDirectly: Bool {
+        !showingSignupForm
+            && !showingRecoveryRequest
+            && !showingEmailForm
+            && canSignInWithEmail
+            && !canSignInWithApple
+            && !canSignInWithGoogle
+    }
+    private var accountAvailabilityMessage: String {
         guard accountServiceAvailable else {
-            if accountlessDemoPreviewAvailable {
-                return "Sign-in and new account creation aren’t available yet. You can still explore the read-only Creator and Brand preview."
-            }
-            return "Sign-in and new account creation aren’t available yet."
+            return "Account access isn’t available right now. Try again later."
         }
-        let unavailable = NativeSocialAuthProvider.allCases.filter {
-            !NativeSocialAuthConfiguration.isEnabled($0)
-        }
-        guard !unavailable.isEmpty else {
-            return "Google and Apple are optional Cosign sign-in methods. They don’t open Gmail or Apple Mail."
-        }
-        let status = unavailable.count == 2
-            ? "Apple and Google sign-in aren’t connected yet."
-            : "\(unavailable[0].displayName) sign-in isn’t connected yet."
-        return "Google and Apple are optional Cosign sign-in methods. They don’t open Gmail or Apple Mail. \(status)"
+        return "Sign-in isn’t available right now. Try again later."
     }
     private var signupUnavailableDescription: String {
         if accountServiceAvailable {
-            return "The website address and confirmation-email flow still need to be set up before new accounts can be created. Existing members can still sign in from the app or website."
+            return "Existing members can still sign in."
         }
-        if accountlessDemoPreviewAvailable {
-            return "Sign-in and new account creation aren’t available yet. You can still explore the read-only Creator and Brand preview below."
-        }
-        return "Sign-in and new account creation aren’t available yet."
-    }
-
-    private var productPreviewCard: some View {
-        Button(action: onShowProductPreview) {
-            HStack(spacing: 12) {
-                Image(systemName: "rectangle.3.group")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
-                    .frame(width: 42, height: 42)
-                    .background(isDark ? CosignTheme.darkCanvas : CosignTheme.lavenderWash,
-                                in: RoundedRectangle(cornerRadius: 12))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Explore the app")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(ink)
-                    Text("Creator and Brand workspaces · no account needed")
-                        .font(.caption)
-                        .foregroundStyle(muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(muted)
-            }
-            .padding(13)
-            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-            .background(surface, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(border, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 16))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Explore the app")
-        .accessibilityHint("Opens a read-only Creator and Brand tour without an account. Nothing is saved or sent.")
-        .disabled(busy)
+        return accountAvailabilityMessage
     }
 
     private var emailEntryField: some View {
@@ -96,9 +256,22 @@ struct EmailAuthPreviewView: View {
             .keyboardType(.emailAddress)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .submitLabel(showingRecoveryRequest ? .send : signupConfirmationSent ? .done : .next)
+            .focused($focusedField, equals: .email)
+            .onSubmit {
+                if showingRecoveryRequest {
+                    Task { await requestRecovery() }
+                } else if signupConfirmationSent {
+                    focusedField = nil
+                } else {
+                    focusedField = .password
+                }
+            }
             .disabled(busy)
             .authField(isDark: isDark)
             .accessibilityLabel("Email address")
+            .accessibilityHint("Enter your email address.")
+            .accessibilityIdentifier("authEmailField")
             .overlay(alignment: .leading) {
                 if email.isEmpty {
                     Text(verbatim: "name@example.com")
@@ -114,17 +287,28 @@ struct EmailAuthPreviewView: View {
 
     private func secureEntryField(
         _ label: String,
-        placeholder: String,
+        placeholder: String?,
         text: Binding<String>,
-        contentType: UITextContentType
+        contentType: UITextContentType,
+        hint: String,
+        focus: FocusedField,
+        submitLabel: SubmitLabel,
+        onSubmit: @escaping () -> Void
     ) -> some View {
         SecureField("", text: text)
             .textContentType(contentType)
+            .submitLabel(submitLabel)
+            .focused($focusedField, equals: focus)
+            .onSubmit(onSubmit)
             .disabled(busy)
             .authField(isDark: isDark)
             .accessibilityLabel(label)
+            .accessibilityHint(hint)
+            .accessibilityIdentifier(
+                focus == .passwordConfirmation ? "authPasswordConfirmationField" : "authPasswordField"
+            )
             .overlay(alignment: .leading) {
-                if text.wrappedValue.isEmpty {
+                if text.wrappedValue.isEmpty, let placeholder {
                     Text(verbatim: placeholder)
                         .font(.body)
                         .foregroundStyle(muted)
@@ -137,261 +321,429 @@ struct EmailAuthPreviewView: View {
     }
 
     var body: some View {
-        Group {
-            ZStack {
-                canvas.ignoresSafeArea()
-                GeometryReader { geometry in
-                    let compact = geometry.size.height < 820
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            CosignMarkArtwork(size: compact ? 88 : 116)
-                                .padding(compact ? 12 : 17)
-                                .background(.white, in: RoundedRectangle(cornerRadius: compact ? 26 : 32))
-                                .shadow(color: CosignTheme.purple.opacity(0.14), radius: 34, y: 18)
-                                .accessibilityLabel("Cosign")
-                                .frame(maxWidth: .infinity, alignment: .center)
-
-                            if showingEmailForm || showingRecoveryRequest || showingSignupForm {
-                                CosignBackButton(title: "Back", isDark: isDark) {
-                                    showingRecoveryRequest = false
-                                    recoveryEmailSent = false
-                                    showingSignupForm = false
-                                    signupConfirmationSent = false
-                                    signupConfirmationResendRequested = false
-                                    showingEmailForm = false
-                                    password = ""
-                                    passwordConfirmation = ""
-                                    errorMessage = nil
+        ZStack {
+            CosignOnboardingBackground(isDark: isDark)
+            GeometryReader { geometry in
+                let compact = geometry.size.height < 780
+                let horizontalInset: CGFloat = geometry.size.width < 380 ? 16 : geometry.size.width < 430 ? 22 : 28
+                ScrollView {
+                    VStack(spacing: accessibilityTextSize ? 20 : focusedField != nil ? 12 : compact ? 18 : 26) {
+                        Group {
+                            if accessibilityTextSize {
+                                VStack(spacing: 4) {
+                                    CosignCenteredWordmark(isDark: isDark, width: 118)
+                                        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+                                    HStack {
+                                        authBackButton
+                                        Spacer(minLength: 0)
+                                    }
                                 }
-                                .disabled(busy)
-                                .padding(.top, 24)
-                            }
-
-                            Text(screenTitle)
-                                .font(.largeTitle.weight(.bold))
-                                .tracking(-1.2)
-                                .foregroundStyle(ink)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                                .padding(.top, compact ? 20
-                                    : showingEmailForm || showingRecoveryRequest || showingSignupForm ? 24 : 35)
-                                .accessibilityAddTraits(.isHeader)
-                                .accessibilityIdentifier(showingSignupForm ? "signupScreenTitle" : "authScreenTitle")
-
-                            Text(recoveryIntro)
-                                .font(.body)
-                                .foregroundStyle(muted)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                                .padding(.top, compact ? 10 : 14)
-                                .padding(.bottom, compact ? 20 : 30)
-
-                            if showingRecoveryRequest {
-                                recoveryRequestForm
-                            } else if showingSignupForm {
-                                signupForm
-                            } else if showingEmailForm {
-                                emailForm
                             } else {
-                                providerChoices
+                                ZStack {
+                                    CosignCenteredWordmark(isDark: isDark, width: 118)
+                                        .allowsHitTesting(false)
+                                    HStack {
+                                        authBackButton
+                                        Spacer(minLength: 0)
+                                    }
+                                }
+                                .frame(minHeight: 44)
                             }
-
-                            Text(NativeEmailAuthConfiguration.usesPreviewConfiguration
-                                ? "Final Terms and Privacy policies are not published. Account deletion is not available in this preview."
-                                : "Final Terms and Privacy policies are not published. Account deletion is not available yet.")
-                                .font(.footnote)
-                                .foregroundStyle(muted)
-                                .frame(maxWidth: 360)
-                                .frame(maxWidth: .infinity)
-                                .multilineTextAlignment(.center)
-                                .lineSpacing(compact ? 2 : 4)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, compact ? 14 : 24)
-                                .padding(.bottom, compact ? 10 : 18)
                         }
-                        .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .topLeading)
-                        .padding(.horizontal, compact ? 22 : 28)
-                        .padding(.top, compact ? 18 : 42)
-                        .padding(.bottom, compact ? 22 : 48)
-                        .frame(width: geometry.size.width)
-                        .frame(minHeight: geometry.size.height, alignment: .top)
+
+                        if isSignInUnavailable {
+                            VStack(spacing: accessibilityTextSize ? 12 : 14) {
+                                Text(screenTitle)
+                                    .font(.title2.weight(.bold))
+                                    .foregroundStyle(ink)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityAddTraits(.isHeader)
+                                    .accessibilityIdentifier("authScreenTitle")
+
+                                Text(accountAvailabilityMessage)
+                                    .font(.subheadline)
+                                    .foregroundStyle(muted)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityIdentifier("authUnavailableMessage")
+                            }
+                            .frame(maxWidth: .infinity)
+                            .onboardingPanel(
+                                isDark: isDark,
+                                padding: accessibilityTextSize ? 18 : 22,
+                                cornerRadius: CosignTheme.featuredRadius,
+                                emphasized: true
+                            )
+                            .frame(maxWidth: 420)
+                        } else {
+                            authPanel
+                        }
+                        policyLinks
                     }
-                    .scrollIndicators(.hidden)
+                    .padding(.horizontal, horizontalInset)
+                    .padding(.vertical, accessibilityTextSize ? 12 : focusedField != nil ? 8 : compact ? 14 : 20)
+                    .frame(maxWidth: 420, minHeight: geometry.size.height, alignment: .center)
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .center)
+                }
+                .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+    }
+
+    @ViewBuilder private var policyLinks: some View {
+        let links = AccountPolicyLink.configured.filter { $0.id == .privacy || $0.id == .terms }
+        if !links.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(links) { link in
+                    Link(link.title, destination: link.url)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(ink)
+                        .multilineTextAlignment(.center)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("auth.policy.\(link.id.rawValue)")
                 }
             }
         }
     }
 
-    private var recoveryIntro: String {
+    private var recoveryIntro: String? {
         if showingSignupForm {
             if signupConfirmationSent {
-                if signupConfirmationResendRequested {
-                    return "If \(email.trimmingCharacters(in: .whitespacesAndNewlines)) still needs confirmation, a fresh link will arrive shortly. Check your spam folder, too."
+                switch signupConfirmationResumeStep {
+                case .waitingForLink:
+                    return "Open the confirmation link from your inbox to continue."
+                case .enteringAddress:
+                    return "Enter the email address you used to sign up."
+                case nil:
+                    break
                 }
-                return "Open the confirmation link sent to \(email.trimmingCharacters(in: .whitespacesAndNewlines)) on this iPhone. After confirmation, Cosign will continue to Creator and Brand setup."
+                if signupConfirmationResendRequested {
+                    return "If confirmation is needed, we sent a new link to \(email.trimmingCharacters(in: .whitespacesAndNewlines))."
+                }
+                return "Open the link sent to \(email.trimmingCharacters(in: .whitespacesAndNewlines)) to continue."
             }
-            return "Create an account to start your Creator or Brand setup."
+            return nil
         }
         if showingRecoveryRequest {
             if recoveryEmailSent {
-                return "If an account exists for \(email.trimmingCharacters(in: .whitespacesAndNewlines)), a password reset link will arrive. It may take a few minutes."
+                return "If an account matches \(email.trimmingCharacters(in: .whitespacesAndNewlines)), we sent a reset link."
             }
-            return "Enter your account email. The secure reset link will open Cosign to set a new password."
+            return "Enter your account email to request a reset link."
         }
-        return showingEmailForm
-            ? "Sign in to resume your saved Cosign setup."
-            : "One place to connect creator and brand work, from the first brief to the final result."
+        return nil
     }
 
     private var screenTitle: String {
+        if signupConfirmationSent { return "Check your email" }
+        if referralCode != nil, !referralSignupIntentDismissed { return "Create account" }
+        if shouldShowSignupFormDirectly { return "Create account" }
         if showingSignupForm {
-            return signupConfirmationSent ? "Check your email." : "Create your account."
+            return "Create account"
         }
         if showingRecoveryRequest {
-            return recoveryEmailSent ? "Check your email." : "Reset your password."
+            return recoveryEmailSent ? "Check your email" : "Reset password"
         }
-        return showingEmailForm ? "Welcome back." : "Get cosigned."
+        return "Sign in"
+    }
+
+    private var authPanel: some View {
+        VStack(spacing: accessibilityTextSize ? 18 : focusedField != nil ? 14 : 18) {
+            VStack(spacing: 7) {
+                Text(screenTitle)
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier(
+                        showingSignupForm || shouldShowSignupFormDirectly
+                            ? "signupScreenTitle"
+                            : "authScreenTitle"
+                    )
+
+                if let recoveryIntro {
+                    Text(recoveryIntro)
+                        .font(.body)
+                        .foregroundStyle(muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+
+            Group {
+                if showingRecoveryRequest {
+                    recoveryRequestForm
+                } else if showingSignupForm || shouldShowSignupFormDirectly {
+                    signupForm
+                } else if showingEmailForm || shouldShowEmailFormDirectly {
+                    emailForm
+                } else {
+                    providerChoices
+                }
+            }
+            if canResumeSignupConfirmation && !signupConfirmationSent && !showingRecoveryRequest {
+                Button("Continue email confirmation", action: resumeSignupConfirmation)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .disabled(busy)
+                    .accessibilityIdentifier("authResumeSignupConfirmation")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .onboardingPanel(
+            isDark: isDark,
+            padding: accessibilityTextSize ? 16 : 20,
+            cornerRadius: CosignTheme.featuredRadius,
+            emphasized: true
+        )
+        .frame(maxWidth: 420)
     }
 
     private var providerChoices: some View {
         VStack(spacing: 12) {
-            if accountlessDemoPreviewAvailable && !accountServiceAvailable {
-                productPreviewCard
-                    .padding(.bottom, 6)
-            }
-            authPill("Continue with Apple", black: true,
-                     unavailable: !accountServiceAvailable || !NativeSocialAuthConfiguration.isEnabled(.apple)) {
-                Task { await signInWithSocialProvider(.apple) }
-            }
-            .disabled(busy)
-            authPill("Continue with Google",
-                     unavailable: !accountServiceAvailable || !NativeSocialAuthConfiguration.isEnabled(.google)) {
-                Task { await signInWithSocialProvider(.google) }
-            }
-            .disabled(busy)
-            authPill("Continue with email", unavailable: !accountServiceAvailable) {
-                showingEmailForm = true
-            }
+            if canSignInWithApple {
+                authPill(socialButtonTitle(.apple), black: true,
+                         isLoading: activeSocialProvider == .apple) {
+                    Task { await signInWithSocialProvider(.apple) }
+                }
                 .disabled(busy)
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(errorInk)
+                .accessibilityHint("Starts secure sign-in with Apple.")
+                if errorProvider == .apple, let errorMessage {
+                    authError(errorMessage)
+                }
+            }
+            if canSignInWithGoogle {
+                authPill(socialButtonTitle(.google), isLoading: activeSocialProvider == .google) {
+                    Task { await signInWithSocialProvider(.google) }
+                }
+                .disabled(busy)
+                .accessibilityHint("Starts secure sign-in with Google.")
+                if errorProvider == .google, let errorMessage {
+                    authError(errorMessage)
+                }
+            }
+            if canSignInWithEmail {
+                if canSignInWithApple || canSignInWithGoogle {
+                    HStack(spacing: 12) {
+                        Capsule().fill(border).frame(height: 1)
+                        Text("or")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(muted)
+                        Capsule().fill(border).frame(height: 1)
+                    }
+                    .accessibilityHidden(true)
+                    .padding(.vertical, 1)
+                }
+                authPill("Continue with email", dark: true) {
+                    beginEmailSignIn()
+                }
+                .disabled(busy)
+                .accessibilityIdentifier("authContinueWithEmailButton")
+            }
+            if let authAvailabilityNote {
+                Text(authAvailabilityNote)
+                    .font(.footnote)
+                    .foregroundStyle(muted)
                     .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.updatesFrequently)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("authAvailabilityNotice")
             }
-            Text(providerAvailabilityNote)
-                .font(.footnote)
-                .foregroundStyle(muted)
-                .multilineTextAlignment(.center)
-                .padding(.top, 2)
-            Button {
-                showingEmailForm = false
-                showingSignupForm = true
-                signupConfirmationSent = false
-                signupConfirmationResendRequested = false
-                errorMessage = nil
-            } label: {
-                Text("Create an account")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
+            if hasAvailableSignInMethod, errorProvider == nil, let errorMessage {
+                authError(errorMessage)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
             }
-            .disabled(busy)
-            if accountlessDemoPreviewAvailable && accountServiceAvailable {
-                productPreviewCard
+            if canCreateAccount {
+                Button {
+                    showingEmailForm = false
+                    showingSignupForm = true
+                    signupConfirmationSent = false
+                    signupConfirmationResendRequested = false
+                    resendExistingConfirmationAvailable = false
+                    clearAuthError()
+                    focusedField = .email
+                } label: {
+                    Text("Create account")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+                .disabled(busy)
             }
         }
     }
 
     private var emailForm: some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: authFormSpacing) {
             Text("Email address").font(.subheadline.weight(.semibold))
             emailEntryField
-
-            Text("Password").font(.subheadline.weight(.semibold)).padding(.top, 7)
-            secureEntryField("Password", placeholder: "Password", text: $password, contentType: .password)
-
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(errorInk)
-                    .accessibilityAddTraits(.updatesFrequently)
-                    .padding(.top, 4)
+            if let message = fieldError(for: .email) {
+                authError(message)
             }
-            authPill(busy ? "Signing in…" : "Sign in", dark: true) {
+
+            Text("Password").font(.subheadline.weight(.semibold)).padding(.top, 4)
+            secureEntryField(
+                "Password",
+                placeholder: nil,
+                text: $password,
+                contentType: .password,
+                hint: "Enter your password.",
+                focus: .password,
+                submitLabel: .go,
+                onSubmit: { Task { await signIn() } }
+            )
+            if let message = fieldError(for: .password) {
+                authError(message)
+            }
+
+            authPill(busy ? "Signing in…" : "Sign in", dark: true, isLoading: busy) {
                 Task { await signIn() }
             }
             .disabled(busy)
+            .accessibilityIdentifier("authSignInButton")
+            .accessibilityHint(errorMessage == nil ? "Sign in with your email and password." : "Try signing in again.")
             .padding(.top, 9)
+
+            if resendExistingConfirmationAvailable {
+                authPill(busy ? "Sending…" : "Resend confirmation email", isLoading: busy) {
+                    Task { await resendSignInConfirmation() }
+                }
+                .disabled(busy)
+                .accessibilityHint("Sends a new confirmation link to this email address.")
+                .accessibilityIdentifier("authResendConfirmationButton")
+                .padding(.top, 5)
+
+                if let signInConfirmationMessage {
+                    Text(signInConfirmationMessage)
+                        .font(.footnote)
+                        .foregroundStyle(muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("authConfirmationResendNotice")
+                }
+            }
+
+            if errorField == nil, let errorMessage {
+                authError(errorMessage)
+                    .padding(.top, 1)
+            }
+
+            if let authAvailabilityNote {
+                Text(authAvailabilityNote)
+                    .font(.footnote)
+                    .foregroundStyle(muted)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("authAvailabilityNotice")
+            }
 
             if NativeEmailAuthConfiguration.recoveryEnabled {
                 Button("Forgot password?") {
                     showingRecoveryRequest = true
                     recoveryEmailSent = false
-                    errorMessage = nil
+                    clearAuthError()
+                    focusedField = .email
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .disabled(busy)
+                .accessibilityIdentifier("authForgotPasswordButton")
+            }
+
+            if canCreateAccount {
+                Button {
+                    focusedField = .email
+                    showingSignupForm = true
+                    signupConfirmationSent = false
+                    signupConfirmationResendRequested = false
+                    resendExistingConfirmationAvailable = false
+                    password = ""
+                    passwordConfirmation = ""
+                    clearAuthError()
+                } label: {
+                    Text("Create account")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(busy)
+            }
+        }
+        .onChange(of: email) { _, _ in
+            resendExistingConfirmationAvailable = false
+            clearAuthError()
+        }
+        .onChange(of: password) { _, _ in clearAuthError() }
+    }
+
+    private var recoveryRequestForm: some View {
+        VStack(alignment: .leading, spacing: authFormSpacing) {
+            if !recoveryEmailSent {
+                Text("Email address").font(.subheadline.weight(.semibold))
+                emailEntryField
+                if let message = fieldError(for: .email) {
+                    authError(message)
+                }
+
+                authPill(busy ? "Sending…" : "Send reset link", dark: true, isLoading: busy) {
+                    Task { await requestRecovery() }
+                }
+                .disabled(busy)
+                .accessibilityIdentifier("authSendResetLinkButton")
+                .padding(.top, 5)
+                if errorField == nil, let errorMessage {
+                    authError(errorMessage)
+                        .padding(.top, 1)
+                }
+
+            } else {
+                authPill(busy ? "Sending…" : "Resend reset link", isLoading: busy) {
+                    Task { await requestRecovery() }
+                }
+                .disabled(busy)
+                .accessibilityIdentifier("recoveryResendButton")
+                .accessibilityHint("Sends another reset link to this address.")
+                .padding(.top, 5)
+
+                if errorField == nil, let errorMessage {
+                    authError(errorMessage)
+                        .padding(.top, 1)
+                }
+
+                authPill("Return to sign in") {
+                    showingRecoveryRequest = false
+                    recoveryEmailSent = false
+                    clearAuthError()
+                }
+                .disabled(busy)
+                .padding(.top, 9)
+
+                Button("Edit email address") {
+                    recoveryEmailSent = false
+                    clearAuthError()
+                    focusedField = .email
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .disabled(busy)
             }
-
-            Button {
-                showingSignupForm = true
-                signupConfirmationSent = false
-                signupConfirmationResendRequested = false
-                password = ""
-                passwordConfirmation = ""
-                errorMessage = nil
-            } label: {
-                Text("Create an account")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(busy)
         }
-        .onChange(of: email) { _, _ in errorMessage = nil }
-        .onChange(of: password) { _, _ in errorMessage = nil }
-    }
-
-    private var recoveryRequestForm: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            if !recoveryEmailSent {
-                Text("Email address").font(.subheadline.weight(.semibold))
-                emailEntryField
-
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(errorInk)
-                        .accessibilityAddTraits(.updatesFrequently)
-                        .padding(.top, 4)
-                }
-                authPill(busy ? "Sending…" : "Send reset link", dark: true) {
-                    Task { await requestRecovery() }
-                }
-                .disabled(busy)
-                .padding(.top, 9)
-            } else {
-                authPill("Return to sign in") {
-                    showingRecoveryRequest = false
-                    recoveryEmailSent = false
-                    errorMessage = nil
-                }
-                .padding(.top, 9)
-            }
-        }
-        .onChange(of: email) { _, _ in errorMessage = nil }
+        .onChange(of: email) { _, _ in clearAuthError() }
     }
 
     private var signupForm: some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: authFormSpacing) {
             if !accountServiceAvailable || !NativeEmailAuthConfiguration.signupEnabled {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "envelope.badge")
@@ -399,7 +751,7 @@ struct EmailAuthPreviewView: View {
                         .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
                         .padding(.top, 2)
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("Email sign-up isn’t ready yet")
+                        Text(accountServiceAvailable ? "Account creation isn’t available" : "Account access isn’t available")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(ink)
                         Text(signupUnavailableDescription)
@@ -420,65 +772,102 @@ struct EmailAuthPreviewView: View {
             } else if !signupConfirmationSent {
                 Text("Email address").font(.subheadline.weight(.semibold))
                 emailEntryField
+                if let message = fieldError(for: .email) {
+                    authError(message)
+                }
 
-                Text("Password").font(.subheadline.weight(.semibold)).padding(.top, 7)
-                secureEntryField("Password", placeholder: "At least 8 characters", text: $password,
-                                 contentType: .newPassword)
+                Text("Password").font(.subheadline.weight(.semibold)).padding(.top, 4)
+                secureEntryField(
+                    "Password",
+                    placeholder: "At least 8 characters",
+                    text: $password,
+                    contentType: .newPassword,
+                    hint: "Use at least 8 characters.",
+                    focus: .password,
+                    submitLabel: .next,
+                    onSubmit: { focusedField = .passwordConfirmation }
+                )
+                if let message = fieldError(for: .password) {
+                    authError(message)
+                }
 
                 Text("Confirm password").font(.subheadline.weight(.semibold)).padding(.top, 7)
-                secureEntryField("Confirm password", placeholder: "Confirm password", text: $passwordConfirmation,
-                                 contentType: .newPassword)
-
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(errorInk)
-                        .accessibilityAddTraits(.updatesFrequently)
-                        .padding(.top, 4)
+                secureEntryField(
+                    "Confirm password",
+                    placeholder: nil,
+                    text: $passwordConfirmation,
+                    contentType: .newPassword,
+                    hint: "Enter the same password again.",
+                    focus: .passwordConfirmation,
+                    submitLabel: .go,
+                    onSubmit: { Task { await signUp() } }
+                )
+                if let message = fieldError(for: .passwordConfirmation) {
+                    authError(message)
                 }
-                authPill(busy ? "Creating account…" : "Create account", dark: true) {
+
+                authPill(busy ? "Creating account…" : "Create account", dark: true, isLoading: busy) {
                     Task { await signUp() }
                 }
                 .disabled(busy)
                 .padding(.top, 9)
+                if resendExistingConfirmationAvailable {
+                    authPill(busy ? "Sending…" : "Resend confirmation email", isLoading: busy) {
+                        Task { await resendSignupConfirmation() }
+                    }
+                    .disabled(busy)
+                    .accessibilityHint("Sends a new confirmation link to this email address.")
+                    .padding(.top, 5)
+
+                    if errorField == nil, let errorMessage {
+                        authError(errorMessage)
+                            .padding(.top, 1)
+                    }
+                } else if errorField == nil, let errorMessage {
+                    authError(errorMessage)
+                        .padding(.top, 1)
+                }
             } else {
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(errorInk)
-                        .accessibilityAddTraits(.updatesFrequently)
-                        .padding(.top, 4)
+                if signupConfirmationResumeStep == .waitingForLink {
+                    authPill("Request a new link") {
+                        signupConfirmationResumeStep = .enteringAddress
+                        focusedField = .email
+                    }
+                    .disabled(busy)
+                    .padding(.top, 9)
+                } else {
+                    if signupConfirmationResumeStep == .enteringAddress {
+                        Text("Email address").font(.subheadline.weight(.semibold))
+                        emailEntryField
+                        if let message = fieldError(for: .email) {
+                            authError(message)
+                        }
+                    }
+                    authPill(busy ? "Sending…" : "Resend confirmation email", isLoading: busy) {
+                        Task { await resendSignupConfirmation() }
+                    }
+                    .disabled(busy)
+                    .padding(.top, 9)
                 }
-                authPill(busy ? "Sending…" : "Resend confirmation email") {
-                    Task { await resendSignupConfirmation() }
+                if errorField == nil, let errorMessage {
+                    authError(errorMessage)
+                        .padding(.top, 1)
                 }
-                .disabled(busy)
-                .padding(.top, 9)
 
-                authPill("Return to sign in") {
-                    showingSignupForm = false
-                    signupConfirmationSent = false
-                    signupConfirmationResendRequested = false
-                    password = ""
-                    passwordConfirmation = ""
-                    errorMessage = nil
+                if let signupReturnDestination {
+                    authPill("Return to sign in") {
+                        returnToSignIn(signupReturnDestination)
+                    }
+                    .disabled(busy)
+                    .padding(.top, 9)
                 }
-                .padding(.top, 9)
             }
 
-            if !NativeEmailAuthConfiguration.signupEnabled && accountlessDemoPreviewAvailable {
-                productPreviewCard
-            }
-
-            if accountServiceAvailable && !signupConfirmationSent {
+            if let signupReturnDestination, !signupConfirmationSent {
                 Button {
-                    showingSignupForm = false
-                    showingEmailForm = true
-                    password = ""
-                    passwordConfirmation = ""
-                    errorMessage = nil
+                    returnToSignIn(signupReturnDestination)
                 } label: {
-                    Text("Already have an account? Sign in")
+                    Text("Sign in instead")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
                         .frame(maxWidth: .infinity, minHeight: 48)
@@ -487,196 +876,380 @@ struct EmailAuthPreviewView: View {
                 .disabled(busy)
             }
 
-            if accountServiceAvailable && NativeEmailAuthConfiguration.signupEnabled
-                && !signupConfirmationSent {
-                Button("Already signed up? Resend confirmation email") {
-                    Task { await resendSignupConfirmation() }
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.appearanceAccent)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .disabled(busy)
-            }
         }
-        .onChange(of: email) { _, _ in errorMessage = nil }
-        .onChange(of: password) { _, _ in errorMessage = nil }
-        .onChange(of: passwordConfirmation) { _, _ in errorMessage = nil }
+        .onChange(of: email) { _, _ in
+            clearAuthError()
+            resendExistingConfirmationAvailable = false
+        }
+        .onChange(of: password) { _, _ in clearAuthError() }
+        .onChange(of: passwordConfirmation) { _, _ in clearAuthError() }
     }
 
-    private func authPill(_ title: String, dark: Bool = false, black: Bool = false, unavailable: Bool = false,
+    private func resumeSignupConfirmation() {
+        guard canResumeSignupConfirmation, !busy else { return }
+        showingEmailForm = false
+        showingSignupForm = true
+        signupConfirmationSent = true
+        signupConfirmationResendRequested = false
+        signupConfirmationResumeStep = .waitingForLink
+        resendExistingConfirmationAvailable = false
+        email = ""
+        password = ""
+        passwordConfirmation = ""
+        focusedField = nil
+        clearAuthError()
+    }
+
+    private func rememberSignupConfirmation() {
+        guard canCreateAccount, !Task.isCancelled, let scope = signupConfirmationBackendScope,
+              let client = try? CosignBackend.client, client.auth.currentSession == nil else { return }
+        pendingSignupConfirmationScope = scope
+    }
+
+    private func returnToSignIn(_ destination: NativeEmailAuthSignupReturnDestination) {
+        referralSignupIntentDismissed = true
+        focusedField = destination == .emailForm ? .email : nil
+        showingSignupForm = false
+        showingEmailForm = destination == .emailForm
+        signupConfirmationSent = false
+        signupConfirmationResendRequested = false
+        signupConfirmationResumeStep = nil
+        resendExistingConfirmationAvailable = false
+        password = ""
+        passwordConfirmation = ""
+        clearAuthError()
+    }
+
+    private func socialButtonTitle(_ provider: NativeSocialAuthProvider) -> String {
+        activeSocialProvider == provider
+            ? "Signing in with \(provider.displayName)…"
+            : "Continue with \(provider.displayName)"
+    }
+
+    private func authError(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(errorInk)
+                .accessibilityHidden(true)
+
+            Text(message)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            errorInk.opacity(isDark ? 0.13 : 0.08),
+            in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(errorInk.opacity(isDark ? 0.24 : 0.16), lineWidth: 1)
+        }
+            .accessibilityLabel(message)
+            .accessibilityAddTraits(.updatesFrequently)
+            .accessibilityIdentifier("authErrorMessage")
+            .accessibilityFocused($focusedAuthError)
+    }
+
+    private func fieldError(for field: FocusedField) -> String? {
+        guard errorField == field else { return nil }
+        return errorMessage
+    }
+
+    private func clearAuthError() {
+        errorMessage = nil
+        errorField = nil
+        errorProvider = nil
+        signInConfirmationMessage = nil
+        focusedAuthError = false
+    }
+
+    @MainActor
+    private func showAuthError(
+        _ message: String,
+        for field: FocusedField? = nil,
+        provider: NativeSocialAuthProvider? = nil
+    ) {
+        errorMessage = message
+        errorField = field
+        errorProvider = provider
+        if let field {
+            focusedField = field
+        }
+        Task { @MainActor in
+            await Task.yield()
+            focusedAuthError = true
+        }
+    }
+
+    private func emailSignInError(_ error: Error) -> String {
+        let message = NativeAuthErrorMessages.emailSignIn(error)
+        return NativeEmailSignInErrorCopyPolicy.message(
+            message,
+            recoveryEnabled: NativeEmailAuthConfiguration.recoveryEnabled,
+            googleSignInAvailable: canSignInWithGoogle,
+            appleSignInAvailable: canSignInWithApple
+        )
+    }
+
+    private func authPill(_ title: String, dark: Bool = false, black: Bool = false,
+                         isLoading: Bool = false,
                          action: @escaping () -> Void) -> some View {
-        let foreground: Color = unavailable
-            ? (isDark
-                ? (black ? .white : CosignTheme.darkInk)
-                : (black ? Color.white.opacity(0.72) : (dark ? Color(red: 0.82, green: 0.79, blue: 0.87) : muted)))
-            : (black ? .white : (dark ? (isDark ? CosignTheme.darkCanvas : .white) : ink))
-        let background: Color = unavailable
-            ? (isDark ? (black ? .black : CosignTheme.darkSurface) : (black ? CosignTheme.ink : (dark ? CosignTheme.ink : surface)))
-            : (black ? .black : (dark ? (isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple) : surface))
+        let foreground: Color = black ? .white : (dark ? (isDark ? CosignTheme.darkCanvas : .white) : ink)
+        let background: Color = black ? .black : (dark ? (isDark ? CosignTheme.darkAppearanceAccent : CosignTheme.purple) : surface)
 
         return Button(action: action) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
+            HStack(spacing: 10) {
+                if isLoading {
+                    ProgressView()
+                        .tint(foreground)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+            }
                 .frame(maxWidth: .infinity, minHeight: 54)
+                .contentShape(Capsule())
                 .foregroundStyle(foreground)
                 .background(background, in: Capsule())
-                .overlay(Capsule().stroke(dark && !unavailable ? .clear : border, lineWidth: 1))
-                .overlay(alignment: .trailing) {
-                    if unavailable {
-                        Image(systemName: "lock.fill")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(foreground)
-                            .padding(.trailing, 20)
-                            .accessibilityHidden(true)
-                    }
-                }
+                .overlay(Capsule().stroke(dark ? .clear : border, lineWidth: 1))
         }
         .buttonStyle(AuthPillButtonStyle())
-        .disabled(unavailable)
-        .accessibilityHint(unavailable ? "This sign-in option is not configured yet." : "")
+        .accessibilityAddTraits(isLoading ? .updatesFrequently : [])
+    }
+
+    @MainActor
+    private func beginEmailSignIn() {
+        clearAuthError()
+        showingEmailForm = true
+        Task { @MainActor in
+            await Task.yield()
+            guard showingEmailForm, !showingSignupForm, !showingRecoveryRequest else { return }
+            focusedField = .email
+        }
     }
 
     @MainActor
     private func signIn() async {
         guard !busy else { return }
+        guard canSignInWithEmail else {
+            showAuthError(accountServiceAvailable
+                ? "Email sign-in isn’t available."
+                : accountAvailabilityMessage)
+            return
+        }
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard address.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) != nil else {
-            errorMessage = "Enter a valid email address."
+            showAuthError("Enter a valid email address.", for: .email)
             return
         }
         guard !password.isEmpty else {
-            errorMessage = "Enter your password."
+            showAuthError("Enter your password.", for: .password)
             return
         }
 
         busy = true
-        errorMessage = nil
+        clearAuthError()
+        resendExistingConfirmationAvailable = false
         defer { busy = false }
         do {
-            let userID = try await EmailAuthService.signIn(email: address, password: password)
-            let confirmed = try await CosignBackend.client.auth.user()
-            guard confirmed.id == userID else { throw SignInConfirmationError.mismatch }
+            // The SDK only returns here after the server has issued a session.
+            // Avoid a second network round-trip that can strand a valid session
+            // behind a misleading sign-in error when connectivity drops.
+            let ownerID = try await EmailAuthService.signIn(
+                email: address,
+                password: password,
+                referralCode: referralCode
+            )
+            onReferralCodeConsumed()
+            focusedField = nil
             password = ""
-            onAuthenticated()
+            onAuthenticated(ownerID)
         } catch {
-            errorMessage = "We couldn’t sign you in. Check your details and try again."
+            resendExistingConfirmationAvailable = isEmailNotConfirmed(error)
+            if resendExistingConfirmationAvailable { rememberSignupConfirmation() }
+            showAuthError(emailSignInError(error), for: .password)
         }
-}
-
-private struct AuthPillButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed && isEnabled ? 0.88 : 1)
-            .scaleEffect(configuration.isPressed && isEnabled ? 0.99 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
-}
 
-@MainActor
+    private func isEmailNotConfirmed(_ error: Error) -> Bool {
+        guard let authError = error as? AuthError else { return false }
+        if case .emailNotConfirmed = authError.errorCode { return true }
+        return false
+    }
+
+    @MainActor
+    private func resendSignInConfirmation() async {
+        guard !busy else { return }
+        guard let address = NativeEmailSignupConfirmationPolicy.normalizedEmail(email) else {
+            showAuthError("Enter a valid email address.", for: .email)
+            return
+        }
+        guard accountServiceAvailable,
+              NativeEmailAuthConfiguration.signupEnabled,
+              let redirectTo = NativeEmailAuthConfiguration.signupConfirmationRedirectURL else {
+            showAuthError("Email confirmation isn’t available.")
+            return
+        }
+
+        busy = true
+        clearAuthError()
+        defer { busy = false }
+        do {
+            try await EmailAuthService.resendSignupConfirmation(email: address, redirectTo: redirectTo)
+            rememberSignupConfirmation()
+            focusedField = nil
+            signInConfirmationMessage = "If confirmation is still needed, we sent a new link to \(address)."
+        } catch {
+            showAuthError(NativeAuthErrorMessages.emailDelivery(error))
+        }
+    }
+
+    @MainActor
     private func requestRecovery() async {
         guard !busy else { return }
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard address.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) != nil else {
-            errorMessage = "Enter a valid email address."
+            showAuthError("Enter a valid email address.", for: .email)
             return
         }
         guard NativeEmailAuthConfiguration.recoveryEnabled,
               let redirectTo = NativeEmailAuthConfiguration.recoveryRedirectURL else {
-            errorMessage = "Password recovery is unavailable."
+            showAuthError(NativeEmailAuthConfiguration.recoveryUnavailableMessage)
             return
         }
 
         busy = true
-        errorMessage = nil
+        clearAuthError()
         defer { busy = false }
         do {
             try await EmailAuthService.requestPasswordRecovery(email: address, redirectTo: redirectTo)
+            focusedField = nil
             email = address
             recoveryEmailSent = true
         } catch {
-            errorMessage = "We couldn’t send a reset link. Please try again."
+            showAuthError(NativeAuthErrorMessages.emailDelivery(error), for: .email)
         }
     }
 
     @MainActor
     private func signUp() async {
         guard !busy else { return }
-        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard address.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) != nil else {
-            errorMessage = "Enter a valid email address."
+        guard let address = NativeEmailSignupConfirmationPolicy.normalizedEmail(email) else {
+            showAuthError("Enter a valid email address.", for: .email)
             return
         }
         guard password.count >= 8 else {
-            errorMessage = "Use a password with at least 8 characters."
+            showAuthError("Use a password with at least 8 characters.", for: .password)
             return
         }
         guard password == passwordConfirmation else {
-            errorMessage = "The passwords do not match."
+            showAuthError("The passwords do not match.", for: .passwordConfirmation)
             return
         }
         guard accountServiceAvailable,
               NativeEmailAuthConfiguration.signupEnabled,
               let redirectTo = NativeEmailAuthConfiguration.signupConfirmationRedirectURL else {
-            errorMessage = "Account creation is unavailable."
+            showAuthError("Account creation is unavailable.")
             return
         }
 
         busy = true
-        errorMessage = nil
+        clearAuthError()
+        resendExistingConfirmationAvailable = false
         defer { busy = false }
         do {
-            switch try await EmailAuthService.signUp(
+            let outcome = try await EmailAuthService.signUp(
                 email: address,
                 password: password,
-                redirectTo: redirectTo
-            ) {
+                redirectTo: redirectTo,
+                referralCode: referralCode
+            )
+            // Keep the signup confirmation screen selected even when this
+            // referral intent is consumed after Supabase accepts the request.
+            showingSignupForm = true
+            onReferralCodeConsumed()
+            switch outcome {
             case .confirmationRequired:
+                rememberSignupConfirmation()
+                focusedField = nil
                 email = address
                 password = ""
                 passwordConfirmation = ""
                 signupConfirmationSent = true
                 signupConfirmationResendRequested = false
-            case .authenticated(let userID):
-                let confirmedUser = try await CosignBackend.client.auth.user()
-                guard confirmedUser.id == userID else { throw SignInConfirmationError.mismatch }
+                signupConfirmationResumeStep = nil
+            case .authenticated(userID: let ownerID):
+                focusedField = nil
                 password = ""
                 passwordConfirmation = ""
-                onAuthenticated()
+                onAuthenticated(ownerID)
             }
         } catch {
-            errorMessage = "We couldn’t create your account. Check your details and try again."
+            resendExistingConfirmationAvailable = isExistingAccountCreationError(error)
+            showAuthError(
+                NativeAuthErrorMessages.accountCreation(error),
+                for: accountCreationErrorField(error)
+            )
+        }
+    }
+
+    private func isExistingAccountCreationError(_ error: Error) -> Bool {
+        guard let authError = error as? AuthError else { return false }
+        switch authError.errorCode {
+        case .emailExists, .userAlreadyExists:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func accountCreationErrorField(_ error: Error) -> FocusedField? {
+        guard let authError = error as? AuthError else { return nil }
+        switch authError.errorCode {
+        case .weakPassword:
+            return .password
+        case .emailExists, .userAlreadyExists:
+            return .email
+        default:
+            return nil
         }
     }
 
     @MainActor
     private func resendSignupConfirmation() async {
-        guard !busy else { return }
-        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard address.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) != nil else {
-            errorMessage = "Enter a valid email address."
+        guard !busy, signupConfirmationResumeStep != .waitingForLink else { return }
+        guard let address = NativeEmailSignupConfirmationPolicy.normalizedEmail(email) else {
+            showAuthError("Enter a valid email address.", for: .email)
             return
         }
         guard accountServiceAvailable,
               NativeEmailAuthConfiguration.signupEnabled,
               let redirectTo = NativeEmailAuthConfiguration.signupConfirmationRedirectURL else {
-            errorMessage = "Email confirmation isn’t available yet."
+            showAuthError("Email confirmation isn’t available.")
             return
         }
 
         busy = true
-        errorMessage = nil
+        clearAuthError()
         defer { busy = false }
         do {
             try await EmailAuthService.resendSignupConfirmation(email: address, redirectTo: redirectTo)
+            rememberSignupConfirmation()
+            focusedField = nil
             email = address
             password = ""
             passwordConfirmation = ""
             signupConfirmationSent = true
             signupConfirmationResendRequested = true
+            signupConfirmationResumeStep = nil
         } catch {
-            errorMessage = "We couldn’t send a new confirmation email. Check the address and try again."
+            showAuthError(NativeAuthErrorMessages.emailDelivery(error))
         }
     }
 
@@ -684,26 +1257,47 @@ private struct AuthPillButtonStyle: ButtonStyle {
     private func signInWithSocialProvider(_ provider: NativeSocialAuthProvider) async {
         guard !busy else { return }
         guard NativeSocialAuthConfiguration.isEnabled(provider) else {
-            errorMessage = "\(provider.displayName) sign-in is not configured yet."
+            showAuthError("\(provider.displayName) sign-in isn’t available.", provider: provider)
             return
         }
 
         busy = true
-        errorMessage = nil
+        clearAuthError()
+        activeSocialProvider = provider
         defer { busy = false }
         do {
-            try await NativeSocialAuthService.signIn(provider)
+            let ownerID = try await NativeSocialAuthService.signIn(
+                provider,
+                referralCode: referralCode
+            )
+            onReferralCodeConsumed()
+            activeSocialProvider = nil
             password = ""
-            onAuthenticated()
+            onAuthenticated(ownerID)
         } catch is CancellationError {
-            errorMessage = nil
+            activeSocialProvider = nil
+            clearAuthError()
         } catch {
-            errorMessage = "We couldn’t sign you in with \(provider.displayName). Please try again."
+            activeSocialProvider = nil
+            showAuthError(
+                NativeAuthErrorMessages.socialSignIn(provider, error: error),
+                provider: provider
+            )
         }
     }
 }
 
-private enum SignInConfirmationError: Error { case mismatch }
+private struct AuthPillButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(!isEnabled ? 0.72 : configuration.isPressed ? 0.88 : 1)
+            .scaleEffect(configuration.isPressed && isEnabled && !reduceMotion ? 0.99 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
 
 struct AuthFieldStyle: ViewModifier {
     let isDark: Bool
@@ -719,7 +1313,7 @@ struct AuthFieldStyle: ViewModifier {
             .padding(.horizontal, horizontalPadding)
             .fixedSize(horizontal: false, vertical: true)
             .frame(minHeight: minimumHeight)
-            .background(isDark ? CosignTheme.darkSurface : .white, in: RoundedRectangle(cornerRadius: 15))
+            .background(isDark ? CosignTheme.darkSurface : CosignTheme.surface, in: RoundedRectangle(cornerRadius: 15))
             .overlay(RoundedRectangle(cornerRadius: 15).stroke(isDark ? CosignTheme.darkBorder : CosignTheme.lavenderWash, lineWidth: 1))
     }
 }

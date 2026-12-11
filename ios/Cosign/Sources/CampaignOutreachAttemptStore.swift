@@ -46,13 +46,14 @@ enum CampaignOutreachAttemptStore {
             throw CampaignOutreachAttemptStoreError.unavailable(status)
         }
         guard let data = item as? Data,
-              let attempt = try? JSONDecoder().decode(CampaignOutreachAttempt.self, from: data),
-              attempt.workspaceID == workspaceID,
-              attempt.creatorProfileID == creatorProfileID,
-              attempt.campaignVersion > 0,
-              !attempt.message.isEmpty,
-              attempt.message == attempt.message.trimmingCharacters(in: .whitespacesAndNewlines),
-              attempt.message.unicodeScalars.count <= 4000 else {
+              let saved = try? JSONDecoder().decode(CampaignOutreachAttempt.self, from: data),
+              saved.actorUserID == nil || saved.actorUserID == userID,
+              saved.workspaceID == workspaceID,
+              saved.creatorProfileID == creatorProfileID else {
+            throw CampaignOutreachAttemptStoreError.invalidSavedAttempt
+        }
+        let attempt = saved.bindingActor(userID)
+        guard attempt.isValid else {
             throw CampaignOutreachAttemptStoreError.invalidSavedAttempt
         }
         return attempt
@@ -61,39 +62,54 @@ enum CampaignOutreachAttemptStore {
     static func save(
         _ attempt: CampaignOutreachAttempt, userID: UUID
     ) throws {
+        guard attempt.actorUserID == userID, attempt.isValid else {
+            throw CampaignOutreachAttemptStoreError.invalidSavedAttempt
+        }
         if let saved = try load(
             userID: userID, workspaceID: attempt.workspaceID,
             creatorProfileID: attempt.creatorProfileID
-        ), saved.requestID != attempt.requestID {
-            throw CampaignOutreachAttemptStoreError.invalidSavedAttempt
+        ) {
+            guard saved == attempt else {
+                throw CampaignOutreachAttemptStoreError.invalidSavedAttempt
+            }
+            return
         }
         let data = try JSONEncoder().encode(attempt)
         let base = baseQuery(
             userID: userID, workspaceID: attempt.workspaceID,
             creatorProfileID: attempt.creatorProfileID
         )
-        let update = [kSecValueData as String: data]
-        let updateStatus = SecItemUpdate(base as CFDictionary, update as CFDictionary)
-        if updateStatus == errSecSuccess { return }
-        guard updateStatus == errSecItemNotFound else {
-            throw CampaignOutreachAttemptStoreError.unavailable(updateStatus)
-        }
         var add = base
         add[kSecValueData as String] = data
         add[kSecAttrAccessible as String] =
             kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let addStatus = SecItemAdd(add as CFDictionary, nil)
+        if addStatus == errSecDuplicateItem {
+            guard let saved = try load(
+                userID: userID,
+                workspaceID: attempt.workspaceID,
+                creatorProfileID: attempt.creatorProfileID
+            ), saved == attempt else {
+                throw CampaignOutreachAttemptStoreError.invalidSavedAttempt
+            }
+            return
+        }
         guard addStatus == errSecSuccess else {
             throw CampaignOutreachAttemptStoreError.unavailable(addStatus)
         }
     }
 
-    static func clear(
-        userID: UUID, workspaceID: UUID, creatorProfileID: UUID
-    ) throws {
+    @MainActor static func clear(_ attempt: CampaignOutreachAttempt, userID: UUID) throws {
+        guard let saved = try load(
+            userID: userID, workspaceID: attempt.workspaceID,
+            creatorProfileID: attempt.creatorProfileID
+        ) else { return }
+        guard saved == attempt else {
+            throw CampaignOutreachAttemptStoreError.invalidSavedAttempt
+        }
         let status = SecItemDelete(baseQuery(
-            userID: userID, workspaceID: workspaceID,
-            creatorProfileID: creatorProfileID
+            userID: userID, workspaceID: attempt.workspaceID,
+            creatorProfileID: attempt.creatorProfileID
         ) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw CampaignOutreachAttemptStoreError.unavailable(status)

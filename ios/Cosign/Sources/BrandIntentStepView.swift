@@ -14,10 +14,14 @@ struct BrandIntentStepView: View {
     ]
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @FocusState private var goalFocused: Bool
+    @AccessibilityFocusState(for: .voiceOver) private var focusedIssue: String?
     @StateObject private var autosave: BrandDraftAutosave
     @State private var campaignTypes: [String]
     @State private var goal: String
     @State private var issues: [String: String] = [:]
+    @State private var pendingScrollField: String?
     @State private var errorMessage: String?
     @State private var busy = false
 
@@ -34,7 +38,27 @@ struct BrandIntentStepView: View {
         self.onSaved = onSaved
         self.onBack = onBack
         _autosave = StateObject(wrappedValue: BrandDraftAutosave(
-            draft: draft, fields: Self.initialFields(draft), save: onSave
+            draft: draft, fields: Self.initialFields(draft),
+            reload: {
+                try await OnboardingDraftService.loadBrand(
+                    profileID: $0.profile_id, expectedOwnerID: $0.owner_user_id
+                )
+            },
+            rebase: { fields, latest in
+                BrandOnboardingDraftFields(
+                    currentScreen: fields.currentScreen,
+                    logoPath: latest.logo_path,
+                    workEmail: latest.work_email,
+                    website: latest.website,
+                    phone: latest.phone,
+                    yearsInBusiness: latest.years_in_business,
+                    industry: latest.industry,
+                    about: latest.about,
+                    campaignTypes: fields.campaignTypes,
+                    partnershipGoal: fields.partnershipGoal
+                )
+            },
+            save: onSave
         ))
         _campaignTypes = State(initialValue: draft.campaign_types)
         _goal = State(initialValue: draft.partnership_goal ?? "")
@@ -43,8 +67,7 @@ struct BrandIntentStepView: View {
     private var dark: Bool { appearance == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
-    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
-
+    private var accent: Color { CosignTheme.selectionAccent(isDark: dark) }
     private static func initialFields(_ draft: BrandOnboardingDraft) -> BrandOnboardingDraftFields {
         BrandOnboardingDraftFields(
             currentScreen: "BR-ONB-002", logoPath: draft.logo_path,
@@ -68,140 +91,45 @@ struct BrandIntentStepView: View {
 
     var body: some View {
         ZStack {
-            (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
+            CosignOnboardingBackground(isDark: dark)
+            ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    CosignBackButton(title: "Back", isDark: dark) {
-                        Task { await goBack() }
-                    }
-                    .disabled(busy)
-                    .padding(.bottom, 28)
+                    CosignOnboardingStepHeader(
+                        role: "Brand setup", step: 2, total: 3,
+                        title: "Campaign plan",
+                        detail: "Choose formats and add an optional goal.",
+                        isDark: dark, accent: accent, backDisabled: busy,
+                        onBack: { Task { await goBack() } }
+                    )
+                    .padding(.bottom, 18)
 
-                    CosignCenteredWordmark(isDark: dark).padding(.bottom, 44)
-
-                    Text("Brand setup · 2 of 3")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(muted)
-                        .padding(.bottom, 15)
-                    Text("What kind of creator work do you need?")
-                        .font(.largeTitle.weight(.bold))
-                        .tracking(-1.1)
-                        .foregroundStyle(ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Choose the work your Brand wants to explore. You can change this later.")
-                        .font(.subheadline)
-                        .foregroundStyle(muted)
-                        .padding(.top, 12)
-                        .padding(.bottom, 28)
-
-                    Text("Campaign types")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(ink)
-                        .padding(.bottom, 11)
-                    VStack(spacing: 9) {
-                        ForEach(Self.choices, id: \.value) { choice in
-                            let selected = campaignTypes.contains(choice.value)
-                            Button {
-                                if selected {
-                                    campaignTypes.removeAll { $0 == choice.value }
-                                } else {
-                                    campaignTypes.append(choice.value)
-                                }
-                                issues.removeValue(forKey: "campaign_types")
-                                errorMessage = nil
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: selected ? "checkmark.square.fill" : "square")
-                                        .foregroundStyle(selected ? CosignTheme.selectionAccent(isDark: dark) : muted)
-                                    Text(choice.label).foregroundStyle(ink)
-                                    Spacer(minLength: 0)
-                                }
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, 14)
-                                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                                .background(selected ? CosignTheme.selectionSurface(isDark: dark) : surface,
-                                            in: RoundedRectangle(cornerRadius: 13))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 13)
-                                        .stroke(selected
-                                                ? CosignTheme.selectionAccent(isDark: dark)
-                                                : CosignTheme.controlBorder(isDark: dark, light: muted.opacity(0.2)), lineWidth: 1)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(busy)
-                            .accessibilityAddTraits(selected ? .isSelected : [])
-                        }
+                    VStack(alignment: .leading, spacing: 0) {
+                        campaignTypeSection
+                        Rectangle().fill(CosignTheme.controlBorder(isDark: dark))
+                            .frame(height: 1).padding(.vertical, 14)
+                        successGoalSection
                     }
-                    if let issue = issues["campaign_types"] {
-                        Text(issue).font(.footnote).foregroundStyle(.red).padding(.top, 8)
-                    }
-
-                    HStack(spacing: 6) {
-                        Text("What would success look like?")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(ink)
-                        Text("Optional").font(.caption).foregroundStyle(muted)
-                    }
-                    .padding(.top, 24)
-                    .padding(.bottom, 9)
-                    TextEditor(text: $goal)
-                        .scrollContentBackground(.hidden)
-                        .frame(minHeight: 110)
-                        .font(.body)
-                        .foregroundStyle(ink)
-                        .padding(.horizontal, 14)
-                        .background(surface, in: RoundedRectangle(cornerRadius: 15))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 15)
-                                .stroke(CosignTheme.controlBorder(isDark: dark), lineWidth: 1)
-                        }
-                        .disabled(busy)
-                        .onChange(of: goal) { _, _ in errorMessage = nil }
-                    Text("A short note helps creators understand what you hope to make together.")
-                        .font(.footnote)
-                        .foregroundStyle(muted)
-                        .padding(.top, 8)
-
-                    if let errorMessage {
-                        Text(errorMessage)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.red)
-                            .accessibilityAddTraits(.updatesFrequently)
-                            .padding(.top, 16)
-                    }
-                    Text(saveStatusText)
-                        .font(.footnote)
-                        .foregroundStyle(autosave.status == .error ? Color.red : muted)
-                        .accessibilityAddTraits(.updatesFrequently)
-                        .padding(.top, 10)
-                    if autosave.status == .error {
-                        Button("Retry draft save") { Task { await retryDraftSave() } }
-                            .font(.footnote.weight(.semibold))
-                            .disabled(busy)
-                            .padding(.top, 8)
-                    }
-                    Button {
-                        Task { await save() }
-                    } label: {
-                        Text(busy ? "Saving…" : "Continue to review")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 54)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.white)
-                    .background(CosignTheme.purple, in: Capsule())
-                    .disabled(busy)
-                    .padding(.top, 26)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 4)
                 }
                 .frame(maxWidth: 540, alignment: .leading)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 24)
-                .padding(.top, 54)
-                .padding(.bottom, 70)
+                .padding(.horizontal, CosignTheme.mobileContentInset)
+                .padding(.top, 14)
+                .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) { actionDock }
+            .onChange(of: pendingScrollField, initial: false) { _, field in
+                guard let field else { return }
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    scrollProxy.scrollTo("brand-issue-\(field)", anchor: .center)
+                }
+                pendingScrollField = nil
+            }
+            }
         }
         .preferredColorScheme(dark ? .dark : .light)
         .onAppear {
@@ -220,11 +148,200 @@ struct BrandIntentStepView: View {
 
     private var saveStatusText: String {
         switch autosave.status {
-        case .saved: "Draft saved"
+        case .saved: "Saved"
         case .unsaved: "Unsaved changes"
-        case .saving: "Saving draft…"
-        case .error: "Draft couldn’t save. Your selections are still here."
+        case .saving: "Saving…"
+        case .error: "Draft not saved"
+        case .conflict: "A newer draft was saved elsewhere"
         }
+    }
+
+    private var campaignTypeSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            intentSectionHeading("Campaign types")
+
+            VStack(spacing: 0) {
+                ForEach(Array(Self.choices.enumerated()), id: \.element.value) { index, choice in
+                    let selected = campaignTypes.contains(choice.value)
+                    Button {
+                        if selected {
+                            campaignTypes.removeAll { $0 == choice.value }
+                        } else {
+                            campaignTypes.append(choice.value)
+                        }
+                        issues.removeValue(forKey: "campaign_types")
+                        errorMessage = nil
+                    } label: {
+                        campaignChoiceRow(choice, selected: selected)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(busy)
+                    .accessibilityLabel(choice.label)
+                    .accessibilityIdentifier("brand-intent-campaign-type-\(choice.value)")
+                    .accessibilityValue(selected ? "Selected" : "Not selected")
+                    .accessibilityHint(selected
+                        ? "Double tap to remove this campaign type."
+                        : "Double tap to add this campaign type.")
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+
+                    if index < Self.choices.count - 1 {
+                        Rectangle()
+                            .fill(CosignTheme.controlBorder(isDark: dark))
+                            .frame(height: 1)
+                            .padding(.leading, 4)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+
+            if let issue = issues["campaign_types"] {
+                Text(issue)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .id("brand-issue-campaign_types")
+                    .accessibilityFocused($focusedIssue, equals: "campaign_types")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var successGoalSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            intentSectionHeading("Campaign goal", detail: "Optional")
+
+            ZStack(alignment: .topLeading) {
+                TextEditor(text: $goal)
+                    .focused($goalFocused)
+                    .scrollContentBackground(.hidden)
+                    .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 168 : 96)
+                    .font(.body)
+                    .foregroundStyle(ink)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .accessibilityLabel("Campaign goal")
+                    .accessibilityIdentifier("brand-intent-campaign-goal")
+                    .accessibilityHint("Optional. Shown with campaign details.")
+                    .disabled(busy)
+                    .onChange(of: goal) { _, _ in errorMessage = nil }
+
+                if goal.isEmpty {
+                    Text("What should this campaign achieve?")
+                        .font(.body)
+                        .foregroundStyle(muted)
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 17)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .background(dark ? CosignTheme.darkCanvas : CosignTheme.surface,
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(CosignTheme.controlBorder(isDark: dark), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var actionDock: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            if goalFocused {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button("Done") { goalFocused = false }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("brand-intent-keyboard-done")
+                }
+            }
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+
+            if autosave.status != .saved {
+                HStack(alignment: .center, spacing: 12) {
+                    Text(saveStatusText)
+                        .font(.caption)
+                        .foregroundStyle(autosave.status == .error || autosave.status == .conflict
+                                         ? (dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
+                                         : muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.updatesFrequently)
+                    Spacer(minLength: 0)
+                    if autosave.status == .error || autosave.status == .conflict {
+                        Button(autosave.status == .conflict ? "Apply my changes" : "Retry draft save") {
+                            Task { await retryDraftSave() }
+                        }
+                            .font(.footnote.weight(.semibold))
+                            .frame(minHeight: 44)
+                            .disabled(busy)
+                    }
+                }
+            }
+
+            Button {
+                Task { await save() }
+            } label: {
+                HStack(spacing: 9) {
+                    if busy { ProgressView().tint(.white) }
+                    Text(busy ? "Saving…" : "Continue to review")
+                        .font(.headline.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .foregroundStyle(.white)
+                .background(
+                    LinearGradient(colors: [CosignTheme.purple, CosignTheme.appearanceAccent],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 17, style: .continuous)
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(busy)
+        }
+        .frame(maxWidth: 540, alignment: .leading)
+        .padding(.horizontal, CosignTheme.mobileContentInset)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .cosignStickyActionBarSurface(isDark: dark)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func intentSectionHeading(_ title: String, detail: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let detail {
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(muted)
+            }
+        }
+    }
+
+    private func campaignChoiceRow(_ choice: (value: String, label: String), selected: Bool) -> some View {
+        HStack(spacing: 12) {
+            Text(choice.label)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(ink)
+            Spacer(minLength: 8)
+            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 21, weight: .regular))
+                .foregroundStyle(selected ? accent : muted.opacity(0.48))
+            .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     @MainActor
@@ -234,7 +351,16 @@ struct BrandIntentStepView: View {
         let validation = OnboardingValidation.brand(fields, screen: "BR-ONB-002")
         issues = Dictionary(validation.map { ($0.field, $0.message) }, uniquingKeysWith: { first, _ in first })
         errorMessage = nil
-        guard validation.isEmpty else { return }
+        guard validation.isEmpty else {
+            if let field = validation.first?.field {
+                pendingScrollField = field
+                Task { @MainActor in
+                    await Task.yield()
+                    focusedIssue = field
+                }
+            }
+            return
+        }
 
         busy = true
         defer { busy = false }
@@ -244,7 +370,9 @@ struct BrandIntentStepView: View {
             guard saved.current_screen == "BR-ONB-003" else { throw OnboardingDraftError.unconfirmed }
             onSaved(saved)
         } catch {
-            errorMessage = "Couldn’t save this step. Your selections are still here. Reload if this draft changed on another device."
+            errorMessage = autosave.status == .conflict
+                ? "This draft changed elsewhere. Your selections are here; apply them over the latest version to continue."
+                : "Couldn’t save. Your selections are still here. Try again."
         }
     }
 
@@ -256,17 +384,25 @@ struct BrandIntentStepView: View {
         do {
             onBack(try await autosave.flush())
         } catch {
-            errorMessage = "Couldn’t save your latest changes. Retry the draft save before leaving this step."
+            errorMessage = autosave.status == .conflict
+                ? "This draft changed elsewhere. Apply your selections over the latest version before leaving this step."
+                : "Couldn’t save your latest changes. Retry the draft save before leaving this step."
         }
     }
 
     @MainActor
     private func retryDraftSave() async {
         do {
-            _ = try await autosave.flush()
+            if autosave.status == .conflict {
+                _ = try await autosave.applyChangesToLatestDraft()
+            } else {
+                _ = try await autosave.flush()
+            }
             errorMessage = nil
         } catch {
-            errorMessage = "Couldn’t save your latest changes. Your selections are still here."
+            errorMessage = autosave.status == .conflict
+                ? "Your draft changed elsewhere. Apply your selections again to save them over the latest version."
+                : "Couldn’t save your latest changes. Your selections are still here."
         }
     }
 }

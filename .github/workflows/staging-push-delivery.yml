@@ -1,0 +1,50 @@
+name: Staging push delivery
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-push-delivery
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    # Leave this repository variable unset until the migration and Edge
+    # Function are deployed and the APNs staging credentials are configured.
+    if: ${{ vars.COSIGN_STAGING_PUSH_DELIVERY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Invoke the Staging push worker
+        env:
+          WORKER_SECRET: ${{ secrets.COSIGN_NOTIFICATION_WORKER_SECRET }}
+        run: |
+          node --input-type=module <<'NODE'
+          const workerSecret = process.env.WORKER_SECRET ?? "";
+          if (workerSecret.length < 32) {
+            console.error("COSIGN_NOTIFICATION_WORKER_SECRET must contain at least 32 characters.");
+            process.exit(1);
+          }
+          const response = await fetch(
+            "https://uezrfdruqotvwzlzglqi.supabase.co/functions/v1/push-delivery",
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${workerSecret}`,
+                "Content-Type": "application/json",
+              },
+              body: "{}",
+              signal: AbortSignal.timeout(20_000),
+            },
+          );
+          if (!response.ok) {
+            console.error(`Staging push worker returned HTTP ${response.status}.`);
+            process.exit(1);
+          }
+          console.log("Staging push worker invoked successfully.");
+          NODE

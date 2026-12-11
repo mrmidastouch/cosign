@@ -43,9 +43,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: psql --version
+      - name: Verify Staging daily quest worker boundary
+        run: node --test supabase/functions/daily-quest-reconciliation/tests/reconciliation.test.mjs
       - run: bash scripts/test-campaign-migrations.sh
         env:
           COSIGN_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cosign_test
+      - name: Verify YouTube campaign post sync boundary
+        run: node --test supabase/functions/youtube-campaign-post-sync/tests/youtube-campaign-post-sync.test.mjs
+      - name: Verify Persona Sandbox business verification boundary
+        run: node --test supabase/functions/brand-business-verification/tests/persona-business-verification.test.mjs
+      - name: Verify read-only social OAuth and sync boundaries
+        run: >-
+          node --test
+          supabase/functions/instagram-connection/tests/instagram-connection.test.mjs
+          supabase/functions/instagram-performance/tests/instagram-performance.test.mjs
+          supabase/functions/instagram-post-sync/tests/instagram-post-sync.test.mjs
+          supabase/functions/tiktok-connection/tests/tiktok-connection.test.mjs
+          supabase/functions/creator-performance/tests/creator-performance.test.mjs
+          supabase/functions/youtube-connection/tests/youtube-connection.test.mjs
+          supabase/functions/youtube-performance/tests/youtube-performance.test.mjs
+          supabase/functions/youtube-campaign-post-sync/tests/youtube-campaign-post-sync.test.mjs
 
   web:
     if: inputs.run_ci
@@ -63,6 +80,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: node --experimental-strip-types --test tests/*.test.mjs
+      - name: Verify Staging Stripe Connect setup error handling
+        run: node --test ../supabase/functions/stripe-test-connect-onboarding/tests/stripe-test-connect-onboarding.test.mjs
       - run: npm run test:resume
       - run: npm run test:signup
       - run: npm run test:drafts
@@ -79,18 +98,130 @@ jobs:
       - uses: actions/checkout@v7
       - name: Verify native Auth callback URLs
         run: sh ios/scripts/test-auth-callback-urls.sh
-      - name: Verify beta accountless preview gate
-        run: sh ios/scripts/test-accountless-preview-config.sh
+      - name: Verify Creator settings and Appearance title navigation
+        run: sh ios/scripts/test-creator-settings-navigation.sh
+      - name: Verify iOS application configuration
+        run: sh ios/scripts/test-ios-application-config.sh
+      - name: Verify Account & data lifecycle UI and retry contracts
+        run: sh ios/tests/account-lifecycle/run.sh
       - name: Verify review prompt eligibility and cooldown
         run: sh ios/scripts/test-review-prompt-policy.sh
       - name: Verify iOS privacy manifest
         run: sh ios/scripts/test-privacy-manifest.sh
+      - name: Verify Creator referral refresh recovery
+        run: sh ios/scripts/test-referral-program-refresh.sh
+      - name: Verify completion-dispute filing eligibility
+        run: sh ios/tests/deal-completion-dispute/run.sh
+      - name: Verify deal deliverable snapshot consistency and retry policy
+        run: sh ios/tests/deal-deliverables/run.sh
+      - name: Verify Creator deal workspace routing, references, and action targets
+        run: sh ios/tests/creator-deal-workspace/run.sh
+      - name: Verify deal conversation send-state presentation
+        run: sh ios/tests/deal-room-state/run.sh
+      - name: Verify deal conversation stale-send guards and disabled presentation
+        run: sh ios/scripts/test-deal-conversation-stale-send-guard.sh
+      - name: Verify Campaign Room identity, retry, refresh, and message links
+        run: sh ios/tests/campaign-room/run.sh
+      - name: Verify Creator Deals accessibility metadata wrapping
+        run: sh ios/tests/creator-deals-outreach-completion/run.sh
+      - name: Verify Creator Board card hierarchy and Brand link target
+        run: sh ios/tests/creator-board-presentation/run.sh
+      - name: Verify Creator and Brand Desk cards and navigation chrome
+        run: sh ios/scripts/test-role-desk-glass-navigation.sh
+      - name: Verify Brand campaign applicant-history routing
+        run: sh ios/tests/brand-campaign-review-routing/run.sh
+      - name: Verify Creator campaign application retry and resume identity
+        run: sh ios/scripts/test-campaign-application-resume.sh
+      - name: Verify Brand applicant queue filtering and live refresh
+        run: sh ios/scripts/test-brand-applicant-queue-interactions.sh
+      - name: Verify Creator campaign application recovery and action targets
+        run: sh ios/tests/campaign-application-withdrawal/run.sh
+      - name: Verify Brand campaign closure retry recovery
+        run: sh ios/tests/campaign-closure-recovery/run.sh
+      - name: Verify Brand invite-only outreach and eligibility policy
+        run: sh ios/tests/brand-outreach/run.sh
+      - name: Verify Brand campaign editor draft context and accessibility layout
+        run: sh ios/scripts/test-brand-campaign-draft-context.sh
+      - name: Verify Brand contract-list accessibility metadata
+        run: sh ios/scripts/test-brand-contract-pagination.sh
+      - name: Verify Brand payment-cycle editor selected-work wrapping
+        run: sh ios/scripts/test-brand-contract-editor-surfaces.sh
+      - name: Verify Brand contract signing and retry context
+        run: sh ios/scripts/test-brand-contract-signing-copy-context.sh
+      - name: Verify native Creator social-account settings
+        run: sh ios/tests/creator-profile-accounts/run.sh
+      - name: Verify Release archive signing configuration
+        run: sh ios/scripts/test-release-signing-configuration.sh
+      - name: Verify local Staging TestFlight archive guards
+        run: sh ios/scripts/test-staging-testflight-archive.sh
+      - name: Verify Creator Community and Circle presentation and owner scope
+        run: sh ios/tests/creator-community-circles/run.sh
+      - name: Verify Circle join-request profile-link touch target
+        run: sh ios/scripts/test-circle-join-request-profile-target.sh
+      - name: Verify Creator friend message privacy and retry identity
+        run: sh ios/tests/creator-friend-message/run.sh
+      - name: Verify Creator conversation profile-link touch target
+        run: sh ios/scripts/test-creator-friend-conversation-header-target.sh
+      - name: Verify staff safety report access and responsive actions
+        run: sh ios/tests/creator-safety-reports/run.sh
+      - name: Verify native notification-preferences presentation
+        run: sh ios/scripts/test-notification-preferences-presentation.sh
+      - name: Verify exact in-app notification routes and live refresh
+        run: sh ios/tests/in-app-notifications/run.sh
+      - name: Verify Brand Creator discovery ranking and pagination
+        run: sh ios/tests/brand-creator-discovery-service/run.sh
+      - name: Verify Brand private inbox search layout and paging
+        run: sh ios/scripts/test-brand-private-inbox-search-and-paging.sh
+      - name: Verify Brand workspace Team roster response policy and owner checks
+        run: sh ios/scripts/test-brand-team-members.sh
+      - name: Verify Brand billing gates and responsive obligation amounts
+        run: sh ios/scripts/test-brand-billing-presentation.sh
+      - name: Verify Creator Wallet owner context and accessible withdrawal actions
+        run: sh ios/tests/creator-wallet-owner-context/run.sh
+      - name: Verify Creator Wallet quote and payout response binding
+        run: sh ios/tests/wallet-withdrawal-preflight/run.sh
+      - name: Verify Creator Wallet withdrawal review and retry recovery
+        run: sh ios/scripts/test-creator-wallet-withdrawal-presentation.sh
+      - name: Verify deal payment status and responsive quote rows
+        run: |
+          sh ios/tests/deal-payment-status/run.sh
+          sh ios/tests/stripe-live-payment-sheet/run.sh
+      - name: Verify staff support reply result and owner guards
+        run: sh ios/tests/staff-support-queue/run.sh
+      - name: Verify Partner access and assignment retry recovery
+        run: sh ios/tests/partner-mutation-attempt-recovery/run.sh
+      - name: Verify signed contract copy integrity and cleanup
+        run: sh ios/tests/signed-contract-copy/run.sh
+      - name: Verify contract retry identity and signed-record authorization
+        run: sh ios/tests/deal-contract-lifecycle/run-attempt-recovery.sh
+      - name: Verify TikTok connection scope and revocation policy
+        run: sh ios/tests/tiktok-connection-policy/run.sh
+      - name: Verify native Creator Performance refresh states
+        run: sh ios/tests/tiktok-performance-errors/run.sh
+      - name: Verify YouTube connected state without a report
+        run: sh ios/tests/youtube-performance-connection-status/run.sh
+      - name: Verify Instagram connection state independent of profile metrics
+        run: sh ios/tests/instagram-performance-connection-status/run.sh
+      - name: Verify TikTok connection state independent of performance rows
+        run: sh ios/tests/tiktok-performance-connection-status/run.sh
+      - name: Verify native campaign post-sync recovery and timestamp validation
+        run: sh ios/tests/campaign-post-link-recovery/run.sh
+      - name: Verify native workspace tab roots and deep links
+        run: sh ios/tests/workspace-tab-navigation/run.sh
+      - name: Verify native Creator Wallet accessibility layout
+        run: sh ios/scripts/test-creator-wallet-presentation.sh
+      - name: Verify Creator Progress dynamic text and refresh states
+        run: sh ios/tests/creator-progression-ui/run.sh
+      - name: Verify Creator Experience accessibility editor sizing
+        run: sh ios/scripts/test-creator-onboarding-steps-experience.sh
+      - name: Verify native payment-cycle schedule bounds
+        run: sh ios/tests/deal-payment-cycle-schedule/run.sh
       - name: Run iOS onboarding and workspace UI regression
         run: >-
           xcodebuild
           -quiet
           -project ios/Cosign.xcodeproj
-          -scheme 'Cosign Demo'
+          -scheme 'Cosign QA'
           -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2'
           -derivedDataPath "$RUNNER_TEMP/CosignUITestsDerivedData"
           -clonedSourcePackagesDirPath "$RUNNER_TEMP/CosignUITestPackages"
@@ -113,14 +244,12 @@ jobs:
           xcodebuild \
             -quiet \
             -project ios/Cosign.xcodeproj \
-            -scheme 'Cosign Demo' \
+            -scheme 'Cosign QA' \
             -destination 'platform=iOS Simulator,id='"$device_id" \
             -derivedDataPath "$RUNNER_TEMP/CosignUITestsDerivedData" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/CosignUITestPackages" \
             -parallel-testing-enabled NO \
-            -only-testing:CosignUITests/NativeOnboardingFlowUITests/testAccessibilityTextKeepsIntroductionActionsVisible \
-            -only-testing:CosignUITests/NativeOnboardingFlowUITests/testAccessibilityTextKeepsEmailAuthControlsReachable \
-            -only-testing:CosignUITests/NativeOnboardingFlowUITests/testAccessibilityTextKeepsSelectedDemoDestinationVisible \
+            -only-testing:CosignUITests/NativeOnboardingFlowUITests/testSignedOutLaunchLeadsToEmailEntryWithoutProductDemo \
             CODE_SIGNING_ALLOWED=NO \
             test
         env:
@@ -130,13 +259,13 @@ jobs:
           xcodebuild
           -quiet
           -project ios/Cosign.xcodeproj
-          -scheme 'Cosign Demo'
+          -scheme 'Cosign QA'
           -configuration Release
           -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2'
           -derivedDataPath "$RUNNER_TEMP/CosignUITestsDerivedData"
           -clonedSourcePackagesDirPath "$RUNNER_TEMP/CosignUITestPackages"
           -parallel-testing-enabled NO
-          -only-testing:CosignUITests/NativeProductionAuthEntryUITests/testValidatedProductionBackendOpensSignInWithoutAccountlessSignup
+          -only-testing:CosignUITests/NativeProductionAuthEntryUITests/testValidatedProductionBackendOpensSignInWithoutSignup
           CODE_SIGNING_ALLOWED=NO
           COSIGN_BACKEND_ENVIRONMENT=production
           COSIGN_SUPABASE_URL=https://hecmarjdbxnconcipnxp.supabase.co

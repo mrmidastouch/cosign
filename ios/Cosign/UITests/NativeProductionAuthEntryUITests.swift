@@ -2,50 +2,75 @@ import XCTest
 
 final class NativeProductionAuthEntryUITests: XCTestCase {
     @MainActor
-    func testValidatedProductionBackendOpensSignInWithoutAccountlessSignup() throws {
-        let app = XCUIApplication()
-        app.launch()
-
-        // The Preview UI suite runs first on the same simulator and may leave
-        // the persisted intro complete. Release builds intentionally ignore
-        // the DEBUG-only reset argument, so accept either first-run or return.
-        let introTitle = app.staticTexts["Creator and brand work, together."]
-        if introTitle.waitForExistence(timeout: 3) {
-            app.buttons["Continue"].tap()
-            XCTAssertTrue(app.staticTexts["Start with your role."].waitForExistence(timeout: 5))
-            XCTAssertFalse(app.buttons["Explore the app"].exists)
-            app.buttons["Get started"].tap()
+    func testReleaseDefaultsKeepSignedOutWorkspaceAndSignInGated() throws {
+        #if DEBUG
+        throw XCTSkip("Use the Release configuration for this test.")
+        #else
+        if ProcessInfo.processInfo.environment["COSIGN_UI_TEST_RELEASE_WORKSPACES_OPT_IN"] == "YES" {
+            throw XCTSkip("Use the default Release build for this test.")
         }
+        let app = launchAtSignInEntry()
+        let signInHeading = app.staticTexts["authScreenTitle"]
+        XCTAssertEqual(signInHeading.label, "Sign in")
 
-        XCTAssertTrue(app.staticTexts["Get cosigned."].waitForExistence(timeout: 5))
-        let productionStatus = app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "Account deletion is not available yet.")
-        ).firstMatch
-        guard productionStatus.exists else {
-            throw XCTSkip("Run this UI check with validated production backend settings and all preview flags disabled.")
-        }
+        let unavailableMessage = app.staticTexts["authUnavailableMessage"]
+        XCTAssertTrue(unavailableMessage.exists)
+        XCTAssertTrue(
+            unavailableMessage.label == "Sign-in isn’t available right now. Try again later."
+                || unavailableMessage.label == "Account access isn’t available right now. Try again later.",
+            "A normal Release launch must keep the signed-out account path closed, even when a Production backend is configured."
+        )
+        XCTAssertFalse(app.textFields["authEmailField"].exists)
+        XCTAssertFalse(app.secureTextFields["authPasswordField"].exists)
+        XCTAssertFalse(app.buttons["authSignInButton"].exists)
+        XCTAssertFalse(app.buttons["Continue with email"].exists)
+        XCTAssertFalse(app.buttons["Continue with Apple"].exists)
+        XCTAssertFalse(app.buttons["Continue with Google"].exists)
+        XCTAssertFalse(app.buttons["Create an account"].exists)
         XCTAssertFalse(app.buttons["Explore the app"].exists)
-        XCTAssertTrue(app.buttons["Continue with email"].isEnabled)
-        app.buttons["Continue with email"].tap()
+        #endif
+    }
 
-        let welcomeHeading = app.staticTexts["Welcome back."]
-        XCTAssertTrue(welcomeHeading.waitForExistence(timeout: 5))
+    @MainActor
+    func testReleaseWorkspaceOptInOpensSignInWithoutSignup() throws {
+        guard ProcessInfo.processInfo.environment["COSIGN_UI_TEST_RELEASE_WORKSPACES_OPT_IN"] == "YES" else {
+            throw XCTSkip(
+                "Run this UI assertion with COSIGN_ENABLE_IOS_WORKSPACES=YES in the Release app build and COSIGN_UI_TEST_RELEASE_WORKSPACES_OPT_IN=YES in the test runner environment."
+            )
+        }
+
+        let app = launchAtSignInEntry()
+        let signInHeading = app.staticTexts["authScreenTitle"]
+        XCTAssertTrue(signInHeading.waitForExistence(timeout: 5))
         XCTAssertLessThanOrEqual(
-            abs(welcomeHeading.frame.midX - app.frame.midX),
+            abs(signInHeading.frame.midX - app.frame.midX),
             8,
             "The sign-in heading should be centered in the iPhone viewport."
         )
-        XCTAssertTrue(app.buttons["Sign in"].exists)
-        app.buttons["Create an account"].tap()
-
-        let signupUnavailableNotice = app.descendants(matching: .any)["emailSignupUnavailableNotice"]
-        XCTAssertTrue(signupUnavailableNotice.waitForExistence(timeout: 5))
-        XCTAssertTrue(signupUnavailableNotice.label.contains("Email sign-up isn’t ready yet"))
-        XCTAssertTrue(signupUnavailableNotice.label.contains("website address"))
-        XCTAssertTrue(signupUnavailableNotice.label.contains("confirmation-email flow"))
+        XCTAssertTrue(app.textFields["authEmailField"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.secureTextFields["authPasswordField"].exists)
+        XCTAssertTrue(app.buttons["authSignInButton"].isEnabled)
+        XCTAssertFalse(app.buttons["Create an account"].exists)
+        XCTAssertFalse(app.buttons["Continue with Apple"].exists)
+        XCTAssertFalse(app.buttons["Continue with Google"].exists)
+        XCTAssertEqual(
+            app.staticTexts["authAvailabilityNotice"].label,
+            "Existing accounts can sign in."
+        )
         XCTAssertFalse(app.buttons["Explore the app"].exists)
-        XCTAssertTrue(app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "Account deletion is not available yet.")
-        ).firstMatch.exists)
+    }
+
+    @MainActor
+    private func launchAtSignInEntry() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launch()
+
+        // Release builds may keep the welcome state from an earlier launch.
+        let introTitle = app.staticTexts["Creator partnerships"]
+        if introTitle.waitForExistence(timeout: 3) {
+            app.buttons["Continue"].tap()
+        }
+        XCTAssertTrue(app.staticTexts["authScreenTitle"].waitForExistence(timeout: 5))
+        return app
     }
 }

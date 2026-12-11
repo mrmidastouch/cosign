@@ -1,0 +1,56 @@
+name: Staging TikTok Creator performance sync
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-tiktok-performance-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Keep off until the Staging migration, provider credentials, and controlled
+    # Creator acceptance are complete.
+    if: ${{ vars.COSIGN_STAGING_TIKTOK_PERFORMANCE_SYNC_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Invoke the pinned Staging performance worker
+        env:
+          WORKER_SECRET: ${{ secrets.COSIGN_TIKTOK_SCHEDULED_SYNC_SECRET }}
+        run: |
+          node --input-type=module <<'NODE'
+          const workerSecret = process.env.WORKER_SECRET ?? "";
+          if (workerSecret.length < 32) {
+            console.error("COSIGN_TIKTOK_SCHEDULED_SYNC_SECRET must contain at least 32 characters.");
+            process.exit(1);
+          }
+          const response = await fetch(
+            "https://uezrfdruqotvwzlzglqi.supabase.co/functions/v1/creator-performance",
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${workerSecret}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ action: "scheduled_refresh" }),
+              signal: AbortSignal.timeout(150_000),
+            },
+          );
+          if (!response.ok) {
+            console.error(`Staging TikTok performance worker returned HTTP ${response.status}.`);
+            process.exit(1);
+          }
+          const result = await response.json();
+          if (result?.ok !== true || !Number.isInteger(result.processed)
+              || result.processed < 0 || result.processed > 1) {
+            console.error("Staging TikTok performance worker returned an invalid response.");
+            process.exit(1);
+          }
+          console.log(`Staging TikTok performance worker processed ${result.processed} connection(s).`);
+          NODE

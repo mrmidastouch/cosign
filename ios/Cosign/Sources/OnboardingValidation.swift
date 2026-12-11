@@ -37,27 +37,47 @@ enum OnboardingValidation {
             return required(fields.experience, field: "experience", label: "your experience")
                 + campaignTypes(fields.campaignTypes)
         case "CON-ONB-003":
-            return count(fields.niches, field: "niches", label: "niches", minimum: 1, maximum: 5)
+            return count(fields.niches, field: "niches", label: "niches", minimum: 1, maximum: 5, unique: true)
                 + count(
                     fields.creativeSignature,
                     field: "creative_signature",
                     label: "Creative Signature traits",
                     minimum: 3,
-                    maximum: 5
+                    maximum: 5,
+                    unique: true
                 )
         case "CON-ONB-004":
-            var issues = count(
-                fields.workExampleURLs,
-                field: "work_example_urls",
-                label: "work examples",
-                minimum: 3,
-                maximum: 6
-            )
+            let populatedCount = fields.workExampleURLs.filter { !$0.trimmed.isEmpty }.count
+            let usableCount = shareableDistinctWorkExampleCount(fields.workExampleURLs)
+            var issues: [OnboardingValidationIssue] = []
             for (index, value) in fields.workExampleURLs.enumerated()
-                where !value.trimmed.isEmpty && !isWebURL(value) {
+                where !value.trimmed.isEmpty && isPlaceholderWorkExampleURL(value) {
+                issues.append(.init(
+                    field: "work_example_urls.\(index)",
+                    message: "Use a shareable work link; example.com is a placeholder."
+                ))
+            }
+            for (index, value) in fields.workExampleURLs.enumerated()
+                where !value.trimmed.isEmpty && !isPlaceholderWorkExampleURL(value) && !isWebURL(value) {
                 issues.append(.init(
                     field: "work_example_urls.\(index)",
                     message: "Enter a valid web link starting with http:// or https://."
+                ))
+            }
+            var seenWorkExamples = Set<String>()
+            for (index, value) in fields.workExampleURLs.enumerated() {
+                guard let identity = workExampleIdentity(value) else { continue }
+                if !seenWorkExamples.insert(identity).inserted {
+                    issues.append(.init(
+                        field: "work_example_urls.\(index)",
+                        message: "Use a different link for each work sample."
+                    ))
+                }
+            }
+            if usableCount < 3 || populatedCount > 6 || fields.workExampleURLs.count > 6 {
+                issues.append(.init(
+                    field: "work_example_urls",
+                    message: "Add 3–6 different shareable links to published work."
                 ))
             }
             return issues
@@ -142,19 +162,64 @@ enum OnboardingValidation {
         field: String,
         label: String,
         minimum: Int,
-        maximum: Int
+        maximum: Int,
+        unique: Bool = false
     ) -> [OnboardingValidationIssue] {
-        let populated = values.filter { !$0.trimmed.isEmpty }.count
-        return (minimum...maximum).contains(populated) && values.count <= maximum
-            ? []
-            : [.init(field: field, message: "Choose \(minimum)–\(maximum) \(label).")]
+        let populated = values.filter { !$0.trimmed.isEmpty }
+        guard (minimum...maximum).contains(populated.count), values.count <= maximum else {
+            return [.init(field: field, message: "Choose \(minimum)–\(maximum) \(label).")]
+        }
+        if unique && Set(populated).count != populated.count {
+            return [.init(field: field, message: "Remove duplicate selections.")]
+        }
+        return []
     }
 
     private static func isWebURL(_ value: String) -> Bool {
         guard let parts = URLComponents(string: value),
               let scheme = parts.scheme?.lowercased(),
-              ["http", "https"].contains(scheme) else { return false }
-        return parts.host?.isEmpty == false
+              ["http", "https"].contains(scheme),
+              let host = parts.host, !host.isEmpty,
+              parts.user == nil, parts.password == nil,
+              parts.url != nil else { return false }
+        return true
+    }
+
+    static func isPlaceholderWorkExampleURL(_ value: String) -> Bool {
+        guard let host = URLComponents(string: value)?.host?.lowercased() else { return false }
+        let normalizedHost = host.hasSuffix(".") ? String(host.dropLast()) : host
+        return normalizedHost == "example.com" || normalizedHost.hasSuffix(".example.com")
+    }
+
+    static func isUsableWorkExampleURL(_ value: String) -> Bool {
+        isWebURL(value) && !isPlaceholderWorkExampleURL(value)
+    }
+
+    static func shareableDistinctWorkExampleCount(_ values: [String]) -> Int {
+        Set(values.compactMap(workExampleIdentity)).count
+    }
+
+    private static func workExampleIdentity(_ value: String) -> String? {
+        guard isUsableWorkExampleURL(value),
+              var components = URLComponents(string: value.trimmed),
+              let scheme = components.scheme?.lowercased(),
+              let host = components.host?.lowercased() else { return nil }
+        components.scheme = scheme
+        components.host = host.hasSuffix(".") ? String(host.dropLast()) : host
+        if (scheme == "https" && components.port == 443)
+            || (scheme == "http" && components.port == 80) {
+            components.port = nil
+        }
+        if components.path.isEmpty { components.path = "/" }
+        return components.string
+    }
+
+    static func initialVisibleWorkExampleFieldCount(_ values: [String]) -> Int {
+        let lastEnteredIndex = values.prefix(6).lastIndex { value in
+            !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && !isPlaceholderWorkExampleURL(value)
+        }
+        return min(6, max(3, (lastEnteredIndex ?? -1) + 1))
     }
 }
 

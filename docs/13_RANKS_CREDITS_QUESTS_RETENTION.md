@@ -2,9 +2,9 @@
 
 ## Current creator progression direction
 
-Top creator target remains around 5,000 Cosign Credits, earned over months for a committed creator, faster only for exceptional verified effort. Exact final rank names and exact thresholds for the top two ranks that unlock private invite-only campaigns remain open.
+The founder delegated final Creator rank thresholds to implementation. The top Creator target is 5,000 Cosign Credits, earned through the server-verified progression ledger. Both top ranks unlock private invite-only campaign access; ranks do not use follower counts, views, paid placement, or private performance data.
 
-Current prototype reference ladder only: Starter 0 → Rising 250 → Trusted 750 → Proven 1,500 → Standout 2,500 → Featured 3,500 → Icon 5,000. Treat this as reference, not final lock for the top-two private-campaign gate until the founder decides.
+Final ladder: Starter 0 → Rising 250 → Trusted 750 → Proven 1,500 → Standout 2,500 → Featured 3,500 → Icon 5,000. Featured and Icon unlock private invite-only campaign access. Migration `20261030000200_creator_top_rank_thresholds.sql` seeds those final server-side milestones.
 
 ## Daily quests
 

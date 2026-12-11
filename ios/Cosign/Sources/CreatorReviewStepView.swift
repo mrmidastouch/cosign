@@ -10,21 +10,32 @@ struct CreatorReviewStepView: View {
     let onEditExperience: () -> Void
     let onEditNiches: () -> Void
     let onEditWork: () -> Void
-    let onSaveProgress: () -> Void
+    let onRefreshConnections: () async throws -> Void
+    let onOpenSupport: (() -> Void)?
+    let onSaveProgress: () async throws -> Void
     let onComplete: () async throws -> Void
 
     @State private var finishing = false
+    @State private var savingProgress = false
     @State private var finishError: String?
+    @State private var connectionRefreshID = 0
+    @State private var checkingConnections = false
+    @State private var connectionRefreshFailed = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
 
     private var dark: Bool { appearance == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
-    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var verifiedAccountCount: Int {
+        CreatorAccountsStepPresentation.eligibleConnectionCount(connections)
+    }
     private var hasVerifiedAccount: Bool {
-        connections.contains {
-            $0.ownership_verified_at != nil &&
-            [.connected, .syncPending, .healthy, .permissionLimited].contains($0.state)
-        }
+        verifiedAccountCount > 0
+    }
+    private var verifiedAccountSummary: String {
+        guard verifiedAccountCount > 0 else { return "Required to publish" }
+        return "\(verifiedAccountCount) verified \(verifiedAccountCount == 1 ? "account" : "accounts")"
     }
     private var campaignLabels: String {
         let labels = ["tiktok_shop": "TikTok Shop", "ugc": "UGC", "meta_ads": "Meta Ads"]
@@ -32,143 +43,339 @@ struct CreatorReviewStepView: View {
     }
 
     var body: some View {
-        ZStack {
-            (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    CosignBackButton(title: "Back", isDark: dark, action: onEditWork)
-                        .padding(.bottom, 28)
+        GeometryReader { geometry in
+            let contentWidth = min(
+                540,
+                max(0, geometry.size.width - CosignTheme.mobileContentInset * 2)
+            )
 
-                    CosignCenteredWordmark(isDark: dark).padding(.bottom, 44)
-                    Text("Creator setup · 5 of 5")
-                        .font(.caption.weight(.semibold)).foregroundStyle(muted)
-                        .padding(.bottom, 15)
-                    Text("Review your profile")
-                        .font(.largeTitle.weight(.bold)).tracking(-1.1)
-                        .foregroundStyle(ink).accessibilityAddTraits(.isHeader)
-                    Text("These details are saved to your account. Check them before finishing setup.")
-                        .font(.subheadline).foregroundStyle(muted)
-                        .padding(.top, 12).padding(.bottom, 28)
+            ZStack {
+                CosignOnboardingBackground(isDark: dark)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        CosignOnboardingStepHeader(
+                            role: "Creator setup", step: 5, total: 5,
+                            title: "Profile review",
+                            titleAccessibilityIdentifier: "creator-onboarding-review-title",
+                            detail: "Check your details before you finish.",
+                            isDark: dark, backDisabled: finishing || savingProgress,
+                            onBack: onEditWork
+                        )
+                        .padding(.bottom, 18)
 
-                    reviewSection("Your identity", edit: onEditAccounts, disabled: finishing) {
-                        reviewRow("Name", displayName)
-                        reviewRow("Cosign handle", "@\(handle)")
-                        reviewRow("Profile photo", draft.avatar_path == nil ? "Not added" : "Saved")
-                        reviewRow("Social accounts", connections.isEmpty
-                                  ? "None linked" : "\(connections.count) account\(connections.count == 1 ? "" : "s") on record")
-                        if !hasVerifiedAccount {
-                            Text("Provider verification required before finishing")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
-                                .padding(.bottom, 8)
+                        VStack(spacing: 0) {
+                            reviewSection("Profile & accounts", edit: onEditAccounts, disabled: finishing || savingProgress, showsDivider: false) {
+                                identitySummary
+                                if draft.avatar_path != nil {
+                                    reviewRow("Photo", "Added")
+                                }
+                                reviewRow("Provider accounts", connections.isEmpty
+                                          ? "None added" : "\(connections.count) on file")
+                                    .accessibilityIdentifier("creator-review-provider-accounts")
+                                reviewRow("Ownership verified", verifiedAccountSummary)
+                                if !hasVerifiedAccount || checkingConnections || connectionRefreshFailed {
+                                    connectionRefreshControl
+                                }
+                                if !hasVerifiedAccount, let onOpenSupport {
+                                    Button("Get help with connected accounts", action: onOpenSupport)
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
+                                        .frame(minHeight: 44, alignment: .leading)
+                                        .buttonStyle(.plain)
+                                        .disabled(finishing || savingProgress)
+                                        .accessibilityIdentifier("creator-onboarding-verification-support")
+                                }
+                            }
+                            reviewSection("Experience", edit: onEditExperience, disabled: finishing || savingProgress) {
+                                reviewRow("Years creating", draft.experience ?? "Missing")
+                                reviewRow("Campaign work", campaignLabels.isEmpty ? "Missing" : campaignLabels)
+                                if let bio = draft.bio?.trimmingCharacters(in: .whitespacesAndNewlines), !bio.isEmpty {
+                                    reviewRow("About you", bio)
+                                }
+                            }
+                            reviewSection("Niches & creative style", edit: onEditNiches, disabled: finishing || savingProgress) {
+                                reviewRow("Niches", draft.niches.isEmpty ? "Missing" : draft.niches.joined(separator: ", "))
+                                reviewRow("Style", draft.creative_signature.isEmpty
+                                          ? "Missing" : draft.creative_signature.joined(separator: ", "))
+                            }
+                            reviewSection("Work links", edit: onEditWork, disabled: finishing || savingProgress) {
+                                if draft.work_example_urls.isEmpty {
+                                    reviewRow("Examples", "None added")
+                                } else {
+                                    ForEach(draft.work_example_urls.indices, id: \.self) { index in
+                                        reviewRow("Example \(index + 1)", draft.work_example_urls[index])
+                                    }
+                                }
+                            }
                         }
                     }
-                    reviewSection("Experience and interests", edit: onEditExperience, disabled: finishing) {
-                        reviewRow("Experience", draft.experience ?? "Missing")
-                        reviewRow("Campaign types", campaignLabels.isEmpty ? "Missing" : campaignLabels)
-                        reviewRow("About you", draft.bio ?? "Not added")
-                    }
-                    reviewSection("Niches and signature", edit: onEditNiches, disabled: finishing) {
-                        reviewRow("Niches", draft.niches.isEmpty ? "Missing" : draft.niches.joined(separator: ", "))
-                        reviewRow("Creative Signature", draft.creative_signature.isEmpty
-                                  ? "Missing" : draft.creative_signature.joined(separator: ", "))
-                    }
-                    reviewSection("Your reel", edit: onEditWork, disabled: finishing) {
-                        ForEach(draft.work_example_urls.indices, id: \.self) { index in
-                            reviewRow("Example \(index + 1)", draft.work_example_urls[index])
-                        }
-                    }
-
-                    Text(hasVerifiedAccount
-                         ? "Your verified account is ready. Finish setup to open Creator Desk."
-                         : "Your profile is saved. Social account linking isn’t available in this build, so Creator setup can’t finish yet.")
-                        .font(.subheadline)
-                        .foregroundStyle(dark ? CosignTheme.darkInk : Color(red: 64/255, green: 52/255, blue: 110/255))
-                        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(dark ? Color(red: 52/255, green: 42/255, blue: 77/255) : CosignTheme.lavenderWash,
-                                    in: RoundedRectangle(cornerRadius: 14))
-                        .padding(.top, 4)
-                    if let finishError {
-                        Text(finishError)
-                            .font(.footnote)
-                            .foregroundStyle(dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
-                    }
-                    Button {
-                        Task { await finishSetup() }
-                    } label: {
-                        Text(finishing ? "Finishing…" : "Finish setup")
-                    }
-                        .font(.headline).frame(maxWidth: .infinity, minHeight: 54)
-                        .buttonStyle(.plain).foregroundStyle(.white)
-                        .background(CosignTheme.purple, in: Capsule())
-                        .disabled(!hasVerifiedAccount || finishing).padding(.top, 20)
-                    Button(action: onSaveProgress) {
-                        Text("Save progress and leave setup")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .foregroundStyle(ink)
-                            .background(surface, in: Capsule())
-                            .overlay(Capsule().stroke(CosignTheme.controlBorder(isDark: dark), lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(finishing)
-                    .padding(.top, 9)
+                    .frame(width: contentWidth, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, CosignTheme.mobileContentInset)
+                    .padding(.top, 14)
+                    .padding(.bottom, 24)
                 }
-                .frame(maxWidth: 540, alignment: .leading).frame(maxWidth: .infinity)
-                .padding(.horizontal, 24).padding(.top, 54).padding(.bottom, 70)
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .safeAreaInset(edge: .bottom, spacing: 0) { finishDock(contentWidth: contentWidth) }
             }
-            .scrollIndicators(.hidden)
         }
         .preferredColorScheme(dark ? .dark : .light)
+        .task(id: connectionRefreshID) {
+            await refreshConnections()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active && !finishing && !savingProgress {
+                connectionRefreshID += 1
+            }
+        }
+    }
+
+    private var connectionRefreshControl: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if connectionRefreshFailed {
+                Text("Couldn’t refresh social accounts. Try again.")
+                    .font(.footnote)
+                    .foregroundStyle(dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            Button {
+                connectionRefreshID += 1
+            } label: {
+                Label(
+                    checkingConnections ? "Checking account status…" : "Refresh account status",
+                    systemImage: "arrow.clockwise"
+                )
+                .font(.footnote.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
+            .disabled(checkingConnections || finishing || savingProgress)
+            .accessibilityIdentifier("creator-review-refresh-accounts")
+        }
+    }
+
+    @MainActor
+    private func refreshConnections() async {
+        guard !Task.isCancelled, !finishing, !savingProgress else { return }
+        let request = connectionRefreshID
+        checkingConnections = true
+        connectionRefreshFailed = false
+        defer {
+            if request == connectionRefreshID { checkingConnections = false }
+        }
+        do {
+            try await onRefreshConnections()
+        } catch {
+            guard !Task.isCancelled, request == connectionRefreshID else { return }
+            connectionRefreshFailed = true
+        }
+    }
+
+    private var identitySummary: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(displayName)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("@\(handle)")
+                .font(.subheadline)
+                .foregroundStyle(muted)
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Creator, \(displayName), @\(handle)")
     }
 
     private func reviewSection<Content: View>(
-        _ title: String, edit: @escaping () -> Void,
+        _ title: String,
+        edit: @escaping () -> Void,
         disabled: Bool,
+        showsDivider: Bool = true,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(title).font(.title3.weight(.bold)).foregroundStyle(ink)
-                Spacer()
-                Button("Edit", action: edit)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
-                    .frame(minHeight: 44)
-                    .disabled(disabled)
+            if showsDivider {
+                Rectangle().fill(muted.opacity(0.14)).frame(height: 1)
+                    .padding(.bottom, 13)
             }
-            .padding(.bottom, 14)
+            reviewSectionHeader(title, edit: edit, disabled: disabled)
+                .padding(.bottom, 7)
             content()
         }
-        .padding(21).frame(maxWidth: .infinity, alignment: .leading)
-        .background(surface, in: RoundedRectangle(cornerRadius: 17))
-        .overlay {
-            RoundedRectangle(cornerRadius: 17).stroke(CosignTheme.controlBorder(isDark: dark), lineWidth: 1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, showsDivider ? 10 : 4)
+    }
+
+    @ViewBuilder private func reviewSectionHeader(
+        _ title: String,
+        edit: @escaping () -> Void,
+        disabled: Bool
+    ) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 7) {
+                sectionTitle(title)
+                editButton(title, edit, disabled: disabled)
+            }
+        } else {
+            HStack(spacing: 8) {
+                sectionTitle(title)
+                Spacer(minLength: 4)
+                editButton(title, edit, disabled: disabled)
+            }
         }
-        .padding(.bottom, 16)
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title).font(.headline.weight(.bold)).foregroundStyle(ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func editButton(
+        _ section: String, _ action: @escaping () -> Void, disabled: Bool
+    ) -> some View {
+        Button("Edit", action: action)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(CosignTheme.selectionAccent(isDark: dark))
+            .frame(minHeight: 44)
+            .buttonStyle(.plain)
+            .disabled(disabled)
+            .accessibilityLabel("Edit \(section.lowercased())")
+            .accessibilityHint("Returns to this setup section")
+    }
+
+    private func finishDock(contentWidth: CGFloat) -> some View {
+        VStack(spacing: 8) {
+            if !hasVerifiedAccount {
+                Text("Use Edit in Profile & accounts to connect and verify a social account.")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("creator-onboarding-review-account-gate")
+            }
+            if let finishError {
+                Text(finishError)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            Button {
+                Task { await finishSetup() }
+            } label: {
+                HStack(spacing: 9) {
+                    Text(finishing ? "Finishing…" : "Finish setup")
+                    if finishing { ProgressView().tint(.white).accessibilityHidden(true) }
+                    else { Image(systemName: "arrow.right").accessibilityHidden(true) }
+                }
+                .font(.headline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .foregroundStyle(hasVerifiedAccount ? .white : muted)
+                .background(
+                    hasVerifiedAccount
+                        ? CosignTheme.purple
+                        : (dark ? CosignTheme.darkSurface : CosignTheme.softSurface),
+                    in: Capsule()
+                )
+                .overlay {
+                    if !hasVerifiedAccount {
+                        Capsule().strokeBorder(
+                            dark ? CosignTheme.darkSoftBorder : CosignTheme.softBorder,
+                            lineWidth: 1
+                        )
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(!hasVerifiedAccount || finishing || savingProgress)
+            .accessibilityIdentifier("creator-onboarding-finish-setup")
+            .accessibilityHint(hasVerifiedAccount ? "Open Creator Desk." : "A verified social account is required.")
+            Button {
+                Task { await saveProgress() }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(savingProgress ? "Saving setup…" : "Save and open Creator Desk")
+                    if savingProgress { ProgressView().tint(muted).accessibilityHidden(true) }
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(muted)
+            }
+            .buttonStyle(.plain)
+            .disabled(finishing || savingProgress)
+        }
+        .frame(width: contentWidth)
+        .padding(.horizontal, CosignTheme.mobileContentInset)
+        .padding(.top, 10).padding(.bottom, 6)
+        .frame(maxWidth: .infinity)
+        .cosignStickyActionBarSurface(isDark: dark)
     }
 
     @MainActor
     private func finishSetup() async {
-        guard hasVerifiedAccount, !finishing else { return }
+        guard hasVerifiedAccount, !finishing, !savingProgress else { return }
         finishing = true
         finishError = nil
         do {
             try await onComplete()
+            finishing = false
+            finishError = nil
+        } catch let error as OnboardingDraftError {
+            if case .changedOrUnavailable = error {
+                finishError = "Your saved profile changed. The latest details have loaded."
+            } else if case .verifiedSocialConnectionRequired = error {
+                finishError = CreatorAccountsStepPresentation.verifiedAccountRequirement
+            } else {
+                finishError = "Couldn’t finish setup. Try again."
+            }
+            finishing = false
+        } catch let rejection as PublicProfileTextRejection {
+            finishError = rejection.localizedDescription
+            finishing = false
         } catch {
-            finishError = "We couldn’t finish setup. Your saved details are safe; try again or review them."
+            finishError = "Couldn’t finish setup. Try again."
             finishing = false
         }
     }
 
-    private func reviewRow(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(label).font(.footnote).foregroundStyle(muted)
-                .frame(width: 110, alignment: .leading)
-            Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    @MainActor
+    private func saveProgress() async {
+        guard !finishing, !savingProgress else { return }
+        savingProgress = true
+        finishError = nil
+        defer { savingProgress = false }
+        do {
+            try await onSaveProgress()
+            finishError = nil
+        } catch {
+            finishError = "Couldn’t save your setup. Try again."
         }
-        .padding(.vertical, 10)
-        .overlay(alignment: .top) { muted.opacity(0.15).frame(height: 1) }
+    }
+
+    private func reviewRow(_ label: String, _ value: String) -> some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(label).font(.footnote).foregroundStyle(muted)
+                    Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                }
+            } else {
+                HStack(alignment: .top, spacing: 12) {
+                    Text(label).font(.footnote).foregroundStyle(muted)
+                        .frame(width: 110, alignment: .leading)
+                    Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -15,6 +15,7 @@ struct CreatorExperienceStepView: View {
     ]
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @StateObject private var autosave: CreatorDraftAutosave
     @State private var experience: String
     @State private var campaignTypes: [String]
@@ -22,6 +23,9 @@ struct CreatorExperienceStepView: View {
     @State private var issues: [String: String] = [:]
     @State private var errorMessage: String?
     @State private var busy = false
+    @FocusState private var bioFocused: Bool
+    @AccessibilityFocusState(for: .voiceOver) private var focusedIssue: String?
+    @State private var pendingScrollField: String?
 
     init(
         appearance: CosignAppearance,
@@ -36,7 +40,26 @@ struct CreatorExperienceStepView: View {
         self.onSaved = onSaved
         self.onBack = onBack
         _autosave = StateObject(wrappedValue: CreatorDraftAutosave(
-            draft: draft, fields: Self.initialFields(draft), save: onSave
+            draft: draft,
+            fields: Self.initialFields(draft),
+            reload: {
+                try await OnboardingDraftService.loadCreator(
+                    profileID: $0.profile_id, expectedOwnerID: $0.owner_user_id
+                )
+            },
+            rebase: { fields, latest in
+                CreatorOnboardingDraftFields(
+                    currentScreen: fields.currentScreen,
+                    avatarPath: latest.avatar_path,
+                    experience: fields.experience,
+                    campaignTypes: fields.campaignTypes,
+                    bio: fields.bio,
+                    niches: latest.niches,
+                    creativeSignature: latest.creative_signature,
+                    workExampleURLs: latest.work_example_urls
+                )
+            },
+            save: onSave
         ))
         _experience = State(initialValue: draft.experience ?? "")
         _campaignTypes = State(initialValue: draft.campaign_types)
@@ -46,7 +69,10 @@ struct CreatorExperienceStepView: View {
     private var dark: Bool { appearance == .dark }
     private var ink: Color { dark ? CosignTheme.darkInk : CosignTheme.ink }
     private var muted: Color { dark ? CosignTheme.darkMuted : CosignTheme.muted }
-    private var surface: Color { dark ? CosignTheme.darkSurface : .white }
+    private var surface: Color { dark ? CosignTheme.darkSurface : CosignTheme.softSurface }
+    private var experienceColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 9), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
+    }
 
     private static func initialFields(_ draft: CreatorOnboardingDraft) -> CreatorOnboardingDraftFields {
         CreatorOnboardingDraftFields(
@@ -72,91 +98,120 @@ struct CreatorExperienceStepView: View {
 
     var body: some View {
         ZStack {
-            (dark ? CosignTheme.darkCanvas : CosignTheme.canvas).ignoresSafeArea()
+            CosignOnboardingBackground(isDark: dark)
+            ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    CosignBackButton(title: "Back", isDark: dark) {
-                        Task { await goBack() }
-                    }
-                    .disabled(busy)
-                    .padding(.bottom, 28)
+                    CosignOnboardingStepHeader(
+                        role: "Creator setup", step: 2, total: 5,
+                        title: "Experience",
+                        detail: "Select experience, campaign types, and an optional introduction.",
+                        isDark: dark, backDisabled: busy,
+                        onBack: { Task { await goBack() } }
+                    )
+                    .padding(.bottom, 18)
 
-                    CosignCenteredWordmark(isDark: dark).padding(.bottom, 44)
-                    Text("Creator setup · 2 of 5")
-                        .font(.caption.weight(.semibold)).foregroundStyle(muted)
-                        .padding(.bottom, 15)
-                    Text("Your creator experience")
-                        .font(.largeTitle.weight(.bold)).tracking(-1.1)
-                        .foregroundStyle(ink).accessibilityAddTraits(.isHeader)
-                    Text("Choose the work you want to see on Cosign.")
-                        .font(.subheadline).foregroundStyle(muted)
-                        .padding(.top, 12).padding(.bottom, 28)
-
-                    Text("How long have you been creating?")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(ink).padding(.bottom, 11)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: 2), spacing: 9) {
-                        ForEach(Self.experienceChoices, id: \.self) { value in
-                            choice(value, selected: experience == value, checkbox: false) {
-                                experience = value
-                                issues.removeValue(forKey: "experience")
-                                errorMessage = nil
+                    VStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Years creating").font(.headline.weight(.semibold)).foregroundStyle(ink)
+                        }
+                        .padding(.bottom, 10)
+                        LazyVGrid(columns: experienceColumns, spacing: 9) {
+                            ForEach(Self.experienceChoices, id: \.self) { value in
+                                choice(value, selected: experience == value, checkbox: false) {
+                                    experience = value
+                                    issues.removeValue(forKey: "experience")
+                                    errorMessage = nil
+                                }
                             }
                         }
-                    }
-                    issue("experience")
+                        issue("experience")
 
-                    Text("Campaign types you want to see")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(ink).padding(.top, 25).padding(.bottom, 11)
-                    VStack(spacing: 9) {
-                        ForEach(Self.campaignChoices, id: \.value) { choice in
-                            choiceRow(choice.label, value: choice.value)
+                        Rectangle().fill(CosignTheme.controlBorder(isDark: dark))
+                            .frame(height: 1).padding(.vertical, 15)
+
+                        HStack(alignment: .top, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Campaign types").font(.headline.weight(.semibold)).foregroundStyle(ink)
+                                Text("Choose at least one").font(.footnote).foregroundStyle(muted)
+                            }
+                            Spacer(minLength: 4)
                         }
-                    }
-                    issue("campaign_types")
+                        .padding(.bottom, 10)
+                        VStack(spacing: 9) {
+                            ForEach(Self.campaignChoices, id: \.value) { choice in
+                                choiceRow(choice.label, value: choice.value)
+                            }
+                        }
+                        issue("campaign_types")
 
-                    HStack(spacing: 6) {
-                        Text("About you").font(.subheadline.weight(.semibold))
-                        Text("Optional").font(.caption).foregroundStyle(muted)
-                    }
-                    .foregroundStyle(ink).padding(.top, 25).padding(.bottom, 9)
-                    TextEditor(text: $bio)
-                        .scrollContentBackground(.hidden)
-                        .frame(minHeight: 110).font(.body).foregroundStyle(ink)
-                        .padding(.horizontal, 14)
-                        .background(surface, in: RoundedRectangle(cornerRadius: 15))
+                        Rectangle().fill(CosignTheme.controlBorder(isDark: dark))
+                            .frame(height: 1).padding(.vertical, 15)
+
+                        Group {
+                            if dynamicTypeSize.isAccessibilitySize {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Short introduction").font(.headline.weight(.semibold)).foregroundStyle(ink)
+                                    Text("Optional").font(.footnote).foregroundStyle(muted)
+                                }
+                            } else {
+                                HStack(spacing: 7) {
+                                    Text("Short introduction").font(.headline.weight(.semibold)).foregroundStyle(ink)
+                                    Text("Optional").font(.footnote).foregroundStyle(muted)
+                                }
+                            }
+                        }
+                        .padding(.bottom, 10)
+                        ZStack(alignment: .topLeading) {
+                            if bio.isEmpty {
+                                Text("Describe your work, audience, or approach.")
+                                    .font(.body).foregroundStyle(muted.opacity(0.82))
+                                    .padding(.horizontal, 19).padding(.vertical, 16)
+                                    .allowsHitTesting(false)
+                            }
+                            TextEditor(text: $bio)
+                                .scrollContentBackground(.hidden)
+                                .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 168 : 110)
+                                .font(.body).foregroundStyle(ink)
+                                .padding(.horizontal, 10).padding(.vertical, 8)
+                                .focused($bioFocused)
+                                .disabled(busy)
+                                .accessibilityLabel("Short introduction")
+                                .accessibilityHint("Optional. Describe your work, audience, or approach.")
+                        }
+                        .background(surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                         .overlay {
-                            RoundedRectangle(cornerRadius: 15)
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
                                 .stroke(CosignTheme.controlBorder(isDark: dark), lineWidth: 1)
                         }
-                        .disabled(busy)
-
-                    if let errorMessage {
-                        Text(errorMessage).font(.footnote.weight(.semibold))
-                            .foregroundStyle(.red).padding(.top, 16)
                     }
-                    Text(saveStatusText).font(.footnote)
-                        .foregroundStyle(autosave.status == .error ? Color.red : muted)
-                        .accessibilityAddTraits(.updatesFrequently).padding(.top, 16)
-                    if autosave.status == .error {
-                        Button("Retry draft save") { Task { await retryDraftSave() } }
-                            .font(.footnote.weight(.semibold)).disabled(busy).padding(.top, 8)
-                    }
-                    Button { Task { await save() } } label: {
-                        Text(busy ? "Saving…" : "Continue")
-                            .font(.headline).frame(maxWidth: .infinity, minHeight: 54)
-                    }
-                    .buttonStyle(.plain).foregroundStyle(.white)
-                    .background(CosignTheme.purple, in: Capsule())
-                    .disabled(busy).padding(.top, 26)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 4)
                 }
                 .frame(maxWidth: 540, alignment: .leading).frame(maxWidth: .infinity)
-                .padding(.horizontal, 24).padding(.top, 54).padding(.bottom, 70)
+                .padding(.horizontal, CosignTheme.mobileContentInset).padding(.top, 14).padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
+            .onChange(of: pendingScrollField, initial: false) { _, field in
+                guard let field else { return }
+                withAnimation(.easeInOut(duration: 0.22)) {
+                    scrollProxy.scrollTo("creator-issue-\(field)", anchor: .center)
+                }
+                pendingScrollField = nil
+            }
+            }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { continueDock }
         .preferredColorScheme(dark ? .dark : .light)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { bioFocused = false }
+                    .accessibilityIdentifier("creator-experience-keyboard-done")
+            }
+        }
         .onAppear {
             if draft.current_screen != "CON-ONB-002" {
                 autosave.update(currentFields(screen: "CON-ONB-002"), delay: .zero)
@@ -212,26 +267,104 @@ struct CreatorExperienceStepView: View {
 
     @ViewBuilder private func issue(_ field: String) -> some View {
         if let message = issues[field] {
-            Text(message).font(.footnote).foregroundStyle(.red).padding(.top, 8)
+            Text(message).font(.footnote).foregroundStyle(CosignTheme.errorColor(isDark: dark)).padding(.top, 8)
+                .accessibilityAddTraits(.updatesFrequently)
+                .id("creator-issue-\(field)")
+                .accessibilityFocused($focusedIssue, equals: field)
         }
     }
 
     private var saveStatusText: String {
         switch autosave.status {
-        case .saved: "Draft saved"
+        case .saved: "Saved"
         case .unsaved: "Unsaved changes"
-        case .saving: "Saving draft…"
-        case .error: "Draft couldn’t save. Your selections are still here."
+        case .saving: "Saving…"
+        case .error: "Draft not saved"
+        case .conflict: "Draft changed elsewhere"
+        }
+    }
+
+    private var continueDock: some View {
+        VStack(spacing: 9) {
+            if let errorMessage {
+                Text(errorMessage).font(.footnote.weight(.medium))
+                    .foregroundStyle(dark ? CosignTheme.darkErrorInk : CosignTheme.errorInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            saveStatusRow
+            Button { Task { await save() } } label: {
+                HStack(spacing: 9) {
+                    Text(busy ? "Saving…" : "Continue to niches")
+                    if busy { ProgressView().tint(.white).accessibilityHidden(true) }
+                    else { Image(systemName: "arrow.right").accessibilityHidden(true) }
+                }
+                .font(.headline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 54)
+                .foregroundStyle(.white)
+                .background(CosignTheme.purple,
+                            in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            }
+            .buttonStyle(.plain).disabled(busy)
+        }
+        .frame(maxWidth: 540)
+        .padding(.horizontal, CosignTheme.mobileContentInset)
+        .padding(.top, 11).padding(.bottom, 8)
+        .frame(maxWidth: .infinity)
+        .cosignStickyActionBarSurface(isDark: dark)
+    }
+
+    @ViewBuilder private var saveStatusRow: some View {
+        if autosave.status != .saved, dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(saveStatusText).font(.footnote)
+                    .foregroundStyle([.error, .conflict].contains(autosave.status) ? CosignTheme.errorColor(isDark: dark) : muted)
+                    .accessibilityAddTraits(.updatesFrequently)
+                if autosave.status == .error || autosave.status == .conflict {
+                    Button(autosave.status == .conflict ? "Apply my changes" : "Retry save") {
+                        Task { await retryDraftSave() }
+                    }
+                        .font(.footnote.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .disabled(busy)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if autosave.status != .saved {
+            HStack(spacing: 12) {
+                Text(saveStatusText).font(.footnote)
+                    .foregroundStyle([.error, .conflict].contains(autosave.status) ? CosignTheme.errorColor(isDark: dark) : muted)
+                    .lineLimit(2).accessibilityAddTraits(.updatesFrequently)
+                Spacer(minLength: 0)
+                if autosave.status == .error || autosave.status == .conflict {
+                    Button(autosave.status == .conflict ? "Apply my changes" : "Retry save") {
+                        Task { await retryDraftSave() }
+                    }
+                        .font(.footnote.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .disabled(busy)
+                }
+            }
         }
     }
 
     @MainActor private func save() async {
         guard !busy else { return }
+        bioFocused = false
         let fields = currentFields(screen: "CON-ONB-003", normalized: true)
         let validation = OnboardingValidation.creator(fields, screen: "CON-ONB-002")
         issues = Dictionary(validation.map { ($0.field, $0.message) }, uniquingKeysWith: { first, _ in first })
         errorMessage = nil
-        guard validation.isEmpty else { return }
+        guard validation.isEmpty else {
+            if let field = validation.first?.field {
+                pendingScrollField = field
+                Task { @MainActor in
+                    await Task.yield()
+                    focusedIssue = field
+                }
+            }
+            return
+        }
         busy = true
         defer { busy = false }
         do {
@@ -240,20 +373,25 @@ struct CreatorExperienceStepView: View {
             guard saved.current_screen == "CON-ONB-003" else { throw OnboardingDraftError.unconfirmed }
             onSaved(saved)
         } catch {
-            errorMessage = "Couldn’t save this step. Your selections are still here. Retry before continuing."
+            errorMessage = "Couldn’t save. Try again before continuing."
         }
     }
 
     @MainActor private func goBack() async {
         guard !busy else { return }
+        bioFocused = false
         busy = true
         defer { busy = false }
         do { onBack(try await autosave.flush()) }
-        catch { errorMessage = "Couldn’t save your latest changes. Retry the draft save before leaving this step." }
+        catch { errorMessage = "Couldn’t save your changes. Retry before leaving this step." }
     }
 
     @MainActor private func retryDraftSave() async {
-        do { _ = try await autosave.flush(); errorMessage = nil }
-        catch { errorMessage = "Couldn’t save your latest changes. Your selections are still here." }
+        do {
+            if autosave.status == .conflict { _ = try await autosave.applyChangesToLatestDraft() }
+            else { _ = try await autosave.flush() }
+            errorMessage = nil
+        }
+        catch { errorMessage = "Save failed. Try again." }
     }
 }

@@ -19,13 +19,17 @@ enum CampaignIntakePresentation {
         closesAt: String?,
         now: Date = Date()
     ) -> String {
-        if let deadline = date(closesAt), deadline <= now {
+        switch intake {
+        case .closed:
             return "Applications closed"
-        }
-        return switch intake {
-        case .open: "Accepting applications"
-        case .paused: "Applications paused"
-        case .closed: "Applications closed"
+        case .paused:
+            return "Applications paused"
+        case .open:
+            guard let closesAt else { return "Accepting applications" }
+            guard let deadline = date(closesAt) else {
+                return "Application deadline unavailable"
+            }
+            return deadline <= now ? "Applications closed" : "Accepting applications"
         }
     }
 
@@ -39,5 +43,39 @@ enum CampaignIntakePresentation {
         let fractional = ISO8601DateFormatter()
         fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return fractional.date(from: value) ?? ISO8601DateFormatter().date(from: value)
+    }
+}
+
+enum CampaignDeadlinePresentation {
+    enum Section: Equatable {
+        case pastDue
+        case dueToday
+        case upcoming
+    }
+
+    static func section(
+        for deadline: Date?, now: Date = .now, calendar: Calendar = .current
+    ) -> Section? {
+        guard let deadline else { return nil }
+        if deadline <= now { return .pastDue }
+        return calendar.isDate(deadline, inSameDayAs: now) ? .dueToday : .upcoming
+    }
+
+    static func label(
+        _ value: String?, locale: Locale = .current, timeZone: TimeZone = .current
+    ) -> String? {
+        guard let value else { return nil }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let date = fractional.date(from: value) ?? ISO8601DateFormatter().date(from: value) else {
+            return nil
+        }
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = timeZone
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
     }
 }

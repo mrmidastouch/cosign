@@ -348,7 +348,7 @@ The prototype’s early appearance-choice screen is not part of current iOS onbo
 - Entry: Office
 - Primary action: Review progress
 - Reference: 12-creator-rank-path-top.jpg
-- Preserve: Current ladder/progress and unlocks; final top two invite-only-campaign rank names/thresholds remain open.
+- Preserve: Starter 0 → Rising 250 → Trusted 750 → Proven 1,500 → Standout 2,500 → Featured 3,500 → Icon 5,000 Credits. Featured and Icon unlock private invite-only campaigns through server-derived Credits.
 - Data must come from shared server/service state.
 - Every consequential action must have disabled/loading/success/error/retry behavior.
 - Do not duplicate creator-side and brand-side records for the same campaign/deal/thread/payment.

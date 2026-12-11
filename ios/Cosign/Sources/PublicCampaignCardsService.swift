@@ -32,13 +32,52 @@ struct PublicCampaignPage {
     let nextCursor: PublicCampaignCursor?
 }
 
-struct PublicCampaignCardMedia {
+struct PublicCampaignCardMedia: Sendable {
     let brandAvatarURL: URL?
     let shopImageURL: URL?
 }
 
 enum PublicCampaignCardsError: Error {
     case invalidQuery
+    case mismatchedResult
+}
+
+enum PublicCampaignPageRules {
+    static func isValidPageSize(returnedCount: Int, limit: Int) -> Bool {
+        returnedCount <= limit + 1
+    }
+
+    static func isStrictlyDescending(
+        previousPublishedAt: Date,
+        previousCampaignID: UUID,
+        nextPublishedAt: Date,
+        nextCampaignID: UUID
+    ) -> Bool {
+        if previousPublishedAt != nextPublishedAt {
+            return previousPublishedAt > nextPublishedAt
+        }
+        return previousCampaignID.uuidString.lowercased() >
+            nextCampaignID.uuidString.lowercased()
+    }
+
+    static func precedesCursor(
+        publishedAt: Date,
+        campaignID: UUID,
+        cursorPublishedAt: Date,
+        cursorCampaignID: UUID
+    ) -> Bool {
+        if publishedAt != cursorPublishedAt {
+            return publishedAt < cursorPublishedAt
+        }
+        return campaignID.uuidString.lowercased() <
+            cursorCampaignID.uuidString.lowercased()
+    }
+
+    static func timestamp(_ value: String) -> Date? {
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return fractional.date(from: value) ?? ISO8601DateFormatter().date(from: value)
+    }
 }
 
 struct PublicBrandCampaignPage {
@@ -55,13 +94,7 @@ private struct PublicBrandCampaignCardParameters: Encodable {
 
 enum PublicBrandCampaignCardsAvailability {
     static var previewReady: Bool {
-        enabled("COSIGN_ENABLE_PUBLIC_BRAND_CAMPAIGNS_PREVIEW")
-            && enabled("COSIGN_ENABLE_BOARD_PREVIEW")
-    }
-
-    private static func enabled(_ key: String) -> Bool {
-        let value = Bundle.main.object(forInfoDictionaryKey: key)
-        return value as? String == "YES" || value as? Bool == true
+        CosignBackend.marketplaceEnabled(.publicBrandCampaigns)
     }
 }
 
@@ -77,7 +110,7 @@ enum PublicBrandCampaignCardsService {
               brandHandle.count <= 80,
               brandHandle == brandHandle.trimmingCharacters(in: .whitespacesAndNewlines),
               (1...20).contains(limit),
-              before.map({ validTimestamp($0.publishedAt) }) ?? true else {
+              before.map({ PublicCampaignPageRules.timestamp($0.publishedAt) != nil }) ?? true else {
             throw PublicCampaignCardsError.invalidQuery
         }
 
@@ -90,6 +123,9 @@ enum PublicBrandCampaignCardsService {
             ))
             .execute()
             .value
+        guard isValidPage(rows, limit: limit, before: before) else {
+            throw PublicCampaignCardsError.mismatchedResult
+        }
         let cards = Array(rows.prefix(limit))
         let nextCursor = rows.count > limit ? cards.last.map {
             PublicCampaignCursor(publishedAt: $0.published_at, campaignID: $0.campaign_id)
@@ -97,11 +133,37 @@ enum PublicBrandCampaignCardsService {
         return PublicBrandCampaignPage(cards: cards, nextCursor: nextCursor)
     }
 
-    private static func validTimestamp(_ value: String) -> Bool {
-        let fractional = ISO8601DateFormatter()
-        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return fractional.date(from: value) != nil
-            || ISO8601DateFormatter().date(from: value) != nil
+    private static func isValidPage(
+        _ rows: [PublicCampaignCard], limit: Int, before: PublicCampaignCursor?
+    ) -> Bool {
+        guard PublicCampaignPageRules.isValidPageSize(returnedCount: rows.count, limit: limit),
+              Set(rows.map(\.campaign_id)).count == rows.count else { return false }
+        for (index, row) in rows.enumerated() {
+            guard row.published_version > 0,
+                  let publishedAt = PublicCampaignPageRules.timestamp(row.published_at) else {
+                return false
+            }
+            if let before {
+                guard let cursorDate = PublicCampaignPageRules.timestamp(before.publishedAt),
+                      PublicCampaignPageRules.precedesCursor(
+                        publishedAt: publishedAt,
+                        campaignID: row.campaign_id,
+                        cursorPublishedAt: cursorDate,
+                        cursorCampaignID: before.campaignID
+                      ) else { return false }
+            }
+            if index > 0 {
+                let previous = rows[index - 1]
+                guard let previousDate = PublicCampaignPageRules.timestamp(previous.published_at),
+                      PublicCampaignPageRules.isStrictlyDescending(
+                        previousPublishedAt: previousDate,
+                        previousCampaignID: previous.campaign_id,
+                        nextPublishedAt: publishedAt,
+                        nextCampaignID: row.campaign_id
+                      ) else { return false }
+            }
+        }
+        return true
     }
 }
 
@@ -123,21 +185,28 @@ enum PublicCampaignCardsService {
         limit: Int = 20
     ) async throws -> PublicCampaignPage {
         let trimmedSearch = search?.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard (1...50).contains(limit),
-              (trimmedSearch?.count ?? 0) <= 80 else {
+        // Fetch one extra row so a full final page does not leave a dead
+        // “Load more” action. The RPC accepts at most 50 rows.
+        guard (1...49).contains(limit),
+              (trimmedSearch?.count ?? 0) <= 80,
+              before.map({ PublicCampaignPageRules.timestamp($0.publishedAt) != nil }) ?? true else {
             throw PublicCampaignCardsError.invalidQuery
         }
-        let cards: [PublicCampaignCard] = try await CosignBackend.publicClient
+        let rows: [PublicCampaignCard] = try await CosignBackend.publicClient
             .rpc("list_public_campaign_cards", params: PublicCampaignCardParameters(
                 p_kind: kind,
                 p_search: trimmedSearch?.isEmpty == true ? nil : trimmedSearch,
                 p_before_at: before?.publishedAt,
                 p_before_id: before?.campaignID,
-                p_limit: limit
+                p_limit: limit + 1
             ))
             .execute()
             .value
-        let nextCursor = cards.count == limit ? cards.last.map {
+        guard isValidPage(rows, limit: limit, before: before) else {
+            throw PublicCampaignCardsError.mismatchedResult
+        }
+        let cards = Array(rows.prefix(limit))
+        let nextCursor = rows.count > limit ? cards.last.map {
             PublicCampaignCursor(
                 publishedAt: $0.published_at,
                 campaignID: $0.campaign_id
@@ -190,5 +259,38 @@ enum PublicCampaignCardsService {
             return nil
         }
         return String(parts[1]) + "/" + String(parts[2])
+    }
+
+    private static func isValidPage(
+        _ rows: [PublicCampaignCard], limit: Int, before: PublicCampaignCursor?
+    ) -> Bool {
+        guard PublicCampaignPageRules.isValidPageSize(returnedCount: rows.count, limit: limit),
+              Set(rows.map(\.campaign_id)).count == rows.count else { return false }
+        for (index, row) in rows.enumerated() {
+            guard row.published_version > 0,
+                  let publishedAt = PublicCampaignPageRules.timestamp(row.published_at) else {
+                return false
+            }
+            if let before {
+                guard let cursorDate = PublicCampaignPageRules.timestamp(before.publishedAt),
+                      PublicCampaignPageRules.precedesCursor(
+                        publishedAt: publishedAt,
+                        campaignID: row.campaign_id,
+                        cursorPublishedAt: cursorDate,
+                        cursorCampaignID: before.campaignID
+                      ) else { return false }
+            }
+            if index > 0 {
+                let previous = rows[index - 1]
+                guard let previousDate = PublicCampaignPageRules.timestamp(previous.published_at),
+                      PublicCampaignPageRules.isStrictlyDescending(
+                        previousPublishedAt: previousDate,
+                        previousCampaignID: previous.campaign_id,
+                        nextPublishedAt: publishedAt,
+                        nextCampaignID: row.campaign_id
+                      ) else { return false }
+            }
+        }
+        return true
     }
 }

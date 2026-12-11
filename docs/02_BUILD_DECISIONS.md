@@ -2,7 +2,7 @@
 
 > Canonical founder-decision ledger. These entries override earlier recommendations or prototype behavior when there is a conflict.
 
-**Status vocabulary:** `LOCKED` = founder-approved product behavior. `OPEN` = unresolved. `OPEN-PROCESSOR` = unresolved because processor/provider decision controls implementation. `RECOMMENDED` = engineering/product recommendation, not founder lock.
+**Status vocabulary:** `LOCKED` = founder-approved product behavior. `LOCKED FOR SOURCE/STAGING` = approved for implementation and non-production validation only, without enabling Production. `OPEN` = unresolved. `OPEN-PROCESSOR` = unresolved because processor/provider decision controls implementation. `RECOMMENDED` = engineering/product recommendation, not founder lock.
 
 ## PAY-001 — LOCKED
 
@@ -100,19 +100,19 @@
 
 **Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
 
-## PAY-013 — OPEN-PROCESSOR
+## PAY-013 — LOCKED
 
-**Decision:** Withdrawal fee exists but amount is TBD and processor-driven.
+**Decision:** Creator withdrawal fee is 0.25% of the requested amount plus Stripe's actual transfer cost, shown separately before confirmation.
 
-**Implementation meaning:** Keep the fee configurable and blank/unknown until a processor is selected. First build uses a payment stub, not fake money movement.
+**Implementation meaning:** Keep both fee components server-priced and immutable per request. The $15 minimum is separately locked in PAY-012. Production withdrawals remain gated until provider and route acceptance pass and the Owner gives the release call.
 
 **Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
 
 ## PAY-014 — LOCKED
 
-**Decision:** No creator fee, brand platform fee, deal commission, or subscription at launch.
+**Decision:** The Brand pays the Creator's full signed amount plus a 0.5% Cosign transaction fee and verified Stripe processing on top. Creators pay no transaction fee. Creator withdrawals use the PAY-013 fee. Cosign offers no subscription at launch.
 
-**Implementation meaning:** Fee logic should still be configurable with zero as the launch value so the later free + subscription model does not require a rewrite.
+**Implementation meaning:** Store fee logic centrally and snapshot amounts server-side; never reduce the Creator's signed rate or calculate authoritative amounts in the client. These founder-approved terms do not enable Production collection, transfer, or payout.
 
 **Agent rule:** Do not silently reinterpret this entry. If implementation constraints conflict with it, stop and ask for a decision rather than changing behavior.
 
@@ -531,3 +531,35 @@
 **Implementation meaning:** Keep the auth column centered and preserve the full-width authentication buttons. This is a later founder-approved adjustment to the original prototype's left-aligned welcome heading.
 
 **Agent rule:** Do not restore left alignment for either auth heading to match the older reference screenshot. Keep form labels and entered content left aligned for readability.
+
+## REF-001 — PENDING OWNER DECISION
+
+**Decision:** The referral release period has not been selected. Rewards must remain pending and unclaimable until the deal is complete, the Brand approves the work, and the associated final payment cycle is processor-confirmed; for installment deals, the final approved and cleared cycle is the reference point. Later refunds or chargebacks must reconcile against pending or available rewards. The previously recorded 30-calendar-day value was not approved by the Owner.
+
+**Implementation meaning:** General approval for safe source/Staging work does not choose the release period. Keep referral sharing, accrual, and claims disabled until the Owner selects a duration, controlled acceptance is complete, and the Owner gives a separate release call. This is not legal approval or a Production release.
+
+## INST-001 — LOCKED FOR SOURCE/STAGING
+
+**Decision:** A signed campaign may split its fixed total into installment cycles assigned to deliverables and approval conditions. This is a payment schedule, not a loan or recurring subscription. All cycle amounts must sum exactly to the signed total; cycle obligations and settlement remain tied to their signed deliverables and verified payment events.
+
+**Implementation meaning:** The Owner approved the model for source and safe Staging. This does not authorize checkout, live money movement, wallet release, or Production. Complete Staging migrations and controlled acceptance before any separately approved release.
+
+## DEL-001 — CANCELLATION DURATION UNRESOLVED
+
+**Decision:** The Owner has not selected an account-deletion cancellation duration. Requests remain reversible and unscheduled with no deadline until that decision is recorded.
+
+**Implementation meaning:** The Owner has not approved an account-deletion cancellation duration. The 30-day Staging setting came from an incorrect interpretation and is superseded by correction migration `20261109000100_account_deletion_duration_pending_owner_correction.sql`. Requests must remain reversible and unscheduled until the Owner selects a period. The other privacy/legal/operations gates, Staging deployment/readback, and controlled acceptance remain open. Keep scheduling and destructive execution off until those gates pass and the Owner gives a separate Production release call.
+
+## OPS-001 — LOCKED
+
+**Decision:** At launch, the Founder/Owner is accountable for deletion/export requests and the restricted staff queue; Codex may assist during an active owner-directed session but is not a continuously staffed/on-call operator.
+
+**Implementation meaning:** Keep automated erasure off. The human Owner remains accountable for decisions, monitoring, and escalation.
+
+## OPS-002 — LOCKED
+
+**Decision:** In-app is the first support and notification channel. The Owner monitors support; Codex may assist during active sessions. Outbound email and push remain off until channel consent, provider configuration, and controlled acceptance are complete.
+
+## REL-055 — LOCKED
+
+**Decision:** Keep all Production gates off until acceptance is finished and the Owner gives a separate release call. No live payments, referral rewards, push/email delivery, or destructive deletion before that call.

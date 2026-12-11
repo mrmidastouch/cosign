@@ -64,8 +64,12 @@ enum CreatorFriendMessageAttemptStore {
         }
     }
 
-    static func clear(userID: UUID, threadID: UUID) throws {
-        let status = SecItemDelete(query(userID: userID, threadID: threadID) as CFDictionary)
+    static func clear(_ attempt: CreatorFriendMessageAttempt, userID: UUID) throws {
+        guard let saved = try load(userID: userID, threadID: attempt.threadID) else { return }
+        guard saved == attempt else {
+            throw CreatorFriendMessageAttemptStoreError.invalidSavedAttempt
+        }
+        let status = SecItemDelete(query(userID: userID, threadID: attempt.threadID) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw CreatorFriendMessageAttemptStoreError.unavailable(status)
         }

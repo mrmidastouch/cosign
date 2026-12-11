@@ -54,8 +54,9 @@ enum CreatorRankPathServiceError: LocalizedError {
 }
 
 enum CreatorRankPathService {
-    static func load() async throws -> CreatorRankPathSnapshot {
-        let rows: [CreatorRankPathSnapshot] = try await CosignBackend.client
+    static func load(accessToken: String) async throws -> CreatorRankPathSnapshot {
+        let client = try CosignBackend.client(accessToken: accessToken)
+        let rows: [CreatorRankPathSnapshot] = try await client
             .rpc("get_my_creator_rank_path", params: EmptyCreatorRankPathParameters())
             .execute()
             .value

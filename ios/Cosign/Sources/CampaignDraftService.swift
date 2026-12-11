@@ -97,13 +97,19 @@ struct UGCCampaignDraftFields {
     var requiredPlatform: String? = nil
     var usageTerms: String? = nil
     var revisionRounds: Int? = nil
+    var creatorAccountSetup: String? = nil
+    var followerMinimum: Int? = nil
+    var accountAgeMinimum: String? = nil
 
     fileprivate var payload: JSONObject {
         [
             "p_posting_model": campaignValue(postingModel),
             "p_required_platform": campaignValue(requiredPlatform),
             "p_usage_terms": campaignValue(usageTerms),
-            "p_revision_rounds": revisionRounds.map(AnyJSON.integer) ?? .null
+            "p_revision_rounds": revisionRounds.map(AnyJSON.integer) ?? .null,
+            "p_creator_account_setup": campaignValue(creatorAccountSetup),
+            "p_follower_minimum": followerMinimum.map(AnyJSON.integer) ?? .null,
+            "p_account_age_minimum": campaignValue(accountAgeMinimum)
         ]
     }
 }
@@ -142,9 +148,13 @@ enum CampaignDraftService {
         workspaceID: UUID,
         kind: CosignCampaignType,
         visibility: CosignCampaignVisibility,
-        requestID: UUID
+        requestID: UUID,
+        expectedActorID: UUID
     ) async throws -> UUID {
-        try await CosignBackend.client
+        let (authClient, requestClient, sessionOwnerID) = try await ownerPinnedClients(
+            expectedActorID: expectedActorID
+        )
+        let campaignID: UUID = try await requestClient
             .rpc("create_campaign_draft", params: CreateCampaignDraftParameters(
                 p_workspace_id: workspaceID,
                 p_kind: kind,
@@ -153,6 +163,12 @@ enum CampaignDraftService {
             ))
             .execute()
             .value
+        try await verifyOwner(
+            expectedActorID: expectedActorID,
+            sessionOwnerID: sessionOwnerID,
+            authClient: authClient
+        )
+        return campaignID
     }
 
     // Each save is a complete snapshot. Reuse requestID and the same fields
@@ -161,6 +177,7 @@ enum CampaignDraftService {
         campaignID: UUID,
         expectedVersion: Int,
         requestID: UUID,
+        expectedActorID: UUID,
         content: CampaignDraftContent,
         fields: ShopCampaignDraftFields
     ) async throws -> Int {
@@ -169,6 +186,7 @@ enum CampaignDraftService {
             campaignID: campaignID,
             expectedVersion: expectedVersion,
             requestID: requestID,
+            expectedActorID: expectedActorID,
             content: content,
             details: fields.payload
         )
@@ -178,14 +196,16 @@ enum CampaignDraftService {
         campaignID: UUID,
         expectedVersion: Int,
         requestID: UUID,
+        expectedActorID: UUID,
         content: CampaignDraftContent,
         fields: UGCCampaignDraftFields
     ) async throws -> Int {
         try await save(
-            operation: "save_ugc_campaign_draft_with_account_requirements",
+            operation: "save_ugc_campaign_draft_with_creator_requirements",
             campaignID: campaignID,
             expectedVersion: expectedVersion,
             requestID: requestID,
+            expectedActorID: expectedActorID,
             content: content,
             details: fields.payload
         )
@@ -195,6 +215,7 @@ enum CampaignDraftService {
         campaignID: UUID,
         expectedVersion: Int,
         requestID: UUID,
+        expectedActorID: UUID,
         content: CampaignDraftContent,
         fields: MetaAdsCampaignDraftFields
     ) async throws -> Int {
@@ -203,6 +224,7 @@ enum CampaignDraftService {
             campaignID: campaignID,
             expectedVersion: expectedVersion,
             requestID: requestID,
+            expectedActorID: expectedActorID,
             content: content,
             details: fields.payload
         )
@@ -213,6 +235,7 @@ enum CampaignDraftService {
         campaignID: UUID,
         expectedVersion: Int,
         requestID: UUID,
+        expectedActorID: UUID,
         content: CampaignDraftContent,
         details: JSONObject
     ) async throws -> Int {
@@ -221,9 +244,65 @@ enum CampaignDraftService {
         parameters["p_expected_version"] = .integer(expectedVersion)
         parameters["p_request_id"] = .string(requestID.uuidString)
         parameters.merge(details) { _, newValue in newValue }
-        return try await CosignBackend.client
+        let (authClient, requestClient, sessionOwnerID) = try await ownerPinnedClients(
+            expectedActorID: expectedActorID
+        )
+        let version: Int = try await requestClient
             .rpc(operation, params: parameters)
             .execute()
             .value
+        try await verifyOwner(
+            expectedActorID: expectedActorID,
+            sessionOwnerID: sessionOwnerID,
+            authClient: authClient
+        )
+        return version
+    }
+
+    private static func ownerPinnedClients(
+        expectedActorID: UUID
+    ) async throws -> (auth: SupabaseClient, request: SupabaseClient, ownerID: UUID) {
+        let authClient = try CosignBackend.client
+        let session = try await authClient.auth.session
+        guard CampaignDraftOwnerPolicy.mayDispatch(
+            expectedActorID: expectedActorID, activeActorID: session.user.id
+        ) else {
+            throw CampaignDraftServiceError.ownerChanged
+        }
+        let requestClient = try CosignBackend.client(accessToken: session.accessToken)
+        guard CampaignDraftOwnerPolicy.mayDispatch(
+            expectedActorID: expectedActorID,
+            activeActorID: authClient.auth.currentSession?.user.id
+        ), authClient.auth.currentSession?.user.id == session.user.id else {
+            throw CampaignDraftServiceError.ownerChanged
+        }
+        return (authClient, requestClient, session.user.id)
+    }
+
+    private static func verifyOwner(
+        expectedActorID: UUID,
+        sessionOwnerID: UUID,
+        authClient: SupabaseClient
+    ) async throws {
+        guard CampaignDraftOwnerPolicy.mayDispatch(
+            expectedActorID: expectedActorID,
+            activeActorID: authClient.auth.currentSession?.user.id
+        ), authClient.auth.currentSession?.user.id == sessionOwnerID else {
+            throw CampaignDraftServiceError.ownerChanged
+        }
+    }
+}
+
+enum CampaignDraftOwnerPolicy {
+    static func mayDispatch(expectedActorID: UUID, activeActorID: UUID?) -> Bool {
+        expectedActorID == activeActorID
+    }
+}
+
+enum CampaignDraftServiceError: LocalizedError {
+    case ownerChanged
+
+    var errorDescription: String? {
+        "Sign in with the Brand account that started this draft to retry it."
     }
 }
