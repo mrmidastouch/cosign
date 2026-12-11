@@ -642,6 +642,46 @@ test("a pending subscriber survives a rejected channel removal", async () => {
   stopSecond();
 });
 
+test("a timed-out leave that already removed the topic does not block a new listener", async () => {
+  const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  let registered;
+  let finishRemoval;
+  let removals = 0;
+  let creations = 0;
+  const client = {
+    channel() {
+      if (registered) return registered;
+      creations++;
+      return registered = {
+        on() { return this; },
+        subscribe(callback) { this.status = callback; return this; },
+      };
+    },
+    getChannels() { return registered ? [registered] : []; },
+    removeChannel() {
+      removals++;
+      if (removals === 1) return new Promise((resolve) => { finishRemoval = resolve; });
+      registered = null;
+      return Promise.resolve("ok");
+    },
+  };
+  const stopFirst = subscribeToMyNotificationChanges(client, userId, () => {});
+  stopFirst();
+  await Promise.resolve();
+  await Promise.resolve();
+  let subscribed = 0;
+  const stopSecond = subscribeToMyNotificationChanges(client, userId, () => {},
+    undefined, () => { subscribed++; });
+  registered = null; // The SDK's close handler removed the topic before timeout resolved.
+  finishRemoval("timed out");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(removals, 1);
+  assert.equal(creations, 2);
+  registered.status("SUBSCRIBED");
+  assert.equal(subscribed, 1);
+  stopSecond();
+});
+
 test("late notification subscribers refresh once and a cancelled subscriber stays quiet", async () => {
   const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   let status;
