@@ -566,6 +566,34 @@ test("notification subscribers share a channel and an in-flight removal cannot d
   stopThird();
 });
 
+test("late notification subscribers refresh once and a cancelled subscriber stays quiet", async () => {
+  const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  let status;
+  const channel = {
+    on() { return this; },
+    subscribe(callback) { status = callback; return this; },
+  };
+  const client = { channel: () => channel, removeChannel: () => Promise.resolve("ok") };
+  let lateInitial = 0;
+  let lateReconnect = 0;
+  let cancelledInitial = 0;
+  const stopFirst = subscribeToMyNotificationChanges(client, userId, () => {});
+  status("SUBSCRIBED");
+  const stopLate = subscribeToMyNotificationChanges(client, userId, () => {},
+    () => { lateReconnect++; }, () => { lateInitial++; });
+  const stopCancelled = subscribeToMyNotificationChanges(client, userId, () => {},
+    undefined, () => { cancelledInitial++; });
+  stopCancelled();
+  await Promise.resolve();
+  assert.equal(lateInitial, 1);
+  assert.equal(cancelledInitial, 0);
+  status("CHANNEL_ERROR");
+  status("SUBSCRIBED");
+  assert.equal(lateReconnect, 1);
+  stopFirst();
+  stopLate();
+});
+
 test("Creator and Brand notification routes pass only the authenticated owner to the live feed", () => {
   const creatorRoute = readFileSync(new URL("../src/app/notifications/page.tsx", import.meta.url), "utf8");
   const brandRoute = readFileSync(new URL("../src/app/brand/notifications/page.tsx", import.meta.url), "utf8");
