@@ -135,6 +135,7 @@ select set_config('request.jwt.claim.sub',
 set role authenticated;
 select set_config('cosign.test.deliverable_deal',
   public.send_campaign_outreach_offer(
+    '00000000-0000-0000-0000-000000000006',
     current_setting('cosign.test.deliverable_workspace')::uuid,
     current_setting('cosign.test.deliverable_campaign')::uuid,
     (select published_version from public.campaigns

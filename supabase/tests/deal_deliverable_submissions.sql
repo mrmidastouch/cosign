@@ -118,6 +118,16 @@ begin
       or v_read.current_url <> 'https://creator.example/video/two' then
     raise exception 'pre-review read exposed stale link history';
   end if;
+  if not exists (
+    select 1 from jsonb_array_elements(v_read.submission_history) submission
+    where (submission->>'version')::integer = v_read.current_version
+      and submission->>'url' = v_read.current_url
+      and (submission->>'request_id')::uuid = v_read.current_request_id
+      and (submission->>'submitted_at')::timestamptz = v_read.current_submitted_at
+      and (submission->>'submitted_by_me')::boolean = v_read.current_submitted_by_me
+  ) then
+    raise exception 'current submission projection differs from same-version history';
+  end if;
 end;
 $$;
 reset role;
@@ -231,6 +241,16 @@ begin
         where event->>'feedback' = 'Please show the product label clearly.'
       ) then
     raise exception 'revision history is incomplete or feedback is missing';
+  end if;
+  if not exists (
+    select 1 from jsonb_array_elements(v_read.submission_history) submission
+    where (submission->>'version')::integer = v_read.current_version
+      and submission->>'url' = v_read.current_url
+      and (submission->>'request_id')::uuid = v_read.current_request_id
+      and (submission->>'submitted_at')::timestamptz = v_read.current_submitted_at
+      and (submission->>'submitted_by_me')::boolean = v_read.current_submitted_by_me
+  ) then
+    raise exception 'resubmitted projection differs from same-version history';
   end if;
 end;
 $$;

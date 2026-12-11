@@ -260,6 +260,34 @@ declare
 begin
   begin
     perform public.submit_campaign_application(
+      v_campaign, v_version + 1,
+      array['30000000-0000-0000-0000-000000000005'::uuid,
+        '30000000-0000-0000-0000-000000000051'::uuid],
+      'Stale brief', 'd2000000-0000-0000-0000-000000000005'
+    );
+    raise exception 'application accepted a different published version' using errcode = 'PT000';
+  exception when raise_exception then
+    if sqlerrm <> 'campaign_version_conflict' then raise; end if;
+  end;
+  begin
+    perform public.submit_campaign_application(
+      v_campaign, v_version,
+      array['30000000-0000-0000-0000-000000000005'::uuid,
+        '30000000-0000-0000-0000-000000000001'::uuid],
+      'Another Creator account', 'd2000000-0000-0000-0000-000000000006'
+    );
+    raise exception 'application accepted another Creator account' using errcode = 'PT000';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'application_account_unavailable' then raise; end if;
+  end;
+  if exists (
+    select 1 from public.campaign_applications application
+    where application.campaign_id = v_campaign
+      and application.creator_user_id = '00000000-0000-0000-0000-000000000005'
+  ) then raise exception 'rejected account pair persisted an application'; end if;
+
+  begin
+    perform public.submit_campaign_application(
       v_campaign, v_version,
       array['30000000-0000-0000-0000-000000000005'::uuid,
         '30000000-0000-0000-0000-000000000051'::uuid,
@@ -285,6 +313,11 @@ begin
     v_application::text, false);
 end;
 $$;
+\if :{?check_pairs_as_creator}
+-- Flush the deferred insert constraint after the submission RPC has returned,
+-- with the caller still under Creator RLS just as at a real HTTP commit.
+set constraints campaign_application_account_requirements_check immediate;
+\endif
 reset role;
 
 do $$

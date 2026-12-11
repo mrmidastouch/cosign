@@ -163,9 +163,11 @@ site_url = "http://localhost:3000"
 additional_redirect_urls = [
   "http://localhost:3000/**",
   "http://localhost:3001/**",
+  "http://localhost:3100/**",
   "http://127.0.0.1:3000/**",
   "http://127.0.0.1:3001/**",
-  "com.example.cosign://auth/**",
+  "http://127.0.0.1:3100/**",
+  "com.join-cosign.ios://auth/**",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
@@ -240,7 +242,9 @@ otp_length = 6
 otp_expiry = 3600
 
 # These branded templates are local configuration only. Hosted Auth templates and SMTP are
-# configured separately after the production domain, sender, and delivery provider are chosen.
+# configured in each Supabase project's Auth dashboard. For Brevo, use smtp-relay.brevo.com
+# on port 587, the SMTP login and SMTP key (not the API key), and the verified
+# notifications@mail.join-cosign.com sender. Keep credentials out of this file.
 [auth.email.template.confirmation]
 subject = "Confirm your Cosign email"
 content_path = "./supabase/templates/confirmation.html"
@@ -248,6 +252,155 @@ content_path = "./supabase/templates/confirmation.html"
 [auth.email.template.recovery]
 subject = "Reset your Cosign password"
 content_path = "./supabase/templates/recovery.html"
+
+# Sending requires an authenticated Brand owner; one-time email-link consumption
+# is token-authorized and never exchanges or mutates the user's Auth session.
+[functions.brand-work-email-verification]
+verify_jwt = false
+
+# Authenticates owners and invitees inside the handler before using the
+# service-only invitation RPCs. Invitation links contain tokens only in URL fragments.
+[functions.brand-team-invitations]
+verify_jwt = false
+
+# Native completions authenticate inside the handler; the same public URL also
+# receives TikTok's unauthenticated, one-time web OAuth callback.
+[functions.tiktok-connection]
+verify_jwt = false
+
+# Authenticates each Creator or a separately gated Staging scheduler inside
+# the handler before reading encrypted TikTok credentials or refreshing
+# provider-backed performance snapshots.
+[functions.creator-performance]
+verify_jwt = false
+
+# Instagram OAuth and Meta callbacks authenticate separately: OAuth state is
+# one-use and owner-bound; deauthorization and data-deletion callbacks verify
+# Meta's signed request with the app secret.
+[functions.instagram-connection]
+verify_jwt = false
+
+# Authenticates the Creator, reads encrypted Instagram credentials server-side,
+# and persists only owner-private, provider-verified profile counters.
+[functions.instagram-performance]
+verify_jwt = false
+
+# Instagram campaign-post sync authenticates the Creator in the handler,
+# stores only verified post references, and remains separately disabled until
+# Meta app review and the Staging route are accepted.
+[functions.instagram-post-sync]
+verify_jwt = false
+
+# Google OAuth returns through a one-time state-bound callback. Every native
+# action authenticates the signed-in Creator inside the handler.
+[functions.youtube-connection]
+verify_jwt = false
+
+# The handler authenticates the Creator and keeps OAuth tokens server-side.
+[functions.youtube-performance]
+verify_jwt = false
+
+# Refreshes only public uploads from the exact YouTube channel selected for an
+# eligible deal. This route has its own off-by-default release gate.
+[functions.youtube-campaign-post-sync]
+verify_jwt = false
+
+# The scheduled worker authenticates with its own high-entropy secret and
+# verifies staging/provider configuration before it can claim or send jobs.
+[functions.notification-delivery]
+verify_jwt = false
+
+# APNs delivery authenticates scheduled server calls with the worker secret;
+# provider keys and environment-pinning checks fail closed before claiming jobs.
+[functions.push-delivery]
+verify_jwt = false
+
+# The scheduled retention worker authenticates with a dedicated high-entropy
+# secret and is hard-pinned to Staging before it can call the pruning RPC.
+[functions.product-analytics-retention]
+verify_jwt = false
+
+# Storage cleanup has no public caller. The handler requires its own dedicated
+# high-entropy bearer secret and pins every backend request to Staging/local.
+[functions.storage-orphan-cleanup]
+verify_jwt = false
+
+[functions.support-attachment-retention-cleanup]
+verify_jwt = false
+
+[functions.account-deletion-scheduler]
+verify_jwt = false
+
+[functions.account-deletion-erasure-worker]
+verify_jwt = false
+
+# This handler validates the bearer against Staging Auth before exchanging a code.
+[functions.apple-sign-in-revocation]
+verify_jwt = false
+
+# Stripe authenticates with its webhook signature. The handler separately
+# pins requests to explicitly enabled Staging Test mode before using service role.
+[functions.stripe-test-webhook]
+verify_jwt = false
+
+# Stripe authenticates this default-off platform capture route by signature.
+[functions.stripe-live-webhook]
+verify_jwt = false
+
+# The default-off clearance worker checks a separate internal bearer secret.
+[functions.stripe-live-payment-clearance]
+verify_jwt = false
+
+# PaymentIntent creation additionally verifies the caller's user token and
+# active Brand membership in its reservation RPC. The handler is still pinned
+# to Staging, Test mode, and an explicit disabled-by-default environment flag.
+[functions.stripe-test-payment-intent]
+verify_jwt = true
+
+# The handler verifies the caller with the exact Production Auth project.
+# Live preparation and collection each require a separate environment flag.
+[functions.stripe-live-payment-intent]
+verify_jwt = false
+
+# The hosted Stripe return/refresh URLs use short-lived signed state tokens;
+# the function itself authenticates every POST and validates each browser token.
+[functions.stripe-test-connect-onboarding]
+verify_jwt = false
+
+# Live Express status/start verify Auth, and browser callbacks use one-use states.
+[functions.stripe-live-connect-onboarding]
+verify_jwt = false
+
+# The Live payout worker uses a dedicated internal bearer, and the connected
+# account settlement route verifies the original Stripe signature.
+[functions.stripe-live-creator-payout-worker]
+verify_jwt = false
+
+[functions.stripe-live-creator-payout-webhook]
+verify_jwt = false
+
+# The withdrawal worker verifies the caller's Supabase token itself, pins the
+# request to the exact Staging project, and fails closed unless Test mode and
+# its dedicated payout flag are explicitly enabled.
+[functions.stripe-test-creator-withdrawal]
+verify_jwt = false
+
+# The start handler validates the active workspace owner and pins the Persona
+# API key to Staging Sandbox. The public webhook endpoint accepts only signed,
+# replay-window-checked Persona requests and stores provider references/status.
+[functions.brand-business-verification]
+verify_jwt = false
+
+[functions.persona-business-verification-webhook]
+verify_jwt = false
+
+# Live intake verifies the exact Production Auth project; the signed provider
+# webhook has separate Production credentials and an independent rollout gate.
+[functions.brand-business-verification-live]
+verify_jwt = false
+
+[functions.persona-business-verification-live-webhook]
+verify_jwt = false
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -430,3 +583,7 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# Staging-only daily quest worker uses its own secret and defaults to disabled.
+[functions.daily-quest-reconciliation]
+verify_jwt = false

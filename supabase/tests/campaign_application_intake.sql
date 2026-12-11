@@ -182,4 +182,85 @@ begin
   end if;
 end;
 $$;
+
+-- This fixture runs before the later publication and closure RPCs. Advance
+-- the synthetic listing through those row states in a rollback-only block.
+begin;
+select set_config('cosign.test.intake_before_replays',jsonb_build_array(
+  (select jsonb_agg(to_jsonb(event) order by event.id) from public.audit_events event
+    where event.subject_id = current_setting('cosign.test.shop_id')::uuid),
+  (select jsonb_agg(to_jsonb(request) order by request.request_id) from cosign_private.campaign_intake_requests request
+    where request.campaign_id = current_setting('cosign.test.shop_id')::uuid)
+)::text,true);
+
+create function pg_temp.assert_original_pause_receipt(
+  p_campaign_id uuid, p_published_version integer,
+  p_state public.cosign_campaign_state, p_intake public.cosign_application_intake
+)
+returns void language plpgsql as $$
+declare
+  v_before record;
+  v_after record;
+begin
+  select state, application_intake, published_version, latest_version, published_at, updated_at
+    into strict v_before from public.campaigns where id = p_campaign_id;
+  if v_before.state is distinct from p_state or v_before.application_intake is distinct from p_intake
+    or v_before.published_version is distinct from p_published_version or v_before.latest_version is distinct from 3 then
+    raise exception 'the listing was not in the expected lifecycle state before the intake replay';
+  end if;
+  if public.set_campaign_application_intake(p_campaign_id,1,'open','paused','c0000000-0000-0000-0000-000000000001')
+    is distinct from 'paused' then
+    raise exception 'the original pause request did not return its saved receipt';
+  end if;
+  select state, application_intake, published_version, latest_version, published_at, updated_at
+    into strict v_after from public.campaigns where id = p_campaign_id;
+  if v_after is distinct from v_before then
+    raise exception 'the original pause replay changed the later listing or intake';
+  end if;
+end;
+$$;
+
+set local role authenticated;
+select pg_temp.assert_original_pause_receipt(current_setting('cosign.test.shop_id')::uuid,1,'published','open');
+reset role;
+
+update public.campaigns set published_version = 3, published_at = clock_timestamp()
+where id = current_setting('cosign.test.shop_id')::uuid;
+set local role authenticated;
+select pg_temp.assert_original_pause_receipt(current_setting('cosign.test.shop_id')::uuid,3,'published','open');
+reset role;
+
+update public.campaigns set state = 'filled_or_closed', application_intake = 'closed'
+where id = current_setting('cosign.test.shop_id')::uuid;
+set local role authenticated;
+select pg_temp.assert_original_pause_receipt(current_setting('cosign.test.shop_id')::uuid,3,'filled_or_closed','closed');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',true);
+do $$
+begin
+  begin
+    perform public.set_campaign_application_intake(current_setting('cosign.test.shop_id')::uuid,1,'open','paused',
+      'c0000000-0000-0000-0000-000000000001');
+    raise exception 'editor recovered the owner''s original intake receipt';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'campaign_workspace_forbidden' then raise; end if;
+  end;
+end;
+$$;
+reset role;
+
+do $$
+declare v_campaign uuid := current_setting('cosign.test.shop_id')::uuid;
+begin
+  if jsonb_build_array(
+    (select jsonb_agg(to_jsonb(event) order by event.id) from public.audit_events event where event.subject_id = v_campaign),
+    (select jsonb_agg(to_jsonb(request) order by request.request_id) from cosign_private.campaign_intake_requests request
+      where request.campaign_id = v_campaign)
+  ) is distinct from current_setting('cosign.test.intake_before_replays')::jsonb then
+    raise exception 'replaying the earlier pause changed the campaign audit or intake receipts';
+  end if;
+end;
+$$;
+rollback;
+select 'campaign_intake_receipt_after_lifecycle_changes PASS' as result;
+
 select 'campaign_application_intake PASS' as result;

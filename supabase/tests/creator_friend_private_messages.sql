@@ -1,4 +1,6 @@
 -- Run after migrations through 20260929061535 in an empty local database.
+begin;
+
 insert into auth.users (id) values
   ('c0000000-0000-0000-0000-000000000051'),
   ('c0000000-0000-0000-0000-000000000052'),
@@ -166,6 +168,16 @@ begin
   exception when insufficient_privilege then
     if sqlerrm <> 'creator_friend_thread_unavailable' then raise; end if;
   end;
+  begin
+    perform public.send_creator_friend_message(
+      current_setting('cosign.test.friend_chat_thread')::uuid,
+      'd0000000-0000-0000-0000-000000000053',
+      'An unrelated Creator must not send into this thread'
+    );
+    raise exception 'unrelated Creator sent friend messages';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'creator_friend_thread_unavailable' then raise; end if;
+  end;
 end;
 $$;
 reset role;
@@ -185,6 +197,23 @@ begin
       'c1000000-0000-0000-0000-000000000052')) <> 0 then
     raise exception 'removed friend still opened a conversation';
   end if;
+  begin
+    perform * from public.list_creator_friend_messages(
+      current_setting('cosign.test.friend_chat_thread')::uuid);
+    raise exception 'removed friend read retained message history';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'creator_friend_thread_unavailable' then raise; end if;
+  end;
+  begin
+    perform public.send_creator_friend_message(
+      current_setting('cosign.test.friend_chat_thread')::uuid,
+      'd0000000-0000-0000-0000-000000000054',
+      'A removed friend must not send a new message'
+    );
+    raise exception 'removed friend sent a new message';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'creator_friend_thread_unavailable' then raise; end if;
+  end;
   select * into removed from public.send_creator_friend_request(
     'c1000000-0000-0000-0000-000000000052',
     'a0000000-0000-0000-0000-000000000053');
@@ -256,6 +285,48 @@ begin
   exception when insufficient_privilege then
     if sqlerrm <> 'creator_friend_thread_unavailable' then raise; end if;
   end;
+  begin
+    perform public.send_creator_friend_message(
+      current_setting('cosign.test.friend_chat_thread')::uuid,
+      'd0000000-0000-0000-0000-000000000056',
+      'The blocking Creator must not send a new message'
+    );
+    raise exception 'blocking Creator sent a new message';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'creator_friend_thread_unavailable' then raise; end if;
+  end;
 end;
 $$;
 reset role;
+
+select set_config('request.jwt.claim.sub','c0000000-0000-0000-0000-000000000051',false);
+set role authenticated;
+do $$
+begin
+  if (select count(*) from public.get_creator_friend_thread(
+      'c1000000-0000-0000-0000-000000000052')) <> 0 then
+    raise exception 'blocked Creator retained friend thread access';
+  end if;
+  begin
+    perform * from public.list_creator_friend_messages(
+      current_setting('cosign.test.friend_chat_thread')::uuid);
+    raise exception 'blocked Creator read friend history';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'creator_friend_thread_unavailable' then raise; end if;
+  end;
+  begin
+    perform public.send_creator_friend_message(
+      current_setting('cosign.test.friend_chat_thread')::uuid,
+      'd0000000-0000-0000-0000-000000000055',
+      'The blocked side must not send a new message'
+    );
+    raise exception 'blocked Creator sent a new message';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'creator_friend_thread_unavailable' then raise; end if;
+  end;
+end;
+$$;
+reset role;
+
+rollback;
+select 'creator_friend_private_messages PASS' as result;

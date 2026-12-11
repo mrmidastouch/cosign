@@ -2,11 +2,14 @@
 do $$
 begin
   if has_function_privilege('anon',
-      'public.send_campaign_outreach_offer(uuid,uuid,integer,uuid,uuid,uuid,text)',
+      'public.send_campaign_outreach_offer(uuid,uuid,uuid,integer,uuid,uuid,uuid,text)',
       'execute')
       or not has_function_privilege('authenticated',
-        'public.send_campaign_outreach_offer(uuid,uuid,integer,uuid,uuid,uuid,text)',
+        'public.send_campaign_outreach_offer(uuid,uuid,uuid,integer,uuid,uuid,uuid,text)',
         'execute')
+      or to_regprocedure(
+        'public.send_campaign_outreach_offer(uuid,uuid,integer,uuid,uuid,uuid,text)'
+      ) is not null
       or has_table_privilege('authenticated',
         'public.campaign_outreach_offers', 'select,insert,update,delete')
       or has_table_privilege('authenticated',
@@ -23,7 +26,10 @@ insert into auth.users (id) values
   ('00000000-0000-0000-0000-000000000090'),
   ('00000000-0000-0000-0000-000000000091'),
   ('00000000-0000-0000-0000-000000000092'),
-  ('00000000-0000-0000-0000-000000000093');
+  ('00000000-0000-0000-0000-000000000093'),
+  ('00000000-0000-0000-0000-000000000094'),
+  ('00000000-0000-0000-0000-000000000095'),
+  ('00000000-0000-0000-0000-000000000096');
 insert into public.profiles (
   id, kind, handle, display_name, owner_user_id, published_at
 ) values
@@ -34,7 +40,13 @@ insert into public.profiles (
   ('10000000-0000-0000-0000-000000000092', 'creator', 'outreach_ninetytwo',
     'Capacity Creator', '00000000-0000-0000-0000-000000000092', now()),
   ('10000000-0000-0000-0000-000000000093', 'creator', 'outreach_ninetythree',
-    'Incomplete Creator', '00000000-0000-0000-0000-000000000093', now());
+    'Incomplete Creator', '00000000-0000-0000-0000-000000000093', now()),
+  ('10000000-0000-0000-0000-000000000094', 'creator', 'outreach_ninetyfour',
+    'Capacity Offer Creator', '00000000-0000-0000-0000-000000000094', now()),
+  ('10000000-0000-0000-0000-000000000095', 'creator', 'outreach_ninetyfive',
+    'Decline Offer Creator', '00000000-0000-0000-0000-000000000095', now()),
+  ('10000000-0000-0000-0000-000000000096', 'creator', 'outreach_ninetysix',
+    'Expiry Offer Creator', '00000000-0000-0000-0000-000000000096', now());
 insert into public.creator_accounts (user_id, profile_id, onboarding_state) values
   ('00000000-0000-0000-0000-000000000090',
    '10000000-0000-0000-0000-000000000090', 'complete'),
@@ -43,7 +55,13 @@ insert into public.creator_accounts (user_id, profile_id, onboarding_state) valu
   ('00000000-0000-0000-0000-000000000092',
    '10000000-0000-0000-0000-000000000092', 'complete'),
   ('00000000-0000-0000-0000-000000000093',
-   '10000000-0000-0000-0000-000000000093', 'in_progress');
+   '10000000-0000-0000-0000-000000000093', 'in_progress'),
+  ('00000000-0000-0000-0000-000000000094',
+   '10000000-0000-0000-0000-000000000094', 'complete'),
+  ('00000000-0000-0000-0000-000000000095',
+   '10000000-0000-0000-0000-000000000095', 'complete'),
+  ('00000000-0000-0000-0000-000000000096',
+   '10000000-0000-0000-0000-000000000096', 'complete');
 insert into public.creator_profile_details (
   profile_id, experience, campaign_types, niches,
   creative_signature, work_example_urls
@@ -55,7 +73,13 @@ insert into public.creator_profile_details (
   ('10000000-0000-0000-0000-000000000092', 'Experienced', '{ugc}',
     '{beauty}', '{storytelling,editing,product}', '{https://example.test/92}'),
   ('10000000-0000-0000-0000-000000000093', 'Experienced', '{ugc}',
-    '{beauty}', '{storytelling,editing,product}', '{https://example.test/93}');
+    '{beauty}', '{storytelling,editing,product}', '{https://example.test/93}'),
+  ('10000000-0000-0000-0000-000000000094', 'Experienced', '{ugc}',
+    '{beauty}', '{storytelling,editing,product}', '{https://example.test/94}'),
+  ('10000000-0000-0000-0000-000000000095', 'Experienced', '{ugc}',
+    '{beauty}', '{storytelling,editing,product}', '{https://example.test/95}'),
+  ('10000000-0000-0000-0000-000000000096', 'Experienced', '{ugc}',
+    '{beauty}', '{storytelling,editing,product}', '{https://example.test/96}');
 
 select set_config('cosign.test.outreach_ugc',
   current_setting('cosign.test.publish_ugc'), false);
@@ -75,10 +99,25 @@ declare
   v_campaign uuid := current_setting('cosign.test.outreach_ugc')::uuid;
   v_version integer;
   v_deal uuid;
+  v_capacity_deal uuid;
 begin
   select published_version into v_version from public.campaigns
     where id = v_campaign;
+  begin
+    perform public.send_campaign_outreach_offer(
+      '00000000-0000-0000-0000-000000000090',
+      v_workspace, v_campaign, v_version,
+      '10000000-0000-0000-0000-000000000090',
+      'a9000000-0000-0000-0000-000000000099',
+      'a9100000-0000-0000-0000-000000000099',
+      'Wrong expected actor'
+    );
+    raise exception 'outreach accepted an expected actor different from auth.uid()';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'campaign_outreach_actor_mismatch' then raise; end if;
+  end;
   v_deal := public.send_campaign_outreach_offer(
+    '00000000-0000-0000-0000-000000000026',
     v_workspace, v_campaign, v_version,
     '10000000-0000-0000-0000-000000000090',
     'a9000000-0000-0000-0000-000000000001',
@@ -86,6 +125,7 @@ begin
     'We would like to work with you.'
   );
   if public.send_campaign_outreach_offer(
+      '00000000-0000-0000-0000-000000000026',
       v_workspace, v_campaign, v_version,
       '10000000-0000-0000-0000-000000000090',
       'a9000000-0000-0000-0000-000000000001',
@@ -95,8 +135,34 @@ begin
     raise exception 'outreach retry did not return the canonical deal';
   end if;
   perform set_config('cosign.test.outreach_deal', v_deal::text, false);
+  v_capacity_deal := public.send_campaign_outreach_offer(
+    '00000000-0000-0000-0000-000000000026',
+    v_workspace, v_campaign, v_version,
+    '10000000-0000-0000-0000-000000000094',
+    'a9000000-0000-0000-0000-000000000094',
+    'a9100000-0000-0000-0000-000000000094',
+    'We would like to work with you.'
+  );
+  perform set_config('cosign.test.outreach_capacity_deal', v_capacity_deal::text, false);
+  perform public.send_campaign_outreach_offer(
+    '00000000-0000-0000-0000-000000000026',
+    v_workspace, v_campaign, v_version,
+    '10000000-0000-0000-0000-000000000095',
+    'a9000000-0000-0000-0000-000000000095',
+    'a9100000-0000-0000-0000-000000000095',
+    'We would like to work with you.'
+  );
+  perform public.send_campaign_outreach_offer(
+    '00000000-0000-0000-0000-000000000026',
+    v_workspace, v_campaign, v_version,
+    '10000000-0000-0000-0000-000000000096',
+    'a9000000-0000-0000-0000-000000000096',
+    'a9100000-0000-0000-0000-000000000096',
+    'We would like to work with you.'
+  );
   begin
     perform public.send_campaign_outreach_offer(
+      '00000000-0000-0000-0000-000000000026',
       v_workspace, v_campaign, v_version,
       '10000000-0000-0000-0000-000000000090',
       'a9000000-0000-0000-0000-000000000001',
@@ -108,6 +174,7 @@ begin
   end;
   begin
     perform public.send_campaign_outreach_offer(
+      '00000000-0000-0000-0000-000000000026',
       v_workspace, v_campaign, v_version,
       '10000000-0000-0000-0000-000000000093',
       'a9000000-0000-0000-0000-000000000003',
@@ -159,6 +226,7 @@ do $$
 begin
   begin
     perform public.send_campaign_outreach_offer(
+      '00000000-0000-0000-0000-000000000093',
       current_setting('cosign.test.outreach_workspace')::uuid,
       current_setting('cosign.test.outreach_ugc')::uuid, 1,
       '10000000-0000-0000-0000-000000000092',
@@ -221,7 +289,7 @@ begin
       'a9400000-0000-0000-0000-000000000091') is null then
     raise exception 'unsigned offer incorrectly blocked another acceptance';
   end if;
-  if (select count(*) from public.deals where campaign_id = v_campaign) <> 2 then
+  if (select count(*) from public.deals where campaign_id = v_campaign) <> 5 then
     raise exception 'canonical outreach/application deals are missing';
   end if;
 end;
@@ -231,7 +299,7 @@ reset role;
 -- A signed outreach contract counts toward a configured campaign cap.
 update public.contract_versions set state = 'signed',
   legal_template_version = 'test-only', signed_at = now()
-  where deal_id = current_setting('cosign.test.outreach_deal')::uuid;
+  where deal_id = current_setting('cosign.test.outreach_capacity_deal')::uuid;
 set role authenticated;
 do $$
 begin

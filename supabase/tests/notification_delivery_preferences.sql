@@ -40,10 +40,22 @@ begin
       or not has_function_privilege('authenticated',
         'public.save_my_notification_preferences(text,boolean,jsonb,integer,uuid)',
         'execute')
+      or not has_function_privilege('authenticated',
+        'public.save_my_notification_preferences_for_owner(uuid,text,boolean,jsonb,integer,uuid)',
+        'execute')
+      or not has_function_privilege('authenticated',
+        'public.save_my_notification_email_preference_for_owner(uuid,text,boolean,integer,uuid)',
+        'execute')
       or has_function_privilege('anon',
         'public.get_my_notification_preferences(text)', 'execute')
       or has_function_privilege('anon',
         'public.save_my_notification_preferences(text,boolean,jsonb,integer,uuid)',
+        'execute')
+      or has_function_privilege('anon',
+        'public.save_my_notification_preferences_for_owner(uuid,text,boolean,jsonb,integer,uuid)',
+        'execute')
+      or has_function_privilege('anon',
+        'public.save_my_notification_email_preference_for_owner(uuid,text,boolean,integer,uuid)',
         'execute') then
     raise exception 'notification preference grants or RLS are wrong';
   end if;
@@ -79,6 +91,26 @@ begin
     raise exception 'Creator preferences did not default to push off and categories on';
   end if;
 
+  -- A stale owner captured by the client must never mutate whichever account
+  -- happens to be active when this request reaches Postgres.
+  begin
+    perform * from public.save_my_notification_preferences_for_owner(
+      'e1000000-0000-0000-0000-000000000002', 'creator', true,
+      v_creator_categories, 0, 'e4000000-0000-0000-0000-000000000006'
+    );
+    raise exception 'push preference owner mismatch was accepted';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'notification_preference_owner_changed' then raise; end if;
+  end;
+  begin
+    perform * from public.save_my_notification_email_preference_for_owner(
+      'e1000000-0000-0000-0000-000000000002', 'creator', true, 0,
+      'e4000000-0000-0000-0000-000000000007'
+    );
+    raise exception 'email preference owner mismatch was accepted';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'notification_preference_owner_changed' then raise; end if;
+  end;
   select push_enabled, category_preferences, version, updated_at
     into v_push, v_categories, v_version, v_updated
     from public.save_my_notification_preferences(
@@ -158,6 +190,28 @@ begin
     if sqlerrm <> 'invalid_notification_preferences' then raise; end if;
   end;
 
+  -- Correctly bound retries still use the existing idempotency contract.
+  select push_enabled, category_preferences, version
+    into v_push, v_categories, v_version
+    from public.save_my_notification_preferences_for_owner(
+      'e1000000-0000-0000-0000-000000000001', 'creator', true,
+      '{"campaigns":true,"deals":true,"payments":false,"community":false,"progression":true,"support":true}'::jsonb,
+      2, 'e4000000-0000-0000-0000-000000000008'
+    );
+  if v_push is not true or v_categories -> 'payments' <> 'false'::jsonb
+      or v_version <> 2 then
+    raise exception 'owner-bound push preference save did not preserve the confirmed version';
+  end if;
+  select email_enabled, version
+    into v_push, v_version
+    from public.save_my_notification_email_preference_for_owner(
+      'e1000000-0000-0000-0000-000000000001', 'creator', false, 2,
+      'e4000000-0000-0000-0000-000000000009'
+    );
+  if v_push is not false or v_version <> 2 then
+    raise exception 'owner-bound email preference save did not preserve the confirmed version';
+  end if;
+
 end;
 $$;
 reset role;
@@ -170,7 +224,9 @@ begin
         where actor_user_id = 'e1000000-0000-0000-0000-000000000001'
           and action = 'notification_preferences.updated') <> 3
       or (select count(*) from cosign_private.notification_preference_requests
-        where actor_user_id = 'e1000000-0000-0000-0000-000000000001') <> 3 then
+        where actor_user_id = 'e1000000-0000-0000-0000-000000000001') <> 4
+      or (select count(*) from cosign_private.notification_email_preference_requests
+        where actor_user_id = 'e1000000-0000-0000-0000-000000000001') <> 1 then
     raise exception 'preference state, audit, or idempotency receipts are wrong';
   end if;
 end;

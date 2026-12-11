@@ -117,4 +117,74 @@ end;
 $$;
 reset role;
 
+-- Exercise more than two pages, including identical acceptance times and
+-- distinct microseconds within one millisecond. These fixtures roll back.
+begin;
+insert into public.campaign_versions (campaign_id, version, kind, title)
+select deal.campaign_id, 100 + n, version.kind, 'Disposable paged deal'
+from public.deals deal
+join public.campaign_versions version on version.campaign_id = deal.campaign_id
+  and version.version = deal.campaign_version
+cross join generate_series(1, 42) n
+where deal.creator_user_id = '00000000-0000-0000-0000-000000000001';
+
+insert into public.campaign_applications (
+  id, campaign_id, campaign_version, creator_user_id, creator_profile_id, state
+)
+select ('ac000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+  deal.campaign_id, 100 + n, deal.creator_user_id, deal.creator_profile_id, 'accepted'
+from public.deals deal
+cross join generate_series(1, 42) n
+where deal.creator_user_id = '00000000-0000-0000-0000-000000000001';
+
+insert into public.deals (
+  id, application_id, campaign_id, campaign_version, brand_workspace_id,
+  creator_user_id, creator_profile_id, accepted_by_user_id, accepted_at
+)
+select ('ad000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+  ('ac000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+  deal.campaign_id, 100 + n, deal.brand_workspace_id, deal.creator_user_id,
+  deal.creator_profile_id, deal.accepted_by_user_id,
+  date_trunc('second', now() + interval '1 day') +
+    case when n = 1 then interval '2 microseconds' else interval '1 microsecond' end
+from public.deals deal
+cross join generate_series(1, 42) n
+where deal.creator_user_id = '00000000-0000-0000-0000-000000000001';
+
+select set_config('request.jwt.claim.sub',
+  '00000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+do $$
+declare
+  v_before_at timestamptz;
+  v_before_id uuid;
+  v_row record;
+  v_page_size integer;
+  v_ids uuid[] := '{}';
+  v_expected uuid[];
+begin
+  select array_agg(deal.id order by deal.accepted_at desc, deal.id desc)
+    into v_expected from public.deals deal;
+  for page in 1..3 loop
+    v_page_size := 0;
+    for v_row in select * from public.list_creator_deal_cards(v_before_at, v_before_id, 20)
+    loop
+      v_ids := array_append(v_ids, v_row.deal_id);
+      v_before_at := v_row.accepted_at;
+      v_before_id := v_row.deal_id;
+      v_page_size := v_page_size + 1;
+    end loop;
+    if v_page_size <> (case when page < 3 then 20 else 3 end) then
+      raise exception 'unexpected Creator Deals page size at page %', page;
+    end if;
+  end loop;
+  if v_ids is distinct from v_expected
+      or v_ids[1] <> 'ad000000-0000-4000-8000-000000000001'
+      or exists (select 1 from public.list_creator_deal_cards(v_before_at, v_before_id, 20)) then
+    raise exception 'Creator Deals cursor lost, repeated, or misordered a deal';
+  end if;
+end;
+$$;
+rollback;
+
 select 'creator_deal_cards PASS' as result;

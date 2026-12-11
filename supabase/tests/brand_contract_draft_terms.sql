@@ -125,7 +125,7 @@ begin
   end;
   begin
     perform * from public.save_brand_contract_draft_terms(
-      current_setting('cosign.test.outreach_deal')::uuid, 1,
+      current_setting('cosign.test.outreach_capacity_deal')::uuid, 1,
       'b5100000-0000-0000-0000-000000000007', 'monthly', ''
     );
     raise exception 'signed outreach contract remained editable';

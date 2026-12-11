@@ -35,6 +35,9 @@ from public.profiles profile
 where profile.owner_user_id = '00000000-0000-0000-0000-000000000005'
 on conflict (profile_id) do nothing;
 
+select set_config('cosign.test.shop_campaign_updated_before', updated_at::text, false)
+from public.campaigns
+where id = current_setting('cosign.test.shop_id')::uuid;
 insert into public.campaign_applications (
   id, campaign_id, campaign_version, creator_user_id,
   creator_profile_id, state, pitch, submitted_at
@@ -59,9 +62,22 @@ set role authenticated;
 do $$
 declare
   v_campaign uuid := current_setting('cosign.test.shop_id')::uuid;
+  v_updated_before timestamptz := current_setting(
+    'cosign.test.shop_campaign_updated_before'
+  )::timestamptz;
+  v_updated_after timestamptz;
   v_new record;
   v_first record;
 begin
+  select updated_at into v_updated_after from public.campaigns
+    where id = v_campaign;
+  select * into v_first from public.list_brand_campaign_summaries(
+    current_setting('cosign.test.workspace_id')::uuid, p_limit => 1
+  );
+  if v_updated_after is null or v_updated_after <= v_updated_before
+      or not found or v_first.campaign_id is distinct from v_campaign then
+    raise exception 'new application did not surface its campaign in Brand Desk activity';
+  end if;
   if (select count(*) from public.list_brand_applicants(v_campaign, 1)) <> 2
       or (select count(*) from public.list_brand_applicants(
         v_campaign, 1, 'to_review')) <> 2
