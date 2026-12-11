@@ -94,10 +94,10 @@ export function StaffPartnerAccess({ session, appearance, initialAccounts }: {
   }
 
   async function refresh(userId: string | null) {
-    const result = await runWithStaffSession(client, session, async (staff) => Promise.all([
+    const result = await withBoardReadTimeout(runWithStaffSession(client, session, async (staff) => Promise.all([
       listPartnerAccounts(staff), userId ? listPartnerAssignments(staff, userId) : [],
       userId ? listAssignablePartnerBrands(staff) : [],
-    ]));
+    ])));
     if (!alive.current || accessLost.current) return;
     setAccounts(result[0]); setAssignments(result[1]); setBrands(result[2]); setSelected(userId);
     setBrandId(""); setRelationship("assigned");
@@ -166,7 +166,7 @@ export function StaffPartnerAccess({ session, appearance, initialAccounts }: {
               event.preventDefault();
               setCandidate(null);
               void action(async () => {
-                const found = await runWithStaffSession(client, session, (staff) => findPartnerIdentity(staff, email));
+                const found = await withBoardReadTimeout(runWithStaffSession(client, session, (staff) => findPartnerIdentity(staff, email)));
                 if (!alive.current || accessLost.current) return;
                 setCandidate(found);
                 if (!found) setNotice("No eligible confirmed account matches that email.");
