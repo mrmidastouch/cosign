@@ -566,6 +566,82 @@ test("notification subscribers share a channel and an in-flight removal cannot d
   stopThird();
 });
 
+test("a failed channel removal is retried before the topic is subscribed again", async () => {
+  const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const channels = [];
+  let registered;
+  let removals = 0;
+  const client = {
+    channel() {
+      if (registered) return registered;
+      registered = {
+        on(_type, _filter, callback) { this.broadcast = callback; return this; },
+        subscribe(callback) { this.status = callback; return this; },
+      };
+      channels.push(registered);
+      return registered;
+    },
+    getChannels() { return registered ? [registered] : []; },
+    async removeChannel(channel) {
+      removals++;
+      if (removals === 1) return "error";
+      if (registered === channel) registered = null;
+      return "ok";
+    },
+  };
+  let changes = 0;
+  const stopFirst = subscribeToMyNotificationChanges(client, userId, () => {});
+  channels[0].status("SUBSCRIBED");
+  stopFirst();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(removals, 1);
+  const stopSecond = subscribeToMyNotificationChanges(client, userId, () => { changes++; });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(removals, 2);
+  assert.equal(channels.length, 2);
+  channels[0].broadcast();
+  channels[1].broadcast();
+  assert.equal(changes, 1);
+  stopSecond();
+});
+
+test("a pending subscriber survives a rejected channel removal", async () => {
+  const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  let finishFirst;
+  let registered;
+  let removals = 0;
+  const client = {
+    channel() {
+      return registered ??= {
+        on() { return this; },
+        subscribe(callback) { this.status = callback; return this; },
+      };
+    },
+    getChannels() { return registered ? [registered] : []; },
+    removeChannel() {
+      removals++;
+      if (removals === 1) return new Promise((_resolve, reject) => { finishFirst = reject; });
+      registered = null;
+      return Promise.resolve("ok");
+    },
+  };
+  const stopFirst = subscribeToMyNotificationChanges(client, userId, () => {});
+  const retired = registered;
+  stopFirst();
+  await Promise.resolve();
+  await Promise.resolve();
+  let subscribed = 0;
+  const stopSecond = subscribeToMyNotificationChanges(client, userId, () => {},
+    undefined, () => { subscribed++; });
+  finishFirst(new Error("leave failed"));
+  await new Promise((resolve) => setTimeout(resolve, 2100));
+  assert.equal(removals, 2);
+  assert.notEqual(registered, retired);
+  registered.status("SUBSCRIBED");
+  assert.equal(subscribed, 1);
+  stopSecond();
+});
+
 test("late notification subscribers refresh once and a cancelled subscriber stays quiet", async () => {
   const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   let status;

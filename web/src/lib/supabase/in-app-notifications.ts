@@ -69,6 +69,8 @@ type SharedNotificationChannel = {
   connected: boolean;
   generation: number;
   closing: Promise<void> | null;
+  retiring: NotificationChannel | null;
+  retryTimer: ReturnType<typeof setTimeout> | null;
   removalQueued: boolean;
 };
 type NotificationChannels = WeakMap<object, Map<string, SharedNotificationChannel>>;
@@ -101,7 +103,7 @@ export function subscribeToMyNotificationChanges(
   let entry = owners.get(owner);
   if (!entry) {
     entry = { channel: null, listeners: new Set(), connected: false,
-      generation: 0, closing: null, removalQueued: false };
+      generation: 0, closing: null, retiring: null, retryTimer: null, removalQueued: false };
     owners.set(owner, entry);
   }
   const shared = entry;
@@ -110,6 +112,10 @@ export function subscribeToMyNotificationChanges(
 
   const start = () => {
     if (shared.channel || shared.closing || shared.listeners.size === 0) return;
+    if (shared.retiring) {
+      removeRetired();
+      return;
+    }
     const generation = ++shared.generation;
     const channel = client.channel(`user:${owner}:notifications`, { config: { private: true } });
     shared.channel = channel;
@@ -133,6 +139,31 @@ export function subscribeToMyNotificationChanges(
       }
     });
   };
+  const removeRetired = () => {
+    const channel = shared.retiring;
+    if (!channel || shared.closing || shared.retryTimer) return;
+    const isGone = () => {
+      try { return !client.getChannels().includes(channel); }
+      catch { return false; }
+    };
+    shared.closing = Promise.resolve().then(() => client.removeChannel(channel))
+      .then((status) => status === "ok" || isGone(), () => isGone())
+      .then((removed) => {
+        shared.closing = null;
+        if (removed) {
+          shared.retiring = null;
+          if (shared.listeners.size) start();
+          else owners.delete(owner);
+        } else if (shared.listeners.size) {
+          // A failed leave can leave this topic in the client's registry. Do
+          // not subscribe to that retired channel; retry its removal first.
+          shared.retryTimer = setTimeout(() => {
+            shared.retryTimer = null;
+            removeRetired();
+          }, 2000);
+        }
+      });
+  };
   if (shared.connected) {
     queueMicrotask(() => {
       if (shared.connected && shared.listeners.has(listener) && !listener.hasSubscribed) {
@@ -148,6 +179,10 @@ export function subscribeToMyNotificationChanges(
     active = false;
     shared.listeners.delete(listener);
     if (shared.listeners.size || shared.removalQueued) return;
+    if (shared.retryTimer) {
+      clearTimeout(shared.retryTimer);
+      shared.retryTimer = null;
+    }
     shared.removalQueued = true;
     queueMicrotask(() => {
       shared.removalQueued = false;
@@ -157,15 +192,11 @@ export function subscribeToMyNotificationChanges(
       shared.connected = false;
       ++shared.generation;
       if (!channel) {
-        owners.delete(owner);
+        if (!shared.retiring) owners.delete(owner);
         return;
       }
-      shared.closing = Promise.resolve().then(() => client.removeChannel(channel))
-        .then(() => {}, () => {}).then(() => {
-          shared.closing = null;
-          if (shared.listeners.size) start();
-          else owners.delete(owner);
-        });
+      shared.retiring = channel;
+      removeRetired();
     });
   };
 }
