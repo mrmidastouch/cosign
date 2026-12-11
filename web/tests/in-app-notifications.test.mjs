@@ -594,6 +594,46 @@ test("late notification subscribers refresh once and a cancelled subscriber stay
   stopLate();
 });
 
+test("a listener joining during an interruption waits for its first successful subscription", async () => {
+  const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  let status;
+  const channel = {
+    on() { return this; },
+    subscribe(callback) { status = callback; return this; },
+  };
+  const client = { channel: () => channel, removeChannel: () => Promise.resolve("ok") };
+  let existingReconnects = 0;
+  let initial = 0;
+  let reconnects = 0;
+  const stopExisting = subscribeToMyNotificationChanges(client, userId, () => {},
+    () => { existingReconnects++; });
+  status("SUBSCRIBED");
+  status("CHANNEL_ERROR");
+  const stopLate = subscribeToMyNotificationChanges(client, userId, () => {},
+    () => { reconnects++; }, () => { initial++; });
+  await Promise.resolve();
+  assert.equal(initial, 0);
+  status("SUBSCRIBED");
+  assert.equal(existingReconnects, 1);
+  assert.equal(initial, 1);
+  assert.equal(reconnects, 0);
+  status("TIMED_OUT");
+  status("SUBSCRIBED");
+  assert.equal(reconnects, 1);
+  let racedInitial = 0;
+  let racedReconnect = 0;
+  const stopRaced = subscribeToMyNotificationChanges(client, userId, () => {},
+    () => { racedReconnect++; }, () => { racedInitial++; });
+  status("CHANNEL_ERROR");
+  status("SUBSCRIBED");
+  await Promise.resolve();
+  assert.equal(racedInitial, 1);
+  assert.equal(racedReconnect, 0);
+  stopExisting();
+  stopLate();
+  stopRaced();
+});
+
 test("Creator and Brand notification routes pass only the authenticated owner to the live feed", () => {
   const creatorRoute = readFileSync(new URL("../src/app/notifications/page.tsx", import.meta.url), "utf8");
   const brandRoute = readFileSync(new URL("../src/app/brand/notifications/page.tsx", import.meta.url), "utf8");

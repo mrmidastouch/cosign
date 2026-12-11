@@ -60,6 +60,7 @@ type NotificationListener = {
   onChange: () => void;
   onReconnect?: () => void;
   onSubscribed?: () => void;
+  hasSubscribed: boolean;
 };
 type NotificationChannel = ReturnType<SupabaseClient<Database>["channel"]>;
 type SharedNotificationChannel = {
@@ -104,7 +105,7 @@ export function subscribeToMyNotificationChanges(
     owners.set(owner, entry);
   }
   const shared = entry;
-  const listener: NotificationListener = { onChange, onReconnect, onSubscribed };
+  const listener: NotificationListener = { onChange, onReconnect, onSubscribed, hasSubscribed: false };
   shared.listeners.add(listener);
 
   const start = () => {
@@ -117,18 +118,27 @@ export function subscribeToMyNotificationChanges(
       for (const current of shared.listeners) current.onChange();
     });
     channel.subscribe((status) => {
-      if (shared.generation !== generation || status !== "SUBSCRIBED") return;
-      const reconnect = shared.connected;
+      if (shared.generation !== generation) return;
+      if (status !== "SUBSCRIBED") {
+        shared.connected = false;
+        return;
+      }
       shared.connected = true;
       for (const current of shared.listeners) {
-        if (reconnect) current.onReconnect?.();
-        else current.onSubscribed?.();
+        if (current.hasSubscribed) current.onReconnect?.();
+        else {
+          current.hasSubscribed = true;
+          current.onSubscribed?.();
+        }
       }
     });
   };
   if (shared.connected) {
     queueMicrotask(() => {
-      if (shared.connected && shared.listeners.has(listener)) listener.onSubscribed?.();
+      if (shared.connected && shared.listeners.has(listener) && !listener.hasSubscribed) {
+        listener.hasSubscribed = true;
+        listener.onSubscribed?.();
+      }
     });
   } else start();
 
