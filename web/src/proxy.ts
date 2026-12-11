@@ -8,6 +8,8 @@ import {
 import { isAuthenticatedReturnPath } from "@/lib/supabase/email-auth-routing.mjs";
 
 export async function proxy(request: NextRequest) {
+  // Native TikTok callback fallback is public and never reads a Cosign session.
+  if (request.nextUrl.pathname === "/auth/tiktok/callback") return NextResponse.next();
   const supabasePublicConfigIsMissing =
     !process.env.NEXT_PUBLIC_SUPABASE_URL
     && !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
