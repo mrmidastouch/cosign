@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DeskNavigation } from "@/components/desks/desk-navigation";
 import { WorkspacePageHeading } from "@/components/desks/workspace-page-heading";
 import { reconcileDailyQuestSnapshot, refreshMyDailyCreatorQuests, type DailyCreatorQuests } from "@/lib/daily-creator-quests";
+import { creatorQuestAction, type QuestActionReadiness } from "@/lib/creator-quest-actions";
 import { withBoardReadTimeout } from "@/lib/creator-board-read-timeout";
 import type { CreatorQuest } from "@/lib/creator-quests";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -14,20 +15,6 @@ import { startVisibleOnlineRefreshPoll } from "@/lib/visible-online-refresh-poll
 import styles from "./creator-quest-list.module.css";
 
 const number = new Intl.NumberFormat("en-US");
-
-type QuestActionReadiness = { board: boolean; community: boolean; deals: boolean; tiktokPerformance: boolean; youtubeDailyPosts: boolean };
-
-function nextAction(taskKey: string, ready: QuestActionReadiness): { href: string; label: string } | null {
-  if (taskKey === "profile_publish") return { href: "/app/creator/profile/edit", label: "Edit profile" };
-  if ((taskKey === "campaign_application" || taskKey === "campaign_applications") && ready.board) return { href: "/board", label: "Browse campaigns" };
-  if ((taskKey === "approved_deliverable" || taskKey === "approved_deliverables" || taskKey === "distinct_brand_replies") && ready.deals) return { href: "/deals", label: "View deals" };
-  if (taskKey === "public_posts" && (ready.tiktokPerformance || ready.youtubeDailyPosts)) return {
-    href: "/app/creator/office/performance",
-    label: ready.tiktokPerformance && ready.youtubeDailyPosts ? "Refresh post data"
-      : ready.youtubeDailyPosts ? "Refresh YouTube uploads" : "Refresh TikTok data",
-  };
-  return null;
-}
 
 function TaskGlyph({ taskKey }: { taskKey: string }) {
   if (taskKey === "profile_publish") return <svg viewBox="0 0 24 24" focusable="false">
@@ -53,7 +40,7 @@ function CreditsGlyph() {
 
 function QuestCard({ quest, actionsReady }: { quest: CreatorQuest; actionsReady: QuestActionReadiness }) {
   const completed = quest.completed_count > 0;
-  const action = nextAction(quest.task_key, actionsReady);
+  const action = creatorQuestAction(quest.task_key, actionsReady);
   return <li className={styles.quest}>
     <div className={styles.questIdentity}>
       <span className={styles.questGlyph} aria-hidden="true"><TaskGlyph taskKey={quest.task_key}/></span>
@@ -246,7 +233,7 @@ export function CreatorQuestList({ userId, quests, dailyQuests: initialDailyQues
         </div>
       </section> : dailyQuests ? <ol className={styles.list} aria-label="Today’s quests">
         {dailyQuests.quests.map((quest) => {
-          const action = nextAction(quest.task_key, actionsReady);
+          const action = creatorQuestAction(quest.task_key, actionsReady);
           return <li className={styles.quest} key={quest.task_key}>
           <div className={styles.questIdentity}><span className={styles.questGlyph} aria-hidden="true"><TaskGlyph taskKey={quest.task_key}/></span>
             <div className={styles.questCopy}><h2>{quest.title}</h2><p>{quest.category === "side" ? "Today’s side quest" : "Daily quest"}</p></div></div>
