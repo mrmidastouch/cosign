@@ -367,6 +367,7 @@
 }
 .theme:global(.community-page) :global(.friend-chat__header h1) { color: var(--community-ink); font-size: 16px; letter-spacing: -.025em; }
 .theme:global(.community-page) :global(.friend-chat__header > div span) { color: var(--community-muted); font-size: 12px; }
+.theme:global(.community-page) :global(.friend-chat__refresh-icon) { display: none; }
 .theme:global(.community-page) :global(.friend-chat__refresh),
 .theme:global(.community-page) :global(.friend-chat__older),
 .theme:global(.community-page) :global(.friend-chat__status button) {
@@ -628,17 +629,22 @@
   .theme :global(.circle-create-dialog__actions) { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 420px) {
   .theme:global(.community-page) :global(.friend-chat__avatar) { display: none; }
   .theme:global(.community-page) :global(.friend-chat__header) {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
   }
   .theme:global(.community-page) :global(.friend-chat__refresh) {
-    grid-column: 2;
-    justify-self: start;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
   }
+  .theme:global(.community-page) :global(.friend-chat__refresh-label) { display: none; }
+  .theme:global(.community-page) :global(.friend-chat__refresh-icon) { display: block; width: 20px; height: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

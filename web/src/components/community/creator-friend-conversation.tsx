@@ -548,6 +548,7 @@ export function CreatorFriendConversation({
       </span>
       <div><h1>{friend.displayName}</h1><span>@{friend.handle} · Friend</span></div>
       <button type="button" className="friend-chat__refresh" disabled={refreshing}
+        aria-label={refreshing ? "Updating conversation" : "Refresh conversation"}
         onClick={() => {
           const ownerRead = ownerFence.current.begin(expectedOwnerId);
           if (!ownerRead || !canUpdateConversation(ownerRead)) return;
@@ -559,7 +560,11 @@ export function CreatorFriendConversation({
           }).finally(() => {
             if (canUpdateConversation(ownerRead)) setRefreshing(false);
           });
-        }}>{refreshing ? "Updating…" : "Refresh"}</button>
+        }}><span className="friend-chat__refresh-label">{refreshing ? "Updating…" : "Refresh"}</span>
+        <svg className="friend-chat__refresh-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2.4L20 12M4 12l2.8 5.4A7 7 0 0 0 18.4 15"/>
+        </svg>
+      </button>
     </header> : <header className="friend-chat__header">
       <Link href="/app/creator/community" aria-label="Back to Creator community">‹</Link>
       <div><h1>Friend conversation</h1><span>Private to the signed-in Creator</span></div>
