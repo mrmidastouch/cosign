@@ -29,6 +29,8 @@ npm run build
 npm run dev
 ```
 
+If the webpack development server starts but requests hang while macOS file watchers are stuck, use `WATCHPACK_POLLING=true npm run dev -- --webpack`. Polling uses more resources; the normal command remains the default.
+
 The full web test command runs the `.mjs` suite and compiles the onboarding, resume, signup, draft, and public-profile contract tests. Keep the onboarding, Auth, campaign, inbox, and deal preview flags off for hosted environments until their prerequisites are verified. The signed-out website demo also requires `COSIGN_ENABLE_ACCOUNTLESS_DEMO_PREVIEW=true`; use this only in local or explicitly opted-in review environments, and keep it false for beta. Configure local Supabase values in the ignored `web/.env.local`; the browser must use a publishable key, never a secret or service-role key. See [`web/.env.example`](web/.env.example).
 
 ### Local email-auth development
