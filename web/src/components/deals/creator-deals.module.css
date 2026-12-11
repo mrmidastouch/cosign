@@ -201,7 +201,7 @@
   grid-column: 1 / -1;
   grid-row: 2;
   min-width: 0;
-  margin-top: 15px;
+  margin: 15px 23px 0;
   border-top: 1px solid var(--desk-soft-line);
 }
 .outreachReview summary {
@@ -240,7 +240,7 @@
 .outreachBriefImages img { width: min(190px, 42vw); max-height: 150px; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-soft); }
 .outreachBriefState { grid-column: 1 / -1; padding: 12px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .outreachBriefState p { margin: 0 0 9px; }
-.outreachDeal .responseSection { grid-column: 1 / -1; grid-row: 3; }
+.outreachDeal .responseSection { grid-column: 1 / -1; grid-row: 3; margin-inline: 23px; }
 .titleRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
 .titleRow h2 { min-width: 0; margin: 0; color: var(--ink); font-size: clamp(19px, 2.5vw, 23px); font-weight: 740; letter-spacing: -.04em; line-height: 1.25; overflow-wrap: anywhere; }
 .statusTags { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 7px; }
@@ -416,7 +416,7 @@
   .cardContent { grid-column: 1; grid-row: auto; margin-top: 15px; padding: 15px 20px 0; border-top: 1px solid var(--desk-soft-line); border-left: 0; }
   .responseSection,
   .outreachReview { grid-column: 1; grid-row: auto; }
-  .outreachDeal .responseSection { grid-column: 1; grid-row: auto; }
+  .outreachDeal .responseSection { grid-column: 1; grid-row: auto; margin-inline: 20px; }
   .responseSection { margin-inline: 20px; }
   .outreachReview { margin-inline: 20px; }
   .cardFooter { grid-column: 1; grid-row: auto; align-items: stretch; margin-top: 15px; padding: 15px 20px 0; border-top: 1px solid var(--desk-soft-line); border-left: 0; }
