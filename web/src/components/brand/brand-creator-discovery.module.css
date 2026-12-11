@@ -122,8 +122,10 @@
 }
 
 .theme :global(.brand-creators__fit-control select) {
+  appearance: none;
+  -webkit-appearance: none;
   width: min(100%, 340px);
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 34px 0 12px;
   border: 1px solid var(--creator-border);
   border-radius: 11px;
@@ -131,6 +133,11 @@
   color: var(--creator-ink);
   font: inherit;
   font-weight: 620;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
 }
 
 .theme :global(.brand-creators__fit-control select:disabled) { opacity: .72; }
