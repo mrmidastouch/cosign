@@ -133,11 +133,13 @@
 }
 
 .theme :global(.brand-contracts__list) {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: 14px;
 }
 
 .theme :global(.brand-contracts__card) {
+  display: flex;
+  flex-direction: column;
   border-color: var(--contracts-border);
   border-radius: 21px;
   background:
@@ -257,7 +259,12 @@
   overflow-wrap: anywhere;
 }
 
-.theme :global(.brand-contracts__card-body) { padding: 17px 22px 20px; }
+.theme :global(.brand-contracts__card-body) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 17px 22px 20px;
+}
 
 .theme :global(.brand-contracts__details) {
   display: grid;
@@ -345,8 +352,8 @@
 
 .theme :global(.brand-contracts__footer) {
   justify-content: space-between;
-  margin-top: 13px;
-  padding-top: 12px;
+  margin-top: auto;
+  padding-top: 25px;
   border-top: 0;
   color: var(--contracts-muted);
 }
@@ -501,6 +508,10 @@
   }
   .theme :global(.brand-contracts__facts) { padding: 0; }
   .theme :global(.brand-contracts__list-tools) { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 640px) {
+  .theme :global([data-workspace-page-heading]) { align-items: flex-start; }
 }
 
 .theme :global(.brand-contracts__sheet) {
