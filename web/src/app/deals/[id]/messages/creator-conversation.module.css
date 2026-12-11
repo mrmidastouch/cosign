@@ -48,8 +48,20 @@
 }
 .completionNotice h2 { margin: 0 0 8px; font-size: 16px; }
 .completionNotice p { margin: 6px 0; overflow-wrap: anywhere; }
-.completionNotice a, .completionNotice button { color: var(--context-link); }
-.completionNotice button { min-height: 44px; cursor: pointer; }
+.completionNotice a, .completionNotice button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--context-link);
+  font: inherit;
+}
+.completionNotice button {
+  padding: 0 14px;
+  border: 1px solid var(--context-border);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
 
 .page :global(.deal-chat) {
   --chat-canvas: #fbfcf9;
