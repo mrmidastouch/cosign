@@ -616,7 +616,8 @@ export function CreatorInstagramPerformanceSection({
       {available && <Link className={styles.secondaryLink} href="/app/creator/profile/accounts">Open Social accounts</Link>}
     </div> : <div className={styles.accountList}>{accounts.map((account) => <article className={styles.accountCard}
       key={account.connection_id}>
-      <div className={styles.accountHeading}><div><h3>@{account.display_handle || "Connected Instagram account"}</h3>
+      <div className={styles.accountHeading}><div><h3>{account.display_handle
+        ? `@${account.display_handle.replace(/^@+/, "")}` : "Connected Instagram account"}</h3>
         <p className={styles.updated}>Last updated {formatDate(account.last_success_at)}</p></div>
         {available && <button className={styles.secondary} type="button" disabled={busyConnectionID !== null}
           onClick={() => void refresh(account.connection_id)}>
