@@ -768,7 +768,7 @@
 .rankRow:not(:last-child)::after { position: absolute; z-index: -1; top: 52px; bottom: -9px; left: 35px; width: 2px; border-radius: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--office-accent) 48%, var(--office-border)), var(--office-border)); content: ""; }
 .currentRank { border: 1px solid color-mix(in srgb, var(--office-accent) 62%, var(--office-border)); background: linear-gradient(100deg, color-mix(in srgb, var(--office-wash) 82%, var(--office-surface)), color-mix(in srgb, var(--office-surface) 93%, transparent)); box-shadow: 0 12px 30px color-mix(in srgb, var(--office-accent) 12%, transparent), inset 0 1px 0 rgb(255 255 255 / 79%); }
 .rankBadge { position: relative; z-index: 1; width: 42px; height: 42px; border: 1px solid var(--office-border); border-radius: 50%; background: var(--office-surface); color: var(--office-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.rankBadge_earned { border-color: color-mix(in srgb, #348462 35%, var(--office-border)); background: color-mix(in srgb, #348462 13%, var(--office-surface)); color: #267451; }
+.rankBadge_earned { border-color: color-mix(in srgb, #348462 35%, var(--office-border)); background: color-mix(in srgb, #348462 13%, var(--office-surface)); color: var(--office-chart-earned); }
 .rankBadge_current { border: 2px solid var(--office-accent); background: var(--office-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--office-accent) 15%, transparent); color: var(--office-surface); }
 .rankBadge_upcoming { border-style: dashed; background: var(--office-soft-surface); }
 .rankCopy { gap: 3px; }
@@ -777,12 +777,9 @@
 .unlockNote { color: var(--office-accent-deep) !important; font-weight: 730; }
 .status { min-width: 68px; text-align: center; padding: 7px 10px; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
 .status_current { border-color: color-mix(in srgb, var(--office-accent) 28%, var(--office-border)); background: var(--office-wash); color: var(--office-accent-deep); }
-.status_earned { border-color: color-mix(in srgb, #348462 25%, var(--office-border)); background: color-mix(in srgb, #348462 9%, var(--office-surface)); color: #267451; }
+.status_earned { border-color: color-mix(in srgb, #348462 25%, var(--office-border)); background: color-mix(in srgb, #348462 9%, var(--office-surface)); color: var(--office-chart-earned); }
 .status_upcoming { background: transparent; }
 .access { background: color-mix(in srgb, var(--office-wash) 74%, var(--office-surface)); }
-
-.dark .status_earned,
-.dark .rankBadge_earned { color: #9be5c1; }
 
 @media (max-width: 800px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; }
