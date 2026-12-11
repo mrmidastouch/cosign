@@ -3405,6 +3405,10 @@ body:has(.site-header) .account-access-shell--dark .site-header .wordmark { filt
 }
 
 @media (max-width: 380px) {
+  /* Give the longer Creator labels room without shrinking any touch target. */
+  .role-desk--creator .desk-nav {
+    grid-template-columns: minmax(44px, .86fr) minmax(44px, .86fr) minmax(44px, 1.25fr) minmax(44px, .86fr) minmax(44px, 1.1fr) minmax(44px, .86fr);
+  }
   .role-desk--brand .desk-nav { grid-template-columns: .9fr 1.15fr 1.1fr 1.1fr .9fr .85fr; }
   .role-desk--brand .desk-nav__item { font-size: 9px; letter-spacing: -.02em; }
 }
