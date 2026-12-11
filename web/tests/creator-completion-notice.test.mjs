@@ -26,5 +26,8 @@ test("approval reader accepts only the exact owner-authorized record", async () 
     assert.deepEqual(await loadCreatorCompletionNotice({ rpc: async () => ({ data: [{ ...row, ...changed }], error: null }) }, deal, target), { kind: "unavailable" });
   }
   assert.deepEqual(await loadCreatorCompletionNotice({ rpc: async () => ({ data: [], error: null }) }, deal, target), { kind: "unavailable" });
+  assert.deepEqual(await loadCreatorCompletionNotice({ rpc: async () => ({ data: [row, row], error: null }) }, deal, target), { kind: "unavailable" });
+  const blocked = { ...row, payment_blocker: "unsupported_contract_payment_terms" };
+  assert.deepEqual(await loadCreatorCompletionNotice({ rpc: async () => ({ data: [blocked], error: null }) }, deal, target), { kind: "verified", record: blocked });
   assert.deepEqual(await loadCreatorCompletionNotice({ rpc: async () => ({ data: null, error: { code: "network" } }) }, deal, target), { kind: "retry" });
 });
