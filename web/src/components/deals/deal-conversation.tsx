@@ -298,10 +298,10 @@ export function DealConversation({ dealId, userId, backHref = "/deals",
       if (!current() || reading || document.visibilityState !== "visible" || !navigator.onLine) return;
       reading = true;
       try {
-        const result = await runWithOwnerAccess(client, expectedOwnerId, (owner) =>
+        const result = await withBoardReadTimeout(runWithOwnerAccess(client, expectedOwnerId, (owner) =>
           loadDealMessageNotice(owner, expectedWorkspaceId
             ? { ...input, role: "brand", workspaceId: expectedWorkspaceId }
-            : { ...input, role: "creator" }));
+            : { ...input, role: "creator" })), 10000);
         if (current()) setOpenedNotice({ key, status: result ?? "unavailable" });
       } catch {
         if (current()) setOpenedNotice({ key, status: "error" });
