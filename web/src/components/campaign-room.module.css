@@ -595,11 +595,19 @@
 
   .backLinkLabelled span { display: none; }
 
+  .room .headerTitle strong {
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .room .main {
     padding: 16px 12px 28px;
   }
 
   .room .tabs {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) minmax(0, 1fr);
     gap: 3px;
     padding: 4px;
   }
