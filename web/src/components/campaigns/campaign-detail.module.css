@@ -162,16 +162,19 @@
 .detailBody {
   display: grid;
   grid-template-columns: minmax(0, 2.5fr) minmax(300px, 1fr);
+  grid-template-rows: min-content 1fr;
   align-items: stretch;
   gap: 22px 24px;
   padding-top: 25px;
 }
 
-.summaryColumn { min-width: 0; }
+.summaryColumn { min-width: 0; grid-column: 1; grid-row: 1; }
 .detailGroups {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: start;
   align-items: stretch;
   gap: 22px;
 }
@@ -262,7 +265,7 @@
 .detailBackdrop :global(.campaign-detail__examples li) { padding-left: 3px; color: var(--detail-accent); }
 .detailBackdrop :global(.campaign-detail__examples p) { margin-top: 1px; }
 
-.applicationAside { min-width: 0; display: flex; align-self: start; }
+.applicationAside { min-width: 0; display: flex; align-self: start; grid-column: 2; grid-row: 1 / span 2; }
 
 .detailBackdrop :global(.campaign-detail__footer) {
   margin: 0;
@@ -450,7 +453,8 @@
 @media (max-width: 860px) {
   .detailBackdrop { padding-inline: 18px; }
   .detailBackdrop :global(.campaign-detail) { padding: 23px; }
-  .detailBody { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .detailBody { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 16px; }
+  .summaryColumn, .applicationAside, .detailGroups { grid-column: auto; grid-row: auto; }
   .applicationAside { position: static; }
   .applicationPrompt { min-height: 0; }
 }
