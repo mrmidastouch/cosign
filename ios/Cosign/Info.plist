@@ -207,6 +207,8 @@
 	<string>$(COSIGN_YOUTUBE_PERFORMANCE_ENABLED)</string>
 	<key>COSIGN_YOUTUBE_CAMPAIGN_POST_SYNC_ENABLED</key>
 	<string>$(COSIGN_YOUTUBE_CAMPAIGN_POST_SYNC_ENABLED)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>InstagramAppID</key>
 	<string>$(COSIGN_INSTAGRAM_APP_ID)</string>
 	<key>InstagramConfigID</key>
@@ -215,6 +217,8 @@
 	<array>
 		<string>tiktokopensdk</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Cosign uses the camera when you scan a payment card during checkout or take a photo for your profile or campaign.</string>
 	<key>TikTokClientKey</key>
 	<string>$(COSIGN_TIKTOK_CLIENT_KEY)</string>
 	<key>UILaunchStoryboardName</key>
