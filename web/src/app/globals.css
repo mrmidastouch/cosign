@@ -4203,7 +4203,7 @@ body:has(.site-header--public):not(:has(.account-access-shell)) .site-header--pu
   --quest-accent: var(--desk-accent-ink); --quest-accent-deep: var(--desk-accent-strong); --quest-wash: var(--desk-active-surface);
   --office-canvas: var(--surface); --office-surface: var(--desk-card-surface); --office-soft-surface: var(--surface-soft);
   --office-ink: var(--ink); --office-muted: var(--muted); --office-border: var(--border);
-  --office-accent: var(--desk-accent-ink); --office-accent-deep: var(--desk-accent-strong); --office-wash: var(--desk-active-surface);
+  --office-accent: var(--desk-accent-ink); --office-accent-ink: var(--desk-accent-ink); --office-accent-deep: var(--desk-accent-strong); --office-wash: var(--desk-active-surface);
   --office-track: var(--desk-line); --office-chart-track: var(--desk-line);
   --office-chart-current: var(--desk-accent-ink); --office-chart-active-start: #397255;
   --office-chart-active-mid: #659e73; --office-chart-active-end: #a6d5a6;
