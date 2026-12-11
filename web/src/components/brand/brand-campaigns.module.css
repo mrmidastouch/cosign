@@ -2087,7 +2087,7 @@
   .theme :global(.brand-campaigns__header > img) { width: 106px; }
   .theme :global(.brand-campaigns__account) { gap: 8px; font-size: 12px; }
   .theme :global(.brand-campaigns__main) { padding: 24px 18px 126px; }
-  .theme :global(.brand-campaigns__intro) { align-items: flex-start; flex-direction: row; gap: 12px; margin-bottom: 18px; }
+  .theme:global(.role-desk--brand) :global(.brand-campaigns__intro) { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 18px; }
   .theme :global(.brand-campaigns__intro h1) { font-size: clamp(34px, 9vw, 42px); }
   .theme :global(.brand-campaigns__refresh) { min-height: 42px; padding-inline: 13px; }
   .theme :global(.brand-campaigns__create) { grid-template-columns: minmax(0, 1fr); gap: 7px; }
