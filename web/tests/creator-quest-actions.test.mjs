@@ -11,3 +11,18 @@ test('YouTube-only post quests link to the supported refresh only when it is ava
   assert.equal(creatorQuestAction('public_posts', ready)?.label, 'Refresh TikTok data');
   assert.equal(creatorQuestAction('public_posts', { ...ready, youtubeDailyPosts: true })?.label, 'Refresh post data');
 });
+
+test('metric_refresh links to performance whenever any performance provider is available', () => {
+  const none = {
+    board: false, community: false, deals: false,
+    tiktokPerformance: false, youtubeDailyPosts: false,
+    youtubePerformance: false, instagramPerformance: false,
+  };
+  assert.equal(creatorQuestAction('metric_refresh', none), null);
+  for (const key of ['tiktokPerformance', 'youtubeDailyPosts', 'youtubePerformance', 'instagramPerformance']) {
+    assert.deepEqual(creatorQuestAction('metric_refresh', { ...none, [key]: true }), {
+      href: '/app/creator/office/performance',
+      label: 'Refresh metrics',
+    });
+  }
+});

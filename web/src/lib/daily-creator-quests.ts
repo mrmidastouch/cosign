@@ -47,19 +47,22 @@ export function parseDailyCreatorQuests(value: unknown): DailyCreatorQuests | nu
   if (new Set(quests.map((row) => row.task_key)).size !== quests.length || quests.filter((row) => row.category === "side").length !== 1) return null;
   return {local_date: data.local_date, time_zone: data.time_zone, ends_at: data.ends_at, quests};
 }
-export async function loadMyDailyCreatorQuests(client: unknown): Promise<DailyCreatorQuests | null> {
+export type DailyQuestsRpcClient = {
+  rpc: (name: "get_my_daily_quest_snapshot") => PromiseLike<{ data: unknown; error: unknown }>;
+};
+
+export async function loadMyDailyCreatorQuests(client: DailyQuestsRpcClient): Promise<DailyCreatorQuests | null> {
   const result = await refreshMyDailyCreatorQuests(client);
   return result.kind === "ready" ? result.quests : null;
 }
 
 // A failed read keeps a mounted snapshot; an explicit unavailable response
 // removes it so disabled or unverifiable rewards are never shown as active.
-export async function refreshMyDailyCreatorQuests(client: unknown, timeoutMs = 15000): Promise<
+export async function refreshMyDailyCreatorQuests(client: DailyQuestsRpcClient, timeoutMs = 15000): Promise<
   {kind: "ready"; quests: DailyCreatorQuests} | {kind: "unavailable"} | {kind: "failed"}
 > {
   try {
-    const api = client as {rpc: (name: "get_my_daily_quest_snapshot") => PromiseLike<{data: unknown; error: unknown}>};
-    const {data, error} = await withBoardReadTimeout(Promise.resolve(api.rpc("get_my_daily_quest_snapshot")), timeoutMs);
+    const {data, error} = await withBoardReadTimeout(Promise.resolve(client.rpc("get_my_daily_quest_snapshot")), timeoutMs);
     if (error) return {kind: "failed"};
     const quests = parseDailyCreatorQuests(data);
     return quests ? {kind: "ready", quests} : {kind: "unavailable"};

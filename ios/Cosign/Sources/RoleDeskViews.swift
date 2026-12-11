@@ -1975,7 +1975,8 @@ struct CreatorDeskView: View {
                         appearance: appearance,
                         onOpenProfile: { path = [.profile] },
                         onOpenBoard: boardReady ? { selectWorkspaceTab(.board) } : nil,
-                        onOpenDeals: dealsReady ? { selectWorkspaceTab(.deals) } : nil
+                        onOpenDeals: dealsReady ? { selectWorkspaceTab(.deals) } : nil,
+                        onOpenPerformance: { path.append(.performance) }
                     ).preferredColorScheme(colorScheme(for: appearance)), coversTopScrollContent: true)
                 case .usageAnalytics:
                     screenWithNavigationDock(

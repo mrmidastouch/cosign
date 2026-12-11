@@ -20,11 +20,21 @@ function TaskGlyph({ taskKey }: { taskKey: string }) {
   if (taskKey === "profile_publish") return <svg viewBox="0 0 24 24" focusable="false">
     <circle cx="9" cy="8" r="3.2"/><path d="M3.8 20v-1.2a5.2 5.2 0 0 1 5.2-5.2h.3a5.2 5.2 0 0 1 5.2 5.2V20M16 7h4M18 5v4"/>
   </svg>;
-  if (taskKey === "campaign_application") return <svg viewBox="0 0 24 24" focusable="false">
+  if (taskKey === "campaign_application" || taskKey === "campaign_applications") return <svg viewBox="0 0 24 24" focusable="false">
     <rect x="3.5" y="7" width="17" height="12.5" rx="2.4"/><path d="M8 7V5.8A1.8 1.8 0 0 1 9.8 4h4.4A1.8 1.8 0 0 1 16 5.8V7m-12.5 5h17M10 12v2h4v-2"/>
   </svg>;
-  if (taskKey === "approved_deliverable") return <svg viewBox="0 0 24 24" focusable="false">
+  if (taskKey === "approved_deliverable" || taskKey === "approved_deliverables") return <svg viewBox="0 0 24 24" focusable="false">
     <path d="M6 3.8h8l4 4V20H6z"/><path d="M14 4v4h4m-9 5h4m-4 3h2m3.5 1.5 1.4 1.4 3-3.1"/>
+  </svg>;
+  if (taskKey === "distinct_brand_replies") return <svg viewBox="0 0 24 24" focusable="false">
+    <path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16H10l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5z"/>
+    <path d="M8.5 9.5h7m-7 3h4.5"/>
+  </svg>;
+  if (taskKey === "public_posts" || taskKey === "public_youtube_posts") return <svg viewBox="0 0 24 24" focusable="false">
+    <rect x="3.5" y="5.5" width="17" height="13" rx="2.8"/><path d="m10 9.2 5.2 2.8-5.2 2.8z"/>
+  </svg>;
+  if (taskKey === "metric_refresh") return <svg viewBox="0 0 24 24" focusable="false">
+    <path d="M4.5 18.5h15"/><path d="M7 15.5v-4m5 4v-7m5 7v-5.5"/><path d="m7 9.5 4.2-3.2 3.3 2.2 3-3"/>
   </svg>;
   return <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2L10 9z"/></svg>;
 }

@@ -1784,6 +1784,10 @@ export type Database = {
           title: string
         }[]
       }
+      get_my_daily_quest_snapshot: {
+        Args: never
+        Returns: Json
+      }
       get_public_campaign_detail: {
         Args: { p_campaign_id: string }
         Returns: Json

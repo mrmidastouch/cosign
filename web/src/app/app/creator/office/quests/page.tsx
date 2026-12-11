@@ -44,6 +44,7 @@ export default async function CreatorQuestListPage() {
     loadMyCreatorQuests(client),
     process.env.COSIGN_DAILY_QUESTS_ENABLED === "true" ? refreshMyDailyCreatorQuests(client) : Promise.resolve(null),
   ]);
+  const performance = creatorPerformanceAvailability();
   return <CreatorQuestList userId={auth.user.id} quests={quests}
     dailyQuests={dailyResult?.kind === "ready" ? dailyResult.quests : null}
     dailySnapshotFailed={dailyResult?.kind === "failed"}
@@ -52,9 +53,11 @@ export default async function CreatorQuestListPage() {
     board: boardPreviewReady(),
     community: creatorCommunityPreviewReady(),
     deals: creatorDealsPreviewReady(),
-    tiktokPerformance: creatorPerformanceAvailability().tiktok,
-    youtubeDailyPosts: creatorPerformanceAvailability().youtube
+    tiktokPerformance: performance.tiktok,
+    youtubeDailyPosts: performance.youtube
       && process.env.COSIGN_DAILY_QUESTS_ENABLED === "true"
       && process.env.COSIGN_DAILY_QUEST_YOUTUBE_SYNC_ENABLED === "true",
+    youtubePerformance: performance.youtube,
+    instagramPerformance: performance.instagram,
   }}/>;
 }

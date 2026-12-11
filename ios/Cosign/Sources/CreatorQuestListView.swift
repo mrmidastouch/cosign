@@ -92,12 +92,30 @@ struct CreatorQuestListView: View {
     let onOpenProfile: (() -> Void)?
     let onOpenBoard: (() -> Void)?
     let onOpenDeals: (() -> Void)?
+    let onOpenPerformance: (() -> Void)?
+
+    init(
+        appearance: CosignAppearance,
+        onOpenProfile: (() -> Void)?,
+        onOpenBoard: (() -> Void)?,
+        onOpenDeals: (() -> Void)?,
+        onOpenPerformance: (() -> Void)? = nil
+    ) {
+        self.appearance = appearance
+        self.onOpenProfile = onOpenProfile
+        self.onOpenBoard = onOpenBoard
+        self.onOpenDeals = onOpenDeals
+        self.onOpenPerformance = onOpenPerformance
+    }
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.cosignWorkspaceHeaderIsPresented) private var workspaceHeaderIsPresented
     @State private var quests: [CreatorQuest] = []
+    @State private var dailyQuests: DailyCreatorQuestSnapshot?
+    @State private var dailyQuestsExpiredEnd: String?
     @State private var streak: CreatorLoginStreakSnapshot?
     @State private var hasLoadedQuests = false
     @State private var loadedOwnerID: UUID?
@@ -161,13 +179,27 @@ struct CreatorQuestListView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("Tasks & rewards")
-                                .font(.title3.weight(.semibold))
-                                .tracking(-0.25)
-                                .foregroundStyle(ink)
-                                .accessibilityAddTraits(.isHeader)
-                            Spacer(minLength: 8)
+                        if let daily = dailyQuests {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Daily quests")
+                                    .font(.title3.weight(.semibold))
+                                    .tracking(-0.25)
+                                    .foregroundStyle(ink)
+                                    .accessibilityAddTraits(.isHeader)
+                                Text("Resets daily in \(daily.time_zone). Only verified work counts.")
+                                    .font(.caption)
+                                    .foregroundStyle(muted)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        } else {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text("Tasks & rewards")
+                                    .font(.title3.weight(.semibold))
+                                    .tracking(-0.25)
+                                    .foregroundStyle(ink)
+                                    .accessibilityAddTraits(.isHeader)
+                                Spacer(minLength: 8)
+                            }
                         }
 
                         if CreatorProgressDisplay.shouldShowInitialLoading(
@@ -180,8 +212,16 @@ struct CreatorQuestListView: View {
                             questUnavailableCard
                         } else {
                             if questsUnavailable { questRefreshNotice }
-                            if quests.isEmpty { emptyActivityCard }
-                            else { activityList }
+                            if let daily = dailyQuests {
+                                if dailyQuestsExpiredEnd == daily.ends_at {
+                                    dailyRolloverCard
+                                } else {
+                                    dailyActivityList(daily)
+                                }
+                            } else {
+                                if quests.isEmpty { emptyActivityCard }
+                                else { activityList }
+                            }
                         }
                     }
                 }
@@ -225,6 +265,11 @@ struct CreatorQuestListView: View {
         .navigationBarBackButtonHidden(true)
         .task { await refresh() }
         .task { await watchAuthChanges() }
+        .task(id: dailyQuests?.ends_at) { await watchDailyRollover() }
+        .onChange(of: scenePhase) { _, newPhase in
+            guard newPhase == .active else { return }
+            Task { await handleForegroundReturn() }
+        }
     }
 
     @MainActor private func refresh() async {
@@ -812,6 +857,185 @@ struct CreatorQuestListView: View {
         .shadow(color: CosignTheme.purple.opacity(dark ? 0.08 : 0.045), radius: 17, x: 0, y: 7)
     }
 
+    private var dailyRolloverCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Today’s quests are refreshing")
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(ink)
+            Text("It’s a new day. Refresh to see your current tasks.")
+                .font(.subheadline)
+                .foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                Task { await loadQuests() }
+            } label: {
+                Label("Refresh quests", systemImage: "arrow.clockwise")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(accent)
+            .accessibilityIdentifier("creator.progress.daily.refresh")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(glassCard(cornerRadius: CosignTheme.cardRadius))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("creator.progress.daily.rollover")
+    }
+
+    private func dailyActivityList(_ snapshot: DailyCreatorQuestSnapshot) -> some View {
+        VStack(spacing: 0) {
+            ForEach(snapshot.quests) { quest in
+                dailyActivityRow(quest)
+                if quest.id != snapshot.quests.last?.id {
+                    Rectangle()
+                        .fill(dark ? CosignTheme.darkSoftBorder : CosignTheme.softBorder)
+                        .frame(height: 1)
+                        .padding(.horizontal, 16)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .background(glassCard(cornerRadius: CosignTheme.featuredRadius))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Today’s daily quests and Credits")
+        .accessibilityIdentifier("creator.progress.daily.list")
+    }
+
+    private func dailyActivityRow(_ quest: DailyCreatorQuest) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 10) {
+                    dailyActivityTitle(quest)
+                    Spacer(minLength: 0)
+                    dailyActivityStatus(quest)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+
+                VStack(alignment: .leading, spacing: 7) {
+                    dailyActivityTitle(quest)
+                    dailyActivityStatus(quest)
+                }
+            }
+
+            dailyActivityActions(for: quest)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func dailyActivityTitle(_ quest: DailyCreatorQuest) -> some View {
+        let badge = quest.category == .side ? "Today’s side quest" : "Daily quest"
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(quest.title)
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(badge)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(quest.category == .side ? accent : muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("creator.progress.daily.\(quest.task_key)")
+    }
+
+    private func dailyActivityStatus(_ quest: DailyCreatorQuest) -> some View {
+        let statusLabel = quest.completed ? "Complete" : "In progress"
+        let progressText = "\(quest.progress.formatted()) / \(quest.target.formatted())"
+        let statusColor = quest.completed
+            ? (dark ? CosignTheme.darkSuccessInk : CosignTheme.successInk)
+            : (quest.progress > 0 ? ink : muted)
+        let statusSymbol = quest.completed ? "checkmark.circle.fill" : (quest.progress > 0 ? "circle.inset.filled" : "circle")
+        return VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+            HStack(alignment: .center, spacing: 5) {
+                Image(systemName: statusSymbol)
+                    .font(.system(size: 11, weight: .semibold))
+                    .accessibilityHidden(true)
+                Text(statusLabel)
+                    .font(.caption.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(statusColor)
+            Text(progressText)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(muted)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(statusLabel), \(quest.progress) of \(quest.target)")
+        .accessibilityIdentifier("creator.progress.daily.\(quest.task_key).status")
+    }
+
+    @ViewBuilder
+    private func dailyActivityActions(for quest: DailyCreatorQuest) -> some View {
+        let nextStep = dailyNextStep(for: quest)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    dailyRewardView(for: quest)
+                    if let nextStep {
+                        actionButton(nextStep)
+                    }
+                }
+            } else if let nextStep {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 8) {
+                        dailyRewardView(for: quest)
+                            .fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                        actionButton(nextStep)
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 0) {
+                        dailyRewardView(for: quest)
+                        actionButton(nextStep)
+                    }
+                }
+            } else {
+                dailyRewardView(for: quest)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func dailyRewardView(for quest: DailyCreatorQuest) -> some View {
+        let label = "+\(quest.reward_credits.formatted()) Credits"
+        return HStack(alignment: .center, spacing: 5) {
+            Image(systemName: "sparkle")
+                .font(.system(size: 10, weight: .semibold))
+                .accessibilityHidden(true)
+            Text(label)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(accent)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+
+    private func dailyNextStep(for quest: DailyCreatorQuest) -> (title: String, action: () -> Void)? {
+        switch quest.task_key {
+        case "campaign_applications":
+            guard let onOpenBoard else { return nil }
+            return ("Browse campaigns", onOpenBoard)
+        case "approved_deliverables", "distinct_brand_replies":
+            guard let onOpenDeals else { return nil }
+            return ("Open deals", onOpenDeals)
+        case "public_posts", "public_youtube_posts":
+            guard let onOpenPerformance else { return nil }
+            return ("Refresh post data", onOpenPerformance)
+        case "metric_refresh":
+            guard let onOpenPerformance else { return nil }
+            return ("Refresh metrics", onOpenPerformance)
+        default:
+            return nil
+        }
+    }
+
     private func nextStep(for quest: CreatorQuest) -> (title: String, action: () -> Void)? {
         switch quest.task_key {
         case "profile_publish":
@@ -828,6 +1052,15 @@ struct CreatorQuestListView: View {
         }
     }
 
+    private func fetchDailyQuests(expectedOwnerID: UUID) async -> Result<DailyCreatorQuestLoadResult, Error> {
+        do {
+            let result = try await DailyCreatorQuestService.load(expectedOwnerID: expectedOwnerID)
+            return .success(result)
+        } catch {
+            return .failure(error)
+        }
+    }
+
     @MainActor
     private func loadQuests() async {
         guard let ownerID = prepareOwnerForRequest() else {
@@ -840,30 +1073,86 @@ struct CreatorQuestListView: View {
         let request = questsLoadGeneration
         isLoadingQuests = true
         questsUnavailable = false
+
+        async let dailyOutcome = fetchDailyQuests(expectedOwnerID: ownerID)
+        var lifetimeResult: [CreatorQuest]?
         do {
             let result = try await CreatorQuestService.load(expectedOwnerID: ownerID)
-            let currentOwnerID = try? CreatorProgressionService.currentOwnerID()
-            guard !Task.isCancelled, request == questsLoadGeneration else { return }
-            guard confirmLoadedOwner(
-                expectedOwnerID: ownerID,
-                authenticatedOwnerID: currentOwnerID,
-                requestGeneration: request,
-                currentGeneration: questsLoadGeneration
-            ) else { return }
-            quests = result
-            hasLoadedQuests = true
+            lifetimeResult = result
         } catch {
-            let currentOwnerID = try? CreatorProgressionService.currentOwnerID()
-            guard !Task.isCancelled, request == questsLoadGeneration else { return }
-            guard confirmLoadedOwner(
-                expectedOwnerID: ownerID,
-                authenticatedOwnerID: currentOwnerID,
-                requestGeneration: request,
-                currentGeneration: questsLoadGeneration
-            ) else { return }
-            questsUnavailable = true
+            lifetimeResult = nil
         }
+        let daily = await dailyOutcome
+
+        let currentOwnerID = try? CreatorProgressionService.currentOwnerID()
+        guard !Task.isCancelled, request == questsLoadGeneration else { return }
+        guard confirmLoadedOwner(
+            expectedOwnerID: ownerID,
+            authenticatedOwnerID: currentOwnerID,
+            requestGeneration: request,
+            currentGeneration: questsLoadGeneration
+        ) else { return }
+
+        if let lifetimeResult {
+            quests = lifetimeResult
+        }
+
+        switch daily {
+        case .success(.ready(let snapshot)):
+            dailyQuests = DailyCreatorQuestSnapshot.reconcile(
+                previous: dailyQuests, incoming: snapshot, failed: false, sameOwner: true
+            )
+            if dailyQuests?.ends_at != dailyQuestsExpiredEnd {
+                dailyQuestsExpiredEnd = nil
+            }
+            hasLoadedQuests = true
+        case .success(.unavailable):
+            dailyQuests = DailyCreatorQuestSnapshot.reconcile(
+                previous: dailyQuests, incoming: nil, failed: false, sameOwner: true
+            )
+            dailyQuestsExpiredEnd = nil
+            if lifetimeResult != nil {
+                hasLoadedQuests = true
+            } else {
+                questsUnavailable = true
+            }
+        case .failure:
+            dailyQuests = DailyCreatorQuestSnapshot.reconcile(
+                previous: dailyQuests, incoming: nil, failed: true, sameOwner: true
+            )
+            if dailyQuests != nil {
+                questsUnavailable = true
+            } else if lifetimeResult != nil {
+                hasLoadedQuests = true
+            } else {
+                questsUnavailable = true
+            }
+        }
+
         if request == questsLoadGeneration { isLoadingQuests = false }
+    }
+
+    @MainActor
+    private func watchDailyRollover() async {
+        guard let snapshot = dailyQuests else { return }
+        let remaining = snapshot.endsAtDate.timeIntervalSinceNow
+        if remaining > 0 {
+            let nanoseconds = UInt64(min(remaining, 86_400) * 1_000_000_000)
+            try? await Task.sleep(nanoseconds: nanoseconds)
+        }
+        guard !Task.isCancelled, dailyQuests?.ends_at == snapshot.ends_at else { return }
+        if snapshot.isExpired(at: Date()) {
+            dailyQuestsExpiredEnd = snapshot.ends_at
+            await loadQuests()
+        }
+    }
+
+    @MainActor
+    private func handleForegroundReturn() async {
+        if let snapshot = dailyQuests, snapshot.isExpired(at: Date()) {
+            dailyQuestsExpiredEnd = snapshot.ends_at
+        }
+        await loadQuests()
     }
 
     @MainActor
@@ -953,6 +1242,7 @@ struct CreatorQuestListView: View {
             ) else { return }
             selectedTimeZone = preference.time_zone
             await loadStreak()
+            await loadQuests()
         } catch {
             let currentOwnerID = try? CreatorProgressionService.currentOwnerID()
             guard request == timeZoneSaveGeneration else { return }
@@ -1022,6 +1312,8 @@ struct CreatorQuestListView: View {
         timeZoneSaveGeneration += 1
         loadedOwnerID = ownerID
         quests = []
+        dailyQuests = nil
+        dailyQuestsExpiredEnd = nil
         hasLoadedQuests = false
         streak = nil
         selectedTimeZone = nil

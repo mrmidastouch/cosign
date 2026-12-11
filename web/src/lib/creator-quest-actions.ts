@@ -4,6 +4,8 @@ export type QuestActionReadiness = {
   deals: boolean;
   tiktokPerformance: boolean;
   youtubeDailyPosts: boolean;
+  youtubePerformance?: boolean;
+  instagramPerformance?: boolean;
 };
 
 export function creatorQuestAction(taskKey: string, ready: QuestActionReadiness): { href: string; label: string } | null {
@@ -17,6 +19,10 @@ export function creatorQuestAction(taskKey: string, ready: QuestActionReadiness)
     href: "/app/creator/office/performance",
     label: ready.tiktokPerformance && ready.youtubeDailyPosts ? "Refresh post data"
       : ready.youtubeDailyPosts ? "Refresh YouTube uploads" : "Refresh TikTok data",
+  };
+  if (taskKey === "metric_refresh" && (ready.tiktokPerformance || ready.youtubeDailyPosts || ready.youtubePerformance || ready.instagramPerformance)) return {
+    href: "/app/creator/office/performance",
+    label: "Refresh metrics",
   };
   return null;
 }

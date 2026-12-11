@@ -337,3 +337,37 @@ PY
     "$repo_root/ios/tests/creator-progression-ui/CreatorProgressionSnapshotTests.swift" \
     -o "$test_dir/creator-progression-snapshot-tests"
 "$test_dir/creator-progression-snapshot-tests"
+
+python3 - "$quest_service" "$test_dir/DailyCreatorQuestModels.swift" <<'PY'
+from pathlib import Path
+import sys
+source = Path(sys.argv[1]).read_text()
+def swift_block(src: str, marker: str) -> str:
+    start = src.index(marker)
+    opening = src.index("{", start)
+    depth = 0
+    for i in range(opening, len(src)):
+        if src[i] == "{":
+            depth += 1
+        elif src[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[start:i + 1]
+    raise AssertionError(f"Unclosed Swift declaration: {marker}")
+
+blocks = [
+    swift_block(source, "struct DailyCreatorQuest: Decodable, Identifiable, Equatable {"),
+    swift_block(source, "struct DailyCreatorQuestSnapshot: Equatable {"),
+    swift_block(source, "struct DailyCreatorQuestSnapshotPayload: Decodable {"),
+    swift_block(source, "enum CreatorQuestServiceOwnerPolicy {"),
+]
+Path(sys.argv[2]).write_text("import Foundation\n\n" + "\n\n".join(blocks) + "\n")
+PY
+"$swift_compiler" \
+    -sdk "$macos_sdk" \
+    -target "$host_arch-apple-macosx$macos_version" \
+    -module-cache-path "$test_dir/module-cache" \
+    "$test_dir/DailyCreatorQuestModels.swift" \
+    "$repo_root/ios/tests/creator-progression-ui/DailyCreatorQuestTests.swift" \
+    -o "$test_dir/daily-creator-quest-tests"
+"$test_dir/daily-creator-quest-tests"
