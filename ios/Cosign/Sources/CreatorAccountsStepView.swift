@@ -65,7 +65,7 @@ enum CreatorAccountsStepPresentation {
     static func setupGuidance(_ connections: [CreatorSocialConnection]) -> String? {
         guard !hasEligibleConnection(connections) else { return nil }
         guard !connections.isEmpty else {
-            return "A verified social account is required before you can publish your profile or apply."
+            return "You can connect a social account now or later in Profile → Social accounts before applying to campaigns or withdrawing."
         }
         if connections.contains(where: { $0.state == .providerUnavailable }) {
             return "This social provider is unavailable right now, so the account can’t be used on your profile or for applications."

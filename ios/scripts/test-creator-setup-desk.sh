@@ -51,8 +51,8 @@ assert 'stage = .creatorSetupDesk(name: name, handle: handle, draft: saved)' in 
 
 assert 'let onSaveProgress: () async throws -> Void' in review
 assert 'Text(savingProgress ? "Saving setup…" : "Save and open Creator Desk")' in review
-assert '.disabled(!hasVerifiedAccount || finishing || savingProgress)' in review, \
-    "Publishing must require a verified social account and wait for any pending save."
+assert '.disabled(finishing || savingProgress)' in review, \
+    "Finish setup must allow deferred social linking while waiting for any pending save."
 assert 'private func saveProgress() async' in review
 
 assert 'Text("Your setup is saved")' in limited_desk

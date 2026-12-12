@@ -2882,10 +2882,10 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         let accountStepTitle = app.staticTexts["Your profile"]
         if accountStepTitle.waitForExistence(timeout: 8) {
             let verifiedAccountGuidance = app.staticTexts[
-                "A verified social account is required before you can publish your profile or apply."
+                "You can connect a social account now or later in Profile → Social accounts before applying to campaigns or withdrawing."
             ]
             XCTAssertTrue(verifiedAccountGuidance.waitForExistence(timeout: 10),
-                          "An unconnected synthetic Creator must remain unpublished and unable to apply.")
+                          "An unconnected synthetic Creator should see deferred social-account guidance.")
 
             let continueProfile = app.buttons["Continue"]
             XCTAssertTrue(continueProfile.waitForExistence(timeout: 5))
@@ -3147,8 +3147,8 @@ final class NativeOnboardingFlowUITests: XCTestCase {
         let finishSetup = app.buttons["creator-onboarding-finish-setup"]
         XCTAssertTrue(finishSetup.exists,
                       "The review must show the completion action even while social verification is pending.")
-        XCTAssertFalse(finishSetup.isEnabled,
-                       "The verified social-account requirement must remain enforced after sign-in.")
+        XCTAssertTrue(finishSetup.isEnabled,
+                      "Creators can finish setup now and connect social accounts later in Profile → Social accounts.")
 
         let verificationSupport = app.buttons["creator-onboarding-verification-support"]
         XCTAssertTrue(verificationSupport.waitForExistence(timeout: 10),
@@ -3174,8 +3174,8 @@ final class NativeOnboardingFlowUITests: XCTestCase {
                       "Closing Support should return to the same pending Creator review.")
         XCTAssertTrue(app.buttons["creator-onboarding-verification-support"].exists)
         XCTAssertTrue(app.buttons["creator-review-refresh-accounts"].exists)
-        XCTAssertFalse(app.buttons["creator-onboarding-finish-setup"].isEnabled,
-                       "Returning from Support must keep the verified-account completion gate active.")
+        XCTAssertTrue(app.buttons["creator-onboarding-finish-setup"].isEnabled,
+                      "Returning from Support must keep Finish setup enabled for deferred social linking.")
     }
 
     @MainActor

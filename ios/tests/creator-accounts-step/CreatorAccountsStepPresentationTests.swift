@@ -60,7 +60,7 @@ enum CreatorAccountsStepPresentationTests {
         }
 
         let guidance = CreatorAccountsStepPresentation.setupGuidance([])
-        precondition(guidance == "A verified social account is required before you can publish your profile or apply.")
+        precondition(guidance == "You can connect a social account now or later in Profile → Social accounts before applying to campaigns or withdrawing.")
 
         let tiktokPrimary = connection(.connected, ownership: nil, platform: .tiktok)
         let tiktokSecondary = connection(.authorizationPending, ownership: nil, platform: .tiktok)

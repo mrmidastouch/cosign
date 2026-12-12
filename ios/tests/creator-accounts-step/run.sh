@@ -133,16 +133,16 @@ assert "stage = .creatorReview(name: name, handle: handle, connections: latest, 
 
 finish_dock = block(review, "private func finishDock(contentWidth: CGFloat)")
 account_gate = block(finish_dock, "if !hasVerifiedAccount {")
-assert 'Text("Use Edit in Profile & accounts to connect and verify a social account.")' in account_gate and \
+assert 'Text("You can finish setup now and connect social accounts later in Profile → Social accounts before applying to campaigns or withdrawing.")' in account_gate and \
        '.fixedSize(horizontal: false, vertical: true)' in account_gate and \
        'accessibilityIdentifier("creator-onboarding-review-account-gate")' in account_gate, \
-    "The disabled setup gate must tell users where to connect and verify an account, with copy that grows at accessibility sizes."
+    "The deferred social-account note must explain where to connect accounts later, with copy that grows at accessibility sizes."
 finish_button = block(finish_dock, "} label: {")
-assert '.foregroundStyle(hasVerifiedAccount ? .white : muted)' in finish_button and \
-       'hasVerifiedAccount\n                        ? CosignTheme.purple' in finish_button and \
-       'if !hasVerifiedAccount {\n                        Capsule().strokeBorder(' in finish_button and \
-       '.disabled(!hasVerifiedAccount || finishing || savingProgress)' in finish_dock, \
-    "Finish setup must use a neutral outlined disabled state and retain its purple primary style after ownership verification."
+assert '.foregroundStyle(.white)' in finish_button and \
+       '.background(CosignTheme.purple, in: Capsule())' in finish_button and \
+       '.disabled(finishing || savingProgress)' in finish_dock and \
+       '!hasVerifiedAccount || finishing' not in finish_dock, \
+    "Finish setup must stay enabled in primary purple style when no verified social account is linked yet."
 creator_accounts_route = onboarding.split('case .creatorAccounts(let name, let handle, let connections, let draft):', 1)[1].split(
     'case .creatorExperience(', 1
 )[0]

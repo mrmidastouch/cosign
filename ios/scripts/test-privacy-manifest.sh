@@ -15,7 +15,28 @@ with open(sys.argv[1], "rb") as manifest_file:
 
 assert manifest.get("NSPrivacyTracking") is False, "Tracking must remain disabled"
 assert manifest.get("NSPrivacyTrackingDomains", []) == [], "Cosign does not declare tracking domains"
-assert manifest.get("NSPrivacyCollectedDataTypes") == [], "Current iOS build has no configured account-data collection"
+collected = manifest.get("NSPrivacyCollectedDataTypes")
+expected_types = {
+    "NSPrivacyCollectedDataTypeEmailAddress": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+    "NSPrivacyCollectedDataTypeName": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+    "NSPrivacyCollectedDataTypePhotosorVideos": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+    "NSPrivacyCollectedDataTypeOtherUserContent": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+    "NSPrivacyCollectedDataTypeUserID": [
+        "NSPrivacyCollectedDataTypePurposeAppFunctionality",
+        "NSPrivacyCollectedDataTypePurposeAnalytics",
+    ],
+    "NSPrivacyCollectedDataTypeProductInteraction": ["NSPrivacyCollectedDataTypePurposeAnalytics"],
+}
+assert isinstance(collected, list) and len(collected) == len(expected_types), (
+    "PrivacyInfo.xcprivacy must declare the expected collected data types"
+)
+by_type = {entry["NSPrivacyCollectedDataType"]: entry for entry in collected}
+assert set(by_type.keys()) == set(expected_types.keys()), "Collected data type keys mismatch"
+for data_type, purposes in expected_types.items():
+    entry = by_type[data_type]
+    assert entry.get("NSPrivacyCollectedDataTypeTracking") is False, f"{data_type} must not track"
+    assert entry.get("NSPrivacyCollectedDataTypeLinked") is True, f"{data_type} must be linked"
+    assert entry.get("NSPrivacyCollectedDataTypePurposes") == purposes, f"{data_type} purposes mismatch"
 
 accessed_apis = manifest.get("NSPrivacyAccessedAPITypes")
 assert accessed_apis == [

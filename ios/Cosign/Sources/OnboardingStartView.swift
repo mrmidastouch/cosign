@@ -500,7 +500,7 @@ struct OnboardingStartView: View {
                 statusView(
                     title: role == .creator ? "Creator setup" : "Brand setup",
                     message: role == .creator
-                        ? "Your profile is saved. A verified social account is required to finish."
+                        ? "Your profile is saved. Continue setup whenever you’re ready to finish."
                         : OnboardingProgressCopy.brandSavedMessage(
                             workEmailVerificationAvailable: OnboardingDraftService.brandWorkEmailVerificationEnabled
                         ),

@@ -37,7 +37,7 @@ export function CreatorReviewStep({ appearance, displayName, handle, connections
     ["connected", "sync_pending", "healthy", "permission_limited"].includes(connection.state));
 
   async function finishSetup() {
-    if (!hasVerifiedAccount || finishing || finishInFlight.current) return;
+    if (finishing || finishInFlight.current) return;
     finishInFlight.current = true;
     setFinishing(true);
     setFinishError(null);
@@ -103,19 +103,18 @@ export function CreatorReviewStep({ appearance, displayName, handle, connections
           </ol>
         </section>
       </section>
-      <div className={`${styles.reviewGate} ${hasVerifiedAccount ? styles.reviewGateReady : styles.reviewGateBlocked}`}
+      <div className={`${styles.reviewGate}${hasVerifiedAccount ? ` ${styles.reviewGateReady}` : ""}`}
         id="creator-review-gate" role="status">
-        <strong>{hasVerifiedAccount ? "Account verified" : "Account verification required"}</strong>
+        <strong>{hasVerifiedAccount ? "Account verified" : "Social linking is optional for setup"}</strong>
         <p>{hasVerifiedAccount
           ? "Finish setup to complete your profile."
-          : canConnectYouTube ? "Connect a YouTube channel to verify your account and finish setup."
-            : "Account linking is unavailable right now. Save and return later."}</p>
+          : "You can finish setup now and connect social accounts later in Profile → Social accounts before applying to campaigns or withdrawing."}</p>
       </div>
       {!hasVerifiedAccount && canConnectYouTube && <button className="brand-business__retry" type="button"
-        onClick={onConnectYouTube}>Connect YouTube</button>}
+        disabled={finishing} onClick={onConnectYouTube}>Connect YouTube</button>}
       {finishError && <p className="brand-review__error" role="alert">{finishError}</p>}
       <button className="brand-business__continue" type="button" onClick={() => { void finishSetup(); }}
-        aria-describedby="creator-review-gate" disabled={!hasVerifiedAccount || finishing}>
+        aria-describedby="creator-review-gate" disabled={finishing}>
         {finishing ? "Finishing…" : "Finish setup"}
       </button>
       <button className="brand-business__save-later" type="button" onClick={onSaveProgress} disabled={finishing}>

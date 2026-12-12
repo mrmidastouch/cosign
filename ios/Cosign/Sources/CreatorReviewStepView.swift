@@ -34,7 +34,7 @@ struct CreatorReviewStepView: View {
         verifiedAccountCount > 0
     }
     private var verifiedAccountSummary: String {
-        guard verifiedAccountCount > 0 else { return "Required to publish" }
+        guard verifiedAccountCount > 0 else { return "None yet (optional for setup)" }
         return "\(verifiedAccountCount) verified \(verifiedAccountCount == 1 ? "account" : "accounts")"
     }
     private var campaignLabels: String {
@@ -251,7 +251,7 @@ struct CreatorReviewStepView: View {
     private func finishDock(contentWidth: CGFloat) -> some View {
         VStack(spacing: 8) {
             if !hasVerifiedAccount {
-                Text("Use Edit in Profile & accounts to connect and verify a social account.")
+                Text("You can finish setup now and connect social accounts later in Profile → Social accounts before applying to campaigns or withdrawing.")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -276,26 +276,13 @@ struct CreatorReviewStepView: View {
                 }
                 .font(.headline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .foregroundStyle(hasVerifiedAccount ? .white : muted)
-                .background(
-                    hasVerifiedAccount
-                        ? CosignTheme.purple
-                        : (dark ? CosignTheme.darkSurface : CosignTheme.softSurface),
-                    in: Capsule()
-                )
-                .overlay {
-                    if !hasVerifiedAccount {
-                        Capsule().strokeBorder(
-                            dark ? CosignTheme.darkSoftBorder : CosignTheme.softBorder,
-                            lineWidth: 1
-                        )
-                    }
-                }
+                .foregroundStyle(.white)
+                .background(CosignTheme.purple, in: Capsule())
             }
             .buttonStyle(.plain)
-            .disabled(!hasVerifiedAccount || finishing || savingProgress)
+            .disabled(finishing || savingProgress)
             .accessibilityIdentifier("creator-onboarding-finish-setup")
-            .accessibilityHint(hasVerifiedAccount ? "Open Creator Desk." : "A verified social account is required.")
+            .accessibilityHint("Open Creator Desk.")
             Button {
                 Task { await saveProgress() }
             } label: {
@@ -319,7 +306,7 @@ struct CreatorReviewStepView: View {
 
     @MainActor
     private func finishSetup() async {
-        guard hasVerifiedAccount, !finishing, !savingProgress else { return }
+        guard !finishing, !savingProgress else { return }
         finishing = true
         finishError = nil
         do {

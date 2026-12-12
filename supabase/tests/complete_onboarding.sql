@@ -38,23 +38,11 @@ begin
     array['beauty'], array['storytelling', 'editing', 'voiceover'],
     array['https://example.com/a', 'https://example.com/b', 'https://example.com/c']
   );
-  begin
-    perform public.complete_creator_onboarding(
-      v_id, 1, '30000000-0000-0000-0000-000000000017');
-    raise exception 'creator completed without verified account';
-  exception when invalid_parameter_value then
-    if sqlerrm <> 'verified_social_connection_required' then raise; end if;
-  end;
+  -- Social account linking is deferred: Creators may complete onboarding without
+  -- a pre-linked social account (tested below when completing v_id).
 end;
 $$;
 reset role;
-
-insert into public.creator_social_connections (
-  creator_user_id, platform, provider_account_id, state, ownership_verified_at
-) values (
-  '00000000-0000-0000-0000-000000000017', 'instagram',
-  'provider-account-17', 'healthy', now()
-);
 
 select set_config('cosign.test.creator_id',
   (select id::text from public.profiles where handle = 'complete_creator'), false);

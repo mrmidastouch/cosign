@@ -218,7 +218,7 @@
 		<string>tiktokopensdk</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Cosign uses the camera when you scan a payment card during checkout or take a photo for your profile or campaign.</string>
+	<string>Cosign uses the camera when you take a photo for your profile, campaign brief, or deliverables.</string>
 	<key>TikTokClientKey</key>
 	<string>$(COSIGN_TIKTOK_CLIENT_KEY)</string>
 	<key>UILaunchStoryboardName</key>

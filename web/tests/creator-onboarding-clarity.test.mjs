@@ -64,11 +64,13 @@ test("Creator work examples keep the required range, URL validation, and compact
   assert.match(work, /autosave\.status === "error" \? "Couldn’t save"/);
 });
 
-test("Creator review preserves edit actions and blocks completion until ownership is verified", () => {
+test("Creator review preserves edit actions and allows finishing with deferred social linking", () => {
   assert.match(review, /<h1 id="creator-review-title">Review profile<\/h1>/);
   assert.match(review, /aria-label="Edit niches and creative style"/);
   assert.match(review, /connection\.ownership_verified_at !== null/);
-  assert.match(review, /disabled=\{!hasVerifiedAccount \|\| finishing\}/);
+  assert.match(review, /disabled=\{finishing\}/);
+  assert.doesNotMatch(review, /disabled=\{!hasVerifiedAccount \|\| finishing\}/);
+  assert.match(review, /Profile → Social accounts before applying to campaigns or withdrawing/);
   assert.match(review, /onEditAccounts/);
   assert.match(review, /onEditExperience/);
   assert.match(review, /onEditNiches/);
